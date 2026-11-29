@@ -21,7 +21,7 @@
       repeating-linear-gradient(0deg, rgba(60,30,5,.10) 0 1px, transparent 1px 7px),
       repeating-linear-gradient(0deg, rgba(255,220,170,.06) 0 2px, transparent 2px 23px),
       repeating-linear-gradient(0deg, transparent 0 118px, rgba(50,25,5,.35) 118px 120px),
-      linear-gradient(180deg, #c98d50 0%, #b47640 50%, #a3672f 100%) fixed; }
+      linear-gradient(180deg, #c98d50 0%, #b47640 50%, #a3672f 100%); }
   button { font: inherit; font-weight: 900; cursor: pointer; border: 0; border-radius: 12px; padding: 10px 18px; color: #2b2b2b;
     background: linear-gradient(#ffe25a, var(--accent)); box-shadow: 0 3px 0 #b58f00; transition: transform .08s, filter .15s; }
   button:hover:not(:disabled) { filter: brightness(1.06); }
@@ -130,37 +130,59 @@
   .die i { width: 11px; height: 11px; border-radius: 50%; place-self: center; visibility: hidden; background: radial-gradient(circle at 35% 35%, #444, #0d0d0d); }
   .die i.on { visibility: visible; }
   .die.one i.on { width: 15px; height: 15px; }
-  .felt .die { position: absolute; transform: translate(-50%, -50%) rotate(var(--rot)); transition: left .3s ease; }
-  .die.click { cursor: pointer; }
+  .die.click, .d3.click { cursor: pointer; }
+  /* 3D dice on the felt: a cube of six faces, turned so the rolled number faces up */
+  .d3 { position: absolute; width: 66px; height: 66px; --h: 33px; transform: translate(-50%, -50%); perspective: 420px; }
+  .d3 .sh { position: absolute; left: 4%; right: -6%; bottom: -12px; height: 18px; border-radius: 50%; background: radial-gradient(ellipse, rgba(0,0,0,.5), transparent 70%); }
+  .cube { position: absolute; inset: 0; transform-style: preserve-3d;
+    transform: rotateZ(var(--rz)) rotateX(-18deg) rotateY(16deg) rotateX(var(--fa)) rotateY(var(--fb)); }
+  .face { position: absolute; inset: 0; border-radius: 9px; display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); padding: 10px;
+    background: linear-gradient(150deg, #ffffff 0%, #f0ede6 60%, #dcd7cc 100%); box-shadow: inset 0 0 0 1px rgba(90,80,60,.12); backface-visibility: hidden; }
+  .face i { width: 11px; height: 11px; border-radius: 50%; place-self: center; visibility: hidden; background: radial-gradient(circle at 35% 35%, #444, #0d0d0d); }
+  .face i.on { visibility: visible; }
+  .face.f1 i.on { width: 15px; height: 15px; }
+  .f1 { transform: translateZ(var(--h)); }
+  .f6 { transform: rotateY(180deg) translateZ(var(--h)); }
+  .f3 { transform: rotateY(90deg) translateZ(var(--h)); }
+  .f4 { transform: rotateY(-90deg) translateZ(var(--h)); }
+  .f2 { transform: rotateX(90deg) translateZ(var(--h)); }
+  .f5 { transform: rotateX(-90deg) translateZ(var(--h)); }
+  .d3.tumble { animation: fly .75s cubic-bezier(.2,.7,.3,1); }
+  .d3.tumble .cube { animation: spin .75s cubic-bezier(.15,.6,.25,1); }
+  /* thrown in from the cup on the right, spinning, and settling on the rolled face */
+  @keyframes fly {
+    0% { transform: translate(calc(-50% + 340px), calc(-50% + var(--fy))) scale(.85); }
+    65% { transform: translate(calc(-50% - 5px), -50%) scale(1.05); }
+    100% { transform: translate(-50%, -50%); }
+  }
+  @keyframes spin {
+    0% { transform: rotateZ(calc(var(--rz) + 360deg)) rotateX(calc(-18deg + 720deg)) rotateY(calc(16deg - 540deg)) rotateX(var(--fa)) rotateY(var(--fb)); }
+    100% { transform: rotateZ(var(--rz)) rotateX(-18deg) rotateY(16deg) rotateX(var(--fa)) rotateY(var(--fb)); }
+  }
+  #center:empty { display: none; }
   /* yellow corner brackets + "Keep" bubble when pointing at a die */
-  .felt .die.click::before { content: ""; position: absolute; inset: -9px; border-radius: 6px; opacity: 0; transition: opacity .1s;
+  .d3.click::before { content: ""; position: absolute; inset: -9px; border-radius: 6px; opacity: 0; transition: opacity .1s;
     background:
       linear-gradient(var(--accent), var(--accent)) top left / 16px 4px, linear-gradient(var(--accent), var(--accent)) top left / 4px 16px,
       linear-gradient(var(--accent), var(--accent)) top right / 16px 4px, linear-gradient(var(--accent), var(--accent)) top right / 4px 16px,
       linear-gradient(var(--accent), var(--accent)) bottom left / 16px 4px, linear-gradient(var(--accent), var(--accent)) bottom left / 4px 16px,
       linear-gradient(var(--accent), var(--accent)) bottom right / 16px 4px, linear-gradient(var(--accent), var(--accent)) bottom right / 4px 16px;
     background-repeat: no-repeat; }
-  .felt .die.click::after { content: "Keep"; position: absolute; left: 50%; bottom: calc(100% + 16px); transform: translateX(-50%); background: #2f2f2f; color: #fff;
+  .d3.click::after { content: "Keep"; position: absolute; left: 50%; bottom: calc(100% + 16px); transform: translateX(-50%); background: #2f2f2f; color: #fff;
     font-size: 15px; padding: 4px 12px; border-radius: 8px; white-space: nowrap; opacity: 0; transition: opacity .1s; pointer-events: none; }
-  .felt .die.click:hover::before, .felt .die.click:hover::after { opacity: 1; }
+  .d3.click:hover::before, .d3.click:hover::after { opacity: 1; }
   .shelf .die { width: 82%; height: 82%; padding: 12%; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,.5), inset 0 -3px 0 rgba(120,110,90,.25); }
   .shelf .die i { width: 70%; height: 70%; } .shelf .die.one i.on { width: 85%; height: 85%; }
   .shelf .die.click:hover { outline: 3px solid var(--accent); outline-offset: 2px; }
-  .felt .die.tumble { animation: tumble .65s cubic-bezier(.2,.7,.3,1); }
   .shelf .die.rise { animation: rise .45s cubic-bezier(.2,.8,.3,1.15); }
   @keyframes rise { 0% { transform: translateY(150px) scale(1.2); opacity: .3; } 100% { transform: none; opacity: 1; } }
-  /* dice fly in from the cup on the right */
-  @keyframes tumble {
-    0% { transform: translate(calc(-50% + 340px), calc(-50% + var(--fy))) rotate(calc(var(--rot) + 600deg)) scale(.8); }
-    70% { transform: translate(calc(-50% - 6px), -50%) rotate(calc(var(--rot) - 12deg)) scale(1.04); }
-    100% { transform: translate(-50%, -50%) rotate(var(--rot)) scale(1); }
-  }
   @media (max-width: 560px) {
     .playarea { grid-template-columns: 1fr; } .side.l { display: none; } .side.r { justify-content: center; margin-top: 34px; }
     .reroll { background: linear-gradient(#ffe25a, var(--accent)); box-shadow: 0 4px 0 #b58f00; color: #2b2b2b; text-shadow: none; padding: 12px 36px; font-size: 20px; border-radius: 16px; }
     .reroll .chev { color: #2b2b2b; text-shadow: none; font-size: 30px; }
     .tray { border-radius: 34px; padding: 18px 18px 30px; } .felt { height: 180px; }
-    .felt .die { width: 50px; height: 50px; padding: 7px; border-radius: 9px; } .felt .die i { width: 9px; height: 9px; } .felt .die.one i.on { width: 12px; height: 12px; }
+    .d3 { width: 50px; height: 50px; --h: 25px; } .face { padding: 7px; border-radius: 7px; } .face i { width: 9px; height: 9px; } .face.f1 i.on { width: 12px; height: 12px; }
+    body { background: repeating-linear-gradient(0deg, transparent 0 118px, rgba(50,25,5,.35) 118px 120px), linear-gradient(180deg, #c98d50, #a3672f); }
     .sheet th.pl { width: 58px; } .sheet td.v { font-size: 20px; } .sheet td.cat { font-size: 13px; } .sheet th.turnc b { font-size: 24px; }
   }
 
@@ -248,9 +270,11 @@ let wantCreate = params.has('create');
 const socket = io();
 let S = null;
 let seenRoll = null;     // last rollId we animated
-let tumbling = 0;        // timestamp until which dice faces flicker
+let tumbling = 0;        // timestamp until which the roll animation runs
 let lastScored = null;   // last score event we flashed
 let myHover = null;
+let optimisticHold = null; // die index toggled locally, waiting for the server
+const canHover = matchMedia('(hover: hover) and (pointer: fine)').matches; // mouse, not touch
 
 function toast(m) { const t = $('toast'); t.textContent = m; t.classList.remove('hidden'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.add('hidden'), 2600); }
 function show(id) { ['nameScreen', 'lobby', 'game'].forEach(x => $(x).classList.toggle('hidden', x !== id)); }
@@ -277,9 +301,14 @@ socket.on('state', s => {
     seenRoll = g.rollId;
   } else seenRoll = null;
   S = s;
+  optimisticHold = null;
   render();
 });
-socket.on('errorMsg', toast);
+socket.on('errorMsg', m => {
+  // Undo a keep/put-back we showed before the server answered
+  if (optimisticHold !== null && S && S.g) { S.g.held[optimisticHold] = !S.g.held[optimisticHold]; optimisticHold = null; renderDice(); }
+  toast(m);
+});
 socket.on('noRoom', m => { alert(m); location.href = '/'; });
 socket.on('left', () => { location.href = '/'; });
 socket.on('kicked', () => { alert('You were removed from the room.'); location.href = '/'; });
@@ -289,6 +318,13 @@ function dieHTML(v, cls = '', attrs = '', style = '') {
   const on = PIPS[v] || [];
   return `<div class="die ${v === 1 ? 'one' : ''} ${cls}" ${attrs} style="${style}">${Array.from({ length: 9 }, (_, i) => `<i class="${on.includes(i) ? 'on' : ''}"></i>`).join('')}</div>`;
 }
+// Cube rotation (rotateX, rotateY) that turns face v toward the viewer
+const FACE_TURN = { 1: [0, 0], 2: [-90, 0], 3: [0, -90], 4: [0, 90], 5: [90, 0], 6: [0, 180] };
+function cubeHTML(v, cls, attrs, style) {
+  const faces = [1, 2, 3, 4, 5, 6].map(f => `<div class="face f${f}">${Array.from({ length: 9 }, (_, i) => `<i class="${PIPS[f].includes(i) ? 'on' : ''}"></i>`).join('')}</div>`).join('');
+  const [fa, fb] = FACE_TURN[v];
+  return `<div class="d3 ${cls}" ${attrs} style="${style};--fa:${fa}deg;--fb:${fb}deg"><span class="sh"></span><div class="cube">${faces}</div></div>`;
+}
 const miniDie = v => `<span class="md">${Array.from({ length: 9 }, (_, i) => `<i class="${PIPS[v].includes(i) ? 'on' : ''}"></i>`).join('')}</span>`;
 const dotIcon = k => `<svg class="pat" viewBox="0 0 22 18">${LOWER_DOTS[k].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2" fill="#333"/>`).join('')}</svg>`;
 const badge = (players, id, cls = '') => {
@@ -297,13 +333,16 @@ const badge = (players, id, cls = '') => {
 };
 // Same slight tilt on every screen for a given roll
 const rnd = seed => { const x = Math.sin(seed * 12.9898) * 43758.5453; return x - Math.floor(x); };
+const isTumbling = () => tumbling && Date.now() < tumbling;
 function startTumble() {
-  tumbling = Date.now() + 650;
-  clearInterval(startTumble.iv);
-  startTumble.iv = setInterval(() => {
-    if (Date.now() > tumbling) { clearInterval(startTumble.iv); tumbling = 0; }
-    renderDice();
-  }, 70);
+  tumbling = Date.now() + 760;
+  clearTimeout(startTumble.t);
+  startTumble.t = setTimeout(() => { tumbling = 0; renderDice(); }, 780);
+}
+// Only touch the DOM when a section's HTML actually changed
+function setHTML(id, html) {
+  const el = $(id);
+  if (el && el._html !== html) { el.innerHTML = html; el._html = html; }
 }
 
 // ---------- render ----------
@@ -332,6 +371,22 @@ function renderLobby() {
 
 function renderGame() {
   show('game');
+  // Build the page skeleton once; after that each section is updated only if it changed
+  if (!$('sheet')) $('game').innerHTML = `
+    <header id="hdr"></header>
+    <div class="layout">
+      <div class="sheet" id="sheet"></div>
+      <div class="board">
+        <div class="topline" id="topline"></div>
+        <div class="playarea">
+          <div class="side l" id="sideL"></div>
+          <div class="tray"><div class="shelf" id="shelf"></div><div class="felt" id="felt"></div><div class="pb" id="pb"></div></div>
+          <div class="side r" id="sideR"></div>
+        </div>
+        <div id="center"></div>
+        <div class="log" id="log"></div>
+      </div>
+    </div>`;
   const s = S, g = s.g, host = s.hostId === s.you;
   const playing = g.phase === 'playing';
   const cur = g.players.find(p => p.id === g.turn);
@@ -341,22 +396,26 @@ function renderGame() {
   lastScored = g.last;
   const cols = g.players.length;
 
+  setHTML('hdr', `
+    <a class="t" href="/" title="All games">YACHT DICE</a>
+    <span class="room">Room <b data-act="copy">${s.code}</b></span>
+    <span class="sp"></span>
+    <button class="ghost small" data-act="rules">Rules</button>
+    <button class="ghost small" data-act="leave">Leave</button>`);
+
   // --- scorecard ---
   const head = `<tr><th class="turnc">Turn<b>${Math.min(g.round, g.rounds)}/${g.rounds}</b></th>${g.players.map(p =>
     `<th class="pl ${p.id === g.turn && playing ? 'now' : ''}">${badge(g.players, p.id)}<span class="pn ${p.connected ? '' : 'off'}">${p.connected ? esc(p.name) : 'offline'}${p.id === s.you ? ' ★' : ''}</span></th>`).join('')}</tr>`;
-  const row = (k, icon) => {
-    const hl = g.hover === k && playing;
-    return `<tr class="${hl ? 'hl' : ''}"><td class="cat"><span class="ci">${icon}</span>${LABEL[k]}</td>${g.players.map(p => {
-      const v = p.sheet[k], now = p.id === g.turn && playing;
-      const just = flash && flash.pid === p.id && flash.cat === k;
-      if (v !== null) return `<td class="v ${now ? 'now' : ''} ${just ? 'just' : ''}">${v}</td>`;
-      if (now && g.preview) {
-        return `<td class="v pv now ${myTurn ? 'pick' : ''}" ${myTurn ? `data-act="score" data-cat="${k}" data-hover="${k}"` : ''}>${g.preview[k]}</td>`;
-      }
-      return `<td class="v ${now ? 'now' : ''}"></td>`;
-    }).join('')}</tr>`;
-  };
-  const sheet = `<div class="sheet"><table>
+  const row = (k, icon) => `<tr data-row="${k}"><td class="cat"><span class="ci">${icon}</span>${LABEL[k]}</td>${g.players.map(p => {
+    const v = p.sheet[k], now = p.id === g.turn && playing;
+    const just = flash && flash.pid === p.id && flash.cat === k;
+    if (v !== null) return `<td class="v ${now ? 'now' : ''} ${just ? 'just' : ''}">${v}</td>`;
+    if (now && g.preview) {
+      return `<td class="v pv now ${myTurn ? 'pick' : ''}" ${myTurn ? `data-act="score" data-cat="${k}" data-hover="${k}"` : ''}>${g.preview[k]}</td>`;
+    }
+    return `<td class="v ${now ? 'now' : ''}"></td>`;
+  }).join('')}</tr>`;
+  setHTML('sheet', `<table>
     ${head}
     <tr class="cats"><td>Categories</td>${'<td class="blank"></td>'.repeat(cols)}</tr>
     ${UPPER.map((k, i) => row(k, miniDie(i + 1))).join('')}
@@ -365,91 +424,54 @@ function renderGame() {
     <tr class="note"><td colspan="${cols + 1}">Bonus if ${miniDie(1)} – ${miniDie(6)} total ${g.bonusAt} or more</td></tr>
     ${LOWER.map(k => row(k, dotIcon(k))).join('')}
     <tr class="total"><td class="cat">Total</td>${g.players.map(p => `<td class="v ${p.id === g.turn && playing ? 'now' : ''}">${p.total}</td>`).join('')}</tr>
-  </table></div>`;
+  </table>`);
+  // The box someone is pointing at changes often, so it's a class toggle rather than a rebuild
+  document.querySelectorAll('#sheet tr[data-row]').forEach(tr => tr.classList.toggle('hl', playing && tr.dataset.row === g.hover));
 
   // --- board around the tray ---
   const allHeld = rolled && g.held.every(Boolean);
   const canRoll = myTurn && g.rollsLeft > 0 && !allHeld;
   const leftHint = myTurn && rolled ? 'Choose category' : '';
-  const rollsLeft = playing ? `<span class="left"><svg width="24" height="24" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4" fill="#fff"/><g fill="#333"><circle cx="8" cy="8" r="1.8"/><circle cx="16" cy="8" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="8" cy="16" r="1.8"/><circle cx="16" cy="16" r="1.8"/></g></svg>${g.rollsLeft} left</span>` : '';
-  const whose = playing ? (myTurn ? 'Your turn' : `${esc(cur.name)}'s turn`) : '🏁 Game over';
-  const centerBtn = playing && myTurn && !rolled ? `<button class="rollbig" data-act="roll">ROLL</button>`
-    : (!playing && host ? `<div style="display:flex;gap:8px;margin-top:10px"><button data-act="restart">Play again</button><button class="ghost" data-act="lobby">Back to lobby</button></div>` : '');
-
-  $('game').innerHTML = `
-    <header>
-      <a class="t" href="/" title="All games">YACHT DICE</a>
-      <span class="room">Room <b data-act="copy">${s.code}</b></span>
-      <span class="sp"></span>
-      <button class="ghost small" data-act="rules">Rules</button>
-      <button class="ghost small" data-act="leave">Leave</button>
-    </header>
-    <div class="layout">
-      ${sheet}
-      <div class="board">
-        <div class="topline"><span>${whose}</span><span class="sp"></span>${rollsLeft}</div>
-        <div class="playarea">
-          <div class="side l ${leftHint ? '' : 'dim'}">${leftHint ? '<span class="chev">‹‹</span>' + leftHint : ''}</div>
-          <div class="tray">
-            <div class="shelf" id="shelf"></div>
-            <div class="felt" id="felt"></div>
-            ${playing ? `<div class="pb">${badge(g.players, g.turn)}</div>` : ''}
-          </div>
-          <div class="side r">${myTurn && rolled && g.rollsLeft > 0 ? `<button class="reroll" data-act="roll" ${canRoll ? '' : 'disabled'}>Reroll<span class="chev">››</span></button>` : ''}</div>
-        </div>
-        ${centerBtn}
-        <div class="log">${g.log.slice().reverse().map(l => `<div>${esc(l)}</div>`).join('')}</div>
-      </div>
-    </div>`;
+  setHTML('topline', `<span>${playing ? (myTurn ? 'Your turn' : `${esc(cur.name)}'s turn`) : '🏁 Game over'}</span><span class="sp"></span>${playing
+    ? `<span class="left"><svg width="24" height="24" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4" fill="#fff"/><g fill="#333"><circle cx="8" cy="8" r="1.8"/><circle cx="16" cy="8" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="8" cy="16" r="1.8"/><circle cx="16" cy="16" r="1.8"/></g></svg>${g.rollsLeft} left</span>` : ''}`);
+  $('sideL').classList.toggle('dim', !leftHint);
+  setHTML('sideL', leftHint ? '<span class="chev">‹‹</span>' + leftHint : '');
+  setHTML('sideR', myTurn && rolled && g.rollsLeft > 0 ? `<button class="reroll" data-act="roll" ${canRoll ? '' : 'disabled'}>Reroll<span class="chev">››</span></button>` : '');
+  setHTML('pb', playing ? badge(g.players, g.turn) : '');
+  setHTML('center', playing && myTurn && !rolled ? `<button class="rollbig" data-act="roll">ROLL</button>`
+    : (!playing && host ? `<div style="display:flex;gap:8px;margin-top:10px"><button data-act="restart">Play again</button><button class="ghost" data-act="lobby">Back to lobby</button></div>` : ''));
+  setHTML('log', g.log.slice().reverse().map(l => `<div>${esc(l)}</div>`).join(''));
   renderDice();
   renderOver();
 }
 
-// Dice only (re-run quickly during the tumble animation)
+// Shelf (kept dice) and felt (loose 3D dice)
 function renderDice() {
-  const felt = $('felt'), shelf = $('shelf');
-  if (!felt || !S || !S.g) return;
+  if (!$('felt') || !S || !S.g) return;
   const g = S.g, myTurn = g.phase === 'playing' && g.turn === S.you;
   const rolled = g.rollsLeft < 3;
   const canHold = myTurn && rolled && g.rollsLeft > 0;
-  const flicker = tumbling && Date.now() < tumbling;
+  const rolling = isTumbling();
   // After the last roll lands, every die moves up into the slots (the loose ones rise from the felt once per roll)
-  const settled = g.phase === 'playing' && rolled && g.rollsLeft === 0 && !flicker;
+  const settled = g.phase === 'playing' && rolled && g.rollsLeft === 0 && !rolling;
   const rise = settled && renderDice.rose !== g.rollId;
   if (settled) renderDice.rose = g.rollId;
-  shelf.innerHTML = g.dice.map((v, i) => {
+  setHTML('shelf', g.dice.map((v, i) => {
     const up = rolled && (g.held[i] || settled);
     const cls = canHold ? 'click' : (rise && !g.held[i] ? 'rise' : '');
     return `<div class="slot">${up ? dieHTML(v, cls, canHold ? `data-act="hold" data-i="${i}" title="Put back"` : '') : ''}</div>`;
-  }).join('');
-  if (settled) {
-    felt.innerHTML = `<div class="hint">${myTurn ? '‹‹ Choose a category' : 'Choosing a score…'}</div>`;
-    return;
-  }
-  if (!rolled) {
-    felt.innerHTML = `<div class="hint">${g.phase === 'over' ? '' : (myTurn ? 'Press ROLL to throw the dice' : 'Waiting for the throw…')}</div>`;
-    return;
-  }
-  // Mid-tumble: keep the animating elements and just flicker their faces
-  if (flicker && renderDice.anim === g.rollId && felt.querySelector('.die')) {
-    felt.querySelectorAll('.die').forEach(d => setFace(d, 1 + Math.floor(Math.random() * 6)));
-    return;
-  }
+  }).join(''));
+  if (settled) return setHTML('felt', `<div class="hint">${myTurn ? '‹‹ Choose a category' : 'Choosing a score…'}</div>`);
+  if (!rolled) return setHTML('felt', `<div class="hint">${g.phase === 'over' ? '' : (myTurn ? 'Press ROLL to throw the dice' : 'Waiting for the throw…')}</div>`);
   // Loose dice line up in a row across the felt
   const loose = g.dice.map((v, i) => i).filter(i => !g.held[i]);
-  felt.innerHTML = loose.map((i, k) => {
+  setHTML('felt', loose.map((i, k) => {
     const left = 50 + (k - (loose.length - 1) / 2) * 19;
-    const rot = (rnd(g.rollId * 17 + i) - .5) * 10;
+    const rz = ((rnd(g.rollId * 17 + i) - .5) * 14).toFixed(1);
     const fy = Math.round((rnd(g.rollId * 19 + i) - .5) * 160);
-    const face = flicker ? 1 + Math.floor(Math.random() * 6) : g.dice[i];
-    return dieHTML(face, `${canHold ? 'click' : ''} ${flicker ? 'tumble' : ''}`, canHold ? `data-act="hold" data-i="${i}"` : '',
-      `left:${left}%;top:52%;--rot:${rot}deg;--fy:${fy}px`);
-  }).join('');
-  renderDice.anim = flicker ? g.rollId : null;
-}
-function setFace(el, v) {
-  el.classList.toggle('one', v === 1);
-  el.querySelectorAll('i').forEach((p, k) => p.classList.toggle('on', PIPS[v].includes(k)));
+    return cubeHTML(g.dice[i], `${canHold ? 'click' : ''} ${rolling ? 'tumble' : ''}`, canHold ? `data-act="hold" data-i="${i}"` : '',
+      `left:${left}%;top:52%;--rz:${rz}deg;--fy:${fy}px`);
+  }).join(''));
 }
 
 function renderOver() {
@@ -488,13 +510,20 @@ document.addEventListener('click', e => {
     case 'kick': return socket.emit('kick', { targetId: el.dataset.id });
     case 'leave': if (confirm('Leave the room?')) socket.emit('leave'); return;
     case 'roll': return send('roll');
-    case 'hold': return send('hold', { index: +el.dataset.i });
+    case 'hold': {
+      // Move the die right away; the server's state will confirm it
+      const i = +el.dataset.i;
+      S.g.held[i] = !S.g.held[i];
+      optimisticHold = i;
+      renderDice();
+      return send('hold', { index: i });
+    }
     case 'score': myHover = null; return send('score', { cat: el.dataset.cat });
   }
 });
 // Show other players which box you're considering
 document.addEventListener('mouseover', e => {
-  if (!S || !S.g || S.g.turn !== S.you) return;
+  if (!canHover || !S || !S.g || S.g.turn !== S.you) return;
   const cell = e.target.closest('[data-hover]');
   const cat = cell ? cell.dataset.hover : null;
   if (cat !== myHover) { myHover = cat; send('hover', { cat }); }

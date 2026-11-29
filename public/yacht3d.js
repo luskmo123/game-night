@@ -8,7 +8,7 @@ import * as CANNON from 'cannon-es';
 const PIPS = { 1: [4], 2: [2, 6], 3: [2, 4, 6], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
 const STEP = 1 / 60;
 const MAX_STEPS = 60 * 5;
-const SNAP_FRAMES = 8;
+const SNAP_FRAMES = 14;
 // BoxGeometry face order: +X, -X, +Y, -Y, +Z, -Z (opposite faces are index ^ 1)
 const NORMALS = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]].map(a => new THREE.Vector3(...a));
 const UP = new THREE.Vector3(0, 1, 0);
@@ -228,9 +228,11 @@ const Dice3D = {
         linearDamping: .12, angularDamping: .12, sleepSpeedLimit: .25, sleepTimeLimit: .25 });
       // Staggered start near the right edge (as if tipped out of a cup), spaced so no two dice overlap;
       // they start nearly square and the spin comes from angular velocity
-      body.position.set(b.maxX - .8 - (k % 2) * 1.3, 1 + k * .55, cz + ((k % 3) - 1) * 1.25);
+      // lanes spread over the felt's depth; alternate columns keep same-column dice at least 1.3 apart
+      const gap = Math.min(1.4, Math.max(.65, (D - 1.6) / Math.max(1, loose.length - 1)));
+      body.position.set(b.maxX - .8 - (k % 2) * 1.3, 1 + k * .55, cz + (k - (loose.length - 1) / 2) * gap);
       body.quaternion.setFromEuler((rng() - .5) * .4, rng() * 6.28, (rng() - .5) * .4);
-      body.velocity.set(-(11 + rng() * 6), rng() * 3, (rng() - .5) * 4);
+      body.velocity.set(-(8 + rng() * 11), rng() * 3, (rng() - .5) * 9);
       body.angularVelocity.set((rng() - .5) * 30, (rng() - .5) * 30, (rng() - .5) * 30);
       world.addBody(body);
       return body;
@@ -250,6 +252,23 @@ const Dice3D = {
       const q = new THREE.Quaternion(f[3], f[4], f[5], f[6]);
       return { from: q, to: flatten(q), x: clamp(f[0], b.minX + .55, b.maxX - .55), z: clamp(f[2], b.minZ + .55, b.maxZ - .55) };
     });
+    // Dice that came to rest touching (or stacked) slide apart a little so each one is easy to read and tap
+    const MIN_GAP = 1.55;
+    for (let it = 0; it < 30; it++) {
+      let moved = false;
+      for (let a = 0; a < finals.length; a++) for (let c = a + 1; c < finals.length; c++) {
+        const A = finals[a], C = finals[c];
+        let dx = C.x - A.x, dz = C.z - A.z, dist = Math.hypot(dx, dz);
+        if (dist >= MIN_GAP) continue;
+        if (dist < 1e-3) { dx = 1; dz = 0; dist = 1; }
+        const push = (MIN_GAP - dist) / 2 + .01;
+        A.x -= dx / dist * push; A.z -= dz / dist * push;
+        C.x += dx / dist * push; C.z += dz / dist * push;
+        moved = true;
+      }
+      finals.forEach(F => { F.x = clamp(F.x, b.minX + .55, b.maxX - .55); F.z = clamp(F.z, b.minZ + .55, b.maxZ - .55); });
+      if (!moved) break;
+    }
     for (let s = 1; s <= SNAP_FRAMES; s++) {
       const t = s / SNAP_FRAMES;
       frames.push(last.map((f, k) => {

@@ -9,15 +9,15 @@ const CONFIG = {
   DUCKS_IN_DECK: 5,      // per player (the sixth is their marker)
   WATER: 5,
   HAND: 3,
-  // Action deck. Take Aim 11, Shoot 13 and Bottoms Up 3 are from a BoardGameGeek card count of the real deck (52 cards);
-  // the other types are mostly single cards there and their exact numbers aren't published, so these are a best guess.
+  // Action deck: the real 54-card list (a full card count that matches the BoardGameGeek review; card text from the German cards)
   ACTIONS: {
-    takeAim: 11, shoot: 13, bottomsUp: 3,
-    quickShot: 2, doubleBarrel: 1, misfire: 2, twoBirds: 1, bumpLeft: 3, bumpRight: 3,
-    lineForward: 4, hangBack: 2, moveAhead: 2, fastForward: 1, disorderly: 1, duckShuffle: 1, duckAndCover: 2,
+    takeAim: 11, doubleBarrel: 1, bumpLeft: 2, bumpRight: 2, givePeace: 1,          // aiming (17)
+    shoot: 13, quickShot: 1, misfire: 1, twoBirds: 1,                             // shooting (16)
+    lineForward: 6, hangBack: 3, moveAhead: 3, fastForward: 1, disorderly: 1, duckShuffle: 1, // moving the line (15)
+    duckAndCover: 2, bottomsUp: 3, resurrection: 1,                               // defence (6)
   },
   COLORS: [
-    { key: 'yellow', name: 'Yellow', hex: '#ffd23f' }, { key: 'pink', name: 'Pink', hex: '#ff6fae' }, { key: 'orange', name: 'Orange', hex: '#ff9233' },
+    { key: 'yellow', name: 'Yellow', hex: '#ffd23f' }, { key: 'red', name: 'Red', hex: '#f0483e' }, { key: 'orange', name: 'Orange', hex: '#ff9233' },
     { key: 'purple', name: 'Purple', hex: '#9b5cff' }, { key: 'blue', name: 'Blue', hex: '#3d9bff' }, { key: 'green', name: 'Green', hex: '#3ccf6e' },
   ],
 };
@@ -25,10 +25,11 @@ const CONFIG = {
 const CARDS = {
   takeAim:      { name: 'Take Aim',      icon: '🎯', text: 'Put a target over any space that has no target.' },
   shoot:        { name: 'Shoot',         icon: '💥', text: 'Shoot a targeted space. The target is used up.' },
-  quickShot:    { name: 'Quick Shot',    icon: '⚡', text: 'Aim and shoot in one go: shoot any space.' },
-  doubleBarrel: { name: 'Double Barrel', icon: '🔫', text: 'Shoot two targeted spaces next to each other.' },
-  misfire:      { name: 'Misfire',       icon: '😵', text: 'Pick a target and shoot the duck right next to it instead. That target is used up.' },
-  twoBirds:     { name: 'Two Birds',     icon: '🦆', text: 'Shoot two ducks next to each other that are both targeted.' },
+  quickShot:    { name: 'Quick Shot',    icon: '🤠', text: 'Shoot any duck, even one without a target.' },
+  doubleBarrel: { name: 'Double Barrel', icon: '🔭', text: 'Put targets over two spaces next to each other (or one, if only one is free).' },
+  misfire:      { name: 'Misfire',       icon: '😵', text: 'Shoot a duck next to a targeted card. That target is used up.' },
+  twoBirds:     { name: 'Two Birds',     icon: '🦆', text: 'Shoot two targeted cards next to each other at once.' },
+  givePeace:    { name: 'Give Peace a Chance', icon: '☮️', text: 'Remove every target from the gallery.' },
   bumpLeft:     { name: 'Bump Left',     icon: '⬅️', text: 'Move a target one space left (not onto another target).' },
   bumpRight:    { name: 'Bump Right',    icon: '➡️', text: 'Move a target one space right (not onto another target).' },
   lineForward:  { name: 'Line Forward',  icon: '⏩', text: 'Every card moves forward one space. The front card goes under the duck deck.' },
@@ -38,7 +39,8 @@ const CARDS = {
   disorderly:   { name: 'Disorderly Conduckt', icon: '🔀', text: 'Put the cards in the line in any order you like. Targets stay put.' },
   duckShuffle:  { name: 'Duck Shuffle',  icon: '🌀', text: 'Shuffle the line back into the duck deck and deal 6 new cards. Targets stay put.' },
   duckAndCover: { name: 'Duck and Cover', icon: '🛡️', text: 'Hide one of your ducks behind a duck next to it. If the front duck is shot, yours survives.' },
-  bottomsUp:    { name: 'Bottoms Up',    icon: '🙈', text: 'Hide one of your ducks until your next turn. Shots at it only use up the target.' },
+  bottomsUp:    { name: 'Bottoms Up',    icon: '🙈', text: 'Hide any duck until your next turn. Shots at it only use up the target.' },
+  resurrection: { name: 'Resurrection',  icon: '👼', text: 'One of your shot ducks goes back to the bottom of the duck deck.' },
 };
 
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -91,12 +93,14 @@ function options(gs, pid, type) {
   switch (type) {
     case 'takeAim': return idx.filter(i => !T[i]).map(i => ({ space: i }));
     case 'shoot': return idx.filter(i => T[i]).map(i => ({ space: i }));
-    case 'quickShot': return idx.map(i => ({ space: i }));
-    case 'doubleBarrel': return idx.slice(0, -1).filter(i => T[i] && T[i + 1]).map(i => ({ space: i }));
-    case 'twoBirds': return idx.slice(0, -1).filter(i => T[i] && T[i + 1] && isDuck(card(i)) && isDuck(card(i + 1))).map(i => ({ space: i }));
+    case 'quickShot': return idx.filter(i => isDuck(card(i))).map(i => ({ space: i }));
+    case 'doubleBarrel': return idx.slice(0, -1).filter(i => !T[i] || !T[i + 1]).map(i => ({ space: i }));
+    case 'twoBirds': return idx.slice(0, -1).filter(i => T[i] && T[i + 1]).map(i => ({ space: i }));
+    case 'givePeace': return T.some(Boolean) ? [{}] : [];
+    case 'resurrection': return gs.ps[pid].shot > 0 ? [{}] : [];
     case 'misfire': {
       const out = [];
-      for (const t of idx) if (T[t] && isDuck(card(t))) for (const d of [t - 1, t + 1]) if (d >= 0 && d < L && isDuck(card(d))) out.push({ from: t, space: d });
+      for (const t of idx) if (T[t] && gs.line[t]) for (const d of [t - 1, t + 1]) if (d >= 0 && d < L && isDuck(card(d))) out.push({ from: t, space: d });
       return out;
     }
     case 'bumpLeft': return idx.filter(i => T[i] && i > 0 && !T[i - 1]).map(i => ({ space: i }));
@@ -107,7 +111,7 @@ function options(gs, pid, type) {
     case 'hangBack': return idx.filter(i => mine(gs, pid, i) && gs.line[i + 1]).map(i => ({ space: i }));
     case 'moveAhead': return idx.filter(i => mine(gs, pid, i) && i > 0 && gs.line[i - 1]).map(i => ({ space: i }));
     case 'fastForward': return idx.filter(i => mine(gs, pid, i) && i > 0).map(i => ({ space: i }));
-    case 'bottomsUp': return idx.filter(i => mine(gs, pid, i) && !card(i).hidden).map(i => ({ space: i }));
+    case 'bottomsUp': return idx.filter(i => isDuck(card(i)) && !card(i).hidden).map(i => ({ space: i }));
     case 'duckAndCover': {
       const out = [];
       for (const i of idx) if (mine(gs, pid, i) && !gs.line[i].under)
@@ -126,7 +130,10 @@ function resolve(gs, pid, type, d) {
   switch (type) {
     case 'takeAim': gs.targets[d.space] = true; log(gs, `🎯 ${p.name} takes aim at space ${d.space + 1}.`); break;
     case 'shoot': case 'quickShot': log(gs, `${CARDS[type].icon} ${p.name}: ${name} at space ${d.space + 1}!`); shootSpaces(gs, [d.space]); break;
-    case 'doubleBarrel': case 'twoBirds': log(gs, `${CARDS[type].icon} ${p.name}: ${name} at spaces ${d.space + 1} and ${d.space + 2}!`); shootSpaces(gs, [d.space, d.space + 1]); break;
+    case 'doubleBarrel': gs.targets[d.space] = gs.targets[d.space + 1] = true; log(gs, `🔭 ${p.name}: Double Barrel aims at spaces ${d.space + 1} and ${d.space + 2}.`); break;
+    case 'twoBirds': log(gs, `🦆 ${p.name}: Two Birds at spaces ${d.space + 1} and ${d.space + 2}!`); shootSpaces(gs, [d.space, d.space + 1]); break;
+    case 'givePeace': gs.targets = gs.targets.map(() => false); log(gs, `☮️ ${p.name}: Give Peace a Chance! All targets are removed.`); break;
+    case 'resurrection': p.shot -= 1; gs.duckDeck.push({ kind: 'duck', owner: pid }); log(gs, `👼 ${p.name}: Resurrection! One of their ducks returns to the bottom of the duck deck.`); break;
     case 'misfire':
       gs.targets[d.from] = false;
       log(gs, `😵 ${p.name} misfires from space ${d.from + 1} into space ${d.space + 1}!`);
@@ -176,7 +183,7 @@ function resolve(gs, pid, type, d) {
       log(gs, `🚀 ${p.name}: Fast Forward to the front!`);
       break;
     }
-    case 'bottomsUp': gs.line[d.space].card.hidden = pid; log(gs, `🙈 ${p.name} hides a duck (Bottoms Up) until their next turn.`); break;
+    case 'bottomsUp': gs.line[d.space].card.hidden = pid; log(gs, `🙈 ${p.name} hides the ${colorName(gs, gs.line[d.space].card)} duck (Bottoms Up) until their next turn.`); break;
     case 'duckAndCover': {
       const slot = gs.line[d.space];
       gs.line[d.cover].under = slot.card;

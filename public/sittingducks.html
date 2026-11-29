@@ -172,7 +172,7 @@
     <div class="rstep"><span class="sn">4</span><div><b>Out of ducks?</b><p>You can't win any more, but you keep playing cards (and stirring up trouble).</p></div></div>
     <div class="lbl" style="margin-top:12px">The cards</div>
     <div class="rcards" id="rcards"></div>
-    <p class="muted" style="margin-top:10px">Take Aim (11), Shoot (13) and Bottoms Up (3) follow the real deck; the exact numbers of the other cards aren't published, so they're a best guess.</p>
+    <p class="muted" style="margin-top:10px">54 action cards, as in the real game.</p>
     <div style="text-align:right"><button data-act="closeRules">Got it</button></div>
   </div>
 </div>
@@ -183,8 +183,7 @@
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const COUNTS = { takeAim: 11, shoot: 13, bottomsUp: 3, quickShot: 2, doubleBarrel: 1, misfire: 2, twoBirds: 1, bumpLeft: 3, bumpRight: 3,
-  lineForward: 4, hangBack: 2, moveAhead: 2, fastForward: 1, disorderly: 1, duckShuffle: 1, duckAndCover: 2 };
+const COUNTS = {"takeAim":11,"doubleBarrel":1,"bumpLeft":2,"bumpRight":2,"givePeace":1,"shoot":13,"quickShot":1,"misfire":1,"twoBirds":1,"lineForward":6,"hangBack":3,"moveAhead":3,"fastForward":1,"disorderly":1,"duckShuffle":1,"duckAndCover":2,"bottomsUp":3,"resurrection":1};
 
 let pid = localStorage.getItem('hub_pid');
 if (!pid) { pid = (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now()); localStorage.setItem('hub_pid', pid); }
@@ -266,7 +265,7 @@ function renderLobby() {
   const seats = Array.from({ length: s.max }, (_, i) => {
     const p = s.players[i];
     if (!p) return `<div class="seat empty">${duckSVG('#e8dcc6')}<span>Waiting…</span></div>`;
-    return `<div class="seat">${duckSVG(['#ffd23f', '#ff6fae', '#ff9233', '#9b5cff', '#3d9bff', '#3ccf6e'][i])}<span class="nm">${p.id === s.hostId ? '👑 ' : ''}${esc(p.name)}${p.id === s.you ? ' <em>(you)</em>' : ''}</span>
+    return `<div class="seat">${duckSVG(['#ffd23f', '#f0483e', '#ff9233', '#9b5cff', '#3d9bff', '#3ccf6e'][i])}<span class="nm">${p.id === s.hostId ? '👑 ' : ''}${esc(p.name)}${p.id === s.you ? ' <em>(you)</em>' : ''}</span>
       ${host && p.id !== s.you ? `<button class="ghost small" data-act="kick" data-id="${p.id}" title="Remove">✕</button>` : ''}</div>`;
   }).join('');
   const need = s.min - n;
@@ -315,7 +314,8 @@ function renderGame() {
   const pickT = new Set(), pickS = new Set(), chosen = new Set();
   if (card && myTurn) {
     if (kind === 'space' && ['takeAim', 'shoot', 'bumpLeft', 'bumpRight'].includes(card.type)) opts.forEach(o => pickT.add(o.space));
-    else if (kind === 'space' && ['doubleBarrel', 'twoBirds'].includes(card.type)) opts.forEach(o => { pickS.add(o.space); pickS.add(o.space + 1); });
+    else if (kind === 'space' && card.type === 'doubleBarrel') opts.forEach(o => { pickT.add(o.space); pickT.add(o.space + 1); });
+    else if (kind === 'space' && card.type === 'twoBirds') opts.forEach(o => { pickS.add(o.space); pickS.add(o.space + 1); });
     else if (kind === 'space') opts.forEach(o => pickS.add(o.space));
     else if (kind === 'from,space') {
       if (sel.from === undefined) opts.forEach(o => pickT.add(o.from));
@@ -326,7 +326,7 @@ function renderGame() {
     } else if (kind === 'order') g.line.forEach((sl, i) => { if (sl && !(sel.order || []).includes(i)) pickS.add(i); });
   }
   setHTML('trow', g.targets.map((t, i) => `<div class="tslot ${pickT.has(i) ? 'pickable' : ''} ${chosen.has('t' + i) ? 'chosen' : ''}" ${pickT.has(i) ? `data-act="pickT" data-i="${i}"` : ''}>
-    ${t ? targetSVG() : (card && card.type === 'takeAim' && pickT.has(i) ? targetSVG('ghost') : '')}</div>`).join(''));
+    ${t ? targetSVG() : (card && ['takeAim', 'doubleBarrel'].includes(card.type) && pickT.has(i) ? targetSVG('ghost') : '')}</div>`).join(''));
   const order = (sel && sel.order) || [];
   setHTML('row', g.line.map((sl, i) => `<div class="space ${sl ? '' : 'empty'} ${pickS.has(i) ? 'pickable' : ''} ${chosen.has('s' + i) ? 'chosen' : ''}" ${pickS.has(i) ? `data-act="pickS" data-i="${i}"` : ''} id="sp${i}">
     ${sl ? cardHTML(g, sl.card) : '<div class="card"></div>'}${sl && sl.under ? (() => { const u = playerOf(g, sl.under.owner); return `<div class="behind" title="${u ? esc(u.name) : ''}'s duck is hiding behind">${duckSVG(u ? u.color : '#bbb')}hiding</div>`; })() : ''}
@@ -352,6 +352,7 @@ function renderGame() {
   else if (kind === 'from,space') status = sel.from === undefined ? 'Pick the <b>target</b> to misfire from.' : 'Now pick the <b>duck next to it</b> to hit.';
   else if (kind === 'space,cover') status = sel.space === undefined ? 'Pick <b>your duck</b> to hide.' : 'Pick the <b>duck to hide behind</b>.';
   else if (!kind) status = `Play <b>${g.cards[card.type].name}</b>?`;
+  else if (card.type === 'doubleBarrel') status = 'Double Barrel: pick <b>two neighbouring spaces</b> on the target rail.';
   else status = `${g.cards[card.type].name}: pick a <b>highlighted space</b>.`;
   setHTML('status', status);
 
@@ -412,6 +413,7 @@ document.addEventListener('click', e => {
     case 'pickT': {
       const i = +el.dataset.i, card = g.hand.find(c => c.id === sel.card), kind = Object.keys(card.options[0]).join(',');
       if (kind === 'from,space') { sel.from = i; return render(); }
+      if (card.type === 'doubleBarrel') { const o = card.options.find(x => x.space === i) || card.options.find(x => x.space === i - 1); return finishPick({ space: o.space }); }
       return finishPick({ space: i });
     }
     case 'pickS': {
@@ -419,14 +421,14 @@ document.addEventListener('click', e => {
       if (kind === 'order') { sel.order = [...(sel.order || []), i]; return render(); }
       if (kind === 'from,space') return finishPick({ from: sel.from, space: i });
       if (kind === 'space,cover') { if (sel.space === undefined) { sel.space = i; return render(); } return finishPick({ space: sel.space, cover: i }); }
-      if (['doubleBarrel', 'twoBirds'].includes(card.type)) { const o = opts.find(x => x.space === i) || opts.find(x => x.space === i - 1); return finishPick({ space: o.space }); }
+      if (card.type === 'twoBirds') { const o = opts.find(x => x.space === i) || opts.find(x => x.space === i - 1); return finishPick({ space: o.space }); }
       return finishPick({ space: i });
     }
   }
 });
 
 // the card list in the rules (same text as the server's cards)
-const CARD_INFO = {"takeAim":["🎯","Take Aim","Put a target over any space that has no target."],"shoot":["💥","Shoot","Shoot a targeted space. The target is used up."],"quickShot":["⚡","Quick Shot","Aim and shoot in one go: shoot any space."],"doubleBarrel":["🔫","Double Barrel","Shoot two targeted spaces next to each other."],"misfire":["😵","Misfire","Pick a target and shoot the duck right next to it instead. That target is used up."],"twoBirds":["🦆","Two Birds","Shoot two ducks next to each other that are both targeted."],"bumpLeft":["⬅️","Bump Left","Move a target one space left (not onto another target)."],"bumpRight":["➡️","Bump Right","Move a target one space right (not onto another target)."],"lineForward":["⏩","Line Forward","Every card moves forward one space. The front card goes under the duck deck."],"hangBack":["🐢","Hang Back","Swap one of your ducks with the card right behind it."],"moveAhead":["🐇","Move Ahead","Swap one of your ducks with the card right in front of it."],"fastForward":["🚀","Fast Forward","Move one of your ducks to the front of the line."],"disorderly":["🔀","Disorderly Conduckt","Put the cards in the line in any order you like. Targets stay put."],"duckShuffle":["🌀","Duck Shuffle","Shuffle the line back into the duck deck and deal 6 new cards. Targets stay put."],"duckAndCover":["🛡️","Duck and Cover","Hide one of your ducks behind a duck next to it. If the front duck is shot, yours survives."],"bottomsUp":["🙈","Bottoms Up","Hide one of your ducks until your next turn. Shots at it only use up the target."]};
+const CARD_INFO = {"takeAim":["🎯","Take Aim","Put a target over any space that has no target."],"shoot":["💥","Shoot","Shoot a targeted space. The target is used up."],"quickShot":["🤠","Quick Shot","Shoot any duck, even one without a target."],"doubleBarrel":["🔭","Double Barrel","Put targets over two spaces next to each other (or one, if only one is free)."],"misfire":["😵","Misfire","Shoot a duck next to a targeted card. That target is used up."],"twoBirds":["🦆","Two Birds","Shoot two targeted cards next to each other at once."],"givePeace":["☮️","Give Peace a Chance","Remove every target from the gallery."],"bumpLeft":["⬅️","Bump Left","Move a target one space left (not onto another target)."],"bumpRight":["➡️","Bump Right","Move a target one space right (not onto another target)."],"lineForward":["⏩","Line Forward","Every card moves forward one space. The front card goes under the duck deck."],"hangBack":["🐢","Hang Back","Swap one of your ducks with the card right behind it."],"moveAhead":["🐇","Move Ahead","Swap one of your ducks with the card right in front of it."],"fastForward":["🚀","Fast Forward","Move one of your ducks to the front of the line."],"disorderly":["🔀","Disorderly Conduckt","Put the cards in the line in any order you like. Targets stay put."],"duckShuffle":["🌀","Duck Shuffle","Shuffle the line back into the duck deck and deal 6 new cards. Targets stay put."],"duckAndCover":["🛡️","Duck and Cover","Hide one of your ducks behind a duck next to it. If the front duck is shot, yours survives."],"bottomsUp":["🙈","Bottoms Up","Hide any duck until your next turn. Shots at it only use up the target."],"resurrection":["👼","Resurrection","One of your shot ducks goes back to the bottom of the duck deck."]};
 $('rcards').innerHTML = Object.entries(COUNTS).map(([k, n]) => { const [ic, nm, tx] = CARD_INFO[k]; return `<div><span>${ic}</span><span><b>${nm}</b>${tx}</span><span class="n">×${n}</span></div>`; }).join('');
 </script>
 </body>

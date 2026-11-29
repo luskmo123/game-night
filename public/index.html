@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Game Night — Play board games with friends</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Cinzel:wght@700&family=Nunito:wght@700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Cinzel:wght@700&family=Monoton&family=Nunito:wght@700;900&display=swap" rel="stylesheet">
 <style>
   :root { --bg: #14121c; --card: #1f1c2b; --ink: #f2f0f7; --muted: #9c97ad; --accent: #8b7cf6; }
   * { box-sizing: border-box; }
@@ -75,6 +75,18 @@
   .g-yacht:hover .d2 { transform: rotate(10deg) translateY(-4px); }
   .g-yacht:hover .trail { opacity: 0; }
   .trail { transition: opacity .3s; }
+
+  /* Las Vegas Royale: neon strip at night, money and dice */
+  .g-vegas { --glow: rgba(255,59,212,.55); }
+  .g-vegas .logo { font-family: Monoton, "Bebas Neue", sans-serif; font-size: 25px; color: #ffe6fb; line-height: 1.25;
+    text-shadow: 0 0 4px #fff, 0 0 12px #ff3bd4, 0 0 24px #ff3bd4; }
+  .g-vegas .logo b { display: block; font-weight: 400; color: #e8fdff; text-shadow: 0 0 4px #fff, 0 0 12px #2ee6ff, 0 0 24px #2ee6ff; }
+  .g-vegas .logo small { display: block; font-family: Nunito, sans-serif; font-size: 13px; font-weight: 700; color: #ffc6f2; margin-top: 6px; text-shadow: none; letter-spacing: .5px; }
+  .g-vegas .play { background: linear-gradient(#ff7ae6, #ff3bd4); color: #1a0630; }
+  .g-vegas:hover .vd1 { transform: rotate(-200deg) translate(-14px, -6px); }
+  .g-vegas:hover .vd2 { transform: rotate(90deg) translateY(-8px); }
+  .g-vegas:hover .bl1 { transform: rotate(-12deg) translate(-8px, -4px); }
+  .g-vegas:hover .bl2 { transform: rotate(10deg) translate(8px, -6px); }
 
   /* Coming soon */
   .g-soon { cursor: default; --glow: rgba(139,124,246,.3); }
@@ -306,6 +318,57 @@
       <div class="body">
         <div class="chips"><span>👥 1–4 players</span><span>⏱ 15 min</span><span>🏆 High score</span></div>
         <div class="desc">Roll five dice up to three times, keep the ones you like, and fill a 12-box scorecard. Score a Yacht for 50!</div>
+        <button class="play" tabindex="-1">Create room</button>
+      </div>
+    </div>
+
+    <!-- LAS VEGAS ROYALE -->
+    <div class="game g-vegas" data-game="lasvegas" tabindex="0" role="button" aria-label="Create a Las Vegas Royale room">
+      <div class="cover">
+        <svg class="art" viewBox="0 0 400 210" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <defs>
+            <linearGradient id="vSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a0618"/><stop offset=".65" stop-color="#2a0c4f"/><stop offset="1" stop-color="#5a1a7a"/></linearGradient>
+            <filter id="vGlow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+            <filter id="vShadow" x="-40%" y="-40%" width="180%" height="180%"><feDropShadow dx="0" dy="6" stdDeviation="5" flood-opacity=".6"/></filter>
+            <linearGradient id="vBill" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2fae68"/><stop offset="1" stop-color="#136d3c"/></linearGradient>
+          </defs>
+          <rect width="400" height="210" fill="url(#vSky)"/>
+          <g fill="#fff"><circle cx="60" cy="18" r="1"/><circle cx="120" cy="40" r=".8"/><circle cx="190" cy="14" r="1.2"/><circle cx="250" cy="30" r=".8"/><circle cx="330" cy="12" r="1"/><circle cx="370" cy="44" r=".8"/><circle cx="20" cy="56" r=".8"/></g>
+          <!-- skyline with lit windows -->
+          <g fill="#140829">
+            <rect x="0" y="130" width="40" height="80"/><rect x="38" y="100" width="34" height="110"/><rect x="70" y="140" width="30" height="70"/>
+            <rect x="210" y="96" width="30" height="114"/><rect x="238" y="122" width="40" height="88"/><rect x="280" y="70" width="36" height="140"/><rect x="314" y="110" width="44" height="100"/><rect x="356" y="86" width="44" height="124"/>
+            <path d="M292 70 L298 50 L304 70Z"/>
+          </g>
+          <g fill="#ffd23f" opacity=".75"><rect x="44" y="108" width="4" height="4"/><rect x="56" y="120" width="4" height="4"/><rect x="44" y="132" width="4" height="4"/><rect x="286" y="80" width="4" height="4"/><rect x="298" y="96" width="4" height="4"/><rect x="306" y="80" width="4" height="4"/><rect x="364" y="96" width="4" height="4"/><rect x="380" y="112" width="4" height="4"/><rect x="216" y="106" width="4" height="4"/><rect x="226" y="124" width="4" height="4"/></g>
+          <g fill="#2ee6ff" opacity=".7"><rect x="320" y="120" width="4" height="4"/><rect x="336" y="134" width="4" height="4"/><rect x="246" y="132" width="4" height="4"/><rect x="262" y="146" width="4" height="4"/><rect x="8" y="140" width="4" height="4"/></g>
+          <!-- neon outlines on two towers -->
+          <g fill="none" stroke-width="2" filter="url(#vGlow)"><path d="M280 210 V70 H316 V210" stroke="#ff3bd4"/><path d="M356 210 V86 H400" stroke="#2ee6ff"/></g>
+          <!-- palm tree -->
+          <g fill="#0b0518"><path d="M112 210 Q116 160 108 122 L113 121 Q122 160 118 210Z"/><path d="M110 122 Q90 110 72 120 Q92 106 110 118 Q100 96 82 92 Q104 92 112 116 Q118 94 138 94 Q120 100 114 118 Q134 108 150 118 Q130 112 112 122Z"/></g>
+          <!-- money fan -->
+          <g filter="url(#vShadow)" transform="translate(150 150)">
+            <g class="mv bl1"><g transform="rotate(-18)"><rect x="-38" y="-20" width="76" height="40" rx="5" fill="url(#vBill)" stroke="#6dffb0" stroke-width="1.5"/><text y="7" text-anchor="middle" font-family="'Bebas Neue', Impact, sans-serif" font-size="20" fill="#eaffef">$60K</text></g></g>
+            <g class="mv bl2"><g transform="rotate(6)"><rect x="-38" y="-20" width="76" height="40" rx="5" fill="url(#vBill)" stroke="#ffd23f" stroke-width="1.5"/><text y="7" text-anchor="middle" font-family="'Bebas Neue', Impact, sans-serif" font-size="20" fill="#fff6c8">$100K</text></g></g>
+          </g>
+          <!-- neon dice: a pink die and the big yellow Biggy -->
+          <g filter="url(#vShadow)">
+            <g transform="translate(238 140) rotate(-14)"><g class="mv vd1">
+              <rect x="-22" y="-22" width="44" height="44" rx="9" fill="#ff3b6b" stroke="#fff" stroke-opacity=".6"/>
+              <g fill="#fff"><circle cx="-10" cy="-10" r="4"/><circle cx="10" cy="-10" r="4"/><circle cx="-10" cy="10" r="4"/><circle cx="10" cy="10" r="4"/><circle cx="0" cy="0" r="4"/></g>
+            </g></g>
+            <g transform="translate(310 128) rotate(12)"><g class="mv vd2">
+              <rect x="-32" y="-32" width="64" height="64" rx="13" fill="#ffd23f" stroke="#fff" stroke-width="2.5"/>
+              <g fill="#fff"><circle cx="-15" cy="-15" r="5.5"/><circle cx="15" cy="-15" r="5.5"/><circle cx="-15" cy="0" r="5.5"/><circle cx="15" cy="0" r="5.5"/><circle cx="-15" cy="15" r="5.5"/><circle cx="15" cy="15" r="5.5"/></g>
+            </g></g>
+          </g>
+        </svg>
+        <div class="logo">LAS VEGAS<b>ROYALE</b><small>Roll · Claim · Cash out</small></div>
+        <span class="tag">🎰 Dice &amp; casinos</span>
+      </div>
+      <div class="body">
+        <div class="chips"><span>👥 2–5 players</span><span>⏱ 30 min</span><span>💰 Most money</span></div>
+        <div class="desc">Roll your dice and drop them on six neon casinos. Win the majority to grab the cash, but tie someone and you both walk away empty.</div>
         <button class="play" tabindex="-1">Create room</button>
       </div>
     </div>

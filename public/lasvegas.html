@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Las Vegas Royale — Roll the dice, win the casinos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Monoton&family=Bebas+Neue&family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --night: #0a0618; --night2: #1b0b3b; --ink: #f6f0ff; --muted: #a99cc9; --panel: rgba(20,10,45,.78); --line: rgba(255,255,255,.12);
+    --pink: #ff3bd4; --cyan: #2ee6ff; --gold: #ffd23f; --money: #2fd27a;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--night); }
+  body { margin: 0; color: var(--ink); font-family: Nunito, "Segoe UI", system-ui, sans-serif; font-weight: 700; min-height: 100vh;
+    background:
+      radial-gradient(1px 1px at 10% 20%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 30% 8%, #fff 50%, transparent 51%),
+      radial-gradient(1.5px 1.5px at 55% 15%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 75% 5%, #fff 50%, transparent 51%),
+      radial-gradient(1px 1px at 88% 22%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 42% 28%, #fff 50%, transparent 51%),
+      radial-gradient(ellipse at 50% 120%, #5a1a7a 0%, transparent 60%),
+      linear-gradient(var(--night) 0%, var(--night2) 100%); }
+  /* skyline silhouette along the bottom */
+  body::after { content: ""; position: fixed; left: 0; right: 0; bottom: 0; height: 120px; pointer-events: none; z-index: -1; opacity: .55;
+    background: linear-gradient(transparent, rgba(255,59,212,.15)),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 120' preserveAspectRatio='none'%3E%3Cpath d='M0 120V80h30V50h20v30h25V30h15v-12h10v12h15v90h20V60h30v60h15V40l20-15 20 15v80h20V70h35v50h20V20h8V5h4v15h8v100h25V55h40v65h20V35h25v85h30V65h20v55h30V45h15V30h20v15h15v75h30V75h40v45z' fill='%23070312'/%3E%3C/svg%3E") bottom / 100% 100% no-repeat; }
+  button { font: inherit; font-weight: 900; cursor: pointer; border: 0; border-radius: 12px; padding: 10px 18px; color: #1a0630;
+    background: linear-gradient(#ff7ae6, var(--pink)); box-shadow: 0 0 18px rgba(255,59,212,.55); transition: transform .08s, filter .15s; }
+  button:hover:not(:disabled) { filter: brightness(1.1); }
+  button:active:not(:disabled) { transform: translateY(2px); }
+  button:disabled { opacity: .4; cursor: not-allowed; box-shadow: none; }
+  button.ghost { background: transparent; color: var(--cyan); border: 1.5px solid var(--cyan); box-shadow: 0 0 10px rgba(46,230,255,.35); }
+  button.small { padding: 5px 12px; font-size: 13px; border-radius: 10px; }
+  input { font: inherit; padding: 11px 14px; border-radius: 12px; border: 1.5px solid var(--line); background: rgba(0,0,0,.4); color: var(--ink); outline: none; }
+  input:focus { border-color: var(--pink); }
+  .hidden { display: none !important; }
+  .muted { color: var(--muted); font-size: 14px; }
+  .neon { font-family: Monoton, "Bebas Neue", sans-serif; font-weight: 400; color: #ffe6fb;
+    text-shadow: 0 0 4px #fff, 0 0 12px var(--pink), 0 0 26px var(--pink), 0 0 44px var(--pink); }
+  .neon .neon.c, .neon.c.gap { margin-left: .45em; }
+  .neon.c { text-shadow: 0 0 4px #fff, 0 0 12px var(--cyan), 0 0 26px var(--cyan), 0 0 44px var(--cyan); color: #e8fdff; }
+
+  .center-box { max-width: 460px; margin: 7vh auto; padding: 30px; border-radius: 22px; background: var(--panel); text-align: center;
+    border: 1.5px solid rgba(255,59,212,.5); box-shadow: 0 0 40px rgba(255,59,212,.25); }
+  .logo { font-size: 34px; margin: 0; line-height: 1.25; }
+  .plist { list-style: none; padding: 0; margin: 18px 0; text-align: left; }
+  .plist li { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+  .code { font-family: "Bebas Neue", sans-serif; font-size: 52px; letter-spacing: 12px; color: var(--gold); cursor: pointer; text-shadow: 0 0 16px rgba(255,210,63,.6); }
+  .swatch { display: inline-block; width: 16px; height: 16px; border-radius: 4px; vertical-align: -2px; margin-right: 8px; box-shadow: 0 0 8px currentColor; }
+
+  /* ---------- Game ---------- */
+  .game { max-width: 1180px; margin: 0 auto; padding: 10px 14px 140px; }
+  header { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 4px 0 12px; }
+  header .t { font-size: 22px; text-decoration: none; }
+  .pill { border: 1.5px solid var(--line); border-radius: 20px; padding: 3px 12px; font-size: 14px; background: rgba(0,0,0,.35); }
+  .pill b { color: var(--gold); }
+  .sp { flex: 1; }
+
+  .players { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+  .pl { flex: 1 1 160px; display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 14px; background: var(--panel); border: 1.5px solid var(--line); min-width: 0; }
+  .pl.now { border-color: var(--pc); box-shadow: 0 0 16px var(--pc), inset 0 0 12px rgba(255,255,255,.05); }
+  .pl .nm { font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pl .st { font-size: 12.5px; color: var(--muted); display: flex; gap: 10px; flex-wrap: wrap; }
+  .pl .st b { color: var(--ink); }
+  .pl .mine { color: var(--money); font-weight: 900; }
+  .pl.off { opacity: .55; }
+
+  /* board: casinos around the hexagonal arena */
+  .board { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; grid-template-areas: "c1 c2 c3" "arena arena arena" "c4 c5 c6"; }
+  @media (max-width: 560px) { .prow { grid-template-columns: 1fr; gap: 4px; } }
+  @media (max-width: 760px) { .board { grid-template-columns: 1fr 1fr; grid-template-areas: "arena arena" "c1 c2" "c3 c4" "c5 c6"; gap: 10px; } }
+  .casino { --nc: #fff; position: relative; border-radius: 16px; padding: 10px 12px 12px; background: linear-gradient(rgba(10,4,30,.85), rgba(25,8,55,.85));
+    border: 2px solid var(--nc); box-shadow: 0 0 10px var(--nc), inset 0 0 14px rgba(255,255,255,.04); transition: transform .15s, box-shadow .15s; min-height: 150px; }
+  .casino.hot { transform: translateY(-3px) scale(1.02); box-shadow: 0 0 28px var(--nc), 0 0 6px #fff, inset 0 0 22px var(--nc); }
+  .casino .sign { display: flex; align-items: center; gap: 8px; }
+  .casino .nm { font-family: "Bebas Neue", sans-serif; font-size: 22px; letter-spacing: 1.5px; color: #fff; text-shadow: 0 0 6px var(--nc), 0 0 14px var(--nc); line-height: 1; }
+  .casino .bills { display: flex; gap: 6px; margin: 8px 0; }
+  .bill { font-family: "Bebas Neue", sans-serif; font-size: 20px; letter-spacing: 1px; color: #eaffef; padding: 3px 9px; border-radius: 6px;
+    background: linear-gradient(135deg, #1f8f52, #126b3b); border: 1.5px solid #6dffb0; box-shadow: 0 2px 6px rgba(0,0,0,.4); }
+  .bill.big { color: #fff6c8; border-color: var(--gold); background: linear-gradient(135deg, #2d9e5e, #136d3c); }
+  .stacks { display: flex; flex-wrap: wrap; gap: 6px; min-height: 30px; }
+  .stack { display: flex; align-items: center; gap: 2px; padding: 3px 6px 3px 4px; border-radius: 10px; background: rgba(255,255,255,.06); }
+  .stack .cnt { margin-left: 4px; font-size: 12px; font-weight: 900; color: #fff; background: rgba(0,0,0,.5); border-radius: 8px; padding: 0 6px; }
+
+  /* dice: player-coloured with white pips; the Biggy is larger */
+  .die { --dc: #888; width: 26px; height: 26px; border-radius: 6px; display: inline-grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); padding: 3px; flex: none;
+    background: linear-gradient(145deg, color-mix(in srgb, var(--dc) 75%, #fff), var(--dc) 55%, color-mix(in srgb, var(--dc) 70%, #000));
+    box-shadow: 0 2px 4px rgba(0,0,0,.5), inset 0 -2px 0 rgba(0,0,0,.2); }
+  .die i { width: 5px; height: 5px; border-radius: 50%; background: #fff; place-self: center; visibility: hidden; box-shadow: 0 0 2px rgba(0,0,0,.4); }
+  .die i.on { visibility: visible; }
+  .die.biggy { width: 36px; height: 36px; border-radius: 8px; padding: 4px; outline: 2px solid rgba(255,255,255,.8); outline-offset: 1px; }
+  .die.biggy i { width: 7px; height: 7px; }
+  .die.mini { width: 14px; height: 14px; border-radius: 3px; padding: 1px; } .die.mini i { width: 2.5px; height: 2.5px; }
+  .die.mini.biggy { width: 20px; height: 20px; border-radius: 4px; outline-width: 1.5px; padding: 2px; } .die.mini.biggy i { width: 3.5px; height: 3.5px; }
+  .die.lg { width: 50px; height: 50px; border-radius: 11px; padding: 7px; } .die.lg i { width: 9px; height: 9px; }
+  .die.lg.biggy { width: 66px; height: 66px; border-radius: 14px; padding: 9px; } .die.lg.biggy i { width: 12px; height: 12px; }
+  .face { width: 22px; height: 22px; --dc: #fff; } .face i { background: #1a0630; }
+
+  /* the arena */
+  .arena { grid-area: arena; position: relative; min-height: 220px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 26px 40px;
+    clip-path: polygon(6% 0, 94% 0, 100% 50%, 94% 100%, 6% 100%, 0 50%);
+    background: radial-gradient(ellipse at 50% 40%, #2b0f5c 0%, #160733 70%), #160733; }
+  .arena::before { content: ""; position: absolute; inset: 0; pointer-events: none; clip-path: inherit;
+    background: linear-gradient(90deg, var(--pink), var(--cyan), var(--pink)); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; padding: 3px; }
+  .arena .msg { font-size: 18px; text-align: center; }
+  .arena .msg b { color: var(--gold); }
+  .groups { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+  .grp { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 10px; border-radius: 14px; background: rgba(255,255,255,.05); border: 1.5px solid rgba(255,255,255,.15);
+    color: var(--ink); box-shadow: none; transition: transform .12s, border-color .12s, box-shadow .12s; }
+  .grp .dd { display: flex; gap: 4px; align-items: center; }
+  .grp .to { font-size: 12px; color: var(--muted); }
+  button.grp { background: rgba(255,255,255,.05); }
+  button.grp:hover { transform: translateY(-3px); border-color: var(--nc); box-shadow: 0 0 16px var(--nc); filter: none; }
+  .rollbtn { font-size: 26px; padding: 14px 54px; letter-spacing: 3px; font-family: "Bebas Neue", sans-serif; border-radius: 16px; }
+  .tumble .die { animation: tumble .7s ease-out; }
+  @keyframes tumble { 0% { transform: translate(var(--tx), -60px) rotate(400deg) scale(.6); opacity: 0; } 60% { opacity: 1; } 100% { transform: none; } }
+
+  .log { margin-top: 16px; background: var(--panel); border-radius: 14px; padding: 8px 14px; font-size: 13px; max-height: 150px; overflow-y: auto; border: 1px solid var(--line); }
+  .log div { padding: 3px 0; border-bottom: 1px solid var(--line); }
+  .log div:last-child { border: 0; }
+
+  .modal { position: fixed; inset: 0; background: rgba(5,0,15,.72); display: flex; align-items: center; justify-content: center; z-index: 40; padding: 16px; backdrop-filter: blur(3px); }
+  .modal .box { background: linear-gradient(#1c0b3d, #120628); border-radius: 20px; padding: 22px; max-width: 620px; width: 100%; max-height: 88vh; overflow-y: auto; line-height: 1.5;
+    border: 1.5px solid rgba(255,59,212,.6); box-shadow: 0 0 40px rgba(255,59,212,.3); }
+  .modal h3 { margin: 0 0 12px; font-size: 26px; }
+  .pay { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+  .prow { --nc: #fff; display: grid; grid-template-columns: 150px 1fr; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 12px; border: 1.5px solid var(--nc);
+    box-shadow: 0 0 8px var(--nc); background: rgba(0,0,0,.3); animation: reveal .5s ease both; }
+  @keyframes reveal { from { opacity: 0; transform: translateX(-20px); } }
+  .prow .cn { white-space: nowrap; font-family: "Bebas Neue", sans-serif; font-size: 19px; letter-spacing: 1px; text-shadow: 0 0 8px var(--nc); }
+  .prow .who { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 14px; }
+  .prow .tie { text-decoration: line-through; opacity: .55; }
+  .prow .win { color: var(--money); font-weight: 900; }
+  .prow .win .bill { font-size: 15px; padding: 1px 6px; margin-left: 4px; display: inline-block; animation: fly .6s .2s ease both; }
+  @keyframes fly { from { transform: translateY(-14px) scale(1.4); opacity: 0; } }
+  .rank { display: flex; flex-direction: column; gap: 8px; margin: 10px 0 18px; }
+  .rank div { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 14px; background: rgba(255,255,255,.06); }
+  .rank div.win { background: linear-gradient(90deg, rgba(255,210,63,.3), rgba(255,59,212,.2)); border: 1.5px solid var(--gold); }
+  .rank .amt { margin-left: auto; font-family: "Bebas Neue", sans-serif; font-size: 26px; color: var(--money); }
+  .rules p { margin: 8px 0; }
+  .toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); background: #000; border: 1px solid var(--pink); color: #fff; padding: 10px 18px; border-radius: 12px; z-index: 50; }
+</style>
+</head>
+<body>
+
+<div id="nameScreen" class="center-box hidden">
+  <h1 class="logo neon">LAS VEGAS<br><span class="neon c">ROYALE</span></h1>
+  <p class="muted">Roll the dice, claim the casinos, take the cash.</p>
+  <input id="nameIn" placeholder="Your name" maxlength="16" style="width:100%;margin:14px 0">
+  <button id="goBtn" style="width:100%">Hit the Strip</button>
+  <p><a href="/" style="color:var(--muted)">← All games</a></p>
+</div>
+
+<div id="lobby" class="center-box hidden"></div>
+<div id="game" class="game hidden"></div>
+
+<div id="rules" class="modal hidden">
+  <div class="box rules">
+    <h3 class="neon c" style="font-size:22px">HOW TO PLAY</h3>
+    <p>There are <b>6 casinos</b>, one for each die face. Each round every casino gets <b>2 money cards</b>. The richest pair goes to casino 6.</p>
+    <p>Everyone has <b>8 dice</b>: 7 small and 1 big <b>Biggy</b>, which counts as <b>2 dice</b>.</p>
+    <p><b>On your turn:</b> roll all your remaining dice. Pick one number and put <b>all</b> the dice showing it on that casino. The rest come back to you. Or pay <b>1 chip</b> to skip and keep all your dice. Players with no dice left sit out until the round ends.</p>
+    <p><b>Payout:</b> when everyone has placed all their dice, each casino pays out. Players with the <b>same number of dice cancel each other</b> and win nothing there. Of the rest, the player with the most dice takes the bigger card and the second takes the other.</p>
+    <p>You get <b>2 chips</b> at the start of every round. After <b>3 rounds</b>, each leftover chip is worth $10k and the most money wins. Your money is secret: others only see how many cards you have.</p>
+    <p class="muted">2 players: a grey neutral dealer throws 8 dice into the casinos each round. It can block you and cause ties.</p>
+    <div style="text-align:right"><button data-act="closeRules">Got it</button></div>
+  </div>
+</div>
+<div id="pay" class="modal hidden"><div class="box" id="payBox"></div></div>
+<div id="toast" class="toast hidden"></div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const PIPS = { 1: [4], 2: [2, 6], 3: [2, 4, 6], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+const CASINOS = [
+  { name: 'Lucky Clover', c: '#3dff8b' }, { name: 'Desert Rose', c: '#ff5fa2' }, { name: 'Starlight', c: '#2ee6ff' },
+  { name: 'Neon Palms', c: '#ffd23f' }, { name: 'Golden Comet', c: '#ff9f1c' }, { name: 'Royal Crown', c: '#b56bff' },
+];
+const money = k => `$${k}k`;
+
+let pid = localStorage.getItem('hub_pid');
+if (!pid) { pid = (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now()); localStorage.setItem('hub_pid', pid); }
+$('nameIn').value = localStorage.getItem('hub_name') || '';
+const params = new URLSearchParams(location.search);
+let roomCode = (params.get('room') || '').toUpperCase();
+let wantCreate = params.has('create');
+
+const socket = io();
+let S = null;
+let seenRoll = null;      // last rollId shown
+let tumbleUntil = 0;      // dice in the arena tumble until this time
+let payShown = null;      // payout round whose reveal has been opened
+let payClosed = null;     // payout round the player closed
+
+function toast(m) { const t = $('toast'); t.textContent = m; t.classList.remove('hidden'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.add('hidden'), 2600); }
+function show(id) { ['nameScreen', 'lobby', 'game'].forEach(x => $(x).classList.toggle('hidden', x !== id)); }
+const send = (type, data = {}) => socket.emit('action', { type, ...data });
+
+function enter() {
+  const name = localStorage.getItem('hub_name');
+  if (!name) return show('nameScreen');
+  if (roomCode) socket.emit('join', { code: roomCode, name, playerId: pid });
+  else if (wantCreate) { wantCreate = false; socket.emit('create', { game: 'lasvegas', name, playerId: pid }); }
+  else location.href = '/';
+}
+$('goBtn').onclick = () => { const n = $('nameIn').value.trim(); if (!n) return toast('Enter your name'); localStorage.setItem('hub_name', n); enter(); };
+$('nameIn').addEventListener('keydown', e => { if (e.key === 'Enter') $('goBtn').click(); });
+
+socket.on('connect', enter);
+socket.on('state', s => {
+  if (s.game !== 'lasvegas') { location.href = `/${s.game}.html?room=${s.code}`; return; }
+  roomCode = s.code;
+  if (!params.get('room')) history.replaceState(null, '', `?room=${s.code}`);
+  if (s.g) {
+    if (seenRoll !== null && s.g.rollId > seenRoll) { tumbleUntil = Date.now() + 750; setTimeout(renderArena, 760); }
+    seenRoll = s.g.rollId;
+  } else seenRoll = null;
+  S = s;
+  render();
+});
+socket.on('errorMsg', toast);
+socket.on('noRoom', m => { alert(m); location.href = '/'; });
+socket.on('left', () => { location.href = '/'; });
+socket.on('kicked', () => { alert('You were removed from the room.'); location.href = '/'; });
+
+// ---------- helpers ----------
+function dieHTML(v, color, cls = '', style = '') {
+  const on = PIPS[v] || [];
+  return `<span class="die ${cls}" style="--dc:${color};${style}">${Array.from({ length: 9 }, (_, i) => `<i class="${on.includes(i) ? 'on' : ''}"></i>`).join('')}</span>`;
+}
+const faceIcon = n => dieHTML(n, '#fff', 'face');
+function setHTML(id, html) { const el = $(id); if (el && el._html !== html) { el.innerHTML = html; el._html = html; } }
+const colorOf = (g, id) => id === 'neutral' ? g.neutralColor : (g.players.find(p => p.id === id) || {}).color || '#888';
+const nameOf = (g, id) => id === 'neutral' ? 'Neutral' : esc((g.players.find(p => p.id === id) || {}).name || '?');
+
+// ---------- render ----------
+function render() {
+  if (!S) return;
+  if (S.phase === 'lobby') { $('pay').classList.add('hidden'); return renderLobby(); }
+  renderGame();
+}
+
+function renderLobby() {
+  show('lobby');
+  const s = S, host = s.hostId === s.you;
+  const COLORS = ['#ff3b6b', '#2ec5ff', '#ffd23f', '#3dff8b', '#b56bff'];
+  $('lobby').innerHTML = `
+    <h1 class="logo neon" style="font-size:28px">LAS&nbsp;VEGAS<span class="neon c">ROYALE</span></h1>
+    <div class="muted" style="margin-top:14px">ROOM CODE · click to copy invite link</div>
+    <div class="code" data-act="copy">${s.code}</div>
+    <div class="muted">${s.players.length}/${s.max} players · 2–5 (2 players adds a neutral dealer)</div>
+    <ul class="plist">${s.players.map((p, i) => `<li><span><span class="swatch" style="background:${COLORS[i % 5]};color:${COLORS[i % 5]}"></span>${p.id === s.hostId ? '👑 ' : ''}${esc(p.name)}${p.id === s.you ? ' <span class="muted">(you)</span>' : ''}</span>
+      ${host && p.id !== s.you ? `<button class="ghost small" data-act="kick" data-id="${p.id}">Remove</button>` : ''}</li>`).join('')}</ul>
+    <div style="display:flex;gap:8px;justify-content:center">
+      ${host ? `<button data-act="start" ${s.players.length < s.min ? 'disabled' : ''}>Open the casinos</button>` : '<span class="muted" style="align-self:center">Waiting for the host…</span>'}
+      <button class="ghost" data-act="rules">Rules</button>
+      <button class="ghost" data-act="leave">Leave</button>
+    </div>`;
+}
+
+function renderGame() {
+  show('game');
+  if (!$('board')) $('game').innerHTML = `
+    <header id="hdr"></header>
+    <div class="players" id="players"></div>
+    <div class="board" id="board">
+      ${CASINOS.map((c, i) => `<div class="casino" id="cas${i + 1}" style="grid-area:c${i + 1};--nc:${c.c}"></div>`).join('')}
+      <div class="arena" id="arena"></div>
+    </div>
+    <div class="log" id="log"></div>`;
+  const s = S, g = s.g;
+  setHTML('hdr', `
+    <a class="t neon" href="/" title="All games">LAS&nbsp;VEGAS<span class="neon c">ROYALE</span></a>
+    <span class="pill">Round <b>${g.round}/${g.rounds}</b></span>
+    <span class="pill">Room <b style="cursor:pointer" data-act="copy">${s.code}</b></span>
+    <span class="sp"></span>
+    <button class="ghost small" data-act="rules">Rules</button>
+    <button class="ghost small" data-act="leave">Leave</button>`);
+
+  // players bar: dice left, chips, number of money cards (your own total only for you)
+  setHTML('players', g.players.map(p => `
+    <div class="pl ${p.id === g.turn && ['roll', 'place'].includes(g.phase) ? 'now' : ''} ${p.connected ? '' : 'off'}" style="--pc:${p.color}">
+      ${dieHTML(6, p.color, 'biggy')}
+      <div style="min-width:0">
+        <div class="nm">${esc(p.name)}${p.id === s.you ? ' <span class="muted">(you)</span>' : ''}${p.connected ? '' : ' <span class="muted">offline</span>'}</div>
+        <div class="st"><span>🎲 <b>${p.small}</b>${p.big ? ' + Biggy' : ''}</span><span>🪙 <b>${p.chips}</b></span><span>💵 <b>${p.cards}</b> card${p.cards === 1 ? '' : 's'}</span>
+          ${p.money !== null && g.phase !== 'over' ? `<span class="mine">${money(p.money)}</span>` : ''}</div>
+      </div>
+    </div>`).join(''));
+
+  // casinos: money cards + stacks of dice per player
+  g.casinos.forEach(c => {
+    const info = CASINOS[c.num - 1];
+    const cards = c.cards.slice().sort((a, b) => b - a);
+    const stacks = Object.entries(c.dice).filter(([, d]) => d.small + d.big > 0).map(([id, d]) => {
+      const col = colorOf(g, id), w = d.small + d.big * g.biggyWeight;
+      return `<span class="stack" title="${nameOf(g, id)}: ${w}">${d.big ? dieHTML(c.num, col, 'mini biggy') : ''}${Array.from({ length: Math.min(d.small, 8) }, () => dieHTML(c.num, col, 'mini')).join('')}<span class="cnt">${w}</span></span>`;
+    }).join('');
+    setHTML(`cas${c.num}`, `
+      <div class="sign">${faceIcon(c.num)}<span class="nm">${info.name}</span></div>
+      <div class="bills">${cards.length ? cards.map((v, i) => `<span class="bill ${i === 0 ? 'big' : ''}">${money(v)}</span>`).join('') : '<span class="muted">paid out</span>'}</div>
+      <div class="stacks">${stacks || '<span class="muted" style="font-size:12px">No dice yet</span>'}</div>`);
+  });
+  setHTML('log', g.log.slice().reverse().map(l => `<div>${esc(l)}</div>`).join(''));
+  renderArena();
+  renderPayout();
+}
+
+function renderArena() {
+  if (!S || !S.g || !$('arena')) return;
+  const s = S, g = s.g;
+  const cur = g.players.find(p => p.id === g.turn);
+  const myTurn = cur && cur.id === s.you;
+  const me = g.players.find(p => p.id === s.you);
+  let html = '';
+  if (g.phase === 'roll') {
+    html = myTurn
+      ? `<div class="msg">Your turn! You have <b>${cur.small}</b> dice${cur.big ? ' + the <b>Biggy</b>' : ''}.</div><button class="rollbtn" data-act="roll">ROLL</button>`
+      : `<div class="msg">Waiting for <b>${esc(cur.name)}</b> to roll…</div>`;
+  } else if (g.phase === 'place' && g.roll) {
+    const tumbling = Date.now() < tumbleUntil;
+    if (tumbling) {
+      const all = [...g.roll.small.map(v => [v, false]), ...(g.roll.big ? [[g.roll.big, true]] : [])];
+      html = `<div class="groups tumble">${all.map(([v, big], i) => dieHTML(v, cur.color, 'lg' + (big ? ' biggy' : ''), `--tx:${(i - all.length / 2) * 30}px;animation-delay:${i * 25}ms`)).join('')}</div>
+        <div class="msg">${myTurn ? 'Rolling…' : `<b>${esc(cur.name)}</b> rolls…`}</div>`;
+    } else {
+      // group the roll by number; each group goes to its casino as a whole
+      const nums = [...new Set([...g.roll.small, ...(g.roll.big ? [g.roll.big] : [])])].sort((a, b) => a - b);
+      const grp = n => {
+        const k = g.roll.small.filter(v => v === n).length, big = g.roll.big === n;
+        const dice = `${big ? dieHTML(n, cur.color, 'lg biggy') : ''}${Array.from({ length: k }, () => dieHTML(n, cur.color, 'lg')).join('')}`;
+        const label = `<span class="to">→ ${CASINOS[n - 1].name} (${k + (big ? g.biggyWeight : 0)})</span>`;
+        return myTurn
+          ? `<button class="grp" data-act="place" data-num="${n}" data-hot="${n}" style="--nc:${CASINOS[n - 1].c}"><span class="dd">${dice}</span>${label}</button>`
+          : `<div class="grp" data-hot="${n}" style="--nc:${CASINOS[n - 1].c}"><span class="dd">${dice}</span>${label}</div>`;
+      };
+      html = `<div class="msg">${myTurn ? 'Pick a number: <b>all</b> dice showing it go to that casino.' : `<b>${esc(cur.name)}</b> is choosing a casino…`}</div>
+        <div class="groups">${nums.map(grp).join('')}</div>
+        ${myTurn ? `<button class="ghost small" data-act="skip" ${me.chips < 1 ? 'disabled' : ''}>Skip turn (pay 1 chip · you have ${me.chips})</button>` : ''}`;
+    }
+  } else if (g.phase === 'payout') {
+    html = `<div class="msg">💰 Round ${g.round} payout!</div><button data-act="openPay">Show payout</button>`;
+  } else if (g.phase === 'over') {
+    html = `<div class="msg">🏁 Game over</div><button data-act="openPay">Final ranking</button>`;
+  }
+  setHTML('arena', html);
+}
+
+// Payout: reveal each casino one at a time; final ranking after round 3
+function renderPayout() {
+  const g = S.g, host = S.hostId === S.you;
+  if (g.phase !== 'payout' && g.phase !== 'over') { $('pay').classList.add('hidden'); return; }
+  const key = g.phase + g.round;
+  if (payClosed === key) return;
+  if (payShown === key && !$('pay').classList.contains('hidden')) return;
+  payShown = key;
+  if (g.phase === 'payout') {
+    const rows = g.payout.results.slice().reverse().map((r, i) => {
+      const info = CASINOS[r.num - 1];
+      const who = Object.entries(r.counts).sort((a, b) => b[1] - a[1]).map(([id, n]) => {
+        const w = r.winners.find(x => x.id === id);
+        const tie = r.cancelled.includes(id);
+        return `<span class="${tie ? 'tie' : ''} ${w ? 'win' : ''}"><span class="swatch" style="background:${colorOf(g, id)};color:${colorOf(g, id)}"></span>${nameOf(g, id)} ${n}${tie ? ' (tie)' : ''}${w ? `<span class="bill">${money(w.card)}</span>` : ''}</span>`;
+      }).join('');
+      return `<div class="prow" style="--nc:${info.c};animation-delay:${i * .9}s"><span class="cn">${r.num} · ${info.name}</span><span class="who">${who || '<span class="muted">No dice here</span>'}</span></div>`;
+    }).join('');
+    const last = g.round >= g.rounds;
+    $('payBox').innerHTML = `<h3 class="neon c" style="font-size:22px">ROUND ${g.round} PAYOUT</h3>
+      <div class="pay">${rows}</div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;animation:reveal .4s ${6 * .9}s both">
+        <button class="ghost" data-act="closePay">See the board</button>
+        <button data-act="continue">${last ? 'Final results' : `Start round ${g.round + 1}`}</button>
+      </div>`;
+  } else {
+    const ranked = g.players.slice().sort((a, b) => b.final - a.final);
+    const medal = ['🥇', '🥈', '🥉', '4️⃣', '5️⃣'];
+    $('payBox').innerHTML = `<h3 class="neon" style="font-size:24px">${g.winners.includes(S.you) ? 'YOU WIN!' : 'FINAL RESULTS'}</h3>
+      <div class="rank">${ranked.map((p, i) => `<div class="${g.winners.includes(p.id) ? 'win' : ''}"><span>${medal[i] || ''}</span><span class="swatch" style="background:${p.color};color:${p.color}"></span>
+        <span>${esc(p.name)}<br><span class="muted" style="font-size:12px">${p.cards} card${p.cards === 1 ? '' : 's'} ${p.moneyCards ? `(${p.moneyCards.map(money).join(' ')})` : ''} + ${p.chips} chip${p.chips === 1 ? '' : 's'}</span></span><span class="amt">${money(p.final)}</span></div>`).join('')}</div>
+      <div style="display:flex;gap:8px;justify-content:flex-end">
+        <button class="ghost" data-act="closePay">See the board</button>
+        ${host ? '<button data-act="restart">Play again</button><button class="ghost" data-act="lobby">Back to lobby</button>' : ''}
+      </div>`;
+  }
+  $('pay').classList.remove('hidden');
+}
+
+// ---------- input ----------
+document.addEventListener('click', e => {
+  if (e.target.classList.contains('modal')) {
+    if (e.target.id === 'pay') payClosed = payShown;
+    return e.target.classList.add('hidden');
+  }
+  const el = e.target.closest('[data-act]'); if (!el) return;
+  switch (el.dataset.act) {
+    case 'rules': return $('rules').classList.remove('hidden');
+    case 'closeRules': return $('rules').classList.add('hidden');
+    case 'closePay': payClosed = payShown; return $('pay').classList.add('hidden');
+    case 'openPay': payClosed = null; payShown = null; return renderPayout();
+    case 'copy': {
+      const link = `${location.origin}/lasvegas.html?room=${S.code}`;
+      navigator.clipboard?.writeText(link).then(() => toast('Invite link copied!'), () => toast(link)); return;
+    }
+    case 'start': return socket.emit('start');
+    case 'restart': payClosed = null; return send('restart');
+    case 'lobby': return socket.emit('backToLobby');
+    case 'kick': return socket.emit('kick', { targetId: el.dataset.id });
+    case 'leave': if (confirm('Leave the room?')) socket.emit('leave'); return;
+    case 'roll': return send('roll');
+    case 'place': return send('place', { num: +el.dataset.num });
+    case 'skip': return send('skip');
+    case 'continue': $('pay').classList.add('hidden'); return send('continue');
+  }
+});
+// Pointing at (or touching) a group of dice lights up its casino
+function hot(n) { document.querySelectorAll('.casino').forEach(c => c.classList.toggle('hot', c.id === `cas${n}`)); }
+document.addEventListener('pointerover', e => { const el = e.target.closest('[data-hot]'); hot(el ? el.dataset.hot : null); });
+</script>
+</body>
+</html>

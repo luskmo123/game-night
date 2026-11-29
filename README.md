@@ -1,6 +1,6 @@
 # Game Night: multiplayer board game hub
 
-Games: **The Gang** (co-op poker heist) and **Coup** (bluffing).
+Games: **The Gang** (co-op poker heist), **Coup** (bluffing), **Yacht Dice** and **Las Vegas Royale** (dice and casinos).
 
 ## Run locally
 ```
@@ -9,15 +9,22 @@ npm start
 ```
 Then open http://localhost:3000
 
+Run the tests with `npm test`.
+
 ## Project layout
 ```
 server.js            shared: rooms, codes, join/reconnect, kick/leave
 games/thegang.js     The Gang rules
 games/poker.js       poker hand evaluator (used by The Gang)
 games/coup.js        Coup rules
+games/yacht.js       Yacht Dice rules
+games/lasvegas.js    Las Vegas Royale rules (spec: docs/las-vegas-royale.md)
 public/index.html    hub menu (pick a game / join by code)
 public/thegang.html  The Gang UI
 public/coup.html     Coup UI
+public/yacht.html    Yacht Dice UI (+ yacht3d.js physics dice)
+public/lasvegas.html Las Vegas Royale UI
+tests/               node:test tests (npm test)
 ```
 
 ## Adding a new game

@@ -42,6 +42,46 @@
   .logo { font-size: 34px; margin: 0; line-height: 1.25; }
   .plist { list-style: none; padding: 0; margin: 18px 0; text-align: left; }
   .plist li { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+  /* lobby: a marquee sign, the room code, five seats (one per dice colour), mode cards */
+  #lobby { max-width: 620px; text-align: left; padding: 26px 28px; }
+  .marquee { position: relative; text-align: center; padding: 18px 10px 22px; margin-bottom: 18px; border-radius: 16px;
+    background: radial-gradient(ellipse at 50% 0%, #2a1a40, #0c0814 70%); border: 2px solid rgba(242,193,78,.55); }
+  .marquee .logo { font-size: 30px; }
+  .bulbs { position: absolute; left: 14px; right: 14px; bottom: 7px; display: flex; justify-content: space-between; }
+  .bulbs i { width: 7px; height: 7px; border-radius: 50%; background: #ffe08a; box-shadow: 0 0 6px #ffd23f, 0 0 12px #ffb300; animation: bulb 1.6s infinite; }
+  .bulbs i:nth-child(odd) { animation-delay: .8s; }
+  @keyframes bulb { 50% { opacity: .25; box-shadow: none; } }
+  @media (prefers-reduced-motion: reduce) { .bulbs i { animation: none; } }
+  .roomrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 10px 16px; margin-bottom: 16px;
+    border-radius: 14px; background: rgba(0,0,0,.35); border: 1px solid var(--line); }
+  .roomrow .code { font-size: 44px; line-height: 1; letter-spacing: 10px; }
+  .lbl { font-size: 12px; font-weight: 900; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); margin: 0 0 8px; }
+  .lbl b { color: var(--ink); }
+  .seats { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; margin-bottom: 18px; }
+  .seat { --pc: #888; display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 12px; min-width: 0;
+    background: rgba(255,255,255,.05); border: 1.5px solid color-mix(in srgb, var(--pc) 60%, transparent); box-shadow: 0 0 10px color-mix(in srgb, var(--pc) 25%, transparent); }
+  .seat.me { background: color-mix(in srgb, var(--pc) 14%, transparent); }
+  .seat .sn2 { flex: 1; min-width: 0; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .seat em { font-style: normal; font-weight: 700; color: var(--muted); font-size: 13px; }
+  .seat .die { width: 30px; height: 30px; }
+  .seat.empty { border: 1.5px dashed rgba(255,255,255,.15); box-shadow: none; color: var(--muted); font-size: 14px; }
+  .seat.empty .die { outline-color: rgba(255,255,255,.15); }
+  .seat button { padding: 2px 8px; }
+  .modes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+  .mode { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; padding: 12px 14px; border-radius: 14px; color: var(--ink);
+    background: rgba(255,255,255,.05); border: 1.5px solid rgba(255,255,255,.14); box-shadow: none; }
+  .mode .mi { font-size: 24px; } .mode b { font-size: 17px; } .mode span:last-child { font-size: 12.5px; font-weight: 700; color: var(--muted); }
+  .mode.sel { border-color: var(--gold); background: rgba(242,193,78,.12); box-shadow: 0 0 16px rgba(242,193,78,.35); }
+  .mode:disabled { opacity: 1; cursor: default; } .mode:disabled:not(.sel) { opacity: .5; }
+  .tilesrow { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+  .segs { display: flex; padding: 3px; gap: 3px; border-radius: 10px; background: rgba(255,255,255,.06); }
+  .segs button { padding: 5px 14px; border-radius: 8px; background: transparent; color: var(--muted); box-shadow: none; }
+  .segs button.sel { background: var(--gold); color: #241500; }
+  .segs button:disabled { opacity: 1; cursor: default; }
+  .lobbybtns { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding-top: 14px; border-top: 1px solid var(--line); }
+  .startbtn { font-size: 18px; padding: 12px 26px; }
+  .waithost { color: var(--muted); font-weight: 800; }
+  @media (max-width: 520px) { #lobby { padding: 18px 16px; margin: 12px auto; width: calc(100% - 24px); } .marquee .logo { font-size: 21px; } .tilesrow .muted { display: none; } .roomrow .code { font-size: 36px; } .lobbybtns, .lobbybtns > div { width: 100%; } .startbtn { width: 100%; } .lobbybtns > div button { flex: 1; } }
   .code { font-family: "Bebas Neue", sans-serif; font-size: 52px; letter-spacing: 12px; color: var(--gold); cursor: pointer; text-shadow: 0 0 16px rgba(242,193,78,.6); }
   .swatch { display: inline-block; width: 16px; height: 16px; border-radius: 4px; vertical-align: -2px; margin-right: 8px; box-shadow: 0 0 8px currentColor; }
 
@@ -90,7 +130,8 @@
   .cards .money + .money { margin-left: -1.8cqw; margin-top: 1cqw; }
   .cards .paid { font-size: 1.1cqw; color: var(--muted); white-space: nowrap; }
   /* tile text sits on the gold trapezoid drawn in the ring; the name strip is on the tile's outer edge */
-  .tilebox { width: 27cqw; height: 6.5cqw; display: flex; flex-direction: column; color: #1d1405; cursor: help; }
+  .tilebox { width: 27cqw; height: 6.5cqw; display: flex; flex-direction: column; color: #1d1405; cursor: pointer; transition: filter .15s; }
+  .tilebox:hover { filter: drop-shadow(0 0 .6cqw rgba(255,224,138,.9)); }
   .tilebox.up { flex-direction: column-reverse; }
   .tilebox.down .tb { padding-top: .9cqw; } .tilebox.up .tb { padding-bottom: .9cqw; }
   .tilebox .tb { flex: 1; display: flex; align-items: center; gap: .7cqw; padding: 0 3.2cqw; min-height: 0; }
@@ -296,6 +337,15 @@
   .rw { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
   .rw i { font-style: normal; font-size: 11.5px; font-weight: 800; padding: 2px 7px; border-radius: 8px; background: rgba(47,210,122,.15); color: #8ff0b8; }
   .rw i.bad { background: rgba(255,80,110,.15); color: #ff8fa6; }
+  /* one tile's details, opened by tapping the tile on the board */
+  .tinfo { max-width: 440px; }
+  .tinfo .tcard { padding: 14px; background: linear-gradient(160deg, rgba(246,220,140,.16), rgba(201,148,52,.08)); border-color: rgba(242,193,78,.45); }
+  .tinfo .tcard .ti { font-size: 34px; } .tinfo .tcard > div > b { font-size: 20px; color: var(--gold); } .tinfo .tcard p { font-size: 14.5px; }
+  .tinfo .where { margin: 10px 0 4px; font-size: 13.5px; color: var(--muted); }
+  .tinfo .where .face { width: 18px; height: 18px; padding: 2px; border-radius: 4px; vertical-align: -4px; } .tinfo .where .face i { width: 3.5px; height: 3.5px; }
+  .tinfo .where b { color: var(--ink); }
+  .tinfo .live { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,.05); font-size: 14px; }
+  .tinfo .live .lbl { margin: 0 6px 0 0; }
   .toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); background: #000; border: 1px solid var(--gold); color: #fff; padding: 10px 18px; border-radius: 12px; z-index: 50; }
 </style>
 </head>
@@ -391,6 +441,7 @@
     <div style="text-align:right;margin-top:14px"><button data-act="closeRules">Got it</button></div>
   </div>
 </div>
+<div id="tileinfo" class="modal hidden"><div class="box tinfo" id="tileinfoBox"></div></div>
 <div id="pay" class="modal hidden"><div class="box" id="payBox"></div></div>
 <div id="toast" class="toast hidden"></div>
 
@@ -575,24 +626,40 @@ function render() {
 
 function renderLobby() {
   show('lobby');
-  const s = S, host = s.hostId === s.you;
+  const s = S, host = s.hostId === s.you, royale = s.options.royale !== false, tiles = +s.options.tiles || 3;
+  const n = s.players.length;
+  // five seats, one per dice colour; empty ones wait for friends
+  const seats = Array.from({ length: s.max }, (_, i) => {
+    const p = s.players[i];
+    if (!p) return `<div class="seat empty">${dieHTML(0, 'rgba(255,255,255,.08)', 'biggy')}<span>Waiting…</span></div>`;
+    return `<div class="seat ${p.id === s.you ? 'me' : ''}" style="--pc:${COLORS[i % 5]}">${dieHTML(6, COLORS[i % 5], 'biggy')}
+      <span class="sn2">${p.id === s.hostId ? '👑 ' : ''}${esc(p.name)}${p.id === s.you ? ' <em>(you)</em>' : ''}</span>
+      ${host && p.id !== s.you ? `<button class="ghost small" data-act="kick" data-id="${p.id}" title="Remove ${esc(p.name)}">✕</button>` : ''}</div>`;
+  }).join('');
+  const mode = (m, icon, title, text) => `<button class="mode ${(royale === (m === 'royale')) ? 'sel' : ''}" ${host ? `data-act="mode" data-v="${m}"` : 'disabled'}>
+      <span class="mi">${icon}</span><b>${title}</b><span>${text}</span></button>`;
+  const need = s.min - n;
   $('lobby').innerHTML = `
-    <h1 class="logo neon" style="font-size:28px">LAS&nbsp;VEGAS<span class="neon c">ROYALE</span></h1>
-    <div class="muted" style="margin-top:14px">ROOM CODE · click to copy invite link</div>
-    <div class="code" data-act="copy">${s.code}</div>
-    <div class="muted">${s.players.length}/${s.max} players · 2–5 (2 players adds a neutral dealer)</div>
-    <div style="display:flex;gap:8px;justify-content:center;margin-top:12px">
-      ${['royale', 'basic'].map(m => { const on = (s.options.royale !== false) === (m === 'royale');
-        return `<button class="opt ${on ? 'sel' : ''}" ${host ? `data-act="mode" data-v="${m}"` : 'disabled'}>${m === 'royale' ? '👑 Royale (casino tiles)' : '🎲 Basic'}</button>`; }).join('')}
+    <div class="marquee"><h1 class="logo neon">LAS&nbsp;VEGAS<span class="neon c">ROYALE</span></h1>
+      <div class="bulbs">${'<i></i>'.repeat(22)}</div></div>
+    <div class="roomrow">
+      <div><div class="lbl">Room code</div><div class="code" data-act="copy" title="Copy invite link">${s.code}</div></div>
+      <button class="ghost small" data-act="copy">🔗 Copy invite link</button>
     </div>
-    ${s.options.royale !== false ? `<div style="display:flex;gap:6px;justify-content:center;align-items:center;margin-top:8px;flex-wrap:wrap"><span class="muted">Tiles per round:</span>
-      ${[3, 4, 5, 6].map(n => `<button class="opt small ${(+s.options.tiles || 3) === n ? 'sel' : ''}" ${host ? `data-act="tiles" data-v="${n}"` : 'disabled'}>${n}${n === 3 ? ' (normal)' : ''}</button>`).join('')}</div>` : ''}
-    <ul class="plist">${s.players.map((p, i) => `<li><span><span class="swatch" style="background:${COLORS[i % 5]};color:${COLORS[i % 5]}"></span>${p.id === s.hostId ? '👑 ' : ''}${esc(p.name)}${p.id === s.you ? ' <span class="muted">(you)</span>' : ''}</span>
-      ${host && p.id !== s.you ? `<button class="ghost small" data-act="kick" data-id="${p.id}">Remove</button>` : ''}</li>`).join('')}</ul>
-    <div style="display:flex;gap:8px;justify-content:center">
-      ${host ? `<button data-act="start" ${s.players.length < s.min ? 'disabled' : ''}>Open the casinos</button>` : '<span class="muted" style="align-self:center">Waiting for the host…</span>'}
-      <button class="ghost" data-act="rules">Rules</button>
-      <button class="ghost" data-act="leave">Leave</button>
+    <div class="lbl">Players <b>${n}/${s.max}</b>${n === 2 ? ' · a neutral dealer joins with 2 players' : ''}</div>
+    <div class="seats">${seats}</div>
+    <div class="lbl">Game mode${host ? '' : ' <span class="muted">(the host picks)</span>'}</div>
+    <div class="modes">
+      ${mode('royale', '👑', 'Royale', 'Casino tiles add special powers')}
+      ${mode('basic', '🎲', 'Basic', 'The classic game, no tiles')}
+    </div>
+    ${royale ? `<div class="tilesrow"><span class="lbl" style="margin:0">Tiles per round</span>
+      <div class="segs">${[3, 4, 5, 6].map(k => `<button class="${tiles === k ? 'sel' : ''}" ${host ? `data-act="tiles" data-v="${k}"` : 'disabled'}>${k}</button>`).join('')}</div>
+      <span class="muted">${tiles === 3 ? 'normal' : 'variant'}</span></div>` : ''}
+    <div class="lobbybtns">
+      ${host ? `<button class="startbtn" data-act="start" ${need > 0 ? 'disabled' : ''}>${need > 0 ? `Need ${need} more player${need > 1 ? 's' : ''}` : '🎰 Open the casinos'}</button>`
+        : '<div class="waithost">Waiting for the host to start…</div>'}
+      <div style="display:flex;gap:8px"><button class="ghost" data-act="rules">How to play</button><button class="ghost" data-act="leave">Leave</button></div>
     </div>`;
 }
 
@@ -607,7 +674,7 @@ function renderGame() {
         const n = i + 1, k = edgeOf(n);
         return `<div class="seg bpos" id="seg${n}" style="${at(along((R_IN + R_OUT) / 2 * COS30, k))};--rot:${ROT[k]}deg;--nc:${c.c};order:${n * 10}"></div>
           <div class="cards" id="cards${n}" style="order:${n * 10 + 1}"></div>
-          <div class="tilebox bpos ${k < 3 ? 'down' : 'up'}" id="tile${n}" style="${at(along((R_TIN + R_TOUT) / 2 * COS30, k))};--rot:${ROT[k]}deg;order:${n * 10 + 2}"></div>`;
+          <div class="tilebox bpos ${k < 3 ? 'down' : 'up'}" id="tile${n}" data-act="tileinfo" data-n="${n}" style="${at(along((R_TIN + R_TOUT) / 2 * COS30, k))};--rot:${ROT[k]}deg;order:${n * 10 + 2}"></div>`;
       }).join('')}
       <div class="panel" id="panel"></div>
     </div>
@@ -940,6 +1007,18 @@ function choicePayload(g) {
   return out;
 }
 
+// Tile details: the same card as in the rules, plus its casino and its live state
+function showTileInfo(n) {
+  const g = S && S.g, t = g && g.tiles.find(x => x.casino === n);
+  if (!t) return;
+  const card = [...document.querySelectorAll('#rp-tiles .tcard')].find(c => c.querySelector('b').textContent === t.name);
+  $('tileinfoBox').innerHTML = `${card ? `<div class="tcard">${card.innerHTML}</div>` : `<div class="tcard"><span class="ti">${t.icon}</span><div><b>${t.name}</b><p>${esc(t.full)}</p></div></div>`}
+    <div class="where">Next to ${faceIcon(n)} <b>${CASINOS[n - 1].name}</b> · ${['primeTime', 'badLuck', 'blackBox'].includes(t.id) ? 'it acts at the end of the round' : 'put dice there to activate it'}</div>
+    <div class="live"><span class="lbl">Right now</span>${tileState(g, t)}</div>
+    <div style="text-align:right;margin-top:14px"><button data-act="closeTileinfo">Got it</button></div>`;
+  $('tileinfo').classList.remove('hidden');
+}
+
 // Payout: reveal each casino one at a time; final ranking after round 3
 function renderPayout() {
   const g = S.g, host = S.hostId === S.you;
@@ -992,6 +1071,8 @@ document.addEventListener('click', e => {
   switch (el.dataset.act) {
     case 'rules': return $('rules').classList.remove('hidden');
     case 'closeRules': return $('rules').classList.add('hidden');
+    case 'tileinfo': return showTileInfo(+el.dataset.n);
+    case 'closeTileinfo': return $('tileinfo').classList.add('hidden');
     case 'rtab':
       document.querySelectorAll('.rtab').forEach(b => b.classList.toggle('sel', b === el));
       $('rp-basics').classList.toggle('hidden', el.dataset.v !== 'basics');

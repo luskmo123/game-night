@@ -62,28 +62,97 @@
   .pl .mine { color: var(--money); font-weight: 900; }
   .pl.off { opacity: .55; }
 
-  /* The board, laid out like the real one: a gold hexagon dice tray with the six casinos around it
-     (3 Marina, 4 Plaza on top; 2 Kings, 5 Cleopatra beside it; 1 Miracle, 6 Sunset below) */
-  .board { display: grid; grid-template-columns: 1fr 1.3fr 1fr; gap: 14px; grid-template-areas: "c3 arena c4" "c2 arena c5" "c1 arena c6"; }
-  @media (max-width: 900px) { .board { grid-template-columns: 1fr 1fr; grid-template-areas: "arena arena" "c1 c2" "c3 c4" "c5 c6"; gap: 10px; } }
-  .casino { --nc: #fff; position: relative; border-radius: 16px; padding: 10px 12px 12px; overflow: hidden;
-    background: radial-gradient(circle at 80% 20%, rgba(255,255,255,.05) 0 6px, transparent 7px), radial-gradient(circle at 20% 70%, rgba(255,255,255,.04) 0 9px, transparent 10px),
-      radial-gradient(circle at 60% 85%, rgba(255,255,255,.04) 0 5px, transparent 6px), linear-gradient(#0b0a10, #12101a);
-    border: 1.5px solid color-mix(in srgb, var(--nc) 55%, transparent); box-shadow: 0 0 12px color-mix(in srgb, var(--nc) 45%, transparent), inset 0 0 20px rgba(0,0,0,.6);
-    transition: transform .15s, box-shadow .15s; min-height: 160px; }
-  .casino.hot { transform: translateY(-3px) scale(1.02); box-shadow: 0 0 28px var(--nc), 0 0 6px #fff, inset 0 0 22px color-mix(in srgb, var(--nc) 40%, transparent); }
-  .casino.closed { opacity: .55; }
-  @media (max-width: 900px) { .casino.closed::after { top: auto; bottom: 8px; font-size: 14px; } }
-  .casino.closed::after { content: "⛔ NO ENTRY"; position: absolute; top: 10px; right: 10px; z-index: 1; font-family: "Bebas Neue", sans-serif; font-size: 18px; letter-spacing: 1px;
-    background: #b3141e; color: #fff; padding: 2px 10px; border-radius: 12px; box-shadow: 0 0 12px #ff3b3b; }
-  .casino .sign { display: flex; align-items: center; gap: 10px; }
-  .casino .nm { font-family: Yellowtail, cursive; font-size: 32px; color: #fff; line-height: 1; letter-spacing: .5px;
-    text-shadow: 0 0 3px #fff, 0 0 10px var(--nc), 0 0 22px var(--nc), 0 0 34px var(--nc); }
-  .casino .sky { position: absolute; right: 0; bottom: 0; width: 46%; height: 52%; opacity: .2; pointer-events: none; }
-  .casino .bills { display: flex; gap: 6px; margin: 8px 0; position: relative; }
-  .bill { font-family: "Bebas Neue", sans-serif; font-size: 20px; letter-spacing: 1px; color: #eaffef; padding: 3px 9px; border-radius: 6px;
-    background: linear-gradient(135deg, #1f8f52, #126b3b); border: 1.5px solid #6dffb0; box-shadow: 0 2px 6px rgba(0,0,0,.4); }
-  .bill.big { color: #fff6c8; border-color: var(--gold); background: linear-gradient(135deg, #2d9e5e, #136d3c); }
+  /* The board, like the real one: a flat-topped black hexagon ring of six casinos around the gold dice arena.
+     Sunset on top, then clockwise Miracle, Kings, Marina, Plaza, Cleopatra. Tiles attach outside their casino. */
+  .board { position: relative; width: min(100%, 1250px); margin: 0 auto; aspect-ratio: 1200 / 1000; container-type: inline-size; }
+  .ringsvg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .segp { fill: url(#segfill); stroke: var(--nc); stroke-opacity: .35; stroke-width: 2; transition: stroke-opacity .15s; }
+  .segp.hot { stroke-opacity: 1; stroke-width: 5; filter: drop-shadow(0 0 12px var(--nc)); }
+  .segp.closed { fill: #1c0609; }
+  .tshape { display: none; } .tshape.on { display: inline; }
+  .bpos { position: absolute; transform: translate(-50%, -50%) rotate(var(--rot, 0deg)); }
+  .seg { --nc: #fff; width: 21cqw; height: 9.4cqw; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .5cqw; pointer-events: none; }
+  .seg .sh { display: flex; align-items: center; gap: .7cqw; }
+  .seg .nm { font-family: Yellowtail, cursive; font-size: 3.2cqw; line-height: 1; color: #fff; transition: text-shadow .15s;
+    text-shadow: 0 0 .25cqw #fff, 0 0 .9cqw var(--nc), 0 0 1.8cqw var(--nc), 0 0 2.8cqw var(--nc); }
+  .seg.hot .nm { text-shadow: 0 0 .3cqw #fff, 0 0 1.2cqw var(--nc), 0 0 2.6cqw var(--nc), 0 0 4cqw var(--nc), 0 0 5cqw var(--nc); }
+  .seg .face { width: 2.3cqw; height: 2.3cqw; padding: .25cqw; border-radius: .5cqw; } .seg .face i { width: .42cqw; height: .42cqw; }
+  .seg .stacks { justify-content: center; gap: .4cqw; min-height: 0; }
+  .seg .stack { padding: .2cqw .45cqw .2cqw .3cqw; border-radius: .8cqw; gap: .12cqw; background: rgba(255,255,255,.09); }
+  .seg .die.mini { width: 1.15cqw; height: 1.15cqw; padding: .08cqw; border-radius: .25cqw; } .seg .die.mini i { width: .2cqw; height: .2cqw; }
+  .seg .die.mini.biggy { width: 1.6cqw; height: 1.6cqw; outline-width: .12cqw; } .seg .die.mini.biggy i { width: .28cqw; height: .28cqw; }
+  .seg .stack .cnt { font-size: 1cqw; padding: 0 .45cqw; margin-left: .25cqw; }
+  .seg .ne { font-family: "Bebas Neue", sans-serif; font-size: 1.3cqw; letter-spacing: .05em; background: #b3141e; color: #fff; padding: .1cqw .6cqw; border-radius: 1cqw; box-shadow: 0 0 1cqw #ff3b3b; }
+  .seg.closed .nm { opacity: .45; }
+  .seg .empty { font-size: 1cqw; color: var(--muted); }
+  /* the two money cards next to each casino, slightly offset like on the table */
+  .cards { position: absolute; display: flex; align-items: flex-start; transform: translate(-50%, -50%); }
+  .cards .money + .money { margin-left: -1.8cqw; margin-top: 1cqw; }
+  .cards .paid { font-size: 1.1cqw; color: var(--muted); white-space: nowrap; }
+  /* tile text sits on the gold trapezoid drawn in the ring; the name strip is on the tile's outer edge */
+  .tilebox { width: 27cqw; height: 6.5cqw; display: flex; flex-direction: column; color: #1d1405; cursor: help; }
+  .tilebox.up { flex-direction: column-reverse; }
+  .tilebox.down .tb { padding-top: .9cqw; } .tilebox.up .tb { padding-bottom: .9cqw; }
+  .tilebox .tb { flex: 1; display: flex; align-items: center; gap: .7cqw; padding: 0 3.2cqw; min-height: 0; }
+  .tilebox .ti { font-size: 2cqw; line-height: 1; }
+  .tilebox .tt { min-width: 0; }
+  .tilebox .tx { display: block; font-size: .95cqw; font-weight: 800; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tilebox .tv { display: flex; flex-wrap: wrap; gap: .3cqw; align-items: center; font-size: .95cqw; margin-top: .2cqw; }
+  .tilebox .tn { height: 1.45cqw; flex: none; display: flex; align-items: center; justify-content: center; color: var(--gold); font-family: Georgia, serif; font-weight: 700; font-size: 1.15cqw; letter-spacing: .05em; }
+  .tilebox .die.mini { width: 1.1cqw; height: 1.1cqw; padding: .07cqw; border-radius: .22cqw; } .tilebox .die.mini i { width: .19cqw; height: .19cqw; }
+  .tilebox .grey i { width: .75cqw; height: .75cqw; } .tilebox .track span { font-size: .85cqw; padding: .05cqw .4cqw; }
+  .tilebox .swatch { width: 1cqw; height: 1cqw; margin-right: .3cqw; }
+  .tilebox .bill { font-size: 1cqw; padding: .05cqw .4cqw; }
+  .tilebox:empty { display: none; }
+  .bill { font-family: "Bebas Neue", sans-serif; font-size: 15px; letter-spacing: 1px; color: #fff6c8; padding: 1px 6px; border-radius: 5px; background: linear-gradient(135deg, #2d9e5e, #136d3c); border: 1px solid var(--gold); }
+
+  /* money cards, drawn like the real ones: white border, value colour, big serif number, corner values, a "$" watermark */
+  .money { --mc: #6f6a1e; position: relative; display: inline-block; flex: none; width: 8.6cqw; height: 5.3cqw; border-radius: .55cqw; background: #f3efe2; box-shadow: 0 .3cqw .9cqw rgba(0,0,0,.65); }
+  .money .mi { position: absolute; inset: .3cqw; border-radius: .35cqw; overflow: hidden; display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(ellipse at 50% 50%, color-mix(in srgb, var(--mc) 45%, #fff) 0%, var(--mc) 50%, color-mix(in srgb, var(--mc) 45%, #000) 100%); }
+  .money .mi::before { content: "$"; position: absolute; font: 700 5cqw/1 Georgia, serif; color: rgba(255,255,255,.13); }
+  .money .mi::after { content: ""; position: absolute; inset: .45cqw .95cqw; border: 1px solid rgba(255,255,255,.3); border-radius: .25cqw; }
+  .money b { position: relative; z-index: 1; font: 700 1.55cqw/1 Georgia, serif; color: #fff; letter-spacing: -.03em; text-shadow: 0 0 .25cqw #000, 0 .08cqw .1cqw #000; }
+  .money .c { position: absolute; z-index: 1; font: 700 .5cqw/1 Georgia, serif; color: rgba(255,255,255,.72); }
+  .money .c.a { top: .25cqw; left: .35cqw; } .money .c.b { top: .25cqw; right: .35cqw; } .money .c.d { bottom: .25cqw; left: .35cqw; } .money .c.e { bottom: .25cqw; right: .35cqw; }
+  .money.px { width: 86px; height: 53px; border-radius: 6px; box-shadow: 0 3px 8px rgba(0,0,0,.6); }
+  .money.px .mi { inset: 3px; border-radius: 4px; } .money.px .mi::before { font-size: 48px; } .money.px .mi::after { inset: 4px 9px; }
+  .money.px b { font-size: 16px; } .money.px .c { font-size: 5px; }
+  .money.px .c.a, .money.px .c.b { top: 3px; } .money.px .c.d, .money.px .c.e { bottom: 3px; } .money.px .c.a, .money.px .c.d { left: 4px; } .money.px .c.b, .money.px .c.e { right: 4px; }
+  .money.px.sm { width: 58px; height: 36px; vertical-align: middle; margin-left: 4px; } .money.px.sm .mi { inset: 2px; } .money.px.sm .mi::before { font-size: 30px; }
+  .money.px.sm .mi::after { inset: 3px 6px; } .money.px.sm b { font-size: 11px; } .money.px.sm .c { display: none; }
+
+  /* tile choices float in a panel over the middle of the board */
+  .panel { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(580px, 62%); max-height: 90%; overflow-y: auto; z-index: 5; padding: 16px;
+    background: rgba(12,9,20,.95); border: 1.5px solid var(--gold); border-radius: 18px; box-shadow: 0 0 50px rgba(0,0,0,.85), 0 0 22px rgba(242,193,78,.35); }
+  .panel:empty { display: none; }
+
+  /* phones and narrow windows: the same pieces stacked, tray first */
+  @media (max-width: 979px) {
+    .board { aspect-ratio: auto; display: flex; flex-direction: column; gap: 0; container-type: normal; }
+    .ringsvg { display: none; }
+    .bpos, .cards, .panel { position: static; transform: none; }
+    .arena { position: relative !important; left: 0 !important; top: 0 !important; transform: none !important; width: 100% !important; order: 0; }
+    .panel { width: auto; max-height: none; order: 1; margin-top: 10px; }
+    .seg { width: auto; height: auto; flex-direction: row; justify-content: space-between; flex-wrap: wrap; padding: 10px 12px; margin-top: 14px; border-radius: 14px 14px 0 0; pointer-events: auto;
+      background: linear-gradient(#0b0a10, #12101a); border: 1.5px solid color-mix(in srgb, var(--nc) 55%, transparent); border-bottom: 0; box-shadow: 0 0 10px color-mix(in srgb, var(--nc) 35%, transparent); }
+    .seg.hot { box-shadow: 0 0 22px var(--nc); }
+    .seg .nm { font-size: 30px; } .seg .sh { gap: 10px; } .seg .face { width: 26px; height: 26px; padding: 3px; border-radius: 6px; } .seg .face i { width: 4.5px; height: 4.5px; }
+    .seg .stacks { gap: 6px; } .seg .stack { padding: 3px 6px 3px 4px; gap: 2px; border-radius: 10px; } .seg .stack .cnt { font-size: 12px; padding: 0 6px; margin-left: 4px; }
+    .seg .die.mini { width: 14px; height: 14px; padding: 1px; border-radius: 3px; } .seg .die.mini i { width: 2.5px; height: 2.5px; }
+    .seg .die.mini.biggy { width: 20px; height: 20px; outline-width: 1.5px; } .seg .die.mini.biggy i { width: 3.5px; height: 3.5px; }
+    .seg .ne { font-size: 14px; padding: 1px 8px; border-radius: 10px; } .seg .empty { font-size: 12px; }
+    .cards { padding: 8px 12px 10px; gap: 8px; background: #0e0c14; border: 1.5px solid #2a2436; border-top: 0; border-radius: 0 0 14px 14px; }
+    .cards .money + .money { margin: 0; } .cards .paid { font-size: 13px; }
+    .board .money { width: 86px; height: 53px; border-radius: 6px; } .board .money .mi { inset: 3px; border-radius: 4px; } .board .money .mi::before { font-size: 48px; }
+    .board .money .mi::after { inset: 4px 9px; } .board .money b { font-size: 16px; } .board .money .c { font-size: 5px; }
+    .board .money .c.a, .board .money .c.b { top: 3px; } .board .money .c.d, .board .money .c.e { bottom: 3px; } .board .money .c.a, .board .money .c.d { left: 4px; } .board .money .c.b, .board .money .c.e { right: 4px; }
+    .tilebox { width: auto; height: auto; margin-top: 6px; flex-direction: column !important; border-radius: 8px; overflow: hidden; background: linear-gradient(160deg, #f6dc8c, #e1b552 60%, #cf9d3b); border: 2px solid #0c0a06; }
+    .tilebox .tb { padding: 6px 8px; gap: 8px; } .tilebox .ti { font-size: 20px; } .tilebox .tx { font-size: 12px; white-space: normal; } .tilebox .tv { font-size: 12px; gap: 4px; margin-top: 3px; }
+    .tilebox .tn { height: auto; padding: 2px 0 3px; font-size: 13px; background: #0c0a06; }
+    .tilebox .die.mini { width: 14px; height: 14px; padding: 1px; } .tilebox .die.mini i { width: 2.5px; height: 2.5px; } .tilebox .grey i { width: 9px; height: 9px; }
+    .tilebox .track span { font-size: 10.5px; padding: 1px 5px; } .tilebox .swatch { width: 14px; height: 14px; } .tilebox .bill { font-size: 13px; }
+  }
   .stacks { display: flex; flex-wrap: wrap; gap: 6px; min-height: 30px; position: relative; }
   .stack { display: flex; align-items: center; gap: 2px; padding: 3px 6px 3px 4px; border-radius: 10px; background: rgba(255,255,255,.07); }
   .stack .cnt { margin-left: 4px; font-size: 12px; font-weight: 900; color: #fff; background: rgba(0,0,0,.5); border-radius: 8px; padding: 0 6px; }
@@ -103,27 +172,25 @@
   .face { width: 28px; height: 28px; --dc: #f3dc8f; border-radius: 7px; } .face i { background: #2a1a00; box-shadow: none; }
   .die.bl { --dc: #1b1b20; } .die.bl i { background: #d9dde3; }
 
-  /* the gold hexagon dice tray */
-  .arena { grid-area: arena; position: relative; min-height: 520px; padding: 12px;
-    filter: drop-shadow(0 0 18px rgba(242,193,78,.35));
-    clip-path: polygon(22% 0, 78% 0, 100% 50%, 78% 100%, 22% 100%, 0 50%);
+  /* the gold dice arena: a regular hexagon in the middle of the ring */
+  .arena { position: absolute; left: 50%; top: 50%; width: 38%; aspect-ratio: 1.1547; transform: translate(-50%, -50%); z-index: 1;
+    clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
     background: linear-gradient(135deg, #f7d77e, #b8862b 35%, #f2c14e 55%, #8a5f17 80%, #e2b04a); }
-  .tray { position: absolute; inset: 12px; clip-path: polygon(22% 0, 78% 0, 100% 50%, 78% 100%, 22% 100%, 0 50%);
+  .tray { position: absolute; inset: 2.6% 2.25%; clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
     background: radial-gradient(circle at 30% 30%, rgba(255,255,200,.08) 0 14px, transparent 15px), radial-gradient(circle at 70% 60%, rgba(255,255,200,.06) 0 22px, transparent 23px),
       radial-gradient(circle at 45% 80%, rgba(255,255,200,.05) 0 12px, transparent 13px), radial-gradient(ellipse at 50% 40%, #241d12, #050403 75%);
     box-shadow: inset 0 0 40px rgba(0,0,0,.9); }
   .tray canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-  .trayui { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 10px; padding: 26px 14%; overflow-y: auto; }
+  .trayui { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 8px; padding: 6% 18%; overflow-y: auto; }
   /* while 3D dice are in the tray: message on top, group buttons at the bottom, the dice in between stay clickable */
   .trayui.d3 { justify-content: space-between; padding-top: 18px; padding-bottom: 18px; pointer-events: none; }
   .trayui.d3 > * { pointer-events: auto; }
   .trayui.d3 .choice.hiding { visibility: hidden; }
-  .trayui.d3 { padding-left: 12%; padding-right: 12%; }
+  .trayui.d3 { padding-left: 14%; padding-right: 14%; }
   /* keep text inside the hexagon's narrower top and bottom edges */
-  .trayui.d3 .msg { max-width: 54%; } .trayui.d3 .choice { max-width: 66%; }
-  @media (max-width: 900px) { .trayui.d3 .msg, .trayui.d3 .choice { max-width: 92%; } }
+  .trayui.d3 .msg { max-width: 52%; } .trayui.d3 .choice { max-width: 62%; }
   .cgroups { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
-  .cgrp { --nc: #fff; display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 12px; font-size: 13px; color: var(--ink);
+  .cgrp { --nc: #fff; display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; border-radius: 12px; font-size: 13px; color: var(--ink);
     background: rgba(10,8,16,.85); border: 1.5px solid color-mix(in srgb, var(--nc) 60%, transparent); box-shadow: none; }
   button.cgrp:hover:not(:disabled) { border-color: var(--nc); box-shadow: 0 0 14px var(--nc); filter: none; }
   .cgrp .die { width: 20px; height: 20px; padding: 2px; border-radius: 5px; } .cgrp .die i { width: 4px; height: 4px; }
@@ -132,7 +199,7 @@
   .tray .opt { padding: 5px 9px; font-size: 13px; border-radius: 10px; }
   .tray .opt .face { width: 20px; height: 20px; padding: 2px; } .tray .opt .face i { width: 4px; height: 4px; }
   .tray .choice { gap: 8px; } .tray .choice .row { gap: 6px; } .tray .msg { font-size: 15px; }
-  @media (max-width: 900px) { .arena, .tray { clip-path: polygon(8% 0, 92% 0, 100% 50%, 92% 100%, 8% 100%, 0 50%); } .arena { min-height: 500px; } .trayui { padding: 20px 9%; } .trayui.d3 { padding-left: 7%; padding-right: 7%; } .cgrp { font-size: 12px; padding: 4px 8px; gap: 4px; } }
+  @media (max-width: 979px) { .cgrp { font-size: 12px; padding: 4px 8px; gap: 4px; } }
   .tray .msg { font-size: 17px; text-align: center; }
   .tray .msg b { color: var(--gold); }
   .groups { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
@@ -194,7 +261,7 @@
   .prow .who { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 14px; }
   .prow .tie { text-decoration: line-through; opacity: .55; }
   .prow .win { color: var(--money); font-weight: 900; }
-  .prow .win .bill { font-size: 15px; padding: 1px 6px; margin-left: 4px; display: inline-block; animation: fly .6s .2s ease both; }
+  .prow .win .money { animation: fly .6s .2s ease both; }
   @keyframes fly { from { transform: translateY(-14px) scale(1.4); opacity: 0; } }
   .rank { display: flex; flex-direction: column; gap: 8px; margin: 10px 0 18px; }
   .rank div { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 14px; background: rgba(255,255,255,.06); }
@@ -265,6 +332,77 @@ const COLORS = ['#ff4d5e', '#3d8bff', '#ffd23f', '#3ddc6a', '#a660ff'];
 const SKY = `<svg class="sky" viewBox="0 0 100 60" preserveAspectRatio="none"><path d="M0 60V40h8V28h6v12h6V18h4V10h3v8h4v42h6V32h8v28h5V22l7-8 7 8v38h5V36h9v24h6V26h5v34z" fill="currentColor"/></svg>`;
 const money = k => `$${k}k`;
 
+// ---------- board geometry (a 1200 x 1000 drawing, scaled to the page) ----------
+// The real ring: a flat-topped hexagon around the arena. Sunset on top, then clockwise Miracle, Kings, Marina, Plaza, Cleopatra.
+const BW = 1200, BH = 1000, CX = 600, CY = 500;
+const R_IN = 236, R_OUT = 372, R_TIN = 382, R_TOUT = 472;  // ring and tile band (corner radii)
+const COS30 = Math.cos(Math.PI / 6);
+const vtx = (r, i) => [CX + r * Math.cos(i * Math.PI / 3), CY + r * Math.sin(i * Math.PI / 3)];
+const edgeOf = n => (n + 4) % 6;               // casino number -> ring edge (edge 0 is the lower-right one)
+const ROT = [-60, 0, 60, -60, 0, 60];          // per edge: text runs along the edge and is never upside down
+const midDir = k => (60 * k + 30) * Math.PI / 180;
+const along = (a, k) => [CX + a * Math.cos(midDir(k)), CY + a * Math.sin(midDir(k))];
+const at = ([x, y]) => `left:${(x / BW * 100).toFixed(2)}%;top:${(y / BH * 100).toFixed(2)}%`;
+const pts = list => list.map(p => p.map(v => v.toFixed(1)).join(',')).join(' ');
+const band = (r1, r2, k) => pts([vtx(r1, k), vtx(r1, k + 1), vtx(r2, k + 1), vtx(r2, k)]);
+const hexPts = r => pts([0, 1, 2, 3, 4, 5].map(i => vtx(r, i)));
+// The two money cards sit just outside the casino's tile (or the ring, when it has no tile)
+function cardsPos(k, hasTile) {
+  const m = midDir(k), ext = 102 * Math.abs(Math.cos(m)) + 38 * Math.abs(Math.sin(m));
+  return along((hasTile ? R_TOUT : R_OUT) * COS30 + ext + 8, k);
+}
+const SKYLINE = 'M0 0V-28h9v-14h7v14h6v-38h4v-9h3v9h5v47h8v-24h11v24h6v-44l8-10 8 10v44h6v-30h10v30h7v-18h8v18z';
+
+function ringSVG() {
+  let seed = 7;
+  const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+  const dots = Array.from({ length: 54 }, () => {
+    const a = rnd() * 6.283, d = R_IN + 8 + rnd() * (R_OUT - R_IN - 10);
+    return `<circle cx="${(CX + d * Math.cos(a)).toFixed(0)}" cy="${(CY + d * Math.sin(a)).toFixed(0)}" r="${(3 + rnd() * 12).toFixed(1)}" fill="url(#bok)" opacity="${(.25 + rnd() * .55).toFixed(2)}"/>`;
+  }).join('');
+  const segs = CASINOS.map((c, i) => {
+    const n = i + 1, k = edgeOf(n);
+    const a = vtx(R_OUT - 3, k), b = vtx(R_OUT - 3, k + 1);
+    const base = [a[0] + (b[0] - a[0]) * .86, a[1] + (b[1] - a[1]) * .86];
+    const rot = 60 * k + 30 + 270; // buildings stand on the outer edge and grow inward
+    return `<clipPath id="sc${n}"><polygon points="${band(R_IN, R_OUT, k)}"/></clipPath>
+      <polygon class="segp" id="segp${n}" points="${band(R_IN, R_OUT, k)}" style="--nc:${c.c}"/>
+      <g clip-path="url(#sc${n})" pointer-events="none"><path d="${SKYLINE}" fill="${c.c}" opacity=".55" transform="translate(${base[0].toFixed(1)} ${base[1].toFixed(1)}) rotate(${rot}) scale(.8) translate(-62 0)"/></g>`;
+  }).join('');
+  const seps = [0, 1, 2, 3, 4, 5].map(k => { const p = vtx(R_IN - 6, k), q = vtx(R_OUT + 8, k);
+    return `<line x1="${p[0].toFixed(1)}" y1="${p[1].toFixed(1)}" x2="${q[0].toFixed(1)}" y2="${q[1].toFixed(1)}" stroke="#07050f" stroke-width="7"/>`; }).join('');
+  const tiles = CASINOS.map((c, i) => {
+    const n = i + 1, k = edgeOf(n), notch = along(R_TIN * COS30, k);
+    return `<g class="tshape" id="tshape${n}" filter="url(#tilesh)"><polygon points="${band(R_TIN, R_TOUT, k)}" fill="url(#tileg)" stroke="#0c0a06" stroke-width="3"/>
+      <polygon points="${band(R_TOUT - 19, R_TOUT, k)}" fill="#0c0a06"/>
+      <circle cx="${notch[0].toFixed(1)}" cy="${notch[1].toFixed(1)}" r="11" fill="#0c0a06"/></g>`;
+  }).join('');
+  return `<svg class="ringsvg" viewBox="0 0 ${BW} ${BH}" aria-hidden="true">
+    <defs>
+      <radialGradient id="segfill" cx="50%" cy="50%" r="65%"><stop offset="0" stop-color="#1b1626"/><stop offset="1" stop-color="#060509"/></radialGradient>
+      <radialGradient id="bok"><stop offset="0" stop-color="#fff1c4" stop-opacity=".55"/><stop offset="1" stop-color="#fff1c4" stop-opacity="0"/></radialGradient>
+      <linearGradient id="tileg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6dc8c"/><stop offset=".6" stop-color="#e1b552"/><stop offset="1" stop-color="#c99434"/></linearGradient>
+      <clipPath id="ringclip"><polygon points="${hexPts(R_OUT)}"/></clipPath>
+      <filter id="ringsh" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="10" stdDeviation="16" flood-color="#000" flood-opacity=".85"/></filter>
+      <filter id="tilesh" x="-20%" y="-30%" width="140%" height="160%"><feDropShadow dx="0" dy="4" stdDeviation="5" flood-color="#000" flood-opacity=".7"/></filter>
+    </defs>
+    <polygon points="${hexPts(R_OUT + 7)}" fill="#050407" filter="url(#ringsh)"/>
+    ${segs}
+    <g clip-path="url(#ringclip)" pointer-events="none">${dots}</g>
+    ${seps}
+    <polygon points="${hexPts(R_OUT + 7)}" fill="none" stroke="rgba(242,193,78,.35)" stroke-width="2"/>
+    ${tiles}
+  </svg>`;
+}
+
+// Money cards, coloured by value like the real ones
+const MC = { 30: '#6f6a1e', 40: '#2f7a33', 50: '#1d6b73', 60: '#5b2b70', 70: '#8c2c70', 80: '#8c3027', 90: '#9a5a1c', 100: '#857a1c' };
+function moneyCard(v, cls = '') {
+  const f = `${v},000`;
+  return `<span class="money ${cls}" style="--mc:${MC[v] || '#6f6a1e'}" title="$${f}"><span class="mi"><span class="c a">${f}</span><span class="c b">${f}</span><span class="c d">${f}</span><span class="c e">${f}</span><b>${f}</b></span></span>`;
+}
+
+
 let pid = localStorage.getItem('hub_pid');
 if (!pid) { pid = (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now()); localStorage.setItem('hub_pid', pid); }
 $('nameIn').value = localStorage.getItem('hub_name') || '';
@@ -325,9 +463,9 @@ const colorOf = (g, id) => id === 'neutral' ? g.neutralColor : id === 'grey' ? g
 const nameOf = (g, id) => id === 'neutral' ? 'Neutral' : id === 'grey' ? 'Grey dice' : esc((g.players.find(p => p.id === id) || {}).name || '?');
 const swatch = (g, id) => `<span class="swatch" style="background:${colorOf(g, id)};color:${colorOf(g, id)}"></span>`;
 const blackDice = (d, size = 'mini') => (d || []).map(v => dieHTML(v, '#1b1b20', `${size} bl`)).join(' ');
-const stacksOf = (g, dice, face) => Object.entries(dice || {}).filter(([, d]) => d.small + d.big > 0).map(([id, d]) => {
+const stacksOf = (g, dice, face, max = 8) => Object.entries(dice || {}).filter(([, d]) => d.small + d.big > 0).map(([id, d]) => {
   const col = colorOf(g, id), w = d.small + d.big * g.biggyWeight, f = id === 'grey' ? 0 : face; // grey dice are blank
-  return `<span class="stack" title="${nameOf(g, id)}: ${w}">${d.big ? dieHTML(f, col, 'mini biggy') : ''}${Array.from({ length: Math.min(d.small, 8) }, () => dieHTML(f, col, 'mini')).join('')}<span class="cnt">${w}</span></span>`;
+  return `<span class="stack" title="${nameOf(g, id)}: ${w}">${d.big ? dieHTML(f, col, 'mini biggy') : ''}${Array.from({ length: Math.min(d.small, max) }, () => dieHTML(f, col, 'mini')).join('')}<span class="cnt">${w}</span></span>`;
 }).join('');
 const trackHTML = (items, on) => `<span class="track">${items.map((x, i) => `<span class="${i === on ? 'on' : ''}">${x}</span>`).join('')}</span>`;
 
@@ -387,9 +525,15 @@ function renderGame() {
   if (!$('board')) $('game').innerHTML = `
     <header id="hdr"></header>
     <div class="players" id="players"></div>
-    <div class="board" id="board">
-      ${CASINOS.map((c, i) => `<div class="casino" id="cas${i + 1}" style="grid-area:c${i + 1};--nc:${c.c};color:${c.c}"></div>`).join('')}
+    <div class="board" id="board">${ringSVG()}
       <div class="arena"><div class="tray"><canvas id="lvcv"></canvas><div class="trayui" id="arena"></div></div></div>
+      ${CASINOS.map((c, i) => {
+        const n = i + 1, k = edgeOf(n);
+        return `<div class="seg bpos" id="seg${n}" style="${at(along((R_IN + R_OUT) / 2 * COS30, k))};--rot:${ROT[k]}deg;--nc:${c.c};order:${n * 10}"></div>
+          <div class="cards" id="cards${n}" style="order:${n * 10 + 1}"></div>
+          <div class="tilebox bpos ${k < 3 ? 'down' : 'up'}" id="tile${n}" style="${at(along((R_TIN + R_TOUT) / 2 * COS30, k))};--rot:${ROT[k]}deg;order:${n * 10 + 2}"></div>`;
+      }).join('')}
+      <div class="panel" id="panel"></div>
     </div>
     <div class="log" id="log"></div>`;
   const s = S, g = s.g;
@@ -415,15 +559,20 @@ function renderGame() {
 
   // casinos: neon sign, money cards, stacks of dice per player, and the tile next to casinos 1-3
   g.casinos.forEach(c => {
-    const info = CASINOS[c.num - 1];
+    const n = c.num, k = edgeOf(n), info = CASINOS[n - 1];
     const cards = c.cards.slice().sort((a, b) => b - a);
-    const t = g.tiles.find(x => x.casino === c.num);
-    $(`cas${c.num}`).classList.toggle('closed', !!c.closed);
-    setHTML(`cas${c.num}`, `${SKY}
-      <div class="sign">${faceIcon(c.num)}<span class="nm">${info.name}</span></div>
-      <div class="bills">${cards.length ? cards.map((v, i) => `<span class="bill ${i === 0 ? 'big' : ''}">${money(v)}</span>`).join('') : '<span class="muted">paid out</span>'}</div>
-      <div class="stacks">${stacksOf(g, c.dice, c.num) || '<span class="muted" style="font-size:12px">No dice yet</span>'}</div>
-      ${t ? `<div class="tile" title="${esc(t.full)}"><div class="tb"><span class="ti">${t.icon}</span><div><span class="tx">${esc(t.short)}</span><span class="tv">${tileState(g, t)}</span></div></div><div class="tn">${t.name}</div></div>` : ''}`);
+    const t = g.tiles.find(x => x.casino === n);
+    $(`seg${n}`).classList.toggle('closed', !!c.closed);
+    $(`segp${n}`).classList.toggle('closed', !!c.closed);
+    setHTML(`seg${n}`, `<div class="sh">${faceIcon(n)}<span class="nm">${info.name}</span>${c.closed ? '<span class="ne">⛔ NO ENTRY</span>' : ''}</div>
+      <div class="stacks">${stacksOf(g, c.dice, n, 4) || '<span class="empty">No dice yet</span>'}</div>`);
+    const [x, y] = cardsPos(k, !!t), cel = $(`cards${n}`);
+    cel.style.left = `${(x / BW * 100).toFixed(2)}%`;
+    cel.style.top = `${(y / BH * 100).toFixed(2)}%`;
+    setHTML(`cards${n}`, cards.length ? cards.map(v => moneyCard(v)).join('') : '<span class="paid">paid out</span>');
+    $(`tshape${n}`).classList.toggle('on', !!t);
+    $(`tile${n}`).title = t ? t.full : '';
+    setHTML(`tile${n}`, t ? `<div class="tb"><span class="ti">${t.icon}</span><div class="tt"><span class="tx">${esc(t.short)}</span><span class="tv">${tileState(g, t)}</span></div></div><div class="tn">${t.name}</div>` : '');
   });
   setHTML('log', g.log.slice().reverse().map(l => `<div>${esc(l)}</div>`).join(''));
   renderArena();
@@ -440,7 +589,7 @@ function renderArena() {
   let html = '';
   if (g.phase === 'roll') {
     html = myTurn
-      ? `<div class="msg">Your turn! You have <b>${cur.small}</b> dice${cur.big ? ' + the <b>Biggy</b>' : ''}.</div><button class="rollbtn" data-act="roll">ROLL</button>${me.powerPlay ? powerPlayHTML(g, me) : ''}`
+      ? `<div class="msg">Your turn! You have <b>${cur.small}</b> dice${cur.big ? ' + the <b>Biggy</b>' : ''}.</div><button class="rollbtn" data-act="roll">ROLL</button>${me.powerPlay ? `<button class="goldbtn small" data-act="ppOpen">⚡ Use Power Play</button>` : ''}`
       : `<div class="msg">Waiting for <b>${esc(cur.name)}</b> to roll…</div>`;
   }
   const use3D = g.phase === 'place' && g.roll && ensure3D();
@@ -454,14 +603,15 @@ function renderArena() {
       const stuck = nums.every(closed);
       const grp = n => {
         const k = g.roll.small.filter(v => v === n).length, big = g.roll.big === n;
-        const label = `${big ? dieHTML(n, cur.color, 'biggy') : ''}${k ? `${dieHTML(n, cur.color)}${k > 1 ? `×${k}` : ''}` : ''} ${closed(n) ? '⛔ closed' : `→ ${CASINOS[n - 1].name} <b>(${k + (big ? g.biggyWeight : 0)})</b>`}`;
+        const label = `${big ? dieHTML(n, cur.color, 'biggy') : ''}${k ? `${dieHTML(n, cur.color)}${k > 1 ? `×${k}` : ''}` : ''} ${closed(n) ? '⛔' : `<b>${k + (big ? g.biggyWeight : 0)}</b>`}`;
+        const tip = `${CASINOS[n - 1].name}${closed(n) ? ' (closed)' : `: ${k + (big ? g.biggyWeight : 0)} dice`}`;
         return myTurn
-          ? `<button class="cgrp" data-act="place" data-num="${n}" data-hot="${n}" style="--nc:${CASINOS[n - 1].c}" ${closed(n) ? 'disabled' : ''}>${label}</button>`
-          : `<span class="cgrp" data-hot="${n}" style="--nc:${CASINOS[n - 1].c}">${label}</span>`;
+          ? `<button class="cgrp" data-act="place" data-num="${n}" data-hot="${n}" title="${tip}" style="--nc:${CASINOS[n - 1].c}" ${closed(n) ? 'disabled' : ''}>${label}</button>`
+          : `<span class="cgrp" data-hot="${n}" title="${tip}" style="--nc:${CASINOS[n - 1].c}">${label}</span>`;
       };
-      html = `<div class="msg">${rolling ? (myTurn ? 'Rolling…' : `<b>${esc(cur.name)}</b> rolls…`) : myTurn ? (stuck ? 'Every number you rolled is closed. You pass this turn for free.' : 'Tap a die or a number: <b>all</b> dice showing it go to that casino.') : `<b>${esc(cur.name)}</b> is choosing a casino…`}</div>
+      html = `<div class="msg">${rolling ? (myTurn ? 'Rolling…' : `<b>${esc(cur.name)}</b> rolls…`) : myTurn ? (stuck ? 'Everything you rolled is closed: pass for free.' : 'Tap a die or a number') : `<b>${esc(cur.name)}</b> is choosing…`}</div>
         <div class="choice ${rolling ? 'hiding' : ''}"><div class="cgroups">${nums.map(grp).join('')}</div>
-        ${myTurn ? (stuck ? `<button class="goldbtn" data-act="skip">Pass</button>` : `<button class="ghost small" data-act="skip" ${me.chips < 1 ? 'disabled' : ''}>Skip turn (pay 1 chip · you have ${me.chips})</button>`) : ''}</div>`;
+        ${myTurn ? (stuck ? `<button class="goldbtn" data-act="skip">Pass</button>` : `<button class="ghost small" data-act="skip" ${me.chips < 1 ? 'disabled' : ''} title="You have ${me.chips} chip${me.chips === 1 ? '' : 's'}">Skip (1 chip)</button>`) : ''}</div>`;
     }
   } else if (g.phase === 'place' && g.roll) {
     const tumbling = Date.now() < tumbleUntil;
@@ -486,13 +636,18 @@ function renderArena() {
         ${myTurn ? (stuck ? `<button class="goldbtn" data-act="skip">Pass</button>` : `<button class="ghost small" data-act="skip" ${me.chips < 1 ? 'disabled' : ''}>Skip turn (pay 1 chip · you have ${me.chips})</button>`) : ''}`;
     }
   } else if (g.phase === 'tile' && g.pending) {
-    html = choiceHTML(s, g);
+    const t = g.tiles[g.pending.tile];
+    html = g.pending.pid === s.you ? `<div class="msg">${t.icon} <b>${t.name}</b></div><div class="muted">Make your choice</div>` : choiceHTML(s, g);
   } else if (g.phase === 'payout') {
     html = `<div class="msg">💰 Round ${g.round} payout!</div><button data-act="openPay">Show payout</button>`;
   } else if (g.phase === 'over') {
     html = `<div class="msg">🏁 Game over</div><button data-act="openPay">Final ranking</button>`;
   }
   setHTML('arena', html);
+  // the bigger choices (a tile, or Power Play) get the panel over the board
+  const panel = g.phase === 'tile' && g.pending && g.pending.pid === s.you ? choiceHTML(s, g)
+    : g.phase === 'roll' && myTurn && me.powerPlay && ppSel.open ? `${powerPlayHTML(g, me)}<div class="row" style="justify-content:center;margin-top:8px"><button class="ghost small" data-act="ppClose">Cancel</button></div>` : '';
+  setHTML('panel', panel);
   if (use3D) {
     VegasDice.show(g.roll, cur.color, g.rollId, throwId === g.rollId);
     if (throwId === g.rollId) throwId = null;
@@ -507,7 +662,7 @@ function ensure3D() {
     try {
       D.init($('lvcv'), {
         canHover,
-        hexInset: () => (matchMedia('(max-width: 900px)').matches ? .08 : .22),
+        hexInset: () => .25,
         zone: () => {
           const ui = $('arena'), m = ui.querySelector('.msg'), c = ui.querySelector('.choice');
           return { top: m ? m.offsetTop + m.offsetHeight + 6 : 60, bottom: c ? ui.clientHeight - c.offsetTop + 6 : 60 };
@@ -723,7 +878,7 @@ function renderPayout() {
       const who = Object.entries(r.counts).sort((a, b) => b[1] - a[1]).map(([id, n]) => {
         const w = r.winners.find(x => x.id === id);
         const tie = r.cancelled.includes(id);
-        return `<span class="${tie ? 'tie' : ''} ${w ? 'win' : ''}">${swatch(g, id)}${nameOf(g, id)} ${n}${tie ? ' (tie)' : ''}${w ? `<span class="bill">${money(w.card)}</span>` : ''}</span>`;
+        return `<span class="${tie ? 'tie' : ''} ${w ? 'win' : ''}">${swatch(g, id)}${nameOf(g, id)} ${n}${tie ? ' (tie)' : ''}${w ? moneyCard(w.card, 'px sm') : ''}</span>`;
       }).join('');
       return `<div class="prow" style="--nc:${info.c};animation-delay:${i * .9}s"><span class="cn script">${r.num} · ${info.name}</span><span class="who">${who || '<span class="muted">No dice here</span>'}</span></div>`;
     }).join('');
@@ -790,11 +945,15 @@ document.addEventListener('click', e => {
     case 'pcSkip': return send('tileChoice', { none: true, small: 0, big: false });
     case 'force': return send('forceResolve');
     case 'pp': ppSel[el.dataset.k] = el.dataset.v; return renderArena();
+    case 'ppOpen': ppSel = { open: true }; return renderArena();
+    case 'ppClose': ppSel = {}; return renderArena();
     case 'ppSend': { const d = { big: ppSel.die === 'b', num: +ppSel.num }; ppSel = {}; return send('powerPlay', d); }
   }
 });
 // Pointing at (or touching) a group of dice lights up its casino
-function hot(n) { document.querySelectorAll('.casino').forEach(c => c.classList.toggle('hot', c.id === `cas${n}`)); }
+function hot(n) {
+  for (let i = 1; i <= 6; i++) for (const id of [`seg${i}`, `segp${i}`]) { const el = $(id); if (el) el.classList.toggle('hot', i === +n); }
+}
 document.addEventListener('pointerover', e => {
   if (e.target.id === 'lvcv') return; // the tray handles its own hover
   const el = e.target.closest('[data-hot]'), n = el ? +el.dataset.hot : null;

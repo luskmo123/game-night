@@ -122,6 +122,26 @@
   .seg .die.mini { width: 1.15cqw; height: 1.15cqw; padding: .08cqw; border-radius: .25cqw; } .seg .die.mini i { width: .2cqw; height: .2cqw; }
   .seg .die.mini.biggy { width: 1.6cqw; height: 1.6cqw; outline-width: .12cqw; } .seg .die.mini.biggy i { width: .28cqw; height: .28cqw; }
   .seg .stack .cnt { font-size: 1cqw; padding: 0 .45cqw; margin-left: .25cqw; }
+  /* 3D dice on a casino: a cube seen from slightly above and to the side; the front face shows the casino's number */
+  .pile { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: center; gap: .15cqw .5cqw; max-width: 19cqw; }
+  .pgrp { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .25cqw; padding: .25cqw .35cqw; border-radius: .7cqw; background: rgba(255,255,255,.08); }
+  .pgrp .cnt { align-self: center; font-size: .95cqw; font-weight: 900; color: #fff; background: rgba(0,0,0,.55); border-radius: .6cqw; padding: 0 .4cqw; margin-left: .1cqw; }
+  .dw { --s: 1.85cqw; display: inline-block; width: var(--s); height: var(--s); margin-top: .45cqw; }
+  .dw.big { --s: 2.5cqw; }
+  .dw.drop { animation: dropin .6s cubic-bezier(.3,1.5,.5,1) both; }
+  .dw.drop .cube3 { animation: spinin .6s ease-out both; }
+  @keyframes dropin { 0% { transform: translateY(-3.5cqw) scale(1.3); opacity: 0; } 60% { opacity: 1; } 100% { transform: none; } }
+  @keyframes spinin { 0% { transform: rotateX(-200deg) rotateY(-280deg); } 100% { transform: rotateX(-24deg) rotateY(-32deg); } }
+  @media (prefers-reduced-motion: reduce) { .dw.drop, .dw.drop .cube3 { animation: none; } }
+  .cube3 { display: block; position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transform: rotateX(-24deg) rotateY(-32deg); }
+  .cube3 > b { --dc: #888; position: absolute; inset: 0; display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); padding: 13%; border-radius: 20%;
+    background: linear-gradient(145deg, color-mix(in srgb, var(--dc) 80%, #fff), var(--dc)); box-shadow: inset 0 0 0 1px rgba(0,0,0,.25); backface-visibility: hidden; }
+  .cube3 > b i { width: 100%; height: 100%; border-radius: 50%; background: #fff; transform: scale(.78); visibility: hidden; }
+  .cube3 > b i.on { visibility: visible; }
+  .cube3 > .f { transform: translateZ(calc(var(--s) / 2)); }
+  .cube3 > .t { transform: rotateX(90deg) translateZ(calc(var(--s) / 2)); filter: brightness(1.18); }
+  .cube3 > .r { transform: rotateY(90deg) translateZ(calc(var(--s) / 2)); filter: brightness(.72); }
+  .cube3.blank > b i { visibility: hidden !important; }
   .seg .ne { font-family: "Bebas Neue", sans-serif; font-size: 1.3cqw; letter-spacing: .05em; background: #b3141e; color: #fff; padding: .1cqw .6cqw; border-radius: 1cqw; box-shadow: 0 0 1cqw #ff3b3b; }
   .seg.closed .nm { opacity: .45; }
   .seg .empty { font-size: 1cqw; color: var(--muted); }
@@ -182,6 +202,9 @@
     .seg .stacks { gap: 6px; } .seg .stack { padding: 3px 6px 3px 4px; gap: 2px; border-radius: 10px; } .seg .stack .cnt { font-size: 12px; padding: 0 6px; margin-left: 4px; }
     .seg .die.mini { width: 14px; height: 14px; padding: 1px; border-radius: 3px; } .seg .die.mini i { width: 2.5px; height: 2.5px; }
     .seg .die.mini.biggy { width: 20px; height: 20px; outline-width: 1.5px; } .seg .die.mini.biggy i { width: 3.5px; height: 3.5px; }
+    .pile { max-width: none; gap: 4px 8px; } .pgrp { gap: 4px; padding: 3px 6px; border-radius: 10px; } .pgrp .cnt { font-size: 12px; padding: 0 6px; border-radius: 8px; }
+    .dw { --s: 22px; margin-top: 6px; } .dw.big { --s: 30px; }
+    @keyframes dropin { 0% { transform: translateY(-40px) scale(1.3); opacity: 0; } 60% { opacity: 1; } 100% { transform: none; } }
     .seg .ne { font-size: 14px; padding: 1px 8px; border-radius: 10px; } .seg .empty { font-size: 12px; }
     .cards { padding: 8px 12px 10px; gap: 8px; background: #0e0c14; border: 1.5px solid #2a2436; border-top: 0; border-radius: 0 0 14px 14px; }
     .cards .money + .money { margin: 0; } .cards .paid { font-size: 13px; }
@@ -590,6 +613,28 @@ const colorOf = (g, id) => id === 'neutral' ? g.neutralColor : id === 'grey' ? g
 const nameOf = (g, id) => id === 'neutral' ? 'Neutral' : id === 'grey' ? 'Grey dice' : esc((g.players.find(p => p.id === id) || {}).name || '?');
 const swatch = (g, id) => `<span class="swatch" style="background:${colorOf(g, id)};color:${colorOf(g, id)}"></span>`;
 const blackDice = (d, size = 'mini') => (d || []).map(v => dieHTML(v, '#1b1b20', `${size} bl`)).join(' ');
+// One 3D die: front face shows n, the top and right faces show neighbouring numbers
+const SIDES = { 0: [0, 0], 1: [2, 3], 2: [3, 1], 3: [1, 2], 4: [5, 6], 5: [6, 4], 6: [4, 5] };
+const pipsOf = n => Array.from({ length: 9 }, (_, i) => `<i class="${(PIPS[n] || []).includes(i) ? 'on' : ''}"></i>`).join('');
+const cube3 = (n, color, big, drop) => `<span class="dw ${big ? 'big' : ''} ${drop ? 'drop' : ''}" ${drop ? `style="animation-delay:${drop}ms"` : ''}><span class="cube3 ${n ? '' : 'blank'}">
+  <b class="f" style="--dc:${color}">${pipsOf(n)}</b><b class="t" style="--dc:${color}">${pipsOf(SIDES[n][0])}</b><b class="r" style="--dc:${color}">${pipsOf(SIDES[n][1])}</b></span></span>`;
+// The dice on a casino as little 3D cubes, grouped by player. Dice added since the last update drop in.
+const seenDice = {};
+function pileOf(g, n, dice) {
+  const groups = Object.entries(dice || {}).filter(([, d]) => d.small + d.big > 0);
+  // the first time a casino is drawn nothing animates; after that, dice of a player new to it count as new
+  const ckey = `${g.round}:${n}`, known = ckey in seenDice;
+  seenDice[ckey] = true;
+  if (!groups.length) return '';
+  return `<div class="pile">${groups.map(([id, d]) => {
+    const col = colorOf(g, id), face = id === 'grey' ? 0 : n, total = d.small + d.big, key = `${g.round}:${n}:${id}`;
+    const fresh = Math.max(0, total - (seenDice[key] ?? (known ? 0 : total)));
+    seenDice[key] = total;
+    const list = [...(d.big ? [true] : []), ...Array(d.small).fill(false)];
+    return `<span class="pgrp" title="${nameOf(g, id)}: ${d.small + d.big * g.biggyWeight}">${list.map((big, i) => cube3(face, col, big, i >= total - fresh ? 1 + (i - (total - fresh)) * 70 : 0)).join('')}
+      <span class="cnt">${d.small + d.big * g.biggyWeight}</span></span>`;
+  }).join('')}</div>`;
+}
 const stacksOf = (g, dice, face, max = 8) => Object.entries(dice || {}).filter(([, d]) => d.small + d.big > 0).map(([id, d]) => {
   const col = colorOf(g, id), w = d.small + d.big * g.biggyWeight, f = id === 'grey' ? 0 : face; // grey dice are blank
   return `<span class="stack" title="${nameOf(g, id)}: ${w}">${d.big ? dieHTML(f, col, 'mini biggy') : ''}${Array.from({ length: Math.min(d.small, max) }, () => dieHTML(f, col, 'mini')).join('')}<span class="cnt">${w}</span></span>`;
@@ -708,7 +753,7 @@ function renderGame() {
     $(`seg${n}`).classList.toggle('closed', !!c.closed);
     $(`segp${n}`).classList.toggle('closed', !!c.closed);
     setHTML(`seg${n}`, `<div class="sh">${faceIcon(n)}<span class="nm">${info.name}</span>${c.closed ? '<span class="ne">⛔ NO ENTRY</span>' : ''}</div>
-      <div class="stacks">${stacksOf(g, c.dice, n, 4) || '<span class="empty">No dice yet</span>'}</div>`);
+      ${pileOf(g, n, c.dice) || '<span class="empty">No dice yet</span>'}`);
     const [x, y] = cardsPos(k, !!t), cel = $(`cards${n}`);
     cel.style.left = `${(x / BW * 100).toFixed(2)}%`;
     cel.style.top = `${(y / BH * 100).toFixed(2)}%`;

@@ -40,7 +40,7 @@ function faceMat(color, v) {
   g.addColorStop(0, light); g.addColorStop(1, dark);
   x.fillStyle = g; x.fillRect(0, 0, 128, 128);
   const r = v === 1 ? 15 : 11.5;
-  for (const i of PIPS[v]) {
+  for (const i of PIPS[v] || []) { // v = 0: a blank grey die
     const cx = 32 + (i % 3) * 32, cy = 32 + Math.floor(i / 3) * 32;
     x.fillStyle = 'rgba(0,0,0,.35)'; x.beginPath(); x.arc(cx + 1.5, cy + 2, r, 0, Math.PI * 2); x.fill();
     x.fillStyle = '#ffffff'; x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.fill();
@@ -337,5 +337,139 @@ const VegasDice = {
   render() { if (this.renderer) this.renderer.render(this.scene, this.camera); },
 };
 
+// ---------- dice resting on the casinos ----------
+// One transparent canvas over the whole board. The page lays out invisible placeholders (.dw[data-face]) in each casino's pile;
+// every placeholder becomes a real 3D die lying on the table at that spot, its number facing up, turned a little.
+// Newly placed dice fall in and settle. The canvas only redraws when something changes.
+const OPP = { 0: 0, 1: 6, 2: 5, 3: 4, 4: 3, 5: 2, 6: 1 };
+const RING = { 1: [2, 3], 2: [3, 1], 3: [1, 2], 4: [5, 6], 5: [6, 4], 6: [4, 5], 0: [0, 0] };
+const VegasBoard = {
+  ok: false,
+  init(canvas) {
+    this.canvas = canvas;
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+    this.renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.scene = new THREE.Scene();
+    // orthographic so dice keep the same size everywhere; tilted so the top and a bit of the sides show
+    this.camera = new THREE.OrthographicCamera(-1, 1, 1, -1, -2000, 2000);
+    this.tilt = THREE.MathUtils.degToRad(20);
+    this.camera.position.set(0, Math.cos(this.tilt) * 1000, Math.sin(this.tilt) * 1000);
+    this.camera.lookAt(0, 0, 0);
+    this.scene.add(new THREE.HemisphereLight(0xfff6e8, 0x302040, 1.5));
+    const sun = new THREE.DirectionalLight(0xffffff, 2.2);
+    sun.position.set(-300, 900, 400);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(2048, 2048);
+    sun.shadow.radius = 3;
+    this.sun = sun;
+    this.scene.add(sun, sun.target);
+    this.floor = new THREE.Mesh(new THREE.PlaneGeometry(8000, 8000), new THREE.ShadowMaterial({ opacity: .5 }));
+    this.floor.rotation.x = -Math.PI / 2;
+    this.floor.receiveShadow = true;
+    this.scene.add(this.floor);
+    this.geo = new RoundedBoxGeometry(1, 1, 1, 4, .14);
+    this.dice = new Map();     // key -> { mesh, ... }
+    this.anims = [];
+    new ResizeObserver(() => this.sync()).observe(canvas.parentElement);
+    this.ok = true;
+  },
+  resize() {
+    const el = this.canvas.parentElement, w = el.clientWidth, h = el.clientHeight;
+    if (!w || !h) return false;
+    if (this.w !== w || this.h !== h) {
+      this.w = w; this.h = h;
+      this.renderer.setSize(w, h, false);
+      Object.assign(this.camera, { left: -w / 2, right: w / 2, top: h / 2, bottom: -h / 2 });
+      this.camera.updateProjectionMatrix();
+      this.camera.updateMatrixWorld();
+      const s = this.sun.shadow.camera, r = Math.max(w, h);
+      Object.assign(s, { left: -r, right: r, top: r, bottom: -r, near: 1, far: 4000 });
+      s.updateProjectionMatrix();
+    }
+    return true;
+  },
+  // screen point (relative to the board) -> spot on the table
+  ground(px, py) {
+    const ray = new THREE.Raycaster();
+    ray.setFromCamera(new THREE.Vector2(px / this.w * 2 - 1, -(py / this.h) * 2 + 1), this.camera);
+    const r = ray.ray, t = -r.origin.y / r.direction.y;
+    return r.origin.clone().addScaledVector(r.direction, t);
+  },
+  makeDie(face, color) {
+    const [a, b] = RING[face];
+    // BoxGeometry faces: +X, -X, +Y (top), -Y, +Z (front), -Z
+    const labels = [a, OPP[a], face, OPP[face], b, OPP[b]];
+    const mesh = new THREE.Mesh(this.geo, labels.map(v => faceMat(color, face ? v : 0)));
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    this.scene.add(mesh);
+    return mesh;
+  },
+  // Read every placeholder on the board and match the 3D dice to them
+  sync() {
+    if (!this.ok || !this.resize()) return;
+    const box = this.canvas.parentElement.getBoundingClientRect();
+    const seen = new Set();
+    const now = performance.now();
+    for (const el of this.canvas.parentElement.querySelectorAll('.dw[data-key]')) {
+      const r = el.getBoundingClientRect();
+      if (!r.width) continue;
+      const key = el.dataset.key, face = +el.dataset.face, color = el.dataset.color;
+      seen.add(key);
+      let d = this.dice.get(key);
+      if (!d || d.face !== face || d.color !== color) {
+        if (d) this.scene.remove(d.mesh);
+        d = { mesh: this.makeDie(face, color), face, color };
+        this.dice.set(key, d);
+        if (el.classList.contains('drop')) d.drop = { start: now + (+el.dataset.delay || 0), spin: (Math.random() - .5) * 8 };
+      }
+      const size = r.width * 1.02;
+      const p = this.ground(r.left - box.left + r.width / 2, r.top - box.top + r.height / 2 + size * .25);
+      d.size = size;
+      d.pos = new THREE.Vector3(p.x, size / 2, p.z);
+      d.yaw = THREE.MathUtils.degToRad(+el.dataset.yaw || 0);
+      if (!d.drop) this.place(d, 1);
+    }
+    for (const [key, d] of this.dice) if (!seen.has(key)) { this.scene.remove(d.mesh); this.dice.delete(key); }
+    const falling = [...this.dice.values()].filter(d => d.drop);
+    if (!falling.length) return this.render();
+    this.loop();
+    // animation frames pause in background tabs: make sure every die has landed shortly after it should have
+    clearTimeout(this.safety);
+    this.safety = setTimeout(() => {
+      for (const d of this.dice.values()) if (d.drop) { delete d.drop; this.place(d, 1); }
+      this.render();
+    }, Math.max(...falling.map(d => d.drop.start - now)) + 900);
+  },
+  // t = 0 high above with a spin, t = 1 resting on the table
+  place(d, t) {
+    const e = 1 - Math.pow(1 - t, 3), bounce = t < 1 ? Math.abs(Math.sin(t * Math.PI * 2.2)) * (1 - t) * .5 : 0;
+    d.mesh.scale.setScalar(d.size);
+    d.mesh.position.set(d.pos.x, d.pos.y + (1 - e) * d.size * 5 + bounce * d.size, d.pos.z);
+    const spin = d.drop ? d.drop.spin * (1 - e) : 0;
+    d.mesh.rotation.set(spin * .7, d.yaw + spin, spin * .4);
+  },
+  loop() {
+    if (this.raf) return;
+    const tick = () => {
+      const now = performance.now();
+      let busy = false;
+      for (const d of this.dice.values()) {
+        if (!d.drop) continue;
+        const t = Math.min(1, Math.max(0, (now - d.drop.start) / 650));
+        this.place(d, t);
+        if (t >= 1) delete d.drop; else busy = true;
+      }
+      this.render();
+      this.raf = busy ? requestAnimationFrame(tick) : null;
+    };
+    this.raf = requestAnimationFrame(tick);
+  },
+  render() { this.renderer.render(this.scene, this.camera); },
+};
+
+window.VegasBoard = VegasBoard;
 window.VegasDice = VegasDice;
 window.dispatchEvent(new Event('vegasdice-loaded'));

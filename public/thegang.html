@@ -151,8 +151,8 @@
 <div id="game" class="game hidden"></div>
 
 <!-- RULES -->
-<div id="rules" class="modal hidden" data-act="closeRules">
-  <div class="box" onclick="event.stopPropagation()">
+<div id="rules" class="modal hidden">
+  <div class="box">
     <h3>How to play The Gang</h3>
     <p>You're all on the same team. Each robber gets 2 secret cards, and 5 shared cards come out over 4 rounds, just like Texas Hold'em.</p>
     <p><b>Each round, everyone takes one numbered chip</b>: ⚪ Pre-flop, 🟡 Flop, 🟠 Turn, 🔴 River. The number is your <b>guess at how strong your hand is compared to the others</b>. 1 = weakest, highest number = strongest.</p>
@@ -364,6 +364,7 @@ function renderGame() {
 
 // ---------- clicks ----------
 document.addEventListener('click', e => {
+  if (e.target.id === 'rules') return $('rules').classList.add('hidden');
   const el = e.target.closest('[data-act]'); if (!el) return;
   const a = el.dataset.act;
   if (a === 'rules') return $('rules').classList.remove('hidden');

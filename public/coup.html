@@ -118,8 +118,8 @@
 <div id="lobby" class="center-box hidden"></div>
 <div id="game" class="game hidden"></div>
 
-<div id="rules" class="modal hidden" data-act="closeRules">
-  <div class="box" onclick="event.stopPropagation()">
+<div id="rules" class="modal hidden">
+  <div class="box">
     <h3>How to play Coup</h3>
     <p>Everyone starts with <b>2 secret character cards</b> (your "influence") and coins. Lose both cards and you're out. <b>Last player standing wins.</b></p>
     <p><b>On your turn, take one action.</b> You can claim <i>any</i> character's action, whether you have that card or not. That's the bluff.</p>
@@ -335,6 +335,7 @@ function renderGame() {
 
 // ---------- clicks ----------
 document.addEventListener('click', e => {
+  if (e.target.id === 'rules') return $('rules').classList.add('hidden');
   const el = e.target.closest('[data-act]'); if (!el) return;
   const a = el.dataset.act;
   switch (a) {

@@ -22,8 +22,8 @@ const CONFIG = {
   // The 8 physical tiles are double-sided (as in the box): two sides of one tile are never out together
   TILE_SIDES: { A: ['luckyPunch', 'jackpot'], B: ['primeTime', 'fiftyFifty'], C: ['highFive', 'badLuck'], D: ['payDay', 'powerPlay'],
     E: ['noEntry', 'knockout'], F: ['blockIt', 'handicap'], G: ['blackBox', 'doubleDown'], H: ['niceDice', 'myChoice'] },
-  TILES_PER_ROUND: 3,
-  TILE_CASINOS: [1, 2, 3],
+  TILES_PER_ROUND: 3,       // rulebook variant: the host may choose 3-6 (tiles go on casinos 1, 2, 3, ...)
+  MAX_TILES: 6,
   // Rewards are { chips } or { money } ($k)
   LUCKY_PUNCH: { 1: { chips: 2 }, 2: { money: 30 }, 3: { money: 40 } },   // by number of hidden tokens, if the guess is wrong
   JACKPOT_START: 30, JACKPOT_STEP: 10, JACKPOT_MAX: 80,
@@ -36,7 +36,8 @@ const CONFIG = {
   BLOCK_IT_CLUSTERS: [1, 1, 2, 2, 3],
   HANDICAP_SETUP: [1, 1, 1, 2, 2, 2], // grey dice per casino 1..6 when Handicap is out
   HANDICAP_GROUPS: [{ size: 2, reward: { chips: 1 } }, { size: 3, reward: { money: 30 } }, { size: 4, reward: { move: true } }],
-  // Black Box tokens. The 6th value is NOT confirmed from the real tokens yet ($0 is a placeholder).
+  // Black Box tokens. The rulebook text lists 2 chips, $40k, $60k, $80k, $100k; its picture shows $0 tokens exist,
+  // so the sixth token is $0.
   BLACK_BOX_TOKENS: [{ chips: 2 }, { money: 40 }, { money: 60 }, { money: 80 }, { money: 100 }, { money: 0 }],
   BLACK_BOX_SPLITS: [[3, 3], [4, 2], [5, 1]],
   DOUBLE_DOWN_PRIZES: [60, 30],
@@ -207,10 +208,10 @@ function makeTile(id, casino) {
   if (id === 'niceDice') t.slots = { 1: null, 2: null, 3: null, 4: null, 5: null, 6: null };
   return t;
 }
-// Shuffle the physical tiles, take 3, and flip each to a random enabled side
-function pickTiles() {
+// Shuffle the physical tiles, take n, and flip each to a random enabled side
+function pickTiles(n) {
   const usable = Object.values(CONFIG.TILE_SIDES).map(sides => sides.filter(id => CONFIG.ENABLED_TILES.includes(id))).filter(s => s.length);
-  return shuffle(usable).slice(0, CONFIG.TILES_PER_ROUND).map(sides => sides[Math.floor(Math.random() * sides.length)]);
+  return shuffle(usable).slice(0, n).map(sides => sides[Math.floor(Math.random() * sides.length)]);
 }
 
 // What the active player could do with each My Choice result
@@ -223,12 +224,13 @@ function myChoiceValid(gs, pid, face, tile) {
 }
 
 // Dice this player rolled this turn that could go on Nice Dice: { face, big, placed }
-function niceDiceOptions(gs, pid) {
+function niceDiceOptions(gs, pid, tile) {
   const r = gs.turnRoll, p = gs.ps[pid];
   if (!r || r.pid !== pid) return [];
   const out = [], seen = new Set();
   const add = (face, big) => {
     const placed = face === r.placed;
+    if (placed && face !== tile.casino) return; // "a die you just placed on this casino" only
     const key = `${face}${big}${placed}`;
     if (seen.has(key)) return;
     const c = gs.casinos[face - 1], mine = c.dice[pid];
@@ -310,7 +312,7 @@ function activate(room, pid, t, after) {
       if (!weight(c.dice[pid])) return;
       return ask({ kind: 'doubleDown' });
     case 'niceDice': {
-      const options = niceDiceOptions(gs, pid);
+      const options = niceDiceOptions(gs, pid, t);
       if (!options.length) return;
       return ask({ kind: 'niceDice', options });
     }
@@ -396,6 +398,7 @@ function resolve(room, pid, d = {}) {
       break;
     }
     case 'handicap': {
+      if (d.none) { log(gs, `♿ ${p.name} leaves the grey dice where they are.`); break; }
       const c = gs.casinos[+d.casino - 1], g = CONFIG.HANDICAP_GROUPS[d.group];
       if (!c || !c.dice.grey || !c.dice.grey.small || isClosed(gs, c.num)) return fail('Pick a casino with a grey die.');
       if (!g || t.groups[d.group] >= g.size) return fail('Pick a group with an empty space.');
@@ -523,13 +526,27 @@ function defaultChoice(gs) {
   }
 }
 
+// Rulebook: "If at any time during the round no player has a clear dice majority, the token is returned to the tile."
+function checkPowerPlay(gs) {
+  for (const t of gs.tiles) {
+    if (t.id !== 'powerPlay' || !t.holder) continue;
+    const ranked = Object.values(countsOf(gs.casinos[t.casino - 1].dice)).filter(n => n > 0).sort((a, b) => b - a);
+    if (!ranked.length || ranked[0] === ranked[1]) {
+      log(gs, `⚡ Nobody has a clear majority in casino ${t.casino}: the Power Play token goes back to the tile.`);
+      t.holder = null;
+    }
+  }
+}
+
 function proceed(room, after) {
+  checkPowerPlay(room.gs);
   if (after === 'payout') return endRound(room);
   return nextTurn(room);
 }
 
 function nextTurn(room) {
   const gs = room.gs;
+  checkPowerPlay(gs);
   gs.roll = null;
   gs.turnRoll = null;
   const n = gs.order.length;
@@ -555,7 +572,7 @@ function startRound(room) {
   gs.payout = null;
   gs.pending = null;
   gs.phase = 'roll';
-  gs.tiles = gs.royale ? pickTiles().map((id, i) => makeTile(id, CONFIG.TILE_CASINOS[i])) : [];
+  gs.tiles = gs.royale ? pickTiles(gs.tileCount).map((id, i) => makeTile(id, i + 1)) : [];
   log(gs, `🎰 Round ${gs.round} of ${CONFIG.ROUNDS}. Everyone gets ${CONFIG.CHIPS_PER_ROUND} chips.`);
   if (gs.tiles.length) log(gs, `🃏 Tiles this round: ${gs.tiles.map(t => `${TILES[t.id].name} (casino ${t.casino})`).join(', ')}.`);
   if (gs.tiles.some(t => t.id === 'handicap')) {
@@ -688,6 +705,7 @@ function finish(gs) {
 // After dice land on casino num this turn: activate its tile, then move on (or wait for a choice)
 function afterPlacing(room, pid, num) {
   const gs = room.gs, t = tileAt(gs, num);
+  checkPowerPlay(gs);
   if (t) {
     activate(room, pid, t, 'turn');
     if (gs.pending) { gs.phase = 'tile'; return; }
@@ -729,7 +747,8 @@ module.exports = {
     });
     const turn = Math.floor(Math.random() * order.length);
     const royale = !(room.options && room.options.royale === false);
-    room.gs = { order, ps, royale, deck: newDeck(), casinos: [], tiles: [], round: 0, turn, roundStart: turn, phase: 'roll', roll: null, turnRoll: null,
+    const tileCount = Math.max(1, Math.min(CONFIG.MAX_TILES, Math.floor(+(room.options && room.options.tiles) || CONFIG.TILES_PER_ROUND)));
+    room.gs = { order, ps, royale, tileCount, deck: newDeck(), casinos: [], tiles: [], round: 0, turn, roundStart: turn, phase: 'roll', roll: null, turnRoll: null,
       rollId: 0, blackId: 0, pending: null, payout: null, nextStart: null, winners: null, log: [] };
     startRound(room);
   },
@@ -852,6 +871,7 @@ module.exports = {
     return {
       phase: gs.phase,
       royale: gs.royale,
+      tileCount: gs.tileCount,
       round: gs.round,
       rounds: CONFIG.ROUNDS,
       turn: gs.order[gs.turn],
@@ -860,7 +880,8 @@ module.exports = {
       deckCount: gs.deck.length,
       casinos: gs.casinos.map(c => ({ num: c.num, cards: c.cards, dice: c.dice, closed: isClosed(gs, c.num) })),
       tiles: gs.tiles.map(t => ({ ...TILES[t.id], id: t.id, casino: t.casino, pot: t.pot, holder: t.holder, clusters: t.clusters, dice: t.dice, gold: t.gold,
-        last: t.last, closed: t.closed, pos: t.pos, bar: t.bar, groups: t.groups, slots: t.slots })),
+        last: t.last, closed: t.closed, pos: t.pos, bar: t.bar, groups: t.groups, slots: t.slots,
+        tokens: t.id === 'blackBox' && !t.result ? CONFIG.BLACK_BOX_TOKENS.map(rewardText) : undefined })),
       config: { fifty: CONFIG.FIFTY_FIFTY_TRACK.map(rewardText), noEntry: CONFIG.NO_ENTRY_TRACK.map(rewardText),
         handicap: CONFIG.HANDICAP_GROUPS.map(g => ({ size: g.size, text: rewardText(g.reward) })), nice: [1, 2, 3, 4, 5, 6].map(n => rewardText(CONFIG.NICE_DICE_SLOTS[n])),
         lucky: [1, 2, 3].map(n => rewardText(CONFIG.LUCKY_PUNCH[n])), splits: CONFIG.BLACK_BOX_SPLITS },

@@ -486,6 +486,54 @@ test('Nice Dice: a just-rolled die goes on its number space, bumping any die the
   assert.equal(gs.payout.tiles.find(r => r.tile === 'niceDice').lines[0].id, 'b');
 });
 
+
+// ---------- rulebook details (from the official PDF) ----------
+test('Handicap: taking a grey die is optional (and then there is no reward)', () => {
+  const room = tileRoom(['handicap', 'payDay', 'jackpot']);
+  const gs = room.gs, t = gs.tiles[0];
+  gs.casinos[5].dice.grey = { small: 2, big: 0 };
+  lv.activate(room, 'a', t, 'turn');
+  resolve(room, 'a', { none: true });
+  assert.deepEqual([gs.casinos[5].dice.grey.small, t.groups, gs.ps.a.chips], [2, [0, 0, 0], 0]);
+});
+
+test('Power Play: the token goes back as soon as nobody has a clear majority (e.g. after Block It!)', () => {
+  // the rulebook example: casino 2 has Power Play with 1 blue, 1 yellow, 2 red; adding 2 blank dice returns red's token
+  const room = tileRoom(['blockIt', 'powerPlay', 'jackpot']);
+  const gs = room.gs, pp = gs.tiles[1];
+  put(gs, 2, 'a', 2); put(gs, 2, 'b', 1); put(gs, 2, 'c', 1);
+  lv.activate(room, 'a', pp, 'turn');
+  assert.equal(pp.holder, 'a');
+  lv.activate(room, 'b', gs.tiles[0], 'turn');
+  resolve(room, 'b', { cluster: 2, casino: 2 }); // a 2-cluster of grey dice into casino 2
+  assert.equal(pp.holder, null);
+});
+
+test('Nice Dice: an already-placed die only counts if it went into this casino', () => {
+  const room = tileRoom(['niceDice', 'myChoice', 'jackpot']);
+  const gs = room.gs, t = gs.tiles[0];
+  // a placed two 3s on casino 3 (My Choice), then activates Nice Dice through My Choice: only the unplaced 5 qualifies
+  gs.ps.a.small = 1; put(gs, 3, 'a', 2);
+  gs.turnRoll = { pid: 'a', small: [3, 3, 5], big: null, placed: 3 };
+  lv.activate(room, 'a', t, 'turn');
+  assert.deepEqual(gs.pending.options.map(o => [o.face, o.placed]), [[5, false]]);
+});
+
+test('Variant: the host can play with more tiles per round, one per casino', () => {
+  const room = { hostId: 'a', options: { royale: true, tiles: 6 }, players: 'abc'.split('').map(id => ({ id, name: id, connected: true })) };
+  lv.start(room);
+  assert.deepEqual(room.gs.tiles.map(t => t.casino), [1, 2, 3, 4, 5, 6]);
+  const sideOf = {};
+  for (const [k, sides] of Object.entries(CONFIG.TILE_SIDES)) sides.forEach(id => { sideOf[id] = k; });
+  assert.equal(new Set(room.gs.tiles.map(t => sideOf[t.id])).size, 6);
+  // a tile on casino 5 activates when dice are placed there
+  const gs = room.gs, p5 = gs.tiles[4];
+  gs.turn = gs.order.indexOf('a'); gs.phase = 'place'; gs.roll = { small: [5, 5], big: null };
+  gs.ps.a.small = 2; gs.ps.a.big = 0;
+  lv.action(room, room.players[0], 'place', { num: 5 });
+  assert.ok(gs.log.some(l => l.includes(lv.TILES[p5.id].name) || l.includes(lv.TILES[p5.id].icon)) || gs.phase === 'tile');
+});
+
 // ---------- full-game bot simulations ----------
 const cardsInPlay = gs => gs.deck.length + gs.casinos.reduce((n, c) => n + c.cards.length, 0) + Object.values(gs.ps).reduce((n, p) => n + p.won, 0);
 
@@ -511,6 +559,7 @@ function botAnswer(gs) {
     case 'fiftyFifty': return Math.random() < .4 ? { take: true } : { bet: pend.total >= 7 ? 'lower' : 'higher' };
     case 'noEntry': return t.closed && Math.random() < .3 ? { keep: true } : { casino: pick([1, 2, 3, 4, 5, 6].filter(n => n !== t.casino && n !== t.closed)) };
     case 'handicap': {
+      if (Math.random() < .15) return { none: true };
       const c = pick(gs.casinos.filter(x => !isClosed(gs, x.num) && x.dice.grey && x.dice.grey.small > 0));
       const g = pick(t.groups.map((n, i) => i).filter(i => t.groups[i] < lv.CONFIG.HANDICAP_GROUPS[i].size));
       return { casino: c.num, group: g, move: botMove(gs, pid) };
@@ -529,10 +578,12 @@ function botAnswer(gs) {
   return { pick: k };
 }
 
-function simulate(games, royale) {
+function simulate(games, royale, tiles = 3) {
   for (let g = 0; g < games; g++) {
     const n = 2 + (g % 4);
-    const room = mkRoom(n, royale);
+    const room = royale && tiles !== 3
+      ? (() => { const r = { hostId: 'a', options: { royale, tiles }, players: 'abcde'.split('').slice(0, n).map(id => ({ id, name: id, connected: true })) }; lv.start(r); return r; })()
+      : mkRoom(n, royale);
     const gs = room.gs;
     let steps = 0;
     const rounds = new Set([gs.round]);
@@ -562,3 +613,4 @@ function simulate(games, royale) {
 
 test('500 bot games, Basic (2–5 players): no stuck states, cards conserved, 3 rounds', () => simulate(500, false));
 test('500 bot games, Royale with all 16 tile faces (2–5 players): no stuck states, cards conserved, 3 rounds', () => simulate(500, true));
+test('500 bot games, Royale variant with 6 tiles per round (2–5 players)', () => simulate(500, true, 6));

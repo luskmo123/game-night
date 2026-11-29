@@ -227,7 +227,7 @@
     <p>You get <b>2 chips</b> at the start of every round. After <b>3 rounds</b>, each leftover chip is worth $10k and the most money wins. Your money is secret: others only see how many cards you have.</p>
     <p class="muted">2 players: a neutral dealer throws 8 dice into the casinos each round. It can block you and cause ties.</p>
     <h3 class="neon c" style="font-size:18px;margin-top:16px">ROYALE TILES</h3>
-    <p>In Royale mode, 3 random tiles sit next to casinos <b>1, 2 and 3</b> each round. Putting dice in one of those casinos <b>activates</b> its tile for you. Tile money comes from the bank. The 8 tiles are double-sided like the real ones, so their two sides never appear in the same round.</p>
+    <p>In Royale mode, 3 random tiles sit next to casinos <b>1, 2 and 3</b> each round (the host can choose up to 6, one per casino). Putting dice in one of those casinos <b>activates</b> its tile for you. Tile money comes from the bank. The 8 tiles are double-sided like the real ones, so their two sides never appear in the same round.</p>
     <p>👊 <b>Lucky Punch</b>: hide 1–3 tokens. If the player on your left guesses wrong you get 1 → 2 chips, 2 → $30k, 3 → $40k.<br>
     💰 <b>Jackpot</b>: roll 2 black dice. A 7 or a double wins the jackpot ($30k, growing $10k each miss, up to $80k).<br>
     📺 <b>Prime Time</b>: before payout, whoever leads this casino rolls 2 black dice and may add them to the matching casinos.<br>
@@ -235,16 +235,16 @@
     🖐️ <b>High Five</b>: the first player with 5 dice here (Biggy = 2) takes a token worth $100k.<br>
     🐈‍⬛ <b>Bad Luck</b>: before payout, everyone with the fewest dice here (0 counts) pays $50k.<br>
     💵 <b>Pay Day</b>: $10k for every casino you're in ($10k/$20k come as chips).<br>
-    ⚡ <b>Power Play</b>: a clear majority here takes the token. Instead of rolling, you may turn one of your dice to any number and place it.<br>
+    ⚡ <b>Power Play</b>: a clear majority here takes the token. Instead of rolling, you may turn one of your dice to any number and place it. If nobody has a clear majority here any more, the token goes back to the tile.<br>
     ⛔ <b>No Entry!</b>: close another casino (no dice in or out) and take the next reward: 2 chips → $30k → nothing → 1 chip → nothing, round again.<br>
     🥊 <b>Knockout?</b>: every opponent puts a remaining die in the bar (max 2 each). You take yours back. Bar dice don't count.<br>
     🧱 <b>Block It!</b>: you must move a cluster of grey dice into any casino. Grey dice play as a neutral player.<br>
-    ♿ <b>Handicap</b>: grey dice start in the casinos. Take one onto the tile: 2-space group → 1 chip, 3-space group → $30k, 4-space group → place a die as any number or take one back.<br>
-    🎁 <b>Black Box</b>: at payout, the player left of this casino's winner splits 6 hidden rewards into two piles; the winner picks one blind.<br>
+    ♿ <b>Handicap</b>: grey dice start in the casinos. You may take one onto the tile: 2-space group → 1 chip, 3-space group → $30k, 4-space group → place a die as any number or take one back.<br>
+    🎁 <b>Black Box</b>: 6 reward tokens lie face up on the tile. At payout, the player left of this casino's winner splits them face down into two piles (3+3, 4+2 or 5+1); the winner picks one blind.<br>
     ✌️ <b>Double Down</b>: move your dice from this casino onto the tile. The tile pays $60k / $30k, ties cancel.<br>
-    🎲 <b>Nice Dice</b>: put a die you just rolled on its number space (1 → 1 chip, 2 → 2 chips, 3–6 → $30k–$60k at payout). It bumps any die already there.<br>
+    🎲 <b>Nice Dice</b>: put a die you just rolled (or just placed in this casino) on its number space (1 → 1 chip, 2 → 2 chips, 3–6 → $30k–$60k at payout). It bumps any die already there.<br>
     🎯 <b>My Choice</b>: roll 2 black dice and pick one: <b>1</b> 1 chip, <b>2</b> 2 chips, <b>3</b> $30k, <b>4</b> activate another tile, <b>5</b> place a die as any number (no tile) or take one back, <b>6</b> the gold space ($60k at payout).</p>
-    <p class="muted">Hover or tap-and-hold a tile on the board to read it. Black Box: one of its 6 token values isn't confirmed from the real game yet.</p>
+    <p class="muted">Hover or tap-and-hold a tile on the board to read it.</p>
     <div style="text-align:right"><button data-act="closeRules">Got it</button></div>
   </div>
 </div>
@@ -344,7 +344,7 @@ function tileState(g, t) {
     case 'knockout': return stacksOf(g, t.bar, 0) ? `bar: ${stacksOf(g, t.bar, 0)}` : 'The bar is empty';
     case 'blockIt': return t.clusters.length ? t.clusters.map(n => `<span class="grey">${'<i></i>'.repeat(n)}</span>`).join('') : 'All grey dice used';
     case 'handicap': return cf.handicap.map((h, i) => `<span class="grey">${Array.from({ length: h.size }, (_, k) => `<i class="${k < t.groups[i] ? '' : 'empty'}"></i>`).join('')}</span> ${h.text}`).join(' ');
-    case 'blackBox': return '6 hidden tokens for this casino\'s winner';
+    case 'blackBox': return t.tokens ? `tokens: ${t.tokens.join(' · ')}` : 'Paid out';
     case 'doubleDown': return stacksOf(g, t.dice, t.casino) || 'No dice on the tile';
     case 'niceDice': return [1, 2, 3, 4, 5, 6].map(n => t.slots[n] ? dieHTML(n, colorOf(g, t.slots[n].id), 'mini' + (t.slots[n].big ? ' biggy' : '')) : `<span title="${cf.nice[n - 1]}">${dieHTML(n, 'rgba(0,0,0,.25)', 'mini')}</span>`).join('');
     case 'myChoice': return `${t.last ? `last: ${blackDice(t.last.dice)}` : ''}${t.gold ? ` gold space: ${swatch(g, t.gold.id)}` : ' gold space empty'}`;
@@ -371,6 +371,8 @@ function renderLobby() {
       ${['royale', 'basic'].map(m => { const on = (s.options.royale !== false) === (m === 'royale');
         return `<button class="opt ${on ? 'sel' : ''}" ${host ? `data-act="mode" data-v="${m}"` : 'disabled'}>${m === 'royale' ? '👑 Royale (casino tiles)' : '🎲 Basic'}</button>`; }).join('')}
     </div>
+    ${s.options.royale !== false ? `<div style="display:flex;gap:6px;justify-content:center;align-items:center;margin-top:8px;flex-wrap:wrap"><span class="muted">Tiles per round:</span>
+      ${[3, 4, 5, 6].map(n => `<button class="opt small ${(+s.options.tiles || 3) === n ? 'sel' : ''}" ${host ? `data-act="tiles" data-v="${n}"` : 'disabled'}>${n}${n === 3 ? ' (normal)' : ''}</button>`).join('')}</div>` : ''}
     <ul class="plist">${s.players.map((p, i) => `<li><span><span class="swatch" style="background:${COLORS[i % 5]};color:${COLORS[i % 5]}"></span>${p.id === s.hostId ? '👑 ' : ''}${esc(p.name)}${p.id === s.you ? ' <span class="muted">(you)</span>' : ''}</span>
       ${host && p.id !== s.you ? `<button class="ghost small" data-act="kick" data-id="${p.id}">Remove</button>` : ''}</li>`).join('')}</ul>
     <div style="display:flex;gap:8px;justify-content:center">
@@ -394,7 +396,7 @@ function renderGame() {
   setHTML('hdr', `
     <a class="t neon" href="/" title="All games">LAS&nbsp;VEGAS<span class="neon c">ROYALE</span></a>
     <span class="pill">Round <b>${g.round}/${g.rounds}</b></span>
-    <span class="pill">${g.royale ? '👑 Royale' : '🎲 Basic'}</span>
+    <span class="pill">${g.royale ? `👑 Royale${g.tileCount !== 3 ? ` · ${g.tileCount} tiles` : ''}` : '🎲 Basic'}</span>
     <span class="pill">Room <b style="cursor:pointer" data-act="copy">${s.code}</b></span>
     <span class="sp"></span>
     <button class="ghost small" data-act="rules">Rules</button>
@@ -620,6 +622,7 @@ function choiceHTML(s, g) {
         <div class="msg">…and put it on the tile:</div>
         <div class="row">${g.config.handicap.map((h, i) => opt('group', i, `<span class="grey">${Array.from({ length: h.size }, (_, k) => `<i class="${k < t.groups[i] ? '' : 'empty'}"></i>`).join('')}</span> ${h.text === 'move a die' ? 'place or take back a die' : h.text}`, t.groups[i] >= h.size)).join('')}</div>`;
       ready = pendSel.casino !== undefined && pendSel.group !== undefined;
+      skip = `<button class="ghost small" data-act="pcRaw" data-v='{"none":true}'>Don't take one (no reward)</button>`;
       if (String(pendSel.group) === '2') {
         const mv = moveHTML(g, s, me, opt);
         if (mv.possible) { body += mv.html; ready = ready && mv.ready; }
@@ -774,6 +777,7 @@ document.addEventListener('click', e => {
     case 'skip': return send('skip');
     case 'continue': $('pay').classList.add('hidden'); return send('continue');
     case 'mode': return socket.emit('setOption', { key: 'royale', value: el.dataset.v === 'royale' });
+    case 'tiles': return socket.emit('setOption', { key: 'tiles', value: +el.dataset.v });
     case 'pc': {
       const v = el.dataset.v, k = el.dataset.k;
       pendSel[k] = k === 'small' ? +v : (v === '' ? undefined : v);

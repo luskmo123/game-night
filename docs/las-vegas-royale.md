@@ -138,7 +138,12 @@ All 16 tile faces are built, on 8 double-sided tiles (A–H) like the box: two s
 | No Entry! (E1) | ring after the start arrow: 2 chips → $30k → empty → 1 chip → arrow (nothing) |
 | Handicap (F2) | setup 1 grey die in casinos 1–3, 2 in 4–6; groups 2 spaces → 1 chip, 3 → $30k, 4 → place a die as any number / take one back |
 | Nice Dice (H1) | spaces 1 → 1 chip, 2 → 2 chips, 3 → $30k, 4 → $40k, 5 → $50k, 6 → $60k |
-| Black Box (G1) | tokens 2 chips, $40k, $60k, $80k, $100k and **one unconfirmed token (placeholder $0)** |
+| Black Box (G1) | tokens 2 chips, $40k, $60k, $80k, $100k (rulebook text) and $0 (the rulebook picture shows $0 tokens) |
 
-Everything is in `CONFIG` in `games/lasvegas.js`; change `BLACK_BOX_TOKENS` once the sixth token is known.
+Everything is in `CONFIG` in `games/lasvegas.js`.
+
+Checked against the official rulebook PDF (Ravensburger 2019): Handicap is optional, the Power Play token returns whenever
+nobody has a clear majority in its casino, Nice Dice only takes an already-placed die from its own casino, Black Box tokens
+lie face up on the tile, and the host may use 3–6 tiles per round (rulebook variant).
+Not modelled: the bank is unlimited (in the box it is the leftover face-up cards, which in practice never run out).
 Casino names follow the real board: 1 Miracle, 2 Kings, 3 Marina, 4 Plaza, 5 Cleopatra, 6 Sunset.

@@ -1,0 +1,341 @@
+// Las Vegas Royale: physics dice thrown into the gold hexagon tray (Three.js + cannon-es).
+// The server decides the roll. Each screen runs a seeded throw, then relabels every die so the face that
+// landed on top shows the server's number. Dice that end up touching are eased apart. If WebGL or the
+// libraries fail, the page keeps its flat dice (window.VegasDice is never marked ok).
+import * as THREE from 'three';
+import * as CANNON from 'cannon-es';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+
+const PIPS = { 1: [4], 2: [2, 6], 3: [2, 4, 6], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+const STEP = 1 / 60;
+const MAX_STEPS = 60 * 5;
+const SNAP_FRAMES = 16;
+const BIG = 1.32;          // the Biggy's size
+const GAP = 1.5;           // finished dice are at least this many die-widths apart (centre to centre)
+// BoxGeometry face order: +X, -X, +Y, -Y, +Z, -Z (opposite faces are index ^ 1)
+const NORMALS = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]].map(a => new THREE.Vector3(...a));
+const UP = new THREE.Vector3(0, 1, 0);
+
+function mulberry32(a) {
+  return () => {
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+
+// Player-coloured face with white pips
+const matCache = new Map();
+function faceMat(color, v) {
+  const key = color + v;
+  if (matCache.has(key)) return matCache.get(key);
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const x = c.getContext('2d');
+  const base = new THREE.Color(color);
+  const light = '#' + base.clone().lerp(new THREE.Color('#ffffff'), .3).getHexString();
+  const dark = '#' + base.clone().lerp(new THREE.Color('#000000'), .22).getHexString();
+  const g = x.createLinearGradient(0, 0, 128, 128);
+  g.addColorStop(0, light); g.addColorStop(1, dark);
+  x.fillStyle = g; x.fillRect(0, 0, 128, 128);
+  const r = v === 1 ? 15 : 11.5;
+  for (const i of PIPS[v]) {
+    const cx = 32 + (i % 3) * 32, cy = 32 + Math.floor(i / 3) * 32;
+    x.fillStyle = 'rgba(0,0,0,.35)'; x.beginPath(); x.arc(cx + 1.5, cy + 2, r, 0, Math.PI * 2); x.fill();
+    x.fillStyle = '#ffffff'; x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.fill();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  const m = new THREE.MeshStandardMaterial({ map: tex, roughness: .32, metalness: .05 });
+  matCache.set(key, m);
+  return m;
+}
+
+// Face labels for a die resting with orientation q so that its top face shows v
+function labelsFor(q, v, rng) {
+  let up = 0, best = -2;
+  NORMALS.forEach((n, i) => { const d = n.clone().applyQuaternion(q).y; if (d > best) { best = d; up = i; } });
+  const labels = [];
+  labels[up] = v; labels[up ^ 1] = 7 - v;
+  const pairs = [[1, 6], [2, 5], [3, 4]].filter(p => !p.includes(v));
+  const axes = [0, 2, 4].filter(a => a !== (up & ~1));
+  if (rng() < .5) pairs.reverse();
+  axes.forEach((a, k) => { const [p, o] = rng() < .5 ? pairs[k] : pairs[k].slice().reverse(); labels[a] = p; labels[a + 1] = o; });
+  return labels;
+}
+
+// Rotate q the least amount so its most-upward face points straight up
+function flatten(q) {
+  let bestN = null, best = -2;
+  for (const n of NORMALS) { const w = n.clone().applyQuaternion(q); if (w.y > best) { best = w.y; bestN = w; } }
+  return new THREE.Quaternion().setFromUnitVectors(bestN, UP).multiply(q);
+}
+
+const VegasDice = {
+  ok: false,
+
+  init(canvas, { onPick, onHover, onSettle, canHover, hexInset, zone }) {
+    Object.assign(this, { canvas, onPick, onHover, onSettle, hexInset, zone });
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+    this.renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.scene = new THREE.Scene();
+    this.camera = new THREE.PerspectiveCamera(32, 1, 0.1, 200);
+    this.scene.add(new THREE.AmbientLight(0xfff4e0, 1.5));
+    const sun = new THREE.DirectionalLight(0xffffff, 2.4);
+    sun.position.set(-4, 12, 5);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(1024, 1024);
+    Object.assign(sun.shadow.camera, { left: -12, right: 12, top: 12, bottom: -12, near: 1, far: 40 });
+    sun.shadow.radius = 4;
+    this.scene.add(sun);
+    const gold = new THREE.PointLight(0xffc860, 18, 30);
+    gold.position.set(0, 5, 0);
+    this.scene.add(gold);
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.ShadowMaterial({ opacity: .45 }));
+    floor.rotation.x = -Math.PI / 2;
+    floor.receiveShadow = true;
+    this.scene.add(floor);
+    this.geo = new RoundedBoxGeometry(1, 1, 1, 4, .13);
+    this.ringMat = new THREE.MeshBasicMaterial({ color: 0xffd76a, side: THREE.BackSide });
+    this.dice = [];
+    this.ray = new THREE.Raycaster();
+    this.hover = null;
+    this.rollId = null;
+    this.playing = false;
+
+    canvas.addEventListener('click', e => { const d = this.pick(e); if (d && !this.playing) this.onPick(d.value); });
+    if (canHover) {
+      canvas.addEventListener('pointermove', e => { const d = this.playing ? null : this.pick(e); this.onHover(d ? d.value : null); canvas.style.cursor = d ? 'pointer' : ''; });
+      canvas.addEventListener('pointerleave', () => { this.onHover(null); canvas.style.cursor = ''; });
+    }
+    new ResizeObserver(() => this.resize()).observe(canvas.parentElement);
+    this.resize();
+    this.ok = true;
+  },
+
+  resize() {
+    const el = this.canvas.parentElement;
+    const w = el.clientWidth, h = el.clientHeight;
+    if (!w || !h) return;
+    this.renderer.setSize(w, h, false);
+    this.camera.aspect = w / h;
+    // about 46px per small die whatever the tray size
+    const worldW = Math.max(7, w / 46);
+    const d = worldW / (this.camera.aspect * 2 * Math.tan(THREE.MathUtils.degToRad(16)) * 1.04);
+    this.camera.position.set(0, d, d * .32);
+    this.camera.lookAt(0, 0, 0);
+    this.camera.updateProjectionMatrix();
+    this.camera.updateMatrixWorld();
+    this.size = { w, h };
+    this.bounds = this.groundBounds();
+    this.render();
+  },
+
+  groundBounds() {
+    const hit = (x, y) => {
+      this.ray.setFromCamera(new THREE.Vector2(x, y), this.camera);
+      const r = this.ray.ray, t = -r.origin.y / r.direction.y;
+      return r.origin.clone().addScaledVector(r.direction, t);
+    };
+    const bl = hit(-1, -1), br = hit(1, -1), tl = hit(-1, 1), bottom = hit(0, -1);
+    return { minX: bl.x, maxX: br.x, minZ: tl.z, maxZ: bottom.z };
+  },
+
+  // The hexagon (same shape as the tray's clip-path) and the band between the message and the buttons
+  shape() {
+    const b = this.bounds, f = this.hexInset();
+    const W = b.maxX - b.minX, cz = (b.minZ + b.maxZ) / 2;
+    const v = [[b.minX + f * W, b.minZ], [b.maxX - f * W, b.minZ], [b.maxX, cz], [b.maxX - f * W, b.maxZ], [b.minX + f * W, b.maxZ], [b.minX, cz]];
+    const cx = (b.minX + b.maxX) / 2;
+    const edges = v.map((p, i) => {
+      const q = v[(i + 1) % v.length];
+      const dx = q[0] - p[0], dz = q[1] - p[1], len = Math.hypot(dx, dz);
+      let n = [dz / len, -dx / len];
+      const mid = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+      if (n[0] * (mid[0] - cx) + n[1] * (mid[1] - cz) < 0) n = [-n[0], -n[1]];
+      return { p, q, n, d: n[0] * p[0] + n[1] * p[1], len, mid, angle: Math.atan2(dz, dx) };
+    });
+    const u = (b.maxZ - b.minZ) / this.size.h;
+    const z = this.zone();
+    return { edges, cx, cz, band: { minZ: b.minZ + z.top * u, maxZ: b.maxZ - z.bottom * u } };
+  },
+
+  // Keep a point inside the hexagon and the band, with margin m
+  clampIn(p, m, sh) {
+    for (let it = 0; it < 6; it++) {
+      for (const e of sh.edges) {
+        const s = e.n[0] * p.x + e.n[1] * p.z - (e.d - m);
+        if (s > 0) { p.x -= e.n[0] * s; p.z -= e.n[1] * s; }
+      }
+      p.z = Math.min(sh.band.maxZ - m, Math.max(sh.band.minZ + m * 1.7, p.z));
+    }
+  },
+
+  pick(e) {
+    const r = this.canvas.getBoundingClientRect();
+    this.ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), this.camera);
+    const hit = this.ray.intersectObjects(this.dice.map(d => d.mesh))[0];
+    return hit ? this.dice.find(d => d.mesh === hit.object) : null;
+  },
+
+  // Light up every die showing n (from hovering a die or a group button)
+  highlight(n) {
+    if (this.hl === n) return;
+    this.hl = n;
+    this.dice.forEach(d => { d.ring.visible = n !== null && d.value === n; });
+    this.render();
+  },
+
+  busy() { return this.playing; },
+
+  clear() {
+    this.stop();
+    this.dice.forEach(d => this.scene.remove(d.mesh));
+    this.dice = [];
+    this.rollId = null;
+    this.hl = null;
+    this.render();
+  },
+
+  // roll: { small: [faces], big: face|null }
+  show(roll, color, rollId, animate) {
+    if (rollId === this.rollId) return;
+    this.clear();
+    this.rollId = rollId;
+    const list = [...roll.small.map(v => ({ value: v, s: 1 })), ...(roll.big ? [{ value: roll.big, s: BIG }] : [])];
+    if (!list.length) return;
+    const rng = mulberry32(rollId * 7919 + 13);
+    const sh = this.shape();
+    const b = this.bounds;
+    const world = new CANNON.World({ gravity: new CANNON.Vec3(0, -50, 0), allowSleep: true });
+    const dieMat = new CANNON.Material('die'), wallMat = new CANNON.Material('wall');
+    world.addContactMaterial(new CANNON.ContactMaterial(dieMat, wallMat, { friction: .32, restitution: .38 }));
+    world.addContactMaterial(new CANNON.ContactMaterial(dieMat, dieMat, { friction: .3, restitution: .42 }));
+    const ground = new CANNON.Body({ mass: 0, material: wallMat, shape: new CANNON.Plane() });
+    ground.quaternion.setFromEuler(-Math.PI / 2, 0, 0);
+    world.addBody(ground);
+    // the six gold walls of the tray
+    for (const e of sh.edges) {
+      const w = new CANNON.Body({ mass: 0, material: wallMat, shape: new CANNON.Box(new CANNON.Vec3(e.len / 2 + 1, 6, .5)) });
+      w.position.set(e.mid[0] + e.n[0] * .5, 3, e.mid[1] + e.n[1] * .5);
+      w.quaternion.setFromEuler(0, -e.angle, 0);
+      world.addBody(w);
+    }
+    const bandMid = (sh.band.minZ + sh.band.maxZ) / 2, bandD = sh.band.maxZ - sh.band.minZ;
+    const W = b.maxX - b.minX;
+    const gap = Math.min(1.3, Math.max(.7, (bandD - 1) / Math.max(1, list.length - 1)));
+    // tipped in from the right point of the hexagon, spinning
+    const bodies = list.map((d, k) => {
+      const half = d.s / 2;
+      const body = new CANNON.Body({ mass: d.s ** 3, material: dieMat, shape: new CANNON.Box(new CANNON.Vec3(half, half, half)),
+        linearDamping: .12, angularDamping: .12, sleepSpeedLimit: .25, sleepTimeLimit: .25 });
+      body.position.set(sh.cx + W * .3 - (k % 2) * 1.4, 1.2 + k * .6, bandMid + (k - (list.length - 1) / 2) * gap);
+      body.quaternion.setFromEuler((rng() - .5) * .4, rng() * 6.28, (rng() - .5) * .4);
+      body.velocity.set(-(5 + rng() * 8), rng() * 3, (rng() - .5) * 7);
+      body.angularVelocity.set((rng() - .5) * 30, (rng() - .5) * 30, (rng() - .5) * 30);
+      world.addBody(body);
+      return body;
+    });
+    const frames = [];
+    for (let s = 0; s < MAX_STEPS; s++) {
+      world.step(STEP);
+      frames.push(bodies.map(bd => [bd.position.x, bd.position.y, bd.position.z, bd.quaternion.x, bd.quaternion.y, bd.quaternion.z, bd.quaternion.w]));
+      if (s > 30 && bodies.every(bd => bd.sleepState === CANNON.Body.SLEEPING)) break;
+    }
+    // Settle: each die flat on a face, inside the tray and the clear band, and spaced apart from the others
+    const last = frames[frames.length - 1];
+    const fin = last.map((f, k) => {
+      const q = new THREE.Quaternion(f[3], f[4], f[5], f[6]);
+      return { from: q, to: flatten(q), x: f[0], z: f[2], s: list[k].s };
+    });
+    for (let it = 0; it < 60; it++) {
+      let moved = false;
+      for (let a = 0; a < fin.length; a++) for (let c = a + 1; c < fin.length; c++) {
+        const A = fin[a], C = fin[c], need = (A.s + C.s) / 2 * GAP;
+        let dx = C.x - A.x, dz = C.z - A.z, dist = Math.hypot(dx, dz);
+        if (dist >= need) continue;
+        if (dist < 1e-3) { dx = rng() - .5; dz = rng() - .5; dist = Math.hypot(dx, dz); }
+        const push = (need - dist) / 2 + .01;
+        A.x -= dx / dist * push; A.z -= dz / dist * push;
+        C.x += dx / dist * push; C.z += dz / dist * push;
+        moved = true;
+      }
+      fin.forEach(F => { const p = { x: F.x, z: F.z }; this.clampIn(p, F.s * .75, sh); F.x = p.x; F.z = p.z; });
+      if (!moved) break;
+    }
+    // Still too close (pinned against a wall)? Move that die to the nearest free spot in the tray
+    const clear = (F, x, z) => fin.every(O => O === F || Math.hypot(O.x - x, O.z - z) >= (O.s + F.s) / 2 * GAP);
+    for (const F of fin) {
+      if (clear(F, F.x, F.z)) continue;
+      let best = null;
+      for (let r = .3; r < 12 && !best; r += .3) {
+        for (let a = 0; a < 24; a++) {
+          const p = { x: F.x + Math.cos(a / 24 * 6.283) * r, z: F.z + Math.sin(a / 24 * 6.283) * r };
+          const q = { ...p };
+          this.clampIn(q, F.s * .75, sh);
+          if (Math.hypot(q.x - p.x, q.z - p.z) < 1e-3 && clear(F, p.x, p.z)) { best = p; break; }
+        }
+      }
+      if (best) { F.x = best.x; F.z = best.z; }
+    }
+    for (let s = 1; s <= SNAP_FRAMES; s++) {
+      const t = s / SNAP_FRAMES, e = t * t * (3 - 2 * t);
+      frames.push(last.map((f, k) => {
+        const F = fin[k], q = F.from.clone().slerp(F.to, e);
+        return [f[0] + (F.x - f[0]) * e, f[1] + (F.s / 2 - f[1]) * e, f[2] + (F.z - f[2]) * e, q.x, q.y, q.z, q.w];
+      }));
+    }
+
+    this.dice = list.map((d, k) => {
+      const q = fin[k].to;
+      const labels = labelsFor(q, d.value, rng);
+      const mesh = new THREE.Mesh(this.geo, labels.map(v => faceMat(color, v)));
+      mesh.scale.setScalar(d.s);
+      mesh.castShadow = true;
+      const ring = new THREE.Mesh(this.geo, this.ringMat);
+      ring.scale.setScalar(1.14);
+      ring.visible = false;
+      mesh.add(ring);
+      this.scene.add(mesh);
+      return { mesh, ring, value: d.value, s: d.s };
+    });
+    const apply = fr => this.dice.forEach((d, k) => { const f = fr[k]; d.mesh.position.set(f[0], f[1], f[2]); d.mesh.quaternion.set(f[3], f[4], f[5], f[6]); });
+    if (!animate) { apply(frames[frames.length - 1]); return this.render(); }
+
+    this.playing = true;
+    const start = performance.now();
+    const finish = () => {
+      if (!this.playing) return;
+      this.stop();
+      apply(frames[frames.length - 1]);
+      this.render();
+      this.onSettle();
+    };
+    const tick = now => {
+      const i = Math.max(0, Math.min(frames.length - 1, Math.floor((now - start) / 1000 / STEP)));
+      if (i >= frames.length - 1) return finish();
+      apply(frames[i]);
+      this.render();
+      this.raf = requestAnimationFrame(tick);
+    };
+    this.raf = requestAnimationFrame(tick);
+    // animation frames pause in background tabs; never leave the turn waiting on the throw
+    this.safety = setTimeout(finish, frames.length * STEP * 1000 + 600);
+  },
+
+  stop() {
+    if (this.raf) cancelAnimationFrame(this.raf);
+    clearTimeout(this.safety);
+    this.raf = null;
+    this.playing = false;
+  },
+
+  render() { if (this.renderer) this.renderer.render(this.scene, this.camera); },
+};
+
+window.VegasDice = VegasDice;
+window.dispatchEvent(new Event('vegasdice-loaded'));

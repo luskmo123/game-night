@@ -104,18 +104,35 @@
   .die.bl { --dc: #1b1b20; } .die.bl i { background: #d9dde3; }
 
   /* the gold hexagon dice tray */
-  .arena { grid-area: arena; position: relative; min-height: 360px; padding: 12px;
+  .arena { grid-area: arena; position: relative; min-height: 520px; padding: 12px;
+    filter: drop-shadow(0 0 18px rgba(242,193,78,.35));
     clip-path: polygon(22% 0, 78% 0, 100% 50%, 78% 100%, 22% 100%, 0 50%);
     background: linear-gradient(135deg, #f7d77e, #b8862b 35%, #f2c14e 55%, #8a5f17 80%, #e2b04a); }
   .tray { position: absolute; inset: 12px; clip-path: polygon(22% 0, 78% 0, 100% 50%, 78% 100%, 22% 100%, 0 50%);
     background: radial-gradient(circle at 30% 30%, rgba(255,255,200,.08) 0 14px, transparent 15px), radial-gradient(circle at 70% 60%, rgba(255,255,200,.06) 0 22px, transparent 23px),
-      radial-gradient(circle at 45% 80%, rgba(255,255,200,.05) 0 12px, transparent 13px), radial-gradient(ellipse at 50% 40%, #1f1a12, #050403 75%);
-    display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 10px; padding: 26px 14%; overflow-y: auto; }
+      radial-gradient(circle at 45% 80%, rgba(255,255,200,.05) 0 12px, transparent 13px), radial-gradient(ellipse at 50% 40%, #241d12, #050403 75%);
+    box-shadow: inset 0 0 40px rgba(0,0,0,.9); }
+  .tray canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .trayui { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 10px; padding: 26px 14%; overflow-y: auto; }
+  /* while 3D dice are in the tray: message on top, group buttons at the bottom, the dice in between stay clickable */
+  .trayui.d3 { justify-content: space-between; padding-top: 18px; padding-bottom: 18px; pointer-events: none; }
+  .trayui.d3 > * { pointer-events: auto; }
+  .trayui.d3 .choice.hiding { visibility: hidden; }
+  .trayui.d3 { padding-left: 12%; padding-right: 12%; }
+  /* keep text inside the hexagon's narrower top and bottom edges */
+  .trayui.d3 .msg { max-width: 54%; } .trayui.d3 .choice { max-width: 66%; }
+  @media (max-width: 900px) { .trayui.d3 .msg, .trayui.d3 .choice { max-width: 92%; } }
+  .cgroups { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+  .cgrp { --nc: #fff; display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 12px; font-size: 13px; color: var(--ink);
+    background: rgba(10,8,16,.85); border: 1.5px solid color-mix(in srgb, var(--nc) 60%, transparent); box-shadow: none; }
+  button.cgrp:hover:not(:disabled) { border-color: var(--nc); box-shadow: 0 0 14px var(--nc); filter: none; }
+  .cgrp .die { width: 20px; height: 20px; padding: 2px; border-radius: 5px; } .cgrp .die i { width: 4px; height: 4px; }
+  .cgrp .die.biggy { width: 24px; height: 24px; } .cgrp .die.biggy i { width: 4.5px; height: 4.5px; }
   /* choices inside the hexagon are kept compact so they fit */
   .tray .opt { padding: 5px 9px; font-size: 13px; border-radius: 10px; }
   .tray .opt .face { width: 20px; height: 20px; padding: 2px; } .tray .opt .face i { width: 4px; height: 4px; }
   .tray .choice { gap: 8px; } .tray .choice .row { gap: 6px; } .tray .msg { font-size: 15px; }
-  @media (max-width: 900px) { .arena, .tray { clip-path: polygon(8% 0, 92% 0, 100% 50%, 92% 100%, 8% 100%, 0 50%); } .arena { min-height: 300px; } .tray { padding: 20px 9%; } }
+  @media (max-width: 900px) { .arena, .tray { clip-path: polygon(8% 0, 92% 0, 100% 50%, 92% 100%, 8% 100%, 0 50%); } .arena { min-height: 500px; } .trayui { padding: 20px 9%; } .trayui.d3 { padding-left: 7%; padding-right: 7%; } .cgrp { font-size: 12px; padding: 4px 8px; gap: 4px; } }
   .tray .msg { font-size: 17px; text-align: center; }
   .tray .msg b { color: var(--gold); }
   .groups { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
@@ -263,6 +280,8 @@ let payShown = null;      // payout round whose reveal has been opened
 let payClosed = null;     // payout round the player closed
 let pendKey = null, pendSel = {}; // the tile choice being made and what's selected so far
 let ppSel = {};           // Power Play selection
+let throwId = null;       // rollId whose 3D throw should animate (not shown yet)
+const canHover = matchMedia('(hover: hover) and (pointer: fine)').matches;
 
 function toast(m) { const t = $('toast'); t.textContent = m; t.classList.remove('hidden'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.add('hidden'), 2600); }
 function show(id) { ['nameScreen', 'lobby', 'game'].forEach(x => $(x).classList.toggle('hidden', x !== id)); }
@@ -284,7 +303,7 @@ socket.on('state', s => {
   roomCode = s.code;
   if (!params.get('room')) history.replaceState(null, '', `?room=${s.code}`);
   if (s.g) {
-    if (seenRoll !== null && s.g.rollId > seenRoll) { tumbleUntil = Date.now() + 750; setTimeout(renderArena, 760); }
+    if (seenRoll !== null && s.g.rollId > seenRoll) { throwId = s.g.rollId; tumbleUntil = Date.now() + 750; setTimeout(renderArena, 760); }
     seenRoll = s.g.rollId;
   } else seenRoll = null;
   S = s;
@@ -368,7 +387,7 @@ function renderGame() {
     <div class="players" id="players"></div>
     <div class="board" id="board">
       ${CASINOS.map((c, i) => `<div class="casino" id="cas${i + 1}" style="grid-area:c${i + 1};--nc:${c.c};color:${c.c}"></div>`).join('')}
-      <div class="arena"><div class="tray" id="arena"></div></div>
+      <div class="arena"><div class="tray"><canvas id="lvcv"></canvas><div class="trayui" id="arena"></div></div></div>
     </div>
     <div class="log" id="log"></div>`;
   const s = S, g = s.g;
@@ -421,6 +440,27 @@ function renderArena() {
     html = myTurn
       ? `<div class="msg">Your turn! You have <b>${cur.small}</b> dice${cur.big ? ' + the <b>Biggy</b>' : ''}.</div><button class="rollbtn" data-act="roll">ROLL</button>${me.powerPlay ? powerPlayHTML(g, me) : ''}`
       : `<div class="msg">Waiting for <b>${esc(cur.name)}</b> to roll…</div>`;
+  }
+  const use3D = g.phase === 'place' && g.roll && ensure3D();
+  if (!use3D && window.VegasDice && VegasDice.ok) VegasDice.clear();
+  $('arena').classList.toggle('d3', !!use3D);
+  if (use3D) {
+    const rolling = throwId === g.rollId || VegasDice.busy();
+    {
+      // compact buttons, one per number; tapping a die in the tray works too
+      const nums = [...new Set([...g.roll.small, ...(g.roll.big ? [g.roll.big] : [])])].sort((a, b) => a - b);
+      const stuck = nums.every(closed);
+      const grp = n => {
+        const k = g.roll.small.filter(v => v === n).length, big = g.roll.big === n;
+        const label = `${big ? dieHTML(n, cur.color, 'biggy') : ''}${k ? `${dieHTML(n, cur.color)}${k > 1 ? `×${k}` : ''}` : ''} ${closed(n) ? '⛔ closed' : `→ ${CASINOS[n - 1].name} <b>(${k + (big ? g.biggyWeight : 0)})</b>`}`;
+        return myTurn
+          ? `<button class="cgrp" data-act="place" data-num="${n}" data-hot="${n}" style="--nc:${CASINOS[n - 1].c}" ${closed(n) ? 'disabled' : ''}>${label}</button>`
+          : `<span class="cgrp" data-hot="${n}" style="--nc:${CASINOS[n - 1].c}">${label}</span>`;
+      };
+      html = `<div class="msg">${rolling ? (myTurn ? 'Rolling…' : `<b>${esc(cur.name)}</b> rolls…`) : myTurn ? (stuck ? 'Every number you rolled is closed. You pass this turn for free.' : 'Tap a die or a number: <b>all</b> dice showing it go to that casino.') : `<b>${esc(cur.name)}</b> is choosing a casino…`}</div>
+        <div class="choice ${rolling ? 'hiding' : ''}"><div class="cgroups">${nums.map(grp).join('')}</div>
+        ${myTurn ? (stuck ? `<button class="goldbtn" data-act="skip">Pass</button>` : `<button class="ghost small" data-act="skip" ${me.chips < 1 ? 'disabled' : ''}>Skip turn (pay 1 chip · you have ${me.chips})</button>`) : ''}</div>`;
+    }
   } else if (g.phase === 'place' && g.roll) {
     const tumbling = Date.now() < tumbleUntil;
     if (tumbling) {
@@ -451,7 +491,37 @@ function renderArena() {
     html = `<div class="msg">🏁 Game over</div><button data-act="openPay">Final ranking</button>`;
   }
   setHTML('arena', html);
+  if (use3D) {
+    VegasDice.show(g.roll, cur.color, g.rollId, throwId === g.rollId);
+    if (throwId === g.rollId) throwId = null;
+  }
 }
+
+// Start the 3D dice once the module has loaded; false means use the flat dice
+function ensure3D() {
+  const D = window.VegasDice;
+  if (!D || D.failed || !$('lvcv')) return false;
+  if (!D.ok) {
+    try {
+      D.init($('lvcv'), {
+        canHover,
+        hexInset: () => (matchMedia('(max-width: 900px)').matches ? .08 : .22),
+        zone: () => {
+          const ui = $('arena'), m = ui.querySelector('.msg'), c = ui.querySelector('.choice');
+          return { top: m ? m.offsetTop + m.offsetHeight + 6 : 60, bottom: c ? ui.clientHeight - c.offsetTop + 6 : 60 };
+        },
+        onSettle: renderArena,
+        onHover: n => { hot(n); D.highlight(n); },
+        onPick: n => {
+          const g = S && S.g;
+          if (g && g.phase === 'place' && g.turn === S.you && !g.casinos[n - 1].closed) send('place', { num: n });
+        },
+      });
+    } catch (e) { D.failed = true; console.warn('3D dice unavailable, using flat dice', e); return false; }
+  }
+  return true;
+}
+window.addEventListener('vegasdice-loaded', () => renderArena());
 
 // Power Play: instead of rolling, turn one of your dice to any number and place it
 function powerPlayHTML(g, me) {
@@ -721,7 +791,20 @@ document.addEventListener('click', e => {
 });
 // Pointing at (or touching) a group of dice lights up its casino
 function hot(n) { document.querySelectorAll('.casino').forEach(c => c.classList.toggle('hot', c.id === `cas${n}`)); }
-document.addEventListener('pointerover', e => { const el = e.target.closest('[data-hot]'); hot(el ? el.dataset.hot : null); });
+document.addEventListener('pointerover', e => {
+  if (e.target.id === 'lvcv') return; // the tray handles its own hover
+  const el = e.target.closest('[data-hot]'), n = el ? +el.dataset.hot : null;
+  hot(n);
+  if (window.VegasDice && VegasDice.ok) VegasDice.highlight(n);
+});
 </script>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
+  "cannon-es": "https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js"
+} }
+</script>
+<script type="module" src="/lasvegas3d.js"></script>
 </body>
 </html>

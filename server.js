@@ -52,6 +52,7 @@ function viewFor(room, pid) {
     hostId: room.hostId,
     you: pid,
     phase: room.phase, // 'lobby' | 'playing'
+    options: room.options || {}, // per-room game settings chosen by the host in the lobby
     players: room.players.map(p => ({ id: p.id, name: p.name, connected: p.connected })),
     g: room.phase === 'playing' ? game.view(room, pid) : null,
   };
@@ -141,6 +142,14 @@ io.on('connection', socket => {
   socket.on('action', inRoom((room, me, data) => {
     if (room.phase !== 'playing') return 'The game has not started.';
     return GAMES[room.game].action(room, me, data.type, data);
+  }));
+
+  // Host-only game settings in the lobby, e.g. { key: 'royale', value: false }
+  socket.on('setOption', inRoom((room, me, { key, value }) => {
+    if (me.id !== room.hostId) return 'Only the host can change settings.';
+    if (room.phase !== 'lobby') return 'Settings can only change in the lobby.';
+    if (typeof key !== 'string' || !/^[a-zA-Z]{1,20}$/.test(key) || !['boolean', 'number', 'string'].includes(typeof value)) return 'Invalid setting.';
+    room.options = { ...(room.options || {}), [key]: value };
   }));
 
   socket.on('backToLobby', inRoom((room, me) => {

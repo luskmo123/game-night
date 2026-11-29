@@ -3,7 +3,34 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const lv = require('../games/lasvegas');
 
-const { payoutCasino, CONFIG, DECK_SIZE } = lv;
+const { payoutCasino, CONFIG, DECK_SIZE, weight } = lv;
+const { makeTile, endRound, resolve, charge } = lv._internals;
+
+function mkRoom(n, royale = false) {
+  const ids = 'abcde'.split('').slice(0, n);
+  const room = { hostId: 'a', options: { royale }, players: ids.map(id => ({ id, name: id.toUpperCase(), connected: true })) };
+  lv.start(room);
+  return room;
+}
+const player = (room, id) => room.players.find(p => p.id === id);
+// Make the next d6() calls return these faces
+function withDice(faces, fn) {
+  const orig = Math.random;
+  const q = faces.slice();
+  Math.random = () => (q.length ? (q.shift() - 1) / 6 + .01 : orig());
+  try { return fn(); } finally { Math.random = orig; }
+}
+// A room with exactly the given tiles on casinos 1, 2, 3, every casino empty and everyone holding 1 die
+// (so resolving a tile moves to the next turn instead of ending the round)
+function tileRoom(tiles, n = 3) {
+  const room = mkRoom(n, true);
+  const gs = room.gs;
+  gs.tiles = tiles.map((id, i) => makeTile(id, i + 1));
+  gs.casinos.forEach(c => { c.dice = {}; });
+  for (const id of gs.order) Object.assign(gs.ps[id], { small: 1, big: 0, chips: 0, total: 0, cards: 0 });
+  return room;
+}
+const put = (gs, num, id, small, big = 0) => { gs.casinos[num - 1].dice[id] = { small, big }; };
 
 // ---------- payout ----------
 test('highest count takes the higher card, runner-up the lower', () => {
@@ -46,15 +73,13 @@ test('zero winners: everything is unclaimed', () => {
 });
 
 test('the Biggy counts as 2 dice for majority and ties', () => {
-  // play a real round: a has 1 small + Biggy (= 3) at casino 4, b has 3 small → tie, both cancel
-  const room = { hostId: 'a', players: [{ id: 'a', name: 'A', connected: true }, { id: 'b', name: 'B', connected: true }, { id: 'c', name: 'C', connected: true }] };
-  lv.start(room);
+  const room = mkRoom(3);
   const gs = room.gs;
   gs.casinos.forEach(c => { c.dice = {}; });
   gs.casinos[3].dice = { a: { small: 1, big: 1 }, b: { small: 3, big: 0 }, c: { small: 2, big: 0 } };
   for (const id of gs.order) { gs.ps[id].small = 0; gs.ps[id].big = 0; }
   gs.ps[gs.order[gs.turn]].small = 1; // one die left so the round can end
-  const cur = room.players.find(p => p.id === gs.order[gs.turn]);
+  const cur = player(room, gs.order[gs.turn]);
   lv.action(room, cur, 'roll');
   gs.roll = { small: [1], big: null }; // the last die goes to casino 1, away from casino 4
   lv.action(room, cur, 'place', { num: 1 });
@@ -69,54 +94,15 @@ test('casinos get pairs sorted by total, equal totals by the higher card', () =>
   const c = lv.dealCasinos(deck.slice());
   const totals = c.map(x => x.cards[0] + x.cards[1]);
   assert.deepEqual(totals, totals.slice().sort((a, b) => a - b));
-  // 30+100 and 60+70 both total 130: the pair with the 100 goes to the higher casino
   const i100 = c.findIndex(x => x.cards.includes(100) && x.cards.includes(30));
   const i70 = c.findIndex(x => x.cards.includes(70) && x.cards.includes(60));
   assert.ok(i100 > i70);
 });
 
-// ---------- full-game bot simulation ----------
-function cardsInPlay(gs) {
-  const casinos = gs.casinos.reduce((n, c) => n + c.cards.length, 0);
-  const players = Object.values(gs.ps).reduce((n, p) => n + p.money.length, 0);
-  return gs.deck.length + casinos + players;
-}
-
-test('500 bot games with 2–5 players: no stuck states, money conserved, 3 rounds', () => {
-  for (let g = 0; g < 500; g++) {
-    const n = 2 + (g % 4);
-    const room = { hostId: 'p0', players: Array.from({ length: n }, (_, i) => ({ id: `p${i}`, name: `P${i}`, connected: true })) };
-    lv.start(room);
-    const gs = room.gs;
-    let steps = 0, roundsSeen = new Set([gs.round]);
-    while (gs.phase !== 'over') {
-      assert.ok(++steps < 2000, `game ${g} stuck in phase ${gs.phase}`);
-      assert.equal(cardsInPlay(gs), DECK_SIZE, `game ${g}: cards not conserved`);
-      if (gs.phase === 'payout') { assert.equal(lv.action(room, room.players[0], 'continue'), undefined); roundsSeen.add(gs.round); continue; }
-      const id = gs.order[gs.turn];
-      const me = room.players.find(p => p.id === id);
-      const p = gs.ps[id];
-      assert.ok(p.small > 0 || p.big > 0, `game ${g}: turn given to a player with no dice`);
-      assert.equal(lv.action(room, me, 'roll'), undefined);
-      // bots: sometimes skip with a chip, otherwise place a random rolled number
-      if (p.chips > 0 && Math.random() < .1) assert.equal(lv.action(room, me, 'skip'), undefined);
-      else {
-        const faces = [...gs.roll.small, ...(gs.roll.big ? [gs.roll.big] : [])];
-        assert.equal(lv.action(room, me, 'place', { num: faces[Math.floor(Math.random() * faces.length)] }), undefined);
-      }
-    }
-    assert.equal(cardsInPlay(gs), DECK_SIZE);
-    assert.deepEqual([...roundsSeen].sort(), [1, 2, 3]);
-    assert.equal(gs.round, CONFIG.ROUNDS);
-    assert.ok(gs.winners.length >= 1);
-  }
-});
-
 test('turn rules: only the current player acts, and placing needs a rolled number', () => {
-  const room = { hostId: 'a', players: [{ id: 'a', name: 'A', connected: true }, { id: 'b', name: 'B', connected: true }, { id: 'c', name: 'C', connected: true }] };
-  lv.start(room);
+  const room = mkRoom(3);
   const gs = room.gs;
-  const cur = room.players.find(p => p.id === gs.order[gs.turn]);
+  const cur = player(room, gs.order[gs.turn]);
   const other = room.players.find(p => p.id !== cur.id);
   assert.equal(lv.action(room, other, 'roll'), "It's not your turn.");
   assert.equal(lv.action(room, cur, 'place', { num: 1 }), 'Roll first.');
@@ -128,20 +114,243 @@ test('turn rules: only the current player acts, and placing needs a rolled numbe
 });
 
 test('money stays hidden from other players until the end', () => {
-  const room = { hostId: 'a', players: [{ id: 'a', name: 'A', connected: true }, { id: 'b', name: 'B', connected: true }] };
-  lv.start(room);
-  room.gs.ps.a.money = [90, 30];
-  const v = lv.view(room, 'b');
-  const a = v.players.find(p => p.id === 'a');
+  const room = mkRoom(2);
+  Object.assign(room.gs.ps.a, { total: 120, cards: 2 });
+  const a = lv.view(room, 'b').players.find(p => p.id === 'a');
   assert.equal(a.money, null);
-  assert.equal(a.moneyCards, null);
   assert.equal(a.cards, 2);
   assert.equal(lv.view(room, 'a').players.find(p => p.id === 'a').money, 120);
 });
 
-test('2 players: the neutral dealer places 8 dice each round and its winnings go back to the deck', () => {
-  const room = { hostId: 'a', players: [{ id: 'a', name: 'A', connected: true }, { id: 'b', name: 'B', connected: true }] };
-  lv.start(room);
+test('2 players: the neutral dealer places 8 dice each round', () => {
+  const room = mkRoom(2);
   const placed = room.gs.casinos.reduce((n, c) => n + (c.dice.neutral ? c.dice.neutral.small + c.dice.neutral.big : 0), 0);
   assert.equal(placed, 8);
 });
+
+test('Basic mode has no tiles; Royale deals 3 different tiles onto casinos 1-3', () => {
+  assert.equal(mkRoom(3, false).gs.tiles.length, 0);
+  const t = mkRoom(3, true).gs.tiles;
+  assert.deepEqual(t.map(x => x.casino), [1, 2, 3]);
+  assert.equal(new Set(t.map(x => x.id)).size, 3);
+});
+
+// ---------- tiles ----------
+test('Jackpot: a 7 or a double wins the pot and resets it; otherwise it grows to the max', () => {
+  const room = tileRoom(['jackpot', 'payDay', 'badLuck']);
+  const gs = room.gs, t = gs.tiles[0];
+  withDice([2, 3], () => lv.activate(room, 'a', t, 'turn'));
+  assert.equal(t.pot, 40);
+  for (let i = 0; i < 6; i++) withDice([1, 2], () => lv.activate(room, 'a', t, 'turn'));
+  assert.equal(t.pot, CONFIG.JACKPOT_MAX);
+  withDice([3, 4], () => lv.activate(room, 'b', t, 'turn'));
+  assert.equal(gs.ps.b.total, CONFIG.JACKPOT_MAX);
+  assert.equal(t.pot, CONFIG.JACKPOT_START);
+  withDice([5, 5], () => lv.activate(room, 'c', t, 'turn'));
+  assert.equal(gs.ps.c.total, CONFIG.JACKPOT_START);
+});
+
+test('High Five: the first player to reach 5 dice (Biggy = 2) takes it, and it pays $100k', () => {
+  const room = tileRoom(['payDay', 'highFive', 'badLuck']);
+  const gs = room.gs, t = gs.tiles[1];
+  put(gs, 2, 'a', 2, 1);   // 4: not yet
+  lv.activate(room, 'a', t, 'turn');
+  assert.equal(t.holder, null);
+  put(gs, 2, 'b', 3, 1);   // 5
+  lv.activate(room, 'b', t, 'turn');
+  put(gs, 2, 'a', 6, 1);   // 8, but too late
+  lv.activate(room, 'a', t, 'turn');
+  assert.equal(t.holder, 'b');
+  endRound(room);
+  assert.ok(gs.payout.tiles.some(r => r.tile === 'highFive' && r.lines[0].id === 'b'));
+});
+
+test('Bad Luck: the fewest dice here (0 counts, before ties) pay $50k; short players hand over money then chips', () => {
+  const room = tileRoom(['badLuck', 'payDay', 'jackpot']);
+  const gs = room.gs;
+  put(gs, 1, 'b', 2);
+  Object.assign(gs.ps.a, { total: 30, cards: 1, chips: 3 });  // short: pays 30 + 2 chips
+  Object.assign(gs.ps.c, { total: 100, cards: 2, chips: 0 });
+  endRound(room);
+  assert.equal(gs.ps.a.total, 0);
+  assert.equal(gs.ps.a.chips, 1);
+  assert.equal(gs.ps.c.total, 50);
+  assert.equal(gs.ps.b.total >= 0, true);
+  const lines = gs.payout.tiles.find(r => r.tile === 'badLuck').lines.map(l => l.id).sort();
+  assert.deepEqual(lines, ['a', 'c']);
+});
+
+test('Bad Luck: a player who can\'t pay at all loses everything, chips included', () => {
+  const room = tileRoom(['badLuck', 'payDay', 'jackpot']);
+  const gs = room.gs;
+  Object.assign(gs.ps.a, { total: 10, cards: 1, chips: 2 });
+  assert.equal(charge(gs, 'a', 50), 30);
+  assert.deepEqual([gs.ps.a.total, gs.ps.a.cards, gs.ps.a.chips], [0, 0, 0]);
+});
+
+test('Pay Day: $10k per casino you are in, paid as chips up to $20k', () => {
+  const room = tileRoom(['payDay', 'jackpot', 'badLuck']);
+  const gs = room.gs, t = gs.tiles[0];
+  put(gs, 1, 'a', 1);
+  lv.activate(room, 'a', t, 'turn');
+  assert.deepEqual([gs.ps.a.chips, gs.ps.a.total], [1, 0]);
+  put(gs, 4, 'b', 1); put(gs, 1, 'b', 1);
+  lv.activate(room, 'b', t, 'turn');
+  assert.equal(gs.ps.b.chips, 2);
+  [1, 3, 5, 6].forEach(n => put(gs, n, 'c', 1));
+  lv.activate(room, 'c', t, 'turn');
+  assert.deepEqual([gs.ps.c.chips, gs.ps.c.total, gs.ps.c.cards], [0, 40, 1]);
+});
+
+test('Block It!: a whole cluster of grey dice moves into a casino and plays as a neutral player', () => {
+  const room = tileRoom(['jackpot', 'payDay', 'blockIt']);
+  const gs = room.gs, t = gs.tiles[2];
+  lv.activate(room, 'a', t, 'turn');
+  assert.equal(gs.pending.kind, 'blockIt');
+  gs.phase = 'tile';
+  assert.match(resolve(room, 'a', { cluster: 9, casino: 5 }), /Pick a cluster/);
+  resolve(room, 'a', { cluster: 4, casino: 5 }); // the 3-cluster
+  assert.deepEqual(gs.casinos[4].dice.grey, { small: 3, big: 0 });
+  assert.deepEqual(t.clusters, [1, 1, 2, 2]);
+  // grey dice tie with a, so both cancel and b wins with 1 die; grey winnings go back to the deck
+  put(gs, 5, 'a', 3); put(gs, 5, 'b', 1);
+  const deckBefore = gs.deck.length;
+  endRound(room);
+  const r = gs.payout.results[4];
+  assert.deepEqual(r.cancelled.sort(), ['a', 'grey']);
+  assert.equal(r.winners[0].id, 'b');
+  assert.ok(gs.deck.length > deckBefore);
+});
+
+test('Double Down: dice moved to the tile leave the casino and the tile pays $60k / $30k', () => {
+  const room = tileRoom(['doubleDown', 'payDay', 'jackpot']);
+  const gs = room.gs, t = gs.tiles[0];
+  put(gs, 1, 'a', 3, 1); put(gs, 1, 'b', 2); put(gs, 1, 'c', 1);
+  lv.activate(room, 'a', t, 'turn');
+  assert.match(resolve(room, 'a', { small: 9 }), /don't have/);
+  resolve(room, 'a', { small: 2, big: true });   // a moves 2 + Biggy (4) to the tile, keeps 1 in the casino
+  gs.pending = { kind: 'doubleDown', pid: 'b', tile: 0, after: 'turn' };
+  resolve(room, 'b', { small: 1 });              // b moves 1
+  assert.deepEqual(gs.casinos[0].dice.a, { small: 1, big: 0 });
+  endRound(room);
+  const dd = gs.payout.tiles.find(r => r.tile === 'doubleDown');
+  assert.deepEqual(dd.lines.map(l => [l.id, l.text]), [['a', '+$60k'], ['b', '+$30k']]);
+  // in the casino a (1), b (1) and c (1) all tie
+  assert.deepEqual(gs.payout.results[0].cancelled.sort(), ['a', 'b', 'c']);
+});
+
+test('My Choice: each result does what it says', () => {
+  const run = (faces, answer, setup) => {
+    const room = tileRoom(['myChoice', 'payDay', 'jackpot']);
+    const gs = room.gs, t = gs.tiles[0];
+    gs.ps.a.small = 3; gs.ps.a.big = 1;
+    if (setup) setup(gs);
+    withDice(faces, () => lv.activate(room, 'a', t, 'turn'));
+    if (!gs.pending) return { gs, t };
+    gs.phase = 'tile';
+    const err = resolve(room, 'a', answer);
+    return { gs, t, err };
+  };
+  assert.equal(run([1, 1], { pick: 0 }).gs.ps.a.chips, 1);
+  assert.equal(run([2, 1], { pick: 0 }).gs.ps.a.chips, 2);
+  assert.equal(run([3, 1], { pick: 0 }).gs.ps.a.total, CONFIG.MY_CHOICE_MONEY);
+  // 4: activate Pay Day (tile index 1); a is in 1 casino -> 1 chip
+  assert.equal(run([4, 1], { pick: 0, tile: 1 }, gs => put(gs, 1, 'a', 1)).gs.ps.a.chips, 1);
+  // 5: a die comes back from casino 4
+  const five = run([5, 1], { pick: 0, casino: 4, big: false }, gs => put(gs, 4, 'a', 2));
+  assert.deepEqual([five.gs.casinos[3].dice.a.small, five.gs.ps.a.small], [1, 4]); // had 3 in supply
+  // 6: the Biggy goes on the gold space and pays at payout
+  const six = run([6, 1], { pick: 0, big: true });
+  assert.equal(six.gs.ps.a.big, 0);
+  assert.deepEqual(six.t.gold, [{ id: 'a', big: 1 }]);
+  endRound({ gs: six.gs });
+  assert.ok(six.gs.payout.tiles.some(r => r.tile === 'myChoice'));
+  // 5 is not allowed with no dice in any casino
+  const bad = run([5, 5], { pick: 0, casino: 1 });
+  assert.equal(bad.gs.pending, null); // neither result usable -> nothing to choose
+});
+
+test('Prime Time: the clear leader adds black dice before payout', () => {
+  const room = tileRoom(['primeTime', 'payDay', 'jackpot']);
+  const gs = room.gs;
+  put(gs, 1, 'b', 3); put(gs, 1, 'c', 1);
+  withDice([6, 2], () => endRound(room));
+  assert.equal(gs.pending.kind, 'primeTime');
+  assert.equal(gs.pending.pid, 'b');
+  assert.equal(gs.phase, 'tile');
+  assert.equal(lv.action(room, player(room, 'c'), 'tileChoice', { use: [true, true] }), "It's not your choice.");
+  lv.action(room, player(room, 'b'), 'tileChoice', { use: [true, false] });
+  assert.equal(gs.phase, 'payout');
+  assert.equal(gs.payout.results[5].counts.b, 1); // the black 6 counted as b's die in casino 6
+  assert.equal(gs.payout.results[1].counts.b, undefined); // the 2 was not used
+});
+
+test('Prime Time: nothing happens without a clear leader', () => {
+  const room = tileRoom(['primeTime', 'payDay', 'jackpot']);
+  const gs = room.gs;
+  put(gs, 1, 'b', 2); put(gs, 1, 'c', 2);
+  endRound(room);
+  assert.equal(gs.phase, 'payout');
+});
+
+test('the host can resolve a choice for a player who went offline', () => {
+  const room = tileRoom(['blockIt', 'payDay', 'jackpot']);
+  const gs = room.gs;
+  lv.activate(room, 'b', gs.tiles[0], 'turn');
+  gs.phase = 'tile';
+  assert.match(lv.action(room, player(room, 'a'), 'forceResolve'), /still choosing/);
+  player(room, 'b').connected = false;
+  assert.equal(lv.action(room, player(room, 'a'), 'forceResolve'), undefined);
+  assert.equal(gs.pending, null);
+});
+
+// ---------- full-game bot simulations ----------
+const cardsInPlay = gs => gs.deck.length + gs.casinos.reduce((n, c) => n + c.cards.length, 0) + Object.values(gs.ps).reduce((n, p) => n + p.won, 0);
+
+// A bot's random answer to whatever tile is waiting on it
+function botAnswer(gs) {
+  const pend = gs.pending, t = gs.tiles[pend.tile], pid = pend.pid, p = gs.ps[pid];
+  const pick = a => a[Math.floor(Math.random() * a.length)];
+  if (pend.kind === 'blockIt') return Math.random() < .2 ? { none: true } : { cluster: Math.floor(Math.random() * t.clusters.length), casino: 1 + Math.floor(Math.random() * 6) };
+  if (pend.kind === 'doubleDown') { const m = gs.casinos[t.casino - 1].dice[pid]; return { small: Math.floor(Math.random() * (m.small + 1)), big: m.big > 0 && Math.random() < .5 }; }
+  if (pend.kind === 'primeTime') return { use: [Math.random() < .5, Math.random() < .5] };
+  const k = pick([0, 1].filter(i => pend.valid[i])), face = pend.dice[k];
+  if (face === 4) return { pick: k, tile: pick(gs.tiles.map((x, i) => i).filter(i => i !== pend.tile)) };
+  if (face === 5) {
+    const c = pick(gs.casinos.filter(x => weight(x.dice[pid]) > 0)), m = c.dice[pid];
+    return { pick: k, casino: c.num, big: m.small ? (m.big > 0 && Math.random() < .5) : true };
+  }
+  if (face === 6) return { pick: k, big: p.small ? (p.big > 0 && Math.random() < .5) : true };
+  return { pick: k };
+}
+
+function simulate(games, royale) {
+  for (let g = 0; g < games; g++) {
+    const n = 2 + (g % 4);
+    const room = mkRoom(n, royale);
+    const gs = room.gs;
+    let steps = 0;
+    const rounds = new Set([gs.round]);
+    while (gs.phase !== 'over') {
+      assert.ok(++steps < 3000, `game ${g} stuck in phase ${gs.phase}`);
+      assert.equal(cardsInPlay(gs), DECK_SIZE, `game ${g}: casino cards not conserved`);
+      for (const p of Object.values(gs.ps)) assert.ok(p.total >= 0 && p.chips >= 0 && p.small >= 0 && p.big >= 0, `game ${g}: negative counts`);
+      if (gs.phase === 'payout') { assert.equal(lv.action(room, room.players[0], 'continue'), undefined); rounds.add(gs.round); continue; }
+      if (gs.phase === 'tile') { assert.equal(lv.action(room, player(room, gs.pending.pid), 'tileChoice', botAnswer(gs)), undefined, `game ${g}: bad tile answer`); continue; }
+      const id = gs.order[gs.turn], me = player(room, id), p = gs.ps[id];
+      assert.ok(p.small > 0 || p.big > 0, `game ${g}: turn given to a player with no dice`);
+      assert.equal(lv.action(room, me, 'roll'), undefined);
+      if (p.chips > 0 && Math.random() < .1) assert.equal(lv.action(room, me, 'skip'), undefined);
+      else {
+        const faces = [...gs.roll.small, ...(gs.roll.big ? [gs.roll.big] : [])];
+        assert.equal(lv.action(room, me, 'place', { num: faces[Math.floor(Math.random() * faces.length)] }), undefined);
+      }
+    }
+    assert.equal(cardsInPlay(gs), DECK_SIZE);
+    assert.deepEqual([...rounds].sort(), [1, 2, 3]);
+    assert.ok(gs.winners.length >= 1);
+  }
+}
+
+test('500 bot games, Basic (2–5 players): no stuck states, cards conserved, 3 rounds', () => simulate(500, false));
+test('500 bot games, Royale with all 8 tiles (2–5 players): no stuck states, cards conserved, 3 rounds', () => simulate(500, true));

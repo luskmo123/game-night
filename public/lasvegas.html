@@ -115,6 +115,27 @@
   .tumble .die { animation: tumble .7s ease-out; }
   @keyframes tumble { 0% { transform: translate(var(--tx), -60px) rotate(400deg) scale(.6); opacity: 0; } 60% { opacity: 1; } 100% { transform: none; } }
 
+  /* Royale tile next to casinos 1-3 */
+  .tile { margin-top: 8px; padding: 6px 8px; border-radius: 10px; display: flex; gap: 8px; align-items: flex-start; cursor: help;
+    background: linear-gradient(135deg, rgba(255,210,63,.16), rgba(255,59,212,.12)); border: 1.5px dashed rgba(255,210,63,.55); }
+  .tile .ti { font-size: 20px; line-height: 1; }
+  .tile b { display: block; color: var(--gold); font-size: 13px; letter-spacing: .5px; }
+  .tile .tx { display: block; font-size: 11.5px; color: #e9ddff; line-height: 1.3; }
+  .tile .tv { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; font-size: 12px; margin-top: 4px; color: #fff; }
+  .die.bl { --dc: #1d1d22; }
+  .grey { display: inline-flex; gap: 1px; padding: 1px 3px; border-radius: 5px; background: rgba(255,255,255,.08); }
+  .grey i { width: 9px; height: 9px; border-radius: 2px; background: #6b7280; }
+  /* choice panel for tiles */
+  .choice { display: flex; flex-direction: column; gap: 10px; align-items: center; width: 100%; max-width: 640px; }
+  .choice .row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  .opt { background: rgba(255,255,255,.06); color: var(--ink); border: 1.5px solid rgba(255,255,255,.2); box-shadow: none; padding: 7px 12px; font-size: 14px;
+    display: inline-flex; align-items: center; gap: 6px; }
+  .opt.sel { border-color: var(--gold); box-shadow: 0 0 14px rgba(255,210,63,.6); background: rgba(255,210,63,.15); }
+  .opt:disabled { opacity: .35; }
+  .step { display: inline-flex; align-items: center; gap: 8px; font-size: 16px; }
+  .step button { padding: 4px 12px; }
+  .ttl { font-size: 17px; text-align: center; }
+  .ttl b { color: var(--gold); }
   .log { margin-top: 16px; background: var(--panel); border-radius: 14px; padding: 8px 14px; font-size: 13px; max-height: 150px; overflow-y: auto; border: 1px solid var(--line); }
   .log div { padding: 3px 0; border-bottom: 1px solid var(--line); }
   .log div:last-child { border: 0; }
@@ -163,6 +184,17 @@
     <p><b>Payout:</b> when everyone has placed all their dice, each casino pays out. Players with the <b>same number of dice cancel each other</b> and win nothing there. Of the rest, the player with the most dice takes the bigger card and the second takes the other.</p>
     <p>You get <b>2 chips</b> at the start of every round. After <b>3 rounds</b>, each leftover chip is worth $10k and the most money wins. Your money is secret: others only see how many cards you have.</p>
     <p class="muted">2 players: a grey neutral dealer throws 8 dice into the casinos each round. It can block you and cause ties.</p>
+    <h3 class="neon c" style="font-size:18px;margin-top:16px">ROYALE TILES</h3>
+    <p>In Royale mode, 3 random tiles sit next to casinos <b>1, 2 and 3</b> each round. Putting dice in one of those casinos <b>activates</b> its tile for you. Tile money comes from the bank.</p>
+    <p>💰 <b>Jackpot</b>: roll 2 black dice. A 7 or a double wins the jackpot ($30k, growing $10k each miss, up to $80k).<br>
+    📺 <b>Prime Time</b>: before payout, whoever leads this casino rolls 2 black dice and may add them to the matching casinos.<br>
+    🖐️ <b>High Five</b>: the first player with 5 dice here (Biggy = 2) takes a token worth $100k.<br>
+    🐈‍⬛ <b>Bad Luck</b>: before payout, everyone with the fewest dice here (0 counts) pays $50k.<br>
+    💵 <b>Pay Day</b>: $10k for every casino you're in ($10k/$20k come as chips).<br>
+    🧱 <b>Block It!</b>: move a cluster of grey dice into any casino. Grey dice play as a neutral player.<br>
+    ✌️ <b>Double Down</b>: move your dice from this casino onto the tile. The tile pays $60k / $30k, ties cancel.<br>
+    🎯 <b>My Choice</b>: roll 2 black dice and pick one: 1 chip, 2 chips, $30k, activate another tile, take a die back, or put a die on the gold space for $60k.</p>
+    <p class="muted">Hover or tap-and-hold a tile on the board to read it.</p>
     <div style="text-align:right"><button data-act="closeRules">Got it</button></div>
   </div>
 </div>
@@ -193,6 +225,7 @@ let seenRoll = null;      // last rollId shown
 let tumbleUntil = 0;      // dice in the arena tumble until this time
 let payShown = null;      // payout round whose reveal has been opened
 let payClosed = null;     // payout round the player closed
+let pendKey = null, pendSel = {}; // the tile choice being made and what's selected so far
 
 function toast(m) { const t = $('toast'); t.textContent = m; t.classList.remove('hidden'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.add('hidden'), 2600); }
 function show(id) { ['nameScreen', 'lobby', 'game'].forEach(x => $(x).classList.toggle('hidden', x !== id)); }
@@ -232,8 +265,26 @@ function dieHTML(v, color, cls = '', style = '') {
 }
 const faceIcon = n => dieHTML(n, '#fff', 'face');
 function setHTML(id, html) { const el = $(id); if (el && el._html !== html) { el.innerHTML = html; el._html = html; } }
-const colorOf = (g, id) => id === 'neutral' ? g.neutralColor : (g.players.find(p => p.id === id) || {}).color || '#888';
-const nameOf = (g, id) => id === 'neutral' ? 'Neutral' : esc((g.players.find(p => p.id === id) || {}).name || '?');
+const colorOf = (g, id) => id === 'neutral' ? g.neutralColor : id === 'grey' ? g.greyColor : (g.players.find(p => p.id === id) || {}).color || '#888';
+const nameOf = (g, id) => id === 'neutral' ? 'Neutral' : id === 'grey' ? 'Grey (Block It!)' : esc((g.players.find(p => p.id === id) || {}).name || '?');
+const swatch = (g, id) => `<span class="swatch" style="background:${colorOf(g, id)};color:${colorOf(g, id)}"></span>`;
+const blackDice = (d, size = 'mini') => (d || []).map(v => dieHTML(v, '#1d1d22', `${size} bl`)).join(' ');
+const stacksOf = (g, dice, face) => Object.entries(dice || {}).filter(([, d]) => d.small + d.big > 0).map(([id, d]) => {
+  const col = colorOf(g, id), w = d.small + d.big * g.biggyWeight;
+  return `<span class="stack" title="${nameOf(g, id)}: ${w}">${d.big ? dieHTML(face, col, 'mini biggy') : ''}${Array.from({ length: Math.min(d.small, 8) }, () => dieHTML(face, col, 'mini')).join('')}<span class="cnt">${w}</span></span>`;
+}).join('');
+
+// The live part of a tile: jackpot size, who holds High Five, grey clusters left, dice on Double Down / the gold space
+function tileState(g, t) {
+  switch (t.id) {
+    case 'jackpot': return `<span class="bill" style="font-size:14px">${money(t.pot)}</span>${t.last ? `last: ${blackDice(t.last.dice)} ${t.last.win ? '🎉' : '✗'}` : ''}`;
+    case 'highFive': return t.holder ? `${swatch(g, t.holder)} token: ${nameOf(g, t.holder)}` : 'Token still free';
+    case 'blockIt': return t.clusters.length ? t.clusters.map(n => `<span class="grey">${'<i></i>'.repeat(n)}</span>`).join('') : 'All grey dice used';
+    case 'doubleDown': return stacksOf(g, t.dice, t.casino) || 'No dice on the tile';
+    case 'myChoice': return `${t.last ? `last: ${blackDice(t.last.dice)}` : ''}${t.gold.length ? ` gold: ${t.gold.map(x => swatch(g, x.id)).join('')}` : ''}` || 'Ready';
+    default: return 'Acts before payout';
+  }
+}
 
 // ---------- render ----------
 function render() {
@@ -251,6 +302,10 @@ function renderLobby() {
     <div class="muted" style="margin-top:14px">ROOM CODE · click to copy invite link</div>
     <div class="code" data-act="copy">${s.code}</div>
     <div class="muted">${s.players.length}/${s.max} players · 2–5 (2 players adds a neutral dealer)</div>
+    <div style="display:flex;gap:8px;justify-content:center;margin-top:12px">
+      ${['royale', 'basic'].map(m => { const on = (s.options.royale !== false) === (m === 'royale');
+        return `<button class="opt ${on ? 'sel' : ''}" ${host ? `data-act="mode" data-v="${m}"` : 'disabled'}>${m === 'royale' ? '👑 Royale (casino tiles)' : '🎲 Basic'}</button>`; }).join('')}
+    </div>
     <ul class="plist">${s.players.map((p, i) => `<li><span><span class="swatch" style="background:${COLORS[i % 5]};color:${COLORS[i % 5]}"></span>${p.id === s.hostId ? '👑 ' : ''}${esc(p.name)}${p.id === s.you ? ' <span class="muted">(you)</span>' : ''}</span>
       ${host && p.id !== s.you ? `<button class="ghost small" data-act="kick" data-id="${p.id}">Remove</button>` : ''}</li>`).join('')}</ul>
     <div style="display:flex;gap:8px;justify-content:center">
@@ -294,14 +349,13 @@ function renderGame() {
   g.casinos.forEach(c => {
     const info = CASINOS[c.num - 1];
     const cards = c.cards.slice().sort((a, b) => b - a);
-    const stacks = Object.entries(c.dice).filter(([, d]) => d.small + d.big > 0).map(([id, d]) => {
-      const col = colorOf(g, id), w = d.small + d.big * g.biggyWeight;
-      return `<span class="stack" title="${nameOf(g, id)}: ${w}">${d.big ? dieHTML(c.num, col, 'mini biggy') : ''}${Array.from({ length: Math.min(d.small, 8) }, () => dieHTML(c.num, col, 'mini')).join('')}<span class="cnt">${w}</span></span>`;
-    }).join('');
+    const stacks = stacksOf(g, c.dice, c.num);
+    const t = g.tiles.find(x => x.casino === c.num);
     setHTML(`cas${c.num}`, `
       <div class="sign">${faceIcon(c.num)}<span class="nm">${info.name}</span></div>
       <div class="bills">${cards.length ? cards.map((v, i) => `<span class="bill ${i === 0 ? 'big' : ''}">${money(v)}</span>`).join('') : '<span class="muted">paid out</span>'}</div>
-      <div class="stacks">${stacks || '<span class="muted" style="font-size:12px">No dice yet</span>'}</div>`);
+      <div class="stacks">${stacks || '<span class="muted" style="font-size:12px">No dice yet</span>'}</div>
+      ${t ? `<div class="tile" title="${esc(t.full)}"><span class="ti">${t.icon}</span><div><b>${t.name}</b><span class="tx">${esc(t.short)}</span><span class="tv">${tileState(g, t)}</span></div></div>` : ''}`);
   });
   setHTML('log', g.log.slice().reverse().map(l => `<div>${esc(l)}</div>`).join(''));
   renderArena();
@@ -340,12 +394,83 @@ function renderArena() {
         <div class="groups">${nums.map(grp).join('')}</div>
         ${myTurn ? `<button class="ghost small" data-act="skip" ${me.chips < 1 ? 'disabled' : ''}>Skip turn (pay 1 chip · you have ${me.chips})</button>` : ''}`;
     }
+  } else if (g.phase === 'tile' && g.pending) {
+    html = choiceHTML(s, g);
   } else if (g.phase === 'payout') {
     html = `<div class="msg">💰 Round ${g.round} payout!</div><button data-act="openPay">Show payout</button>`;
   } else if (g.phase === 'over') {
     html = `<div class="msg">🏁 Game over</div><button data-act="openPay">Final ranking</button>`;
   }
   setHTML('arena', html);
+}
+
+// A tile is waiting on a choice: the chooser gets the options, everyone else sees who is choosing
+function choiceHTML(s, g) {
+  const pend = g.pending, t = g.tiles[pend.tile];
+  const key = JSON.stringify([pend.kind, pend.tile, pend.dice, g.round, g.rollId]);
+  if (key !== pendKey) { pendKey = key; pendSel = {}; }
+  const who = g.players.find(p => p.id === pend.pid);
+  const head = `<div class="ttl">${t.icon} <b>${t.name}</b>${pend.dice ? ` · black dice ${blackDice(pend.dice, '')}` : ''}</div>`;
+  if (pend.pid !== s.you) {
+    const force = !pend.chooserOnline && s.hostId === s.you ? `<button class="ghost small" data-act="force">${esc(who.name)} is offline: choose for them</button>` : '';
+    return `${head}<div class="msg"><b>${esc(who.name)}</b> is choosing…</div>${force}`;
+  }
+  const sel = (k, v) => String(pendSel[k]) === String(v) ? 'sel' : '';
+  const opt = (k, v, label, dis = false) => `<button class="opt ${sel(k, v)}" data-act="pc" data-k="${k}" data-v="${v}" ${dis ? 'disabled' : ''}>${label}</button>`;
+  const casinoOpt = (k, n) => opt(k, n, `${faceIcon(n)} ${CASINOS[n - 1].name}`);
+  const me = g.players.find(p => p.id === s.you);
+  let body = '', ready = false, skip = '';
+  if (pend.kind === 'blockIt') {
+    body = `<div class="msg">Move one cluster of grey dice into any casino.</div>
+      <div class="row">${t.clusters.map((n, i) => opt('cluster', i, `<span class="grey">${'<i></i>'.repeat(n)}</span> ${n}`)).join('')}</div>
+      <div class="row">${[1, 2, 3, 4, 5, 6].map(n => casinoOpt('casino', n)).join('')}</div>`;
+    ready = pendSel.cluster !== undefined && pendSel.casino !== undefined;
+    skip = `<button class="ghost small" data-act="pcSkip">Leave them</button>`;
+  } else if (pend.kind === 'doubleDown') {
+    const mine = g.casinos[t.casino - 1].dice[s.you] || { small: 0, big: 0 };
+    pendSel.small = Math.min(pendSel.small || 0, mine.small);
+    body = `<div class="msg">Move dice from ${CASINOS[t.casino - 1].name} onto the Double Down tile? It pays like a casino: $60k / $30k.</div>
+      <div class="row"><span class="step"><button class="ghost small" data-act="pc" data-k="small" data-v="${pendSel.small - 1}" ${pendSel.small <= 0 ? 'disabled' : ''}>−</button>
+        ${dieHTML(t.casino, me.color)} × ${pendSel.small} of ${mine.small}
+        <button class="ghost small" data-act="pc" data-k="small" data-v="${pendSel.small + 1}" ${pendSel.small >= mine.small ? 'disabled' : ''}>+</button></span>
+        ${mine.big ? opt('big', pendSel.big ? '' : '1', `${dieHTML(t.casino, me.color, 'biggy')} Biggy ${pendSel.big ? '✓' : ''}`) : ''}</div>`;
+    ready = pendSel.small > 0 || !!pendSel.big;
+    skip = `<button class="ghost small" data-act="pcSkip">Keep them in the casino</button>`;
+  } else if (pend.kind === 'primeTime') {
+    body = `<div class="msg">You lead this casino! Add the black dice to their casinos? They count as yours.</div>
+      <div class="row">${pend.dice.map((f, i) => opt('use' + i, pendSel['use' + i] ? '' : '1', `${dieHTML(f, '#1d1d22', 'bl')} → ${CASINOS[f - 1].name} ${pendSel['use' + i] ? '✓' : ''}`)).join('')}</div>`;
+    ready = true;
+  } else if (pend.kind === 'myChoice') {
+    body = `<div class="msg">Pick one result.</div>
+      <div class="row">${pend.dice.map((f, i) => opt('pick', i, `${dieHTML(f, '#1d1d22', 'bl')} ${pend.myChoiceText[f]}`, !pend.valid[i])).join('')}</div>`;
+    const face = pendSel.pick !== undefined ? pend.dice[pendSel.pick] : null;
+    if (face === 4) {
+      body += `<div class="row">${g.tiles.map((x, i) => i === pend.tile ? '' : opt('tile', i, `${x.icon} ${x.name}`)).join('')}</div>`;
+      ready = pendSel.tile !== undefined;
+    } else if (face === 5) {
+      body += `<div class="row">${g.casinos.filter(c => c.dice[s.you] && c.dice[s.you].small + c.dice[s.you].big > 0).map(c => {
+        const d = c.dice[s.you];
+        return `${d.small ? opt('back', `${c.num}s`, `${faceIcon(c.num)} die from ${CASINOS[c.num - 1].name}`) : ''}${d.big ? opt('back', `${c.num}b`, `${faceIcon(c.num)} Biggy from ${CASINOS[c.num - 1].name}`) : ''}`;
+      }).join('')}</div>`;
+      ready = !!pendSel.back;
+    } else if (face === 6) {
+      body += `<div class="row">${me.small ? opt('gold', 's', `${dieHTML(6, me.color)} a small die`) : ''}${me.big ? opt('gold', 'b', `${dieHTML(6, me.color, 'biggy')} the Biggy`) : ''}</div>`;
+      ready = !!pendSel.gold;
+    } else ready = face !== null;
+  }
+  return `<div class="choice">${head}${body}<div class="row"><button data-act="pcSend" ${ready ? '' : 'disabled'}>Confirm</button>${skip}</div></div>`;
+}
+
+function choicePayload(g) {
+  const pend = g.pending, sel = pendSel;
+  if (pend.kind === 'blockIt') return { cluster: +sel.cluster, casino: +sel.casino };
+  if (pend.kind === 'doubleDown') return { small: sel.small || 0, big: !!sel.big };
+  if (pend.kind === 'primeTime') return { use: [!!sel.use0, !!sel.use1] };
+  const out = { pick: +sel.pick };
+  if (sel.tile !== undefined) out.tile = +sel.tile;
+  if (sel.back) { out.casino = +sel.back[0]; out.big = sel.back[1] === 'b'; }
+  if (sel.gold) out.big = sel.gold === 'b';
+  return out;
 }
 
 // Payout: reveal each casino one at a time; final ranking after round 3
@@ -366,10 +491,13 @@ function renderPayout() {
       }).join('');
       return `<div class="prow" style="--nc:${info.c};animation-delay:${i * .9}s"><span class="cn">${r.num} · ${info.name}</span><span class="who">${who || '<span class="muted">No dice here</span>'}</span></div>`;
     }).join('');
+    const TN = { badLuck: '🐈‍⬛ Bad Luck', highFive: '🖐️ High Five', doubleDown: '✌️ Double Down', myChoice: '🎯 My Choice' };
+    const tileRows = (g.payout.tiles || []).map((r, i) => `<div class="prow" style="--nc:var(--gold);animation-delay:${(6 + i) * .9}s"><span class="cn">${TN[r.tile]}</span>
+      <span class="who">${r.lines.map(l => `<span class="${l.tie ? 'tie' : l.bad ? '' : 'win'}" ${l.bad ? 'style="color:#ff6b8a"' : ''}>${swatch(g, l.id)}${nameOf(g, l.id)} ${l.text}</span>`).join('')}</span></div>`).join('');
     const last = g.round >= g.rounds;
     $('payBox').innerHTML = `<h3 class="neon c" style="font-size:22px">ROUND ${g.round} PAYOUT</h3>
-      <div class="pay">${rows}</div>
-      <div style="display:flex;gap:8px;justify-content:flex-end;animation:reveal .4s ${6 * .9}s both">
+      <div class="pay">${rows}${tileRows}</div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;animation:reveal .4s ${(6 + (g.payout.tiles || []).length) * .9}s both">
         <button class="ghost" data-act="closePay">See the board</button>
         <button data-act="continue">${last ? 'Final results' : `Start round ${g.round + 1}`}</button>
       </div>`;
@@ -378,7 +506,7 @@ function renderPayout() {
     const medal = ['🥇', '🥈', '🥉', '4️⃣', '5️⃣'];
     $('payBox').innerHTML = `<h3 class="neon" style="font-size:24px">${g.winners.includes(S.you) ? 'YOU WIN!' : 'FINAL RESULTS'}</h3>
       <div class="rank">${ranked.map((p, i) => `<div class="${g.winners.includes(p.id) ? 'win' : ''}"><span>${medal[i] || ''}</span><span class="swatch" style="background:${p.color};color:${p.color}"></span>
-        <span>${esc(p.name)}<br><span class="muted" style="font-size:12px">${p.cards} card${p.cards === 1 ? '' : 's'} ${p.moneyCards ? `(${p.moneyCards.map(money).join(' ')})` : ''} + ${p.chips} chip${p.chips === 1 ? '' : 's'}</span></span><span class="amt">${money(p.final)}</span></div>`).join('')}</div>
+        <span>${esc(p.name)}<br><span class="muted" style="font-size:12px">${money(p.money)} in ${p.cards} card${p.cards === 1 ? '' : 's'} + ${p.chips} chip${p.chips === 1 ? '' : 's'}</span></span><span class="amt">${money(p.final)}</span></div>`).join('')}</div>
       <div style="display:flex;gap:8px;justify-content:flex-end">
         <button class="ghost" data-act="closePay">See the board</button>
         ${host ? '<button data-act="restart">Play again</button><button class="ghost" data-act="lobby">Back to lobby</button>' : ''}
@@ -412,6 +540,11 @@ document.addEventListener('click', e => {
     case 'place': return send('place', { num: +el.dataset.num });
     case 'skip': return send('skip');
     case 'continue': $('pay').classList.add('hidden'); return send('continue');
+    case 'mode': return socket.emit('setOption', { key: 'royale', value: el.dataset.v === 'royale' });
+    case 'pc': { const v = el.dataset.v; pendSel[el.dataset.k] = el.dataset.k === 'small' ? +v : (v === '' ? undefined : v); return renderArena(); }
+    case 'pcSend': return send('tileChoice', choicePayload(S.g));
+    case 'pcSkip': return send('tileChoice', { none: true, small: 0, big: false });
+    case 'force': return send('forceResolve');
   }
 });
 // Pointing at (or touching) a group of dice lights up its casino

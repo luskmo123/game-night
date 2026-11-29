@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unmatched: Brains & Brawn — Game Night</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Oswald:wght@400;500;700&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0c0f1d; --panel: #161a2e; --panel2: #1f2440; --line: rgba(255,255,255,.1); --txt: #f3f0ff; --muted: #9a9cc0;
+    --gold: #ffcf3f; --red: #e2312f; --atk: #c8202f; --ver: #6a3fa0; --def: #2f6fb0; --sch: #f4a340; --cream: #f6e6d4;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--bg); }
+  body { margin: 0; color: var(--txt); font-family: Nunito, "Segoe UI", system-ui, sans-serif; font-weight: 800; min-height: 100vh;
+    background: radial-gradient(circle at 20% 0, #26214a 0, transparent 45%), radial-gradient(circle at 100% 100%, #3a1630 0, transparent 40%), var(--bg); }
+  button { font: inherit; font-weight: 900; cursor: pointer; border: 0; border-radius: 10px; padding: 10px 16px; color: #1a1205;
+    background: linear-gradient(#ffdc5c, #f0b21f); box-shadow: 0 3px 0 #9c6a07; transition: transform .08s, filter .15s; }
+  button:hover:not(:disabled) { filter: brightness(1.08); }
+  button:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 #9c6a07; }
+  button:disabled { opacity: .4; cursor: not-allowed; }
+  button.ghost { background: var(--panel2); color: var(--txt); box-shadow: 0 3px 0 #0a0c18; }
+  button.red { background: linear-gradient(#f2555a, #c9232c); color: #fff; box-shadow: 0 3px 0 #7a0f16; }
+  button.small { padding: 6px 11px; font-size: 13px; }
+  input { font: inherit; padding: 11px 14px; border-radius: 10px; border: 2px solid #3a3f66; background: #0f1226; color: var(--txt); outline: none; }
+  .hidden { display: none !important; }
+  .muted { color: var(--muted); font-size: 14px; }
+  .title { font-family: Bangers, Impact, sans-serif; font-weight: 400; letter-spacing: 1.5px; color: var(--gold); margin: 0;
+    text-shadow: 3px 3px 0 #a3171f, 6px 6px 0 rgba(0,0,0,.4); }
+  .center-box { max-width: 560px; margin: 6vh auto; padding: 26px; background: var(--panel); border-radius: 20px; border: 1px solid var(--line); box-shadow: 0 20px 60px rgba(0,0,0,.5); }
+  .center-box .title { font-size: 50px; text-align: center; line-height: .95; }
+  .sub { text-align: center; color: var(--muted); margin: 8px 0 20px; }
+  .lbl { font-size: 12px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--muted); margin: 14px 0 6px; }
+  .roomrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: #0f1226; border-radius: 14px; padding: 12px 16px; }
+  .code { font-family: Bangers, sans-serif; font-size: 40px; letter-spacing: 6px; color: var(--gold); cursor: pointer; }
+  .seats { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: center; }
+  .seat { background: #0f1226; border-radius: 14px; padding: 14px 10px; text-align: center; border: 2px solid var(--line); min-height: 110px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
+  .seat.empty { opacity: .5; border-style: dashed; }
+  .seat .av { font-size: 34px; }
+  .vs { font-family: Bangers, sans-serif; font-size: 40px; color: var(--red); text-shadow: 2px 2px 0 #000; }
+  .lobbybtns { display: flex; justify-content: space-between; gap: 10px; margin-top: 18px; flex-wrap: wrap; }
+  .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #000d; color: #fff; padding: 10px 18px; border-radius: 12px; z-index: 99; max-width: 90vw; text-align: center; }
+
+  /* ---------- game layout ---------- */
+  .game { max-width: 1500px; margin: 0 auto; padding: 10px 12px 30px; }
+  .topbar { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .topbar .title { font-size: 30px; flex: 1; text-shadow: 2px 2px 0 #a3171f; }
+  .topbar .title small { font-family: Nunito, sans-serif; font-size: 13px; color: var(--muted); text-shadow: none; letter-spacing: 0; }
+  .main { display: grid; grid-template-columns: minmax(0, 1fr) 290px; gap: 12px; align-items: start; }
+  .side { display: flex; flex-direction: column; gap: 10px; }
+  .pl { background: var(--panel); border-radius: 14px; padding: 10px; border: 2px solid var(--line); display: grid; grid-template-columns: 58px 1fr; gap: 4px 10px; position: relative; }
+  .pl.turn { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(255,207,63,.18); }
+  .pl .por { grid-row: span 3; width: 58px; height: 58px; border-radius: 50%; overflow: hidden; border: 3px solid var(--c, #888); background: #000; }
+  .pl .por svg { width: 100%; height: 100%; display: block; }
+  .pl .nm { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pl .nm em { color: var(--muted); font-style: normal; font-size: 12px; }
+  .pl .hn { font-family: Bangers, sans-serif; letter-spacing: 1px; color: var(--c); font-size: 17px; line-height: 1; }
+  .hpbar { display: flex; align-items: center; gap: 6px; font-size: 12px; }
+  .hpbar .bar { flex: 1; height: 9px; border-radius: 6px; background: #000; overflow: hidden; }
+  .hpbar .bar i { display: block; height: 100%; background: linear-gradient(90deg, #3ad06a, #9cf06a); transition: width .4s; }
+  .hpbar.low .bar i { background: linear-gradient(90deg, #e2312f, #ff7a3a); }
+  .hpbar b { min-width: 38px; text-align: right; }
+  .pl .stats { grid-column: 1 / -1; display: flex; gap: 6px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .pl .stats span { background: #0f1226; border-radius: 8px; padding: 2px 8px; }
+  .pl .stats .disc { cursor: pointer; text-decoration: underline dotted; }
+  .pips { position: absolute; right: 10px; top: 10px; display: flex; gap: 3px; }
+  .pips i { width: 12px; height: 12px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 6px var(--gold); }
+  .logbox { background: var(--panel); border-radius: 14px; padding: 8px 10px; border: 1px solid var(--line); max-height: 320px; overflow: auto; font-size: 12.5px; font-weight: 700; }
+  .logbox div { padding: 3px 0; border-bottom: 1px solid var(--line); }
+  .logbox div:last-child { border: 0; }
+
+  /* ---------- board ---------- */
+  .boardwrap { position: relative; border-radius: 16px; overflow: hidden; box-shadow: 0 10px 40px rgba(0,0,0,.6); background: #3b2414; }
+  #board { display: block; width: 100%; height: auto; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+  #board .sp { cursor: default; }
+  #board .sp.hl { cursor: pointer; }
+  #board .hlring { fill: none; stroke: #ffe14d; stroke-width: 11; stroke-dasharray: 26 14; animation: march 1s linear infinite; pointer-events: none; }
+  @keyframes march { to { stroke-dashoffset: -40; } }
+  #board .fig { transition: transform .55s cubic-bezier(.3,.8,.3,1.1); cursor: default; }
+  #board .fig.sel, #board .fig.tgt { cursor: pointer; }
+  #board .fig .ring2 { fill: none; stroke-width: 9; opacity: 0; }
+  #board .fig.sel .ring2 { opacity: 1; stroke: #ffe14d; stroke-dasharray: 20 10; animation: march 1s linear infinite; }
+  #board .fig.tgt .ring2 { opacity: 1; stroke: #ff3b3b; stroke-dasharray: 20 10; animation: march .8s linear infinite; }
+  #board .fig.ghost { opacity: .55; }
+  #board .item { cursor: pointer; }
+  .clash { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; background: rgba(8,8,18,.88);
+    padding: 10px 14px; border-radius: 16px; border: 2px solid rgba(255,207,63,.5); box-shadow: 0 10px 30px rgba(0,0,0,.6); z-index: 5; pointer-events: auto; }
+  .clash .ucard { --w: 128px; }
+  .clash .vsx { font-family: Bangers, sans-serif; font-size: 36px; color: var(--red); text-shadow: 2px 2px 0 #000; text-align: center; line-height: 1; }
+  .clash .vsx small { display: block; font-family: Nunito, sans-serif; font-size: 13px; color: #fff; margin-top: 6px; max-width: 120px; }
+  .clash .dmg { font-family: Bangers, sans-serif; font-size: 30px; color: var(--gold); }
+  .clash .none { width: 128px; aspect-ratio: 5/7; border-radius: 10px; border: 3px dashed #555; display: grid; place-items: center; color: #888; font-size: 13px; text-align: center; padding: 8px; }
+  .clash .close { position: absolute; right: 6px; top: 4px; background: none; box-shadow: none; color: #aaa; padding: 2px 6px; font-size: 16px; }
+
+  /* ---------- prompt + hand ---------- */
+  .prompt { margin-top: 10px; background: var(--panel); border-radius: 14px; padding: 10px 14px; border: 2px solid var(--line); display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-height: 60px; }
+  .prompt.me { border-color: var(--gold); }
+  .prompt .msg { flex: 1; min-width: 200px; font-size: 15px; }
+  .prompt .msg small { display: block; color: var(--muted); font-size: 12.5px; font-weight: 700; margin-top: 2px; }
+  .prompt .btns { display: flex; gap: 8px; flex-wrap: wrap; }
+  .handwrap { margin-top: 10px; }
+  .hand { display: flex; gap: 10px; padding: 18px 6px 10px; overflow-x: auto; scroll-snap-type: x proximity; }
+  .hand .ucard { --w: 168px; flex: 0 0 auto; scroll-snap-align: start; transition: transform .15s, box-shadow .15s, opacity .15s; }
+  .hand .ucard.can { cursor: pointer; }
+  .hand .ucard.can:hover { transform: translateY(-8px); }
+  .hand .ucard.dim { opacity: .45; filter: saturate(.6); }
+  .hand .ucard.picked { transform: translateY(-14px); box-shadow: 0 0 0 4px var(--gold), 0 10px 24px rgba(0,0,0,.6); }
+  .pickrow { display: flex; gap: 8px; overflow-x: auto; padding: 4px 0; width: 100%; }
+  .pickrow .ucard { --w: 120px; flex: 0 0 auto; cursor: pointer; }
+
+  /* ---------- the cards: same layout as the real Unmatched cards ---------- */
+  .ucard { position: relative; width: var(--w, 160px); aspect-ratio: 5 / 7; container-type: inline-size; background: var(--cream); border-radius: calc(var(--w, 160px) * .07);
+    box-shadow: 0 4px 12px rgba(0,0,0,.5); user-select: none; color: #fff; font-family: Oswald, "Arial Narrow", sans-serif; }
+  .ucard .art { position: absolute; left: 4.5cqw; right: 4.5cqw; top: 4.5cqw; height: 55%; border-radius: 4cqw 4cqw 0 0; overflow: hidden; background: #333; }
+  .ucard .art svg { width: 100%; height: 100%; display: block; }
+  .ucard .ban { position: absolute; left: 9cqw; top: 4.5cqw; width: 14cqw; display: flex; flex-direction: column; align-items: center; filter: drop-shadow(0 .6cqw .6cqw rgba(0,0,0,.45)); }
+  .ucard .ty { width: 100%; padding: 1.6cqw 0 1.2cqw; display: flex; flex-direction: column; align-items: center; gap: .4cqw; }
+  .ucard .ty svg { width: 9cqw; height: 9cqw; }
+  .ucard .ty b { font-size: 11cqw; line-height: 1; font-weight: 700; }
+  .ucard .who { width: 100%; background: #1d1d20; padding: 2cqw 0 6cqw; clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 4cqw), 0 100%);
+    writing-mode: vertical-rl; transform: rotate(180deg); text-align: center; font-weight: 700; font-size: 5.6cqw; letter-spacing: .3cqw; text-transform: uppercase; white-space: nowrap; }
+  .ucard .who { transform: none; writing-mode: initial; display: flex; justify-content: center; }
+  .ucard .who span { writing-mode: vertical-rl; transform: rotate(180deg); display: block; }
+  .ucard.t-attack .ty { background: var(--atk); } .ucard.t-versatile .ty { background: var(--ver); }
+  .ucard.t-defense .ty { background: var(--def); } .ucard.t-scheme .ty { background: var(--sch); }
+  .ucard .boost { position: absolute; right: 7cqw; top: calc(4.5cqw + 55% - 7cqw); width: 13cqw; height: 13cqw; border-radius: 50%; background: #1d1d20; border: 1cqw solid #fff;
+    display: grid; place-items: center; font-weight: 700; font-size: 7.5cqw; z-index: 2; }
+  .ucard .tx { position: absolute; left: 4.5cqw; right: 4.5cqw; bottom: 4.5cqw; top: calc(4.5cqw + 55%); background: #1d1d20; border-radius: 0 0 4cqw 4cqw; padding: 3cqw 5cqw 2cqw; display: flex; flex-direction: column; }
+  .ucard .nm { font-weight: 700; font-size: 7.2cqw; text-transform: uppercase; line-height: 1.05; padding-right: 10cqw; border-bottom: .5cqw solid rgba(255,255,255,.75); padding-bottom: 1.2cqw; }
+  .ucard .ef { font-size: 5.5cqw; line-height: 1.22; margin-top: 1.6cqw; flex: 1; overflow: hidden; font-weight: 400; }
+  .ucard .ef b { font-weight: 700; }
+  .ucard .ef.long { font-size: 4.7cqw; line-height: 1.18; }
+  .ucard .ft { font-size: 3.6cqw; text-align: right; font-weight: 700; letter-spacing: .2cqw; opacity: .85; }
+  .ucard.back { background: #1b1440; border: calc(var(--w, 160px) * .045) solid var(--cream); display: grid; place-items: center; }
+  .ucard.back .bk { font-family: Bangers, sans-serif; color: var(--gold); font-size: 13cqw; text-align: center; line-height: .9; text-shadow: .6cqw .6cqw 0 #a3171f; }
+  .ucard.back .bk small { display: block; font-family: Nunito, sans-serif; color: #fff; font-size: 7cqw; text-shadow: none; margin-top: 3cqw; }
+
+  /* ---------- hero pick ---------- */
+  .picks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 14px; }
+  .hcard { background: var(--panel); border: 3px solid var(--line); border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 8px; position: relative; }
+  .hcard.can { cursor: pointer; } .hcard.can:hover { border-color: var(--c); transform: translateY(-3px); }
+  .hcard.taken { opacity: .55; }
+  .hcard .bigpor { width: 100%; aspect-ratio: 1; border-radius: 14px; overflow: hidden; border: 3px solid var(--c); }
+  .hcard .bigpor svg { width: 100%; height: 100%; display: block; }
+  .hcard h3 { font-family: Bangers, sans-serif; font-weight: 400; letter-spacing: 1.5px; font-size: 30px; margin: 0; color: var(--c); }
+  .hcard .chips { display: flex; gap: 6px; flex-wrap: wrap; font-size: 12.5px; }
+  .hcard .chips span { background: #0f1226; border-radius: 8px; padding: 3px 8px; }
+  .hcard .ab { font-size: 13.5px; font-weight: 700; color: #d9d7f0; }
+  .hcard .ab b { color: var(--c); display: block; font-size: 14px; text-transform: uppercase; letter-spacing: .5px; }
+  .hcard .tag { position: absolute; top: 10px; right: 10px; background: #000c; padding: 4px 10px; border-radius: 8px; font-size: 13px; }
+
+  .modal { position: fixed; inset: 0; background: rgba(4,4,12,.75); display: grid; place-items: center; z-index: 50; padding: 14px; }
+  .modal .box { background: var(--panel); border-radius: 18px; padding: 20px; max-width: 760px; width: 100%; max-height: 90vh; overflow: auto; border: 1px solid var(--line); }
+  .modal .box .title { font-size: 34px; margin-bottom: 10px; }
+  .rstep { display: flex; gap: 12px; margin: 10px 0; }
+  .rstep .sn { flex: 0 0 34px; height: 34px; border-radius: 50%; background: var(--gold); color: #000; display: grid; place-items: center; font-family: Bangers, sans-serif; font-size: 20px; }
+  .rstep p { margin: 3px 0 0; font-weight: 700; color: #d9d7f0; font-size: 14.5px; }
+  .legend { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-top: 8px; }
+  .legend div { display: flex; gap: 8px; align-items: center; font-size: 13px; background: #0f1226; border-radius: 10px; padding: 6px 8px; }
+  .legend i { width: 26px; height: 26px; border-radius: 6px; display: grid; place-items: center; flex: 0 0 auto; }
+  .legend i svg { width: 18px; height: 18px; }
+  .gallery { display: flex; flex-wrap: wrap; gap: 8px; }
+  .gallery .ucard { --w: 132px; }
+
+  @media (max-width: 1000px) {
+    .main { grid-template-columns: minmax(0, 1fr); }
+    .side { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    .logbox { grid-column: 1 / -1; max-height: 160px; order: 9; }
+  }
+  @media (max-width: 640px) {
+    .game { padding: 6px 6px 24px; }
+    .topbar .title { font-size: 22px; }
+    .topbar .title small { display: none; }
+    .pl { grid-template-columns: 40px 1fr; padding: 7px; gap: 2px 7px; }
+    .pl .por { width: 40px; height: 40px; grid-row: span 2; }
+    .pl .hn { font-size: 14px; } .pl .nm { font-size: 12.5px; }
+    .pl .stats { font-size: 10.5px; gap: 4px; } .pl .stats span { padding: 1px 5px; }
+    .pips i { width: 9px; height: 9px; }
+    .hand .ucard { --w: 132px; }
+    .clash .ucard, .clash .none { --w: 92px; width: 92px; }
+    .clash { gap: 6px; padding: 8px; }
+    .clash .vsx { font-size: 26px; }
+    .picks { grid-template-columns: 1fr; }
+    .hcard { display: grid; grid-template-columns: 110px 1fr; }
+    .hcard .bigpor { grid-row: span 4; }
+    .center-box { margin: 3vh 10px; padding: 18px; }
+    .center-box .title { font-size: 40px; }
+    .prompt .msg { font-size: 14px; min-width: 100%; }
+  }
+</style>
+</head>
+<body>
+<div id="nameScreen" class="center-box hidden">
+  <h1 class="title">UNMATCHED<br><span style="font-size:.6em">BRAINS &amp; BRAWN</span></h1>
+  <p class="sub">In battle, there are no equals.</p>
+  <input id="nameIn" placeholder="Your name" maxlength="16" style="width:100%;margin-bottom:12px">
+  <button id="goBtn" style="width:100%">Enter the arena</button>
+  <p style="text-align:center"><a href="/" style="color:var(--muted)">← All games</a></p>
+</div>
+<div id="lobby" class="center-box hidden"></div>
+<div id="game" class="game hidden"></div>
+
+<div id="rules" class="modal hidden">
+  <div class="box">
+    <h3 class="title">HOW TO PLAY</h3>
+    <div class="rstep"><span class="sn">1</span><div><b>Goal</b><p>Bring the other <b>hero</b> to 0 health. (Doctor Weird's sidekick Wonk can be defeated too, but only the hero matters.)</p></div></div>
+    <div class="rstep"><span class="sn">2</span><div><b>Your turn: take 2 actions</b><p>Pick any two (the same one twice is fine):<br>
+      🧭 <b>Maneuver</b>: draw 1 card, then move each of your fighters up to your move value. Discard a card to <b>boost</b> the move by its boost number.<br>
+      ⚡ <b>Scheme</b>: play an orange scheme card for its effect.<br>
+      ⚔️ <b>Attack</b>: play an attack card at an enemy next to you, or anywhere in your zone (colour) if you are ranged.</p></div></div>
+    <div class="rstep"><span class="sn">3</span><div><b>Combat</b><p>The attacker plays a card face down, and the defender may answer with a defense card. Both are revealed. Damage = attack value − defense value. Card effects happen <b>immediately</b>, <b>during</b> or <b>after</b> combat (the defender's go first).</p></div></div>
+    <div class="rstep"><span class="sn">4</span><div><b>Watch out</b><p>Hand limit: 7 at the end of your turn. If your deck runs out, each time you would draw, your fighters take 2 damage instead.</p></div></div>
+    <div class="rstep"><span class="sn">5</span><div><b>The board</b><p>Fighters move along the lines; one fighter per space. Spaces of the same colour are one <b>zone</b> (spaces with several colours are in several zones). Item tokens: ⚡ items are used as an action, combat items add to your combat card.</p></div></div>
+    <div class="lbl">Card types</div>
+    <div class="legend" id="legend"></div>
+    <div class="lbl">Heroes</div>
+    <div id="rheroes"></div>
+    <div style="text-align:right;margin-top:12px"><button data-act="closeRules">Got it</button></div>
+  </div>
+</div>
+<div id="pile" class="modal hidden"><div class="box" id="pileBox"></div></div>
+<div id="over" class="modal hidden"><div class="box" id="overBox" style="text-align:center;max-width:460px"></div></div>
+<div id="toast" class="toast hidden"></div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+let pid = localStorage.getItem('hub_pid');
+if (!pid) { pid = (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now()); localStorage.setItem('hub_pid', pid); }
+$('nameIn').value = localStorage.getItem('hub_name') || '';
+const params = new URLSearchParams(location.search);
+let roomCode = (params.get('room') || '').toUpperCase();
+let wantCreate = params.has('create');
+
+const socket = io();
+let S = null;
+let ui = null;           // what the player is doing right now (maneuvering, picking a target…)
+let clash = null;        // the last combat shown on the board { id, until }
+let overClosed = null;
+
+function toast(m) { const t = $('toast'); t.textContent = m; t.classList.remove('hidden'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.add('hidden'), 2800); }
+function show(id) { ['nameScreen', 'lobby', 'game'].forEach(x => $(x).classList.toggle('hidden', x !== id)); }
+const send = (type, data = {}) => socket.emit('action', { type, ...data });
+
+function enter() {
+  const name = localStorage.getItem('hub_name');
+  if (!name) return show('nameScreen');
+  if (roomCode) socket.emit('join', { code: roomCode, name, playerId: pid });
+  else if (wantCreate) { wantCreate = false; socket.emit('create', { game: 'unmatched', name, playerId: pid }); }
+  else location.href = '/';
+}
+$('goBtn').onclick = () => { const n = $('nameIn').value.trim(); if (!n) return toast('Enter your name'); localStorage.setItem('hub_name', n); enter(); };
+$('nameIn').addEventListener('keydown', e => { if (e.key === 'Enter') $('goBtn').click(); });
+
+socket.on('connect', enter);
+socket.on('state', s => {
+  if (s.game !== 'unmatched') { location.href = `/${s.game}.html?room=${s.code}`; return; }
+  roomCode = s.code;
+  if (!params.get('room')) history.replaceState(null, '', `?room=${s.code}`);
+  const prev = S && S.g;
+  S = s;
+  // a new turn, phase or question resets what the player was doing
+  if (!s.g || !prev || s.g.turnId !== prev.turnId || s.g.phase !== prev.phase || JSON.stringify(s.g.pending) !== JSON.stringify(prev.pending) || s.g.actions !== prev.actions) ui = null;
+  render();
+});
+socket.on('errorMsg', m => { toast(m); render(); });
+socket.on('noRoom', m => { alert(m); location.href = '/'; });
+socket.on('left', () => { location.href = '/'; });
+socket.on('kicked', () => { alert('You were removed from the room.'); location.href = '/'; });
+
+// ---------- art: original drawings (parody heroes) ----------
+const INK = '#16120f';
+const PORTRAIT = {
+  spiderdude: `<rect width="100" height="100" fill="#f6c431"/><g stroke="#e8a51a" stroke-width="1.2" fill="none"><path d="M50 50 L0 0 M50 50 L100 0 M50 50 L0 100 M50 50 L100 100 M50 50 L50 0 M50 50 L0 50 M50 50 L100 50 M50 50 L50 100"/><circle cx="50" cy="50" r="22"/><circle cx="50" cy="50" r="38"/></g>
+    <path d="M18 100 Q22 76 50 74 Q78 76 82 100Z" fill="#2c4fb8" stroke="${INK}" stroke-width="2.5"/>
+    <ellipse cx="50" cy="48" rx="25" ry="30" fill="#d8262a" stroke="${INK}" stroke-width="3"/>
+    <g stroke="#7a0d10" stroke-width="1.3" fill="none"><path d="M50 56 V18 M50 56 L26 36 M50 56 L74 36 M50 56 L28 66 M50 56 L72 66 M50 56 L50 78"/><path d="M38 24 Q50 30 62 24 M31 34 Q50 44 69 34 M29 52 Q50 62 71 52 M33 68 Q50 74 67 68"/></g>
+    <path d="M28 44 Q32 30 47 45 Q38 54 28 44Z" fill="#fff" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><path d="M72 44 Q68 30 53 45 Q62 54 72 44Z" fill="#fff" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>`,
+  shebulk: `<rect width="100" height="100" fill="#8d4fc4"/><circle cx="50" cy="50" r="44" fill="#a96bdc"/>
+    <path d="M18 70 Q10 30 30 16 Q50 4 70 16 Q92 30 82 72 Q76 58 74 44 Q60 30 50 30 Q38 32 28 44 Q24 58 18 70Z" fill="#1f2a18" stroke="${INK}" stroke-width="2"/>
+    <path d="M24 100 Q26 80 50 80 Q74 80 76 100Z" fill="#fff" stroke="${INK}" stroke-width="2.5"/><path d="M38 82 L50 96 L62 82" fill="#7a2fae" stroke="${INK}" stroke-width="2"/>
+    <ellipse cx="50" cy="52" rx="21" ry="26" fill="#6fcf3f" stroke="${INK}" stroke-width="3"/>
+    <path d="M30 34 Q42 24 56 30 Q66 34 72 46 Q60 36 46 38 Q36 40 30 48Z" fill="#1f2a18"/>
+    <path d="M36 46 Q41 43 46 46 M54 46 Q59 43 64 46" stroke="${INK}" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+    <ellipse cx="41" cy="51" rx="3.6" ry="2.6" fill="#fff"/><ellipse cx="59" cy="51" rx="3.6" ry="2.6" fill="#fff"/><circle cx="41.5" cy="51" r="1.6" fill="#2b5d16"/><circle cx="58.5" cy="51" r="1.6" fill="#2b5d16"/>
+    <path d="M42 66 Q50 72 58 66 Q50 69 42 66Z" fill="#b0214a" stroke="${INK}" stroke-width="1.5"/>`,
+  docweird: `<rect width="100" height="100" fill="#1d6fb0"/><g fill="none" stroke-width="5" opacity=".7"><circle cx="50" cy="50" r="46" stroke="#f2549b"/><circle cx="50" cy="50" r="38" stroke="#ffb42f"/></g>
+    <path d="M8 100 Q8 64 26 60 L50 76 L74 60 Q92 64 92 100Z" fill="#2a5fc0" stroke="${INK}" stroke-width="2.5"/>
+    <path d="M14 70 Q10 40 26 40 L36 74Z M86 70 Q90 40 74 40 L64 74Z" fill="#d22a2a" stroke="${INK}" stroke-width="2.5"/>
+    <circle cx="50" cy="80" r="7" fill="#ffcc33" stroke="${INK}" stroke-width="2"/><circle cx="50" cy="80" r="2.6" fill="#2f8f3a"/>
+    <ellipse cx="50" cy="46" rx="18" ry="23" fill="#f2c39b" stroke="${INK}" stroke-width="3"/>
+    <path d="M31 40 Q30 18 52 18 Q70 20 69 40 Q64 28 52 28 Q40 28 31 40Z" fill="#2a1d18" stroke="${INK}" stroke-width="2"/>
+    <path d="M31 40 Q31 30 35 28 L36 40Z M69 40 Q69 30 65 28 L64 40Z" fill="#c9c9c9"/>
+    <path d="M38 41 Q42 38 46 41 M54 39 Q58 35 62 39" stroke="${INK}" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+    <circle cx="42" cy="45" r="1.8" fill="${INK}"/><circle cx="58" cy="45" r="1.8" fill="${INK}"/>
+    <path d="M40 58 Q50 52 60 58 Q56 56 50 57 Q44 56 40 58Z M47 60 L53 60 L52 69 L48 69Z" fill="#2a1d18"/>`,
+  'docweird-sk': `<rect width="100" height="100" fill="#e9a320"/><g fill="none" stroke="#ffd36a" stroke-width="4"><circle cx="50" cy="50" r="44"/><circle cx="50" cy="50" r="34"/></g>
+    <path d="M14 100 Q16 72 50 70 Q84 72 86 100Z" fill="#2f7d3a" stroke="${INK}" stroke-width="2.5"/><path d="M40 72 L50 86 L60 72" fill="none" stroke="#f2d06a" stroke-width="3"/>
+    <ellipse cx="50" cy="46" rx="22" ry="25" fill="#c98d5e" stroke="${INK}" stroke-width="3"/>
+    <path d="M38 44 Q42 42 46 44 M54 44 Q58 42 62 44" stroke="${INK}" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+    <path d="M44 58 Q50 61 56 58" stroke="${INK}" stroke-width="2.4" fill="none" stroke-linecap="round"/><ellipse cx="42" cy="30" rx="8" ry="4" fill="#e3ae80" opacity=".8"/>`,
+};
+const portrait = (key, cls = '') => `<svg class="${cls}" viewBox="0 0 100 100" aria-hidden="true">${PORTRAIT[key] || ''}</svg>`;
+
+// Card-type icons (shapes like the real ones: burst = attack, shield = defense, both = versatile, bolt = scheme)
+const ICON = {
+  attack: '<path d="M12 1 L14.6 7.4 L21.4 5.2 L17.6 11 L23 15.2 L16.2 15.6 L16.6 22.6 L12 17.4 L7.4 22.6 L7.8 15.6 L1 15.2 L6.4 11 L2.6 5.2 L9.4 7.4Z" fill="#fff"/>',
+  defense: '<path d="M12 1.5 L21 5 Q21 16 12 22.5 Q3 16 3 5Z" fill="#fff"/>',
+  versatile: '<path d="M12 1.5 L12 22.5 Q3 16 3 5Z" fill="#fff"/><path d="M13.5 2 L15.6 7.6 L21.6 5.8 L18.4 11 L23 14.6 L17.2 15 L17.6 21 L13.5 16.4Z" fill="#fff"/>',
+  scheme: '<path d="M14 1 L4 13.5 H11 L9.5 23 L20 9.5 H13 Z" fill="#fff"/>',
+};
+const icon = t => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[t]}</svg>`;
+
+// Card art: hero backdrops + a little scene for every card
+const BG = {
+  spiderdude: id => `<defs><radialGradient id="g${id}" cx=".55" cy=".45" r=".8"><stop offset="0" stop-color="#ffe26a"/><stop offset="1" stop-color="#f0a81e"/></radialGradient></defs>
+    <rect width="100" height="80" fill="url(#g${id})"/><g stroke="#fff" stroke-opacity=".45" stroke-width=".7" fill="none"><path d="M60 40 L0 0 M60 40 L100 0 M60 40 L0 80 M60 40 L100 80 M60 40 L60 0 M60 40 L0 40 M60 40 L100 40 M60 40 L30 80"/><circle cx="60" cy="40" r="16"/><circle cx="60" cy="40" r="30"/><circle cx="60" cy="40" r="46"/></g>`,
+  shebulk: id => `<defs><linearGradient id="g${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5b2290"/><stop offset=".6" stop-color="#9a52d0"/><stop offset="1" stop-color="#e3b3ff"/></linearGradient></defs>
+    <rect width="100" height="80" fill="url(#g${id})"/><g fill="#fff" opacity=".12"><path d="M60 40 L100 10 L100 22Z M60 40 L100 60 L100 74Z M60 40 L74 0 L86 0Z M60 40 L40 80 L54 80Z"/></g>`,
+  docweird: id => `<defs><radialGradient id="g${id}" cx=".6" cy=".4" r=".9"><stop offset="0" stop-color="#fff2a8"/><stop offset=".35" stop-color="#ff7aa8"/><stop offset=".7" stop-color="#7a3fd0"/><stop offset="1" stop-color="#1f6fd0"/></radialGradient></defs>
+    <rect width="100" height="80" fill="url(#g${id})"/><g fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="1.2"><circle cx="60" cy="38" r="12"/><circle cx="60" cy="38" r="24" stroke-dasharray="3 4"/><circle cx="60" cy="38" r="38"/></g>`,
+};
+const head = (key, x, y, s, rot = 0) => `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${s / 100}) translate(-50 -50)"><clipPath id="hc${key}${x}${y}"><circle cx="50" cy="48" r="34"/></clipPath><g clip-path="url(#hc${key}${x}${y})">${PORTRAIT[key]}</g></g>`;
+const FIST = (x, y, s, c, r = 0) => `<g transform="translate(${x} ${y}) rotate(${r}) scale(${s / 30})"><rect x="-13" y="-10" width="26" height="20" rx="7" fill="${c}" stroke="${INK}" stroke-width="2"/><path d="M-6 -10 V6 M1 -10 V6 M8 -10 V6" stroke="${INK}" stroke-width="1.4"/><rect x="-16" y="-4" width="8" height="14" rx="4" fill="${c}" stroke="${INK}" stroke-width="2"/></g>`;
+const HAND = (x, y, s, c, r = 0) => `<g transform="translate(${x} ${y}) rotate(${r}) scale(${s / 30})"><path d="M-10 14 Q-14 0 -12 -6 Q-10 -10 -8 -4 L-7 -16 Q-5 -20 -3 -16 L-2 -20 Q0 -24 2 -20 L3 -17 Q5 -21 7 -17 L7 -8 Q10 -12 12 -9 Q12 2 8 14Z" fill="${c}" stroke="${INK}" stroke-width="1.8" stroke-linejoin="round"/></g>`;
+const BURST = (x, y, r, c = '#fff') => `<path d="${Array.from({ length: 18 }, (_, i) => { const a = i * Math.PI / 9, rr = i % 2 ? r * .5 : r; return `${i ? 'L' : 'M'}${(x + rr * Math.cos(a)).toFixed(1)} ${(y + rr * Math.sin(a)).toFixed(1)}`; }).join(' ')}Z" fill="${c}" stroke="${INK}" stroke-width="1.5"/>`;
+const WEB = (x, y, r) => `<g stroke="#fff" stroke-width="1.1" fill="none">${[0, 1, 2, 3, 4, 5, 6, 7].map(i => { const a = i * Math.PI / 4; return `<path d="M${x} ${y} L${(x + r * Math.cos(a)).toFixed(1)} ${(y + r * Math.sin(a)).toFixed(1)}"/>`; }).join('')}<circle cx="${x}" cy="${y}" r="${r * .4}"/><circle cx="${x}" cy="${y}" r="${r * .75}"/></g>`;
+const ZAP = (x, y, s, c = '#fff') => `<path transform="translate(${x} ${y}) scale(${s / 24})" d="M2 -12 L-8 2 H-1 L-3 12 L8 -2 H1Z" fill="${c}" stroke="${INK}" stroke-width="1.2"/>`;
+const SPEED = (x, y, n = 3, c = '#fff') => `<g stroke="${c}" stroke-width="2" stroke-linecap="round" opacity=".9">${Array.from({ length: n }, (_, i) => `<path d="M${x + (i % 2) * 6} ${y + i * 6} h${14 - (i % 2) * 4}"/>`).join('')}</g>`;
+const RINGS = (x, y, c1 = '#ffd23f', c2 = '#ff8a3d') => `<g fill="none" stroke-width="3"><circle cx="${x}" cy="${y}" r="10" stroke="${c1}"/><circle cx="${x}" cy="${y}" r="18" stroke="${c2}" stroke-dasharray="6 3"/><circle cx="${x}" cy="${y}" r="26" stroke="${c1}" stroke-dasharray="2 4"/></g>`;
+const EYE = (x, y, s, c = '#8ee64a') => `<g transform="translate(${x} ${y}) scale(${s / 30})"><path d="M-16 0 Q0 -12 16 0 Q0 12 -16 0Z" fill="#fff" stroke="${INK}" stroke-width="1.8"/><circle r="6" fill="${c}" stroke="${INK}" stroke-width="1.4"/><circle r="2.4" fill="${INK}"/></g>`;
+const SCALES = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s / 40})" stroke="${INK}" stroke-width="1.6"><path d="M0 -18 V16 M-14 -10 H14" fill="none" stroke="#ffe8a0" stroke-width="2.4"/><path d="M-20 4 Q-14 12 -8 4Z M8 4 Q14 12 20 4Z" fill="#ffe8a0"/><path d="M-14 -10 L-20 4 M-14 -10 L-8 4 M14 -10 L8 4 M14 -10 L20 4" fill="none" stroke="#ffe8a0" stroke-width="1"/><rect x="-8" y="15" width="16" height="4" fill="#ffe8a0"/></g>`;
+const BOOK = (x, y, s, c = '#7a2fae', t = 'LAW') => `<g transform="translate(${x} ${y}) rotate(-14) scale(${s / 30})"><rect x="-14" y="-18" width="28" height="36" rx="2" fill="${c}" stroke="${INK}" stroke-width="2"/><rect x="10" y="-16" width="4" height="32" fill="#f3e6c8"/><text x="-2" y="3" text-anchor="middle" font-family="Bangers" font-size="9" fill="#ffd9ff">${t}</text></g>`;
+const ROCKS = (x, y) => `<g fill="#8a7d74" stroke="${INK}" stroke-width="1.2"><path d="M${x} ${y} l6 -4 l5 3 l-2 5 l-7 1z"/><path d="M${x + 22} ${y - 14} l5 -3 l4 4 l-4 4 l-5 -1z"/><path d="M${x - 16} ${y - 20} l4 -2 l3 3 l-3 3z"/><path d="M${x + 30} ${y + 6} l6 -2 l2 5 l-6 2z"/></g>`;
+const BUBBLE = (x, y, t) => `<g><path d="M${x - 18} ${y - 10} h36 a6 6 0 0 1 6 6 v12 a6 6 0 0 1 -6 6 h-22 l-8 7 l1 -7 h-7 a6 6 0 0 1 -6 -6 v-12 a6 6 0 0 1 6 -6z" fill="#fff" stroke="${INK}" stroke-width="1.6"/><text x="${x + 3}" y="${y + 5}" text-anchor="middle" font-family="Bangers" font-size="11" fill="${INK}">${t}</text></g>`;
+const SB_ARM = (x, y, s, r = 0) => `<g transform="translate(${x} ${y}) rotate(${r}) scale(${s / 40})"><path d="M-20 18 Q-22 0 -8 -4 Q-6 -18 6 -20 Q16 -18 12 -6 Q22 -2 20 12 Q10 22 -20 18Z" fill="#6fcf3f" stroke="${INK}" stroke-width="2"/>${FIST(8, -20, 14, '#6fcf3f')}<path d="M-20 18 Q-22 24 -14 26 H6 Q14 24 12 18" fill="#7a2fae" stroke="${INK}" stroke-width="2"/></g>`;
+const CAPE = (x, y, s) => `<path transform="translate(${x} ${y}) scale(${s / 40})" d="M-6 -20 Q-26 -4 -30 22 Q-14 14 -4 24 Q0 10 6 24 Q16 14 30 22 Q24 -4 6 -20Z" fill="#d22a2a" stroke="${INK}" stroke-width="2"/>`;
+const SCENE = {
+  swingKick: `${head('spiderdude', 66, 34, 50, -20)}<path d="M20 70 Q30 40 50 36" stroke="#2c4fb8" stroke-width="9" fill="none" stroke-linecap="round"/><path d="M14 74 L26 66" stroke="#d8262a" stroke-width="10" stroke-linecap="round"/>${SPEED(70, 58)}<path d="M64 6 L92 0" stroke="#fff" stroke-width="1"/>`,
+  thwip: `${HAND(56, 50, 46, '#d8262a', -20)}<path d="M62 30 L100 4" stroke="#fff" stroke-width="2.2"/><path d="M62 30 L100 10" stroke="#fff" stroke-width="1"/>${WEB(60, 40, 22)}`,
+  disarm: `${WEB(56, 40, 34)}${HAND(58, 46, 40, '#8a6a52', 20)}<path d="M74 66 L86 28" stroke="#5a3a22" stroke-width="5" stroke-linecap="round"/><path d="M74 66 L86 28" stroke="#fff" stroke-width="1" stroke-dasharray="2 3"/>`,
+  inTheFace: `<circle cx="58" cy="44" r="24" fill="#2a2a32" stroke="${INK}" stroke-width="2"/><ellipse cx="58" cy="42" rx="12" ry="5" fill="#e8c09a"/><circle cx="53" cy="42" r="2" fill="${INK}"/><circle cx="63" cy="42" r="2" fill="${INK}"/>${WEB(60, 48, 18)}${head('spiderdude', 88, 22, 26)}`,
+  snark: `${head('spiderdude', 60, 46, 54, 180)}${BUBBLE(34, 18, 'lol')}`,
+  wallCrawl: `<g stroke="#c98a2a" stroke-width="1.5" opacity=".7"><path d="M0 20 H100 M0 40 H100 M0 60 H100 M20 0 V20 M50 20 V40 M30 40 V60 M70 0 V20 M80 40 V60 M60 60 V80"/></g>${head('spiderdude', 58, 46, 50, -10)}${HAND(28, 58, 22, '#d8262a', -40)}${HAND(86, 62, 22, '#d8262a', 40)}`,
+  momentum: `${RINGS(62, 42, '#ffe8a0', '#e8a51a')}${FIST(62, 44, 46, '#d8262a', -90)}<path d="M62 70 V80" stroke="#2c4fb8" stroke-width="12"/>`,
+  tingling: `${head('spiderdude', 58, 52, 56)}<g stroke="#e2312f" stroke-width="2.2" fill="none" stroke-linecap="round"><path d="M26 18 l4 6 l-4 4 l4 6"/><path d="M86 16 l-4 6 l4 4 l-4 6"/><path d="M58 2 l-4 5 l4 4"/></g><g stroke="#2c4fb8" stroke-width="2.2" fill="none"><path d="M18 46 l6 2 l-2 4 l6 2"/><path d="M96 44 l-6 2 l2 4 l-6 2"/></g>`,
+  counter: `${head('spiderdude', 44, 44, 44, -8)}${FIST(76, 36, 34, '#d8262a', -10)}${BURST(90, 30, 10, '#ffd23f')}${SPEED(54, 22, 3)}`,
+  webShooters: `${HAND(56, 46, 56, '#d8262a', 10)}<rect x="40" y="60" width="26" height="9" rx="3" fill="#9aa3b5" stroke="${INK}" stroke-width="1.5"/><g fill="#5b6475"><rect x="44" y="62" width="4" height="5"/><rect x="51" y="62" width="4" height="5"/><rect x="58" y="62" width="4" height="5"/></g>`,
+  neighborhood: `${head('spiderdude', 70, 40, 46)}<circle cx="34" cy="34" r="12" fill="#c9b49a" stroke="${INK}" stroke-width="2"/><path d="M26 30 Q34 24 42 30" stroke="#999" stroke-width="3" fill="none"/><path d="M22 80 Q24 50 34 48 Q44 50 46 80Z" fill="#8a7a6a" stroke="${INK}" stroke-width="2"/><path d="M48 70 h18 v-14 h-18z" fill="#ffd23f" stroke="${INK}" stroke-width="1.5"/><path d="M52 56 q2 -8 6 -8" stroke="#5cb83a" stroke-width="3" fill="none"/>`,
+  greatPower: `${BURST(56, 30, 24, '#fff3c4')}${ROCKS(30, 54)}<path d="M56 78 V54 M56 58 L44 40 M56 58 L68 40 M56 76 L48 80 M56 76 L64 80" stroke="#d8262a" stroke-width="6" stroke-linecap="round"/><circle cx="56" cy="48" r="7" fill="#d8262a" stroke="${INK}" stroke-width="1.5"/>`,
+  omega: `${head('shebulk', 60, 34, 52, -8)}${SB_ARM(34, 60, 30, -20)}${SB_ARM(86, 62, 30, 20)}`,
+  sensational: `<path d="M44 80 Q40 50 58 46 Q76 50 72 80Z" fill="#6fcf3f" stroke="${INK}" stroke-width="2"/><path d="M50 50 Q30 40 30 18 M66 50 Q86 40 86 18" stroke="#6fcf3f" stroke-width="10" stroke-linecap="round" fill="none"/>${FIST(30, 14, 16, '#7a2fae')}${FIST(86, 14, 16, '#7a2fae')}<path d="M42 50 Q58 30 74 50 Q74 62 58 56 Q42 62 42 50Z" fill="#1f2a18"/>`,
+  savage: `<g fill="none" stroke="#e3b3ff" stroke-width="2" opacity=".7"><circle cx="58" cy="40" r="30"/><circle cx="58" cy="40" r="20"/></g>${EYE(58, 40, 44, '#6fcf3f')}<path d="M58 60 l-4 14 l4 -4 l4 4z" fill="#6fcf3f"/>`,
+  greenEnergy: `<rect width="100" height="80" fill="#5fbf2a" opacity=".5"/>${EYE(56, 40, 70, '#c6ff4a')}<g fill="#e9ff8a">${[[20, 18], [84, 12], [90, 64], [18, 64], [40, 8]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.4"/>`).join('')}</g>`,
+  nerve: `${HAND(60, 40, 54, '#6fcf3f', 60)}${ZAP(28, 22, 22, '#e9ff8a')}${ZAP(90, 58, 20, '#e9ff8a')}${ZAP(84, 14, 14, '#e9ff8a')}`,
+  legalese: `<path d="M30 76 L82 12 L88 18 L36 80Z" fill="#7a2fae" stroke="${INK}" stroke-width="2"/><path d="M30 76 L26 82 L36 80Z" fill="#ffd23f" stroke="${INK}" stroke-width="1.5"/><path d="M40 70 q10 -6 18 2 q8 6 16 -4" stroke="${INK}" stroke-width="1.2" fill="none"/>`,
+  cease: `${BOOK(52, 44, 52, '#8a3fc0', 'CIVIL LAW')}${head('shebulk', 86, 18, 28, 15)}`,
+  defenseRests: `${SB_ARM(48, 52, 64, 0)}<rect x="62" y="50" width="30" height="14" fill="#8a3a2a" stroke="${INK}" stroke-width="1.6"/><rect x="66" y="64" width="4" height="12" fill="#5a241a"/><rect x="84" y="64" width="4" height="12" fill="#5a241a"/>`,
+  ladyJustice: `${SCALES(60, 40, 46)}${head('shebulk', 60, 18, 26)}<rect x="48" y="12" width="24" height="4" fill="#fff"/>`,
+  esq: `<rect x="10" y="50" width="80" height="30" fill="#6a2fa0" stroke="${INK}" stroke-width="1.6"/>${SCALES(74, 30, 30)}${BOOK(30, 38, 22, '#d9b25a', '')}<rect x="44" y="44" width="16" height="6" fill="#fff" stroke="${INK}"/>`,
+  leap: `${head('shebulk', 56, 38, 50, 12)}${ROCKS(20, 30)}${ROCKS(70, 66)}${SB_ARM(84, 26, 26, 50)}`,
+  jeopardy: `${BURST(58, 40, 34, '#fff7b0')}<path d="M50 80 L52 52 H64 L66 80" fill="#2a2a32" stroke="${INK}" stroke-width="1.5"/><path d="M48 54 Q58 40 68 54 L64 60 H52Z" fill="#2a2a32"/>${head('shebulk', 58, 34, 26)}`,
+  winds: `<g fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".9"><path d="M60 40 m-30 0 a30 22 0 1 1 30 22"/><path d="M60 40 m-18 0 a18 14 0 1 1 18 14"/></g>${HAND(34, 56, 40, '#ffd23f', -30)}`,
+  rings: `${RINGS(60, 40)}${RINGS(60, 40, '#7fd8ff', '#ffffff')}${head('docweird', 60, 40, 22)}`,
+  bolts: `${ZAP(60, 36, 50, '#fff')}<path d="M60 36 L40 80 M60 36 L80 78 M60 36 L20 50" stroke="#fff" stroke-width="1.2" opacity=".8"/>${CAPE(60, 30, 22)}${head('docweird', 60, 22, 20)}`,
+  sevenSuns: `<circle cx="60" cy="40" r="14" fill="#2a5fc0" stroke="#ffcc33" stroke-width="3"/>${[0, 1, 2, 3, 4, 5, 6].map(i => { const a = i * 2 * Math.PI / 7 - Math.PI / 2; return head('docweird', (60 + 27 * Math.cos(a)).toFixed(1), (40 + 27 * Math.sin(a)).toFixed(1), 18); }).join('')}`,
+  feint: `${CAPE(56, 44, 50)}${head('docweird', 58, 26, 28, -10)}${SPEED(74, 50, 3)}`,
+  steadfast: `${head('docweird-sk', 50, 34, 40)}<path d="M54 60 L88 52" stroke="#2f7d3a" stroke-width="9" stroke-linecap="round"/>${BURST(90, 52, 9, '#ffd23f')}${ROCKS(18, 66)}`,
+  cloak: `${CAPE(60, 46, 64)}${head('docweird', 60, 24, 26)}<g fill="#fff" opacity=".8"><circle cx="24" cy="20" r="1.6"/><circle cx="92" cy="30" r="1.6"/><circle cx="88" cy="70" r="1.4"/></g>`,
+  kamarTaj: `${head('docweird-sk', 46, 44, 46)}<circle cx="80" cy="34" r="12" fill="#fff6a8" opacity=".9"/>${HAND(80, 46, 22, '#c98d5e', 10)}`,
+  mists: `<g fill="#fff" opacity=".55"><ellipse cx="30" cy="20" rx="26" ry="8"/><ellipse cx="80" cy="64" rx="28" ry="9"/><ellipse cx="50" cy="44" rx="40" ry="10"/></g>${HAND(58, 42, 54, '#a68ad8', 0)}`,
+  eye: `${head('docweird', 60, 30, 42)}<circle cx="60" cy="64" r="11" fill="#ffcc33" stroke="${INK}" stroke-width="2"/>${EYE(60, 64, 16, '#2f8f3a')}<g stroke="#ffcc33" stroke-width="2">${[0, 1, 2, 3, 4, 5, 6, 7].map(i => { const a = i * Math.PI / 4; return `<path d="M${(60 + 14 * Math.cos(a)).toFixed(1)} ${(64 + 14 * Math.sin(a)).toFixed(1)} L${(60 + 19 * Math.cos(a)).toFixed(1)} ${(64 + 19 * Math.sin(a)).toFixed(1)}"/>`; }).join('')}</g>`,
+  realDoctor: `<rect x="32" y="8" width="52" height="66" rx="5" fill="#fff" stroke="${INK}" stroke-width="2" transform="rotate(8 58 40)"/><g transform="rotate(8 58 40)"><rect x="32" y="8" width="52" height="12" rx="4" fill="#3d7fd0"/>${head('docweird', 58, 40, 30)}<rect x="38" y="58" width="40" height="4" fill="#3d7fd0"/><rect x="42" y="65" width="30" height="3" fill="#999"/></g><path d="M20 10 h8 v8 h8 v8 h-8 v8 h-8 v-8 h-8 v-8 h8z" fill="#e2312f" stroke="#fff" stroke-width="1.5"/>`,
+};
+const ownerHero = c => { const p = S.g.players.find(x => x.id === c.owner); return p ? p.hero : 'spiderdude'; };
+let artN = 0;
+function cardArt(key, hero) { const id = 'a' + (artN++); return `<svg viewBox="0 0 100 80" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${BG[hero](id)}${SCENE[key] || ''}</svg>`; }
+function cardHTML(c, cls = '', attrs = '', hero = c.owner ? ownerHero(c) : c.hero) {
+  const H = S.g.heroes[hero];
+  const who = c.who === 'any' ? 'Any' : c.who === 'sidekick' ? H.sidekick.name : H.name;
+  const text = esc(c.text).replace(/(IMMEDIATELY:|DURING COMBAT:|AFTER COMBAT:)/g, '<b>$1</b>').replace(/BLIND BOOST|BOOST/g, m => `<b>${m}</b>`);
+  return `<div class="ucard t-${c.type} ${cls}" ${attrs}>
+    <div class="art">${cardArt(c.key, hero)}</div>
+    <div class="ban"><div class="ty">${icon(c.type)}${c.type === 'scheme' ? '' : `<b>${c.value}</b>`}</div><div class="who"><span>${esc(who)}</span></div></div>
+    <div class="boost">${c.boost}</div>
+    <div class="tx"><div class="nm">${esc(c.name)}</div><div class="ef${c.text.length > 140 ? ' long' : ''}">${text}</div><div class="ft">${esc(H.name.toUpperCase())} | x${c.n}</div></div>
+  </div>`;
+}
+const cardBack = (cls = '', extra = '') => `<div class="ucard back ${cls}"><div class="bk">UN<br>MATCHED${extra ? `<small>${extra}</small>` : ''}</div></div>`;
+
+// ---------- board ----------
+const ZC = { blue: '#8fb3c6', purple: '#8174b8', tan: '#f2c48e', green: '#5f8f4a', red: '#b4532f', brown: '#b8702f', stone: '#6f5d4c' };
+const BW = 1450, BH = 940;
+let boardMode = null;   // 'land' | 'port'
+const isPort = () => window.innerWidth < 700;
+// slices of a space split between its zones (like the real board: halves, or thirds)
+function spaceShape(s, r) {
+  const z = s.zones;
+  if (z.length === 1) return `<circle r="${r}" fill="${ZC[z[0]]}"/>`;
+  if (z.length === 2) return `<path d="M${-r} 0 A${r} ${r} 0 0 1 ${r} 0Z" fill="${ZC[z[0]]}"/><path d="M${r} 0 A${r} ${r} 0 0 1 ${-r} 0Z" fill="${ZC[z[1]]}"/><path d="M${-r} 0 H${r}" stroke="${INK}" stroke-width="3"/>`;
+  return z.map((zn, i) => {
+    const a0 = (-150 + i * 120) * Math.PI / 180, a1 = a0 + 2 * Math.PI / 3;
+    return `<path d="M0 0 L${(r * Math.cos(a0)).toFixed(1)} ${(r * Math.sin(a0)).toFixed(1)} A${r} ${r} 0 0 1 ${(r * Math.cos(a1)).toFixed(1)} ${(r * Math.sin(a1)).toFixed(1)}Z" fill="${ZC[zn]}" stroke="${INK}" stroke-width="3"/>`;
+  }).join('');
+}
+// the room around the battlefield: an original drawing of a wizard's mansion (library walls, rugs, a golden seal, stairs, stone floor)
+function roomArt() {
+  const books = Array.from({ length: 60 }, (_, i) => `<rect x="${i * 25}" y="0" width="${14 + (i * 7) % 9}" height="${20 + (i * 13) % 10}" fill="${['#6b2a2a', '#2a4a6b', '#6b5a2a', '#2a5a3a', '#5a2a6b'][i % 5]}"/>`).join('');
+  return `<defs>
+      <pattern id="wood" width="120" height="40" patternUnits="userSpaceOnUse"><rect width="120" height="40" fill="#7a4524"/><path d="M0 39.5 H120 M60 0 V40" stroke="#5a3018" stroke-width="2"/><path d="M10 14 Q40 10 70 16 T118 12" stroke="#8a5530" stroke-width="2" fill="none"/></pattern>
+      <pattern id="wall" width="40" height="40" patternUnits="userSpaceOnUse"><rect width="40" height="40" fill="#4f6a76"/><path d="M20 4 L36 20 L20 36 L4 20Z" fill="none" stroke="#6c8a96" stroke-width="2"/></pattern>
+      <pattern id="tiles" width="60" height="60" patternUnits="userSpaceOnUse"><rect width="60" height="60" fill="#5b4a3c"/><path d="M0 0.5 H60 M0.5 0 V60" stroke="#3f3228" stroke-width="3"/></pattern>
+      <pattern id="stairs" width="40" height="40" patternUnits="userSpaceOnUse" patternTransform="rotate(28)"><rect width="40" height="40" fill="#4c3f7a"/><rect width="40" height="8" fill="#2f2650"/></pattern>
+      <pattern id="carpet" width="50" height="50" patternUnits="userSpaceOnUse"><rect width="50" height="50" fill="#9a3e22"/><circle cx="25" cy="25" r="8" fill="none" stroke="#b5552e" stroke-width="3"/></pattern>
+      <pattern id="books" width="1500" height="30" patternUnits="userSpaceOnUse"><rect width="1500" height="30" fill="#3a2010"/>${books}</pattern>
+      <radialGradient id="glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffe9a0"/><stop offset=".7" stop-color="#d9a640"/><stop offset="1" stop-color="#8a5a1a"/></radialGradient>
+      <radialGradient id="shine" cx=".38" cy=".3" r=".75"><stop offset="0" stop-color="#fff" stop-opacity=".38"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/></radialGradient>
+    </defs>
+    <rect width="${BW}" height="${BH}" fill="url(#wood)"/>
+    <rect x="20" y="20" width="660" height="230" rx="10" fill="url(#wall)" opacity=".9"/>
+    <rect x="80" y="240" width="370" height="330" rx="18" fill="#3f6b3a" stroke="#d9c27a" stroke-width="6"/><rect x="100" y="260" width="330" height="290" rx="12" fill="none" stroke="#2c4f28" stroke-width="5" stroke-dasharray="14 8"/>
+    <path d="M20 560 H460 L560 700 L1000 700 L1000 920 H20Z" fill="url(#carpet)"/>
+    <path d="M940 30 H1430 V430 Q1200 360 1000 300 Z" fill="url(#stairs)"/>
+    <rect x="1010" y="460" width="420" height="460" fill="url(#tiles)"/>
+    <circle cx="740" cy="480" r="235" fill="url(#glow)"/><circle cx="740" cy="480" r="235" fill="none" stroke="#7a4f12" stroke-width="8"/>
+    <circle cx="740" cy="480" r="190" fill="none" stroke="#a0701c" stroke-width="4" stroke-dasharray="4 10"/>
+    <g stroke="#a0701c" stroke-width="5">${Array.from({ length: 24 }, (_, i) => { const a = i * Math.PI / 12; return `<path d="M${(740 + 205 * Math.cos(a)).toFixed(0)} ${(480 + 205 * Math.sin(a)).toFixed(0)} L${(740 + 228 * Math.cos(a)).toFixed(0)} ${(480 + 228 * Math.sin(a)).toFixed(0)}"/>`; }).join('')}</g>
+    <path d="M740 340 L770 440 L870 480 L770 520 L740 620 L710 520 L610 480 L710 440Z" fill="#e8c070" opacity=".55"/>
+    <g fill="#d9d0c0" stroke="#6a5a48" stroke-width="3"><path d="M1170 440 l40 -14 l34 16 l-10 30 l-40 8 z"/><path d="M1240 470 l24 -10 l20 14 l-14 18 z"/><path d="M560 380 l50 -40 l30 20 l-20 50 l-50 10z"/></g>
+    <rect x="0" y="0" width="${BW}" height="${BH}" fill="none" stroke="#2a160a" stroke-width="40"/>
+    <rect x="0" y="0" width="${BW}" height="22" fill="url(#books)"/><rect x="0" y="${BH - 22}" width="${BW}" height="22" fill="url(#books)"/>
+    <text x="${BW - 40}" y="${BH - 34}" text-anchor="end" font-family="Bangers" font-size="30" fill="#f6e6d4" opacity=".75" letter-spacing="2">SANCTUM SORTA-SANCTORUM</text>`;
+}
+const START_OFF = [[72, 0], [-72, 0], [-72, 0], [-72, 0]];
+const ITEM_ICON = { scheme: ICON.scheme, combat: ICON.versatile };
+function buildBoard() {
+  const g = S.g, port = isPort();
+  boardMode = port ? 'port' : 'land';
+  const W = port ? BH : BW, H = port ? BW : BH;
+  // portrait phones: the board turns 90° so the spaces stay big
+  const outer = port ? `translate(${BH} 0) rotate(90)` : '';
+  const edges = g.board.adj.flatMap((ns, i) => ns.filter(j => j > i).map(j => [g.board.spaces[i], g.board.spaces[j]]));
+  $('boardSlot').innerHTML = `<svg id="board" viewBox="0 0 ${W} ${H}"><g transform="${outer}">${roomArt()}
+    <g stroke="${INK}" stroke-width="9" stroke-linecap="round">${edges.map(([a, b]) => `<path d="M${a.x} ${a.y} L${b.x} ${b.y}"/>`).join('')}</g>
+    <g>${g.board.spaces.map(s => `<g class="sp" data-act="space" data-id="${s.id}" transform="translate(${s.x} ${s.y})">${spaceShape(s, 62)}<circle r="62" fill="url(#shine)"/><circle r="62" fill="none" stroke="${INK}" stroke-width="7"/></g>`).join('')}</g>
+    <g>${g.board.starts.map((sid, i) => { const s = g.board.spaces[sid], [dx, dy] = START_OFF[i]; return `<g transform="translate(${s.x + dx} ${s.y + dy})"><path d="M0 -17 L17 0 L0 17 L-17 0Z" fill="${INK}" stroke="#f6e6d4" stroke-width="2"/><text y="7" text-anchor="middle" font-family="Bangers" font-size="21" fill="#fff" ${port ? 'transform="rotate(-90)"' : ''}>${i + 1}</text></g>`; }).join('')}</g>
+    <g id="itemL"></g><g id="hlL"></g><g id="figL"></g></g></svg>`;
+}
+const pos = id => S.g.board.spaces[id];
+function renderBoard(hl) {
+  const g = S.g;
+  if (!$('board') || boardMode !== (isPort() ? 'port' : 'land')) buildBoard();
+  const port = boardMode === 'port', counter = port ? 'rotate(-90)' : '';
+  // items
+  $('itemL').innerHTML = Object.entries(g.items).map(([sid, it]) => { const s = pos(+sid);
+    return `<g class="item" data-act="itemInfo" data-id="${sid}" transform="translate(${s.x + 58} ${s.y - 58})"><rect x="-30" y="-30" width="60" height="60" rx="10" fill="${it.kind === 'scheme' ? '#e8c890' : '#c8b8e8'}" stroke="${INK}" stroke-width="4"/>
+      <g transform="${counter} translate(-15 -15) scale(1.25)"><g fill="${INK}">${ITEM_ICON[it.kind].replace(/fill="#fff"/g, `fill="${it.kind === 'scheme' ? '#b46a10' : '#5a3a9a'}"`)}</g></g></g>`; }).join('');
+  // highlighted spaces
+  $('hlL').innerHTML = [...hl.spaces].map(id => { const s = pos(id); return `<circle class="hlring" cx="${s.x}" cy="${s.y}" r="70"/>`; }).join('');
+  // fighters (kept between renders so they slide when they move)
+  const layer = $('figL'), alive = new Set();
+  for (const f of g.fighters) {
+    if (f.hp <= 0) continue;
+    alive.add(f.id);
+    let el = layer.querySelector(`[data-fid="${CSS.escape(f.id)}"]`);
+    const R = f.hero ? 52 : 42;
+    if (!el) {
+      el = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+      el.setAttribute('class', 'fig'); el.dataset.fid = f.id; el.dataset.act = 'fighter'; el.dataset.id = f.id;
+      el.innerHTML = `<circle r="${R + 12}" class="ring2"/><circle r="${R + 4}" fill="${f.color}" stroke="${INK}" stroke-width="5"/>
+        <g transform="${counter}"><clipPath id="cp${f.id.replace(/\W/g, '')}"><circle r="${R - 3}"/></clipPath><g clip-path="url(#cp${f.id.replace(/\W/g, '')})"><g transform="translate(${-R} ${-R}) scale(${R / 50})">${PORTRAIT[f.key]}</g></g>
+        <g transform="translate(${R * .72} ${R * .72})"><circle r="21" fill="${INK}" stroke="#fff" stroke-width="3"/><text class="hpt" y="8" text-anchor="middle" font-family="Bangers" font-size="24" fill="#fff"></text></g></g>`;
+      layer.appendChild(el);
+      const s = pos(f.space); el.style.transform = `translate(${s.x}px, ${s.y}px)`;
+    }
+    const sp = hl.ghost && hl.ghost[f.id] != null ? hl.ghost[f.id] : f.space, s = pos(sp);
+    el.style.transform = `translate(${s.x}px, ${s.y}px)`;
+    el.querySelector('.hpt').textContent = f.hp;
+    el.classList.toggle('sel', hl.select.has(f.id));
+    el.classList.toggle('tgt', hl.targets.has(f.id));
+  }
+  for (const el of [...layer.children]) if (!alive.has(el.dataset.fid)) el.remove();
+}
+
+// ---------- what can be clicked right now ----------
+const G = () => S.g;
+const myFighters = () => G().fighters.filter(f => f.owner === S.you && f.hp > 0);
+const fById = id => G().fighters.find(f => f.id === id);
+const heroOfP = p => G().heroes[p.hero];
+const meP = () => G().players.find(p => p.id === S.you);
+const nameOf = id => { const p = G().players.find(x => x.id === id); return p ? p.name : '?'; };
+const sameZone = (a, b) => pos(a).zones.some(z => pos(b).zones.includes(z));
+// client copy of the move rules, using planned positions while maneuvering
+function reach(f, steps, at) {
+  const occ = new Map(G().fighters.filter(x => x.hp > 0).map(x => [at[x.id] != null ? at[x.id] : x.space, x]));
+  const start = at[f.id] != null ? at[f.id] : f.space;
+  if (G().pinned.includes(f.id)) return [start];
+  const seen = new Map([[start, 0]]), q = [start];
+  while (q.length) {
+    const s = q.shift(), d = seen.get(s);
+    if (d >= steps) continue;
+    for (const n of G().board.adj[s]) {
+      if (seen.has(n)) continue;
+      const o = occ.get(n);
+      if (o && o.owner !== f.owner) continue;
+      seen.set(n, d + 1); q.push(n);
+    }
+  }
+  return [...seen.keys()].filter(s => s === start || !occ.get(s));
+}
+function highlights() {
+  const g = G(), hl = { spaces: new Set(), select: new Set(), targets: new Set(), ghost: null };
+  const pe = g.pending;
+  if (pe && pe.mine && (pe.kind === 'move' || pe.kind === 'place')) pe.spaces.forEach(s => hl.spaces.add(s));
+  if (pe && pe.mine && pe.kind === 'chuck' && ui && ui.card) {
+    const h = myFighters().find(f => f.hero);
+    g.fighters.filter(f => f.hp > 0 && f !== h && sameZone(f.space, h.space)).forEach(f => hl.targets.add(f.id));
+  }
+  if (pe && pe.mine && pe.kind === 'realDoctor' && ui && ui.card && pe.targets.length > 1) pe.targets.forEach(id => hl.select.add(id));
+  if (!ui) return hl;
+  if (ui.mode === 'man') {
+    hl.ghost = Object.fromEntries(ui.moves.map(m => [m.fighter, m.space]));
+    const moved = new Set(ui.moves.map(m => m.fighter));
+    myFighters().filter(f => !moved.has(f.id) && !g.pinned.includes(f.id)).forEach(f => hl.select.add(f.id));
+    const f = ui.sel && fById(ui.sel);
+    if (f) reach(f, manRange(), hl.ghost).forEach(s => hl.spaces.add(s));
+  }
+  if (ui.mode === 'atk') {
+    const opts = ui.card.play;
+    if (!ui.fighter && opts.length > 1) opts.forEach(o => hl.select.add(o.id));
+    const o = opts.find(x => x.id === ui.fighter);
+    if (o) o.targets.forEach(t => hl.targets.add(t));
+  }
+  if (ui.mode === 'sch') {
+    const opts = ui.card.play;
+    if (!ui.fighter && opts.length > 1) opts.forEach(o => hl.select.add(o.id));
+    const o = opts.find(x => x.id === ui.fighter);
+    if (o && o.spaces) o.spaces.forEach(s => hl.spaces.add(s));
+  }
+  return hl;
+}
+const manRange = () => { const g = G(), me = meP(), b = ui.boost != null ? g.hand.find(c => c.id === ui.boost) : null; return heroOfP(me).move + (b ? b.boost : 0); };
+
+// ---------- render ----------
+function render() {
+  if (!S) return;
+  if (S.phase === 'lobby') return renderLobby();
+  if (S.g.phase === 'pick') return renderPick();
+  renderGame();
+}
+
+function renderLobby() {
+  show('lobby');
+  const s = S, host = s.hostId === s.you, n = s.players.length;
+  const seat = i => { const p = s.players[i]; if (!p) return '<div class="seat empty"><div class="av">❔</div><span>Waiting…</span></div>';
+    return `<div class="seat"><div class="av">${i ? '🦸' : '🦹'}</div><b>${p.id === s.hostId ? '👑 ' : ''}${esc(p.name)}${p.id === s.you ? ' <em class="muted">(you)</em>' : ''}</b>
+      ${host && p.id !== s.you ? `<button class="ghost small" data-act="kick" data-id="${p.id}">Remove</button>` : ''}</div>`; };
+  $('lobby').innerHTML = `
+    <h1 class="title">UNMATCHED</h1>
+    <p class="sub">Brains &amp; Brawn · a 2-player hero duel · ~25 min</p>
+    <div class="roomrow"><div><div class="lbl" style="margin-top:0">Room code</div><div class="code" data-act="copy" title="Copy invite link">${s.code}</div></div>
+      <button class="ghost small" data-act="copy">🔗 Copy invite link</button></div>
+    <div class="lbl">Fighters ${n}/2 · heroes are chosen when the game starts</div>
+    <div class="seats">${seat(0)}<div class="vs">VS</div>${seat(1)}</div>
+    <div class="lobbybtns">
+      ${host ? `<button class="red" data-act="start" ${n < 2 ? 'disabled' : ''}>${n < 2 ? 'Waiting for an opponent' : '⚔️ Start the duel'}</button>` : '<span class="muted">Waiting for the host to start…</span>'}
+      <div style="display:flex;gap:8px"><button class="ghost" data-act="rules">How to play</button><button class="ghost" data-act="leave">Leave</button></div>
+    </div>`;
+}
+
+function renderPick() {
+  show('game');
+  const g = G(), next = g.players.find(p => !p.hero), myPick = next && next.id === S.you;
+  $('game').innerHTML = `<div class="topbar"><h1 class="title">CHOOSE YOUR HERO</h1><button class="ghost small" data-act="rules">Rules</button><button class="ghost small" data-act="leave">Leave</button></div>
+    <p class="muted" style="font-size:16px">${myPick ? '👉 <b style="color:var(--gold)">Your pick!</b> Tap a hero.' : `Waiting for <b>${esc(next.name)}</b> to pick…`} The first picker takes the first turn.</p>
+    <div class="picks">${Object.entries(g.heroes).map(([k, h]) => { const by = g.players.find(p => p.hero === k);
+      return `<div class="hcard ${!by && myPick ? 'can' : ''} ${by ? 'taken' : ''}" style="--c:${h.color}" ${!by && myPick ? `data-act="pick" data-hero="${k}"` : ''}>
+        ${by ? `<span class="tag">Taken by ${esc(by.name)}</span>` : ''}
+        <div class="bigpor">${portrait(k)}</div>
+        <h3>${esc(h.name)}${h.sidekick ? ` <span style="font-size:.6em">&amp; ${esc(h.sidekick.name)}</span>` : ''}</h3>
+        <div class="chips"><span>❤️ ${h.hp}${h.sidekick ? ` · ${esc(h.sidekick.name)} ${h.sidekick.hp}` : ''}</span><span>👟 Move ${h.move}</span><span>${h.ranged ? '🏹 Ranged' : '👊 Melee'}</span></div>
+        <div class="ab"><b>${esc(h.ability)}</b>${esc(h.abilityText)}</div></div>`; }).join('')}</div>`;
+}
+
+function renderGame() {
+  show('game');
+  const g = G();
+  if (!$('boardSlot')) {
+    $('game').innerHTML = `<div class="topbar"><h1 class="title">UNMATCHED <small>Brains &amp; Brawn · room ${S.code}</small></h1>
+        <button class="ghost small" data-act="rules">Rules</button><button class="ghost small" data-act="leave">Leave</button></div>
+      <div class="main"><div><div class="boardwrap"><div id="boardSlot"></div><div id="clash" class="clash hidden"></div></div>
+        <div id="prompt" class="prompt"></div><div class="handwrap"><div id="hand" class="hand"></div></div></div>
+        <div class="side"><div id="pls" style="display:contents"></div><div id="log" class="logbox"></div></div></div>`;
+    boardMode = null;
+  }
+  const hl = highlights();
+  renderPlayers();
+  renderBoard(hl);
+  renderClash();
+  renderPrompt();
+  renderHand();
+  const log = $('log'), atBottom = log.scrollTop + log.clientHeight >= log.scrollHeight - 30;
+  log.innerHTML = g.log.map(l => `<div>${esc(l)}</div>`).join('');
+  if (atBottom) log.scrollTop = log.scrollHeight;
+  renderOver();
+}
+
+function renderPlayers() {
+  const g = G();
+  $('pls').innerHTML = g.players.map(p => {
+    const h = heroOfP(p), fs = g.fighters.filter(f => f.owner === p.id), turn = g.turn === p.id && g.phase !== 'over';
+    const hp = f => `<div class="hpbar ${f.hp <= f.maxHp / 3 ? 'low' : ''}"><span style="width:44px;font-size:11px;color:var(--muted)">${esc(f.hero ? 'Hero' : f.name)}</span><div class="bar"><i style="width:${100 * f.hp / f.maxHp}%"></i></div><b>${f.hp}/${f.maxHp}</b></div>`;
+    return `<div class="pl ${turn ? 'turn' : ''}" style="--c:${h.color}">
+      ${turn ? `<div class="pips">${'<i></i>'.repeat(Math.max(0, g.actions))}</div>` : ''}
+      <div class="por">${portrait(p.hero)}</div>
+      <div class="hn">${esc(h.name)}</div>
+      <div class="nm">${esc(p.name)}${p.id === S.you ? ' <em>(you)</em>' : ''}${p.connected ? '' : ' <em>· offline</em>'}</div>
+      <div>${fs.map(hp).join('')}</div>
+      <div class="stats"><span>🂠 Deck ${p.deckCount}</span><span>✋ Hand ${p.handCount}</span><span class="disc" data-act="pile" data-id="${p.id}">🗑 Discard ${p.discard.length}</span></div></div>`;
+  }).join('');
+}
+
+// The combat box on the board: face-down card while defending, both cards once revealed, and the result for a few seconds
+function renderClash() {
+  const g = G(), box = $('clash');
+  if (g.lastCombat && (!clash || clash.id !== g.lastCombat.id)) {
+    const first = !clash;
+    clash = { id: g.lastCombat.id, until: first ? 0 : Date.now() + 3600, data: g.lastCombat };
+    if (!first) setTimeout(() => render(), 3700);
+  }
+  const cb = g.combat;
+  let html = '';
+  const defName = id => { const f = fById(id); return f ? f.name : ''; };
+  const sideCard = (c, value) => c ? cardHTML(c) : `<div class="none">no defense</div>`;
+  if (cb && !cb.revealed) {
+    const mineAtt = cb.attacker === S.you;
+    html = `${mineAtt && cb.att ? cardHTML(cb.att) : cardBack('', cb.tingle != null ? `Spidey-Tingle: ${cb.tingle}` : '')}
+      <div class="vsx">VS<small>${esc(defName(cb.attFighter))} attacks ${esc(defName(cb.defFighter))}!</small></div>${cardBack('', '?')}`;
+  } else if (cb && cb.revealed) {
+    const r = cb.result;
+    html = `${sideCard(cb.att)}<div class="vsx">VS<small>${r ? `<span class="dmg">${r.dmg ? `💥 ${r.dmg}` : '🛡️ 0'}</span><br>${r.attValue} vs ${r.defValue == null ? '—' : r.defValue}` : `${cb.attValue}${cb.defValue != null ? ` vs ${cb.defValue}` : ''}`}</small></div>${sideCard(cb.def)}`;
+  } else if (clash && clash.until > Date.now() && clash.data.attKey) {
+    const d = clash.data, hA = (g.players.find(p => p.id === d.attacker) || {}).hero, hD = (g.players.find(p => p.id === d.defender) || {}).hero;
+    const cA = g.heroes[hA].deck.find(c => c.key === d.attKey), cD = d.defKey ? g.heroes[hD].deck.find(c => c.key === d.defKey) : null;
+    html = `${cardHTML({ ...cA, hero: hA }, '', '', hA)}<div class="vsx">VS<small><span class="dmg">${d.dmg ? `💥 ${d.dmg}` : '🛡️ 0'}</span><br>${d.attValue} vs ${d.defValue == null ? '—' : d.defValue}</small></div>
+      ${cD ? cardHTML({ ...cD, hero: hD }, '', '', hD) : '<div class="none">no defense</div>'}<button class="close" data-act="closeClash">✕</button>`;
+  }
+  box.classList.toggle('hidden', !html);
+  if (box.dataset.h !== html) { box.innerHTML = html; box.dataset.h = html; }
+}
+
+function btn(label, act, cls = '', extra = '') { return `<button class="${cls}" data-act="${act}" ${extra}>${label}</button>`; }
+function renderPrompt() {
+  const g = G(), pe = g.pending, me = S.you, el = $('prompt');
+  let msg = '', btns = '', mine = false;
+  const turnName = nameOf(g.turn);
+  if (g.phase === 'over') { msg = `🏆 ${esc(nameOf(g.winner))} wins the duel!`; btns = btn('See result', 'showOver', 'ghost'); }
+  else if (g.phase === 'defend') {
+    const cb = g.combat;
+    if (cb.defender === me) {
+      mine = true;
+      const sel = ui && ui.mode === 'def' && ui.card ? g.hand.find(c => c.id === ui.card) : null;
+      msg = `⚔️ ${esc(fById(cb.attFighter).name)} attacks your ${esc(fById(cb.defFighter).name)}!${cb.tingle != null ? ` <span style="color:var(--gold)">Spidey-Tingle: the attack card's printed value is ${cb.tingle}.</span>` : ''}
+        <small>Tap a defense or versatile card to block, or take it on the chin.</small>`;
+      btns = (sel ? btn(`🛡️ Defend with ${esc(sel.name)}`, 'defend') : '') + btn('No defense', 'noDefense', 'ghost');
+    } else msg = `⏳ Waiting for ${esc(nameOf(cb.defender))} to choose a defense…`;
+  } else if (pe && pe.mine) {
+    mine = true;
+    switch (pe.kind) {
+      case 'chuck': msg = `🪨 <b>Just Chuck Something</b>: tap a card to throw${ui && ui.card ? ', then tap a fighter in your zone' : ''}. It deals damage equal to its boost.<small>Or skip and start your turn.</small>`; btns = btn('Skip', 'chooseSkip', 'ghost'); break;
+      case 'discardDown': { const n = ui && ui.picks ? ui.picks.length : 0; msg = `✋ Hand limit: pick <b>${pe.count}</b> card${pe.count > 1 ? 's' : ''} to discard (${n}/${pe.count}).`; btns = btn('Discard', 'discardDown', '', n === pe.count ? '' : 'disabled'); break; }
+      case 'blind': msg = `🔮 <b>Blind boost?</b> Your card is worth <b>${pe.value}</b> now. Reveal the top card of your deck and add its boost.${pe.cardKey === 'sevenSuns' ? ` <small>Seven Sneezes: above 7 it becomes 0! (${pe.blindLeft} left)</small>` : ''}`; btns = btn('🔮 Blind boost', 'yes') + btn('Keep it', 'no', 'ghost'); break;
+      case 'savage': msg = '💢 <b>Go savage?</b> Spend your other action to make this attack worth 9.'; btns = btn('💢 SAVAGE!', 'yes', 'red') + btn('No', 'no', 'ghost'); break;
+      case 'pact': msg = '🤝 <b>Shady Pact</b>: Doctor Weird takes 1 damage to put the card he played on the bottom of your deck and draw a card.'; btns = btn('Make the pact (−1 ❤️)', 'yes') + btn('No thanks', 'no', 'ghost'); break;
+      case 'move': msg = `🏃 Move ${esc(fById(pe.fighter).name)}: tap a highlighted space.`; btns = pe.optional ? btn("Don't move", 'chooseSkip', 'ghost') : ''; break;
+      case 'place': msg = `📍 Place ${esc(fById(pe.fighter).name)}: tap a highlighted space.${pe.why === 'winds1' ? ' <small>Winds of Wa-Tomb: you pick a starting space for Doctor Weird.</small>' : pe.why === 'winds2' ? ' <small>Now put the enemy on another starting space.</small>' : ''}`; break;
+      case 'recycle': msg = '♻️ <b>Sensational</b>: pick a card from your discard pile to shuffle back into your deck.'; btns = btn('Skip', 'chooseSkip', 'ghost') + `<div class="pickrow">${pe.cardList.map(c => cardHTML(c, '', `data-act="recycle" data-id="${c.id}"`)).join('')}</div>`; break;
+      case 'legalese': msg = '📜 <b>Legalese</b>: choose for both players.'; btns = btn('Both draw a card', 'legaleseDraw') + btn('Both discard a card', 'legaleseDiscard', 'ghost'); break;
+      case 'discard1': msg = '🗑️ Pick a card from your hand to discard.'; break;
+      case 'realDoctor': msg = `🩺 <b>No, Really, I'm a Doctor</b>: tap a card to put on top of your deck${pe.targets.length > 1 ? ', then tap who heals' : ''}. Healing = its boost.`; break;
+    }
+  } else if (pe) {
+    const who = esc(nameOf(pe.pid));
+    const what = { chuck: 'is deciding whether to chuck something', discardDown: 'is discarding down to 7', blind: 'is deciding on a blind boost', savage: 'is deciding whether to go savage',
+      pact: 'is considering a Shady Pact', move: 'is moving a fighter', place: 'is placing a fighter', recycle: 'is picking a card to shuffle back', legalese: 'is choosing: draw or discard',
+      discard1: 'is discarding a card', realDoctor: 'is picking a card to heal with' }[pe.kind] || 'is choosing';
+    msg = `⏳ ${who} ${what}…`;
+  } else if (g.phase === 'action' && g.turn === me) {
+    mine = true;
+    if (!ui) {
+      msg = `⭐ Your turn: <b>${g.actions}</b> action${g.actions > 1 ? 's' : ''} left.<small>Maneuver, or tap a card to attack or play a scheme.</small>`;
+      btns = btn('🧭 Maneuver', 'maneuver');
+      for (const f of myFighters()) { const it = g.items[f.space]; if (it && it.kind === 'scheme') btns += btn(`🎁 ${esc(it.name)}`, 'useItem', 'ghost', `data-id="${f.id}" title="${esc(it.text)}"`); }
+    } else if (ui.mode === 'man') {
+      const b = ui.boost != null ? g.hand.find(c => c.id === ui.boost) : null;
+      msg = `🧭 <b>Maneuver</b>: move up to <b>${manRange()}</b>${b ? ` (boosted by ${esc(b.name)})` : ''}. ${ui.sel ? `Tap where ${esc(fById(ui.sel).name)} goes.` : 'All set.'}
+        <small>You draw 1 card first. Tap a card in your hand to boost (it is discarded). Tap a fighter to choose who moves.</small>`;
+      btns = btn('✔ Done', 'manDone') + btn('Reset', 'manReset', 'ghost') + btn('Cancel', 'cancel', 'ghost');
+    } else if (ui.mode === 'atk') {
+      msg = `⚔️ Attack with <b>${esc(ui.card.name)}</b>: ${ui.fighter ? 'tap a red-ringed enemy.' : 'tap which fighter attacks.'}`;
+      btns = btn('Cancel', 'cancel', 'ghost');
+    } else if (ui.mode === 'sch') {
+      const o = ui.card.play.find(x => x.id === ui.fighter);
+      msg = `⚡ <b>${esc(ui.card.name)}</b>: ${!ui.fighter ? 'tap which fighter plays it.' : o && o.spaces ? 'tap a highlighted space.' : esc(ui.card.text)}`;
+      btns = (o && !o.spaces ? btn('⚡ Play it', 'schemeGo') : '') + btn('Cancel', 'cancel', 'ghost');
+    }
+  } else if (g.phase === 'combat') msg = '⚔️ Combat…';
+  else msg = `⏳ ${esc(turnName)}'s turn.`;
+  el.className = 'prompt' + (mine ? ' me' : '');
+  el.innerHTML = `<div class="msg">${msg}</div><div class="btns">${btns}</div>`;
+}
+
+function handState(c) {
+  const g = G(), pe = g.pending;
+  if (g.phase === 'defend' && g.combat.defender === S.you) {
+    const f = fById(g.combat.defFighter);
+    const ok = (c.type === 'defense' || c.type === 'versatile') && (c.who === 'any' || (c.who === 'hero') === f.hero);
+    return ok ? (ui && ui.card === c.id ? 'can picked' : 'can') : 'dim';
+  }
+  if (pe && pe.mine) {
+    if (pe.kind === 'chuck' || pe.kind === 'discard1' || pe.kind === 'realDoctor') return ui && ui.card === c.id ? 'can picked' : 'can';
+    if (pe.kind === 'discardDown') return ui && ui.picks && ui.picks.includes(c.id) ? 'can picked' : 'can';
+    return 'dim';
+  }
+  if (g.phase !== 'action' || g.turn !== S.you) return '';
+  if (ui && ui.mode === 'man') return ui.boost === c.id ? 'can picked' : 'can';
+  if (ui && (ui.mode === 'atk' || ui.mode === 'sch')) return ui.card.id === c.id ? 'can picked' : 'dim';
+  return c.play && c.play.length ? 'can' : 'dim';
+}
+function renderHand() {
+  const g = G();
+  const html = g.hand.map(c => cardHTML(c, handState(c), `data-act="card" data-id="${c.id}"`)).join('') || '<span class="muted">No cards in hand.</span>';
+  if ($('hand').dataset.h !== html) { $('hand').innerHTML = html; $('hand').dataset.h = html; }
+}
+
+function renderOver() {
+  const g = G();
+  if (g.phase !== 'over' || overClosed === g.turnId) return $('over').classList.add('hidden');
+  if (!$('over').classList.contains('hidden')) return;
+  const host = S.hostId === S.you, w = g.players.find(p => p.id === g.winner);
+  $('overBox').innerHTML = `<h3 class="title">${g.winner === S.you ? 'VICTORY!' : 'DEFEAT'}</h3>
+    ${w ? `<div style="width:140px;height:140px;margin:6px auto;border-radius:50%;overflow:hidden;border:5px solid ${heroOfP(w).color}">${portrait(w.hero)}</div>
+    <p style="font-size:18px"><b>${esc(w.name)}</b> wins with <b style="color:${heroOfP(w).color}">${esc(heroOfP(w).name)}</b>!</p>` : ''}
+    <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button class="ghost" data-act="closeOver">See the board</button>
+    ${host ? '<button class="red" data-act="restart">Rematch</button><button class="ghost" data-act="lobby">Back to lobby</button>' : ''}</div>`;
+  $('over').classList.remove('hidden');
+}
+
+// ---------- input ----------
+function clickCard(id) {
+  const g = G(), c = g.hand.find(x => x.id === id), pe = g.pending;
+  if (!c) return;
+  if (g.phase === 'defend' && g.combat.defender === S.you) { if (handState(c) === 'dim') return; ui = { mode: 'def', card: ui && ui.card === id ? null : id }; return render(); }
+  if (pe && pe.mine) {
+    if (pe.kind === 'chuck') { ui = { mode: 'chuck', card: ui && ui.card === id ? null : id }; return render(); }
+    if (pe.kind === 'discard1') return send('choose', { card: id });
+    if (pe.kind === 'realDoctor') { if (pe.targets.length === 1) return send('choose', { card: id, target: pe.targets[0] }); ui = { mode: 'rd', card: id }; return render(); }
+    if (pe.kind === 'discardDown') { ui = ui && ui.picks ? ui : { picks: [] }; ui.picks = ui.picks.includes(id) ? ui.picks.filter(x => x !== id) : [...ui.picks, id].slice(-pe.count); return render(); }
+    return;
+  }
+  if (g.phase !== 'action' || g.turn !== S.you) return;
+  if (ui && ui.mode === 'man') { ui.boost = ui.boost === id ? null : id; ui.moves = []; ui.sel = myFighters().filter(f => !g.pinned.includes(f.id))[0]?.id || null; return render(); }
+  if (ui && ui.card && ui.card.id === id) { ui = null; return render(); }
+  if (!c.play || !c.play.length) return toast(c.type === 'defense' ? 'Defense cards are played when you are attacked.' : c.type === 'scheme' ? "No one can play this right now." : 'No enemy in reach. Move closer first!');
+  ui = { mode: c.type === 'scheme' ? 'sch' : 'atk', card: c, fighter: c.play.length === 1 ? c.play[0].id : null };
+  if (ui.mode === 'sch' && ui.fighter && !c.play[0].spaces) { /* wait for "Play it" */ }
+  render();
+}
+function clickSpace(id) {
+  const g = G(), pe = g.pending;
+  if (pe && pe.mine && (pe.kind === 'move' || pe.kind === 'place')) { if (pe.spaces.includes(id)) send('choose', { space: id }); return; }
+  if (!ui) { const f = g.fighters.find(x => x.hp > 0 && x.space === id); if (f) clickFighter(f.id); return; }
+  if (ui.mode === 'man' && ui.sel) {
+    const f = fById(ui.sel), ghost = Object.fromEntries(ui.moves.map(m => [m.fighter, m.space]));
+    if (!reach(f, manRange(), ghost).includes(id)) { const o = g.fighters.find(x => x.hp > 0 && (ghost[x.id] ?? x.space) === id); if (o) clickFighter(o.id); return; }
+    ui.moves = ui.moves.filter(m => m.fighter !== f.id).concat({ fighter: f.id, space: id });
+    const moved = new Set(ui.moves.map(m => m.fighter));
+    ui.sel = myFighters().find(x => !moved.has(x.id) && !g.pinned.includes(x.id))?.id || null;
+    return render();
+  }
+  if (ui.mode === 'sch' && ui.fighter) {
+    const o = ui.card.play.find(x => x.id === ui.fighter);
+    if (o && o.spaces && o.spaces.includes(id)) send('scheme', { card: ui.card.id, fighter: ui.fighter, space: id });
+    return;
+  }
+  const f = g.fighters.find(x => x.hp > 0 && x.space === id); if (f) clickFighter(f.id);
+}
+function clickFighter(id) {
+  const g = G(), pe = g.pending, f = fById(id);
+  if (pe && pe.mine && pe.kind === 'chuck' && ui && ui.card) return send('choose', { card: ui.card, target: id });
+  if (pe && pe.mine && pe.kind === 'realDoctor' && ui && ui.card) { if (pe.targets.includes(id)) send('choose', { card: ui.card, target: id }); return; }
+  if (pe && pe.mine && (pe.kind === 'move' || pe.kind === 'place')) return clickSpaceFromFighter(f);
+  if (!ui) return toast(`${f.name}: ${f.hp}/${f.maxHp} health${f.ranged ? ', ranged' : ', melee'}.`);
+  if (ui.mode === 'man') { if (f.owner === S.you && !g.pinned.includes(id)) { ui.moves = ui.moves.filter(m => m.fighter !== id); ui.sel = id; render(); } return; }
+  if (ui.mode === 'atk') {
+    if (ui.card.play.some(o => o.id === id)) { ui.fighter = id; return render(); }
+    const o = ui.card.play.find(x => x.id === ui.fighter);
+    if (o && o.targets.includes(id)) send('attack', { fighter: ui.fighter, target: id, card: ui.card.id });
+    return;
+  }
+  if (ui.mode === 'sch' && ui.card.play.some(o => o.id === id)) { ui.fighter = id; render(); }
+}
+function clickSpaceFromFighter(f) { const pe = G().pending; if (pe.spaces.includes(f.space)) send('choose', { space: f.space }); }
+
+document.addEventListener('click', e => {
+  if (e.target.classList.contains('modal')) { if (e.target.id === 'over') overClosed = S.g.turnId; return e.target.classList.add('hidden'); }
+  const el = e.target.closest('[data-act]'); if (!el) return;
+  const g = S && S.g, id = el.dataset.id;
+  switch (el.dataset.act) {
+    case 'rules': return $('rules').classList.remove('hidden');
+    case 'closeRules': return $('rules').classList.add('hidden');
+    case 'closeOver': overClosed = g.turnId; return $('over').classList.add('hidden');
+    case 'showOver': overClosed = null; return renderOver();
+    case 'closeClash': clash.until = 0; return renderClash();
+    case 'copy': { const link = `${location.origin}/unmatched.html?room=${S.code}`; navigator.clipboard?.writeText(link).then(() => toast('Invite link copied!'), () => toast(link)); return; }
+    case 'start': return socket.emit('start');
+    case 'restart': overClosed = null; return send('restart');
+    case 'lobby': return socket.emit('backToLobby');
+    case 'kick': return socket.emit('kick', { targetId: id });
+    case 'leave': if (confirm('Leave the duel?')) socket.emit('leave'); return;
+    case 'pick': return send('pick', { hero: el.dataset.hero });
+    case 'card': return clickCard(+id);
+    case 'space': return clickSpace(+id);
+    case 'fighter': return clickFighter(id);
+    case 'itemInfo': { const it = g.items[id]; if (it) toast(`${it.kind === 'scheme' ? '⚡' : '⚔️'} ${it.name}: ${it.text}${it.kind === 'scheme' ? ' (use it as an action while standing here)' : ' (used automatically when you fight from here)'}`); return; }
+    case 'pile': {
+      const p = g.players.find(x => x.id === id);
+      $('pileBox').innerHTML = `<h3 class="title">${esc(p.name)}'s discard pile</h3><div class="gallery">${p.discard.slice().reverse().map(c => cardHTML(c)).join('') || '<span class="muted">Empty.</span>'}</div>
+        <div style="text-align:right;margin-top:12px"><button data-act="closePile">Close</button></div>`;
+      return $('pile').classList.remove('hidden');
+    }
+    case 'closePile': return $('pile').classList.add('hidden');
+    case 'maneuver': { const fs = myFighters().filter(f => !g.pinned.includes(f.id)); ui = { mode: 'man', boost: null, moves: [], sel: fs[0] ? fs[0].id : null }; return render(); }
+    case 'manReset': ui.moves = []; ui.sel = myFighters().filter(f => !g.pinned.includes(f.id))[0]?.id || null; return render();
+    case 'manDone': { const d = { boost: ui.boost, moves: ui.moves }; ui = null; return send('maneuver', d); }
+    case 'cancel': ui = null; return render();
+    case 'schemeGo': return send('scheme', { card: ui.card.id, fighter: ui.fighter });
+    case 'useItem': return send('item', { fighter: id });
+    case 'defend': return send('defend', { card: ui.card });
+    case 'noDefense': return send('defend', {});
+    case 'yes': return send('choose', { yes: true });
+    case 'no': return send('choose', { yes: false });
+    case 'chooseSkip': return send('choose', { skip: true });
+    case 'discardDown': return send('choose', { cards: ui.picks });
+    case 'recycle': return send('choose', { card: +id });
+    case 'legaleseDraw': return send('choose', { option: 'draw' });
+    case 'legaleseDiscard': return send('choose', { option: 'discard' });
+  }
+});
+let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (S && S.g && $('board') && boardMode !== (isPort() ? 'port' : 'land')) render(); }, 150); });
+
+// rules: card type legend + heroes
+$('legend').innerHTML = [['attack', 'Attack', 'var(--atk)'], ['defense', 'Defense', 'var(--def)'], ['versatile', 'Versatile: attack or defend', 'var(--ver)'], ['scheme', 'Scheme: play as an action', 'var(--sch)']]
+  .map(([t, n, c]) => `<div><i style="background:${c}">${icon(t)}</i>${n}</div>`).join('') + '<div><i style="background:#1d1d20;border:2px solid #fff;border-radius:50%;color:#fff;font-size:12px">2</i>Boost value</div>';
+$('rheroes').innerHTML = `<p class="muted">Spider-Dude (15 ❤️, move 3, melee) · She-Bulk (20 ❤️, move 2, melee) · Doctor Weird (14 ❤️, move 2, ranged) &amp; Wonk (6 ❤️, ranged). Each hero has a 30-card deck and a special ability shown when you pick.</p>`;
+</script>
+</body>
+</html>

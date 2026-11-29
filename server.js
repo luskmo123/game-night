@@ -11,6 +11,7 @@ const GAMES = {
   yacht: require('./games/yacht'),
   lasvegas: require('./games/lasvegas'),
   sittingducks: require('./games/sittingducks'),
+  unmatched: require('./games/unmatched'),
   // Add new games here, e.g.  loveletter: require('./games/loveletter'),
 };
 

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Game Night — Play board games with friends</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Cinzel:wght@700&family=Luckiest+Guy&family=Monoton&family=Nunito:wght@700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Bebas+Neue&family=Cinzel:wght@700&family=Luckiest+Guy&family=Monoton&family=Nunito:wght@700;900&display=swap" rel="stylesheet">
 <style>
   :root { --bg: #14121c; --card: #1f1c2b; --ink: #f2f0f7; --muted: #9c97ad; --accent: #8b7cf6; }
   * { box-sizing: border-box; }
@@ -100,6 +100,15 @@
   .g-ducks:hover .tg { transform: translateX(36px); }
 
   /* Coming soon */
+  /* Unmatched: comic-book hero duel */
+  .g-um { --glow: rgba(226,49,47,.55); }
+  .g-um .logo { font-family: Bangers, Impact, sans-serif; font-size: 40px; color: #ffcf3f; top: 44px; letter-spacing: 2px; line-height: .9;
+    -webkit-text-stroke: 1.5px #2a0a0a; text-shadow: 3px 3px 0 #a3171f; }
+  .g-um .logo small { display: block; font-family: Nunito, sans-serif; font-size: 13px; color: #fff; -webkit-text-stroke: 0; text-shadow: 0 1px 3px #000; letter-spacing: 1px; margin-top: 4px; }
+  .g-um .play { background: linear-gradient(#f2555a, #c9232c); color: #fff; }
+  .g-um:hover .h1 { transform: translateX(-10px) rotate(-6deg); }
+  .g-um:hover .h2 { transform: translateX(10px) rotate(6deg); }
+  .g-um:hover .bm { transform: scale(1.15) rotate(8deg); }
   .g-soon { cursor: default; --glow: rgba(139,124,246,.3); }
   .g-soon .cover { background: radial-gradient(ellipse at 50% 30%, #2d2840, #1a1726); }
   .g-soon .logo { font-family: Nunito, sans-serif; font-weight: 900; font-size: 28px; color: #8c86a3; letter-spacing: 3px; }
@@ -416,6 +425,28 @@
       <div class="body">
         <div class="chips"><span>👥 3–6 players</span><span>⏱ 20 min</span><span>🎯 Last duck wins</span></div>
         <div class="desc">A shooting-gallery card game. Aim at the ducks in line, shoot your friends' ducks, and hide your own. The last player with a duck afloat wins!</div>
+        <button class="play" tabindex="-1">Create room</button>
+      </div>
+    </div>
+
+    <div class="game g-um" data-game="unmatched" tabindex="0" role="button" aria-label="Create an Unmatched room">
+      <div class="cover">
+        <svg class="art" viewBox="0 0 400 210" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <defs><linearGradient id="umBg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#c81f2a"/><stop offset=".5" stop-color="#2a1340"/><stop offset="1" stop-color="#3a9a2a"/></linearGradient>
+            <clipPath id="umC1"><circle r="46"/></clipPath><clipPath id="umC2"><circle r="46"/></clipPath></defs>
+          <rect width="400" height="210" fill="url(#umBg)"/>
+          <g stroke="#fff" stroke-opacity=".12" stroke-width="10"><path d="M200 105 L600 105"/><path d="M200 105 L570 258"/><path d="M200 105 L483 388"/><path d="M200 105 L353 475"/><path d="M200 105 L200 505"/><path d="M200 105 L47 475"/><path d="M200 105 L-83 388"/><path d="M200 105 L-170 258"/><path d="M200 105 L-200 105"/><path d="M200 105 L-170 -48"/><path d="M200 105 L-83 -178"/><path d="M200 105 L47 -265"/><path d="M200 105 L200 -295"/><path d="M200 105 L353 -265"/><path d="M200 105 L483 -178"/><path d="M200 105 L570 -48"/></g>
+          <g class="mv h1"><g transform="translate(222 120) scale(.8)"><circle r="52" fill="#16120f"/><g clip-path="url(#umC1)"><g transform="translate(-50 -50)"><rect width="100" height="100" fill="#f6c431"/><path d="M18 100 Q22 76 50 74 Q78 76 82 100Z" fill="#2c4fb8" stroke="#16120f" stroke-width="2.5"/><ellipse cx="50" cy="48" rx="25" ry="30" fill="#d8262a" stroke="#16120f" stroke-width="3"/><g stroke="#7a0d10" stroke-width="1.3" fill="none"><path d="M50 56 V18 M50 56 L26 36 M50 56 L74 36 M50 56 L28 66 M50 56 L72 66 M50 56 L50 78"/><path d="M38 24 Q50 30 62 24 M31 34 Q50 44 69 34 M29 52 Q50 62 71 52"/></g><path d="M28 44 Q32 30 47 45 Q38 54 28 44Z" fill="#fff" stroke="#16120f" stroke-width="3"/><path d="M72 44 Q68 30 53 45 Q62 54 72 44Z" fill="#fff" stroke="#16120f" stroke-width="3"/></g></g><circle r="47" fill="none" stroke="#e2312f" stroke-width="5"/></g></g>
+          <g class="mv h2"><g transform="translate(318 120) scale(.8)"><circle r="52" fill="#16120f"/><g clip-path="url(#umC2)"><g transform="translate(-50 -50)"><rect width="100" height="100" fill="#8d4fc4"/><path d="M18 70 Q10 30 30 16 Q50 4 70 16 Q92 30 82 72 Q76 58 74 44 Q60 30 50 30 Q38 32 28 44 Q24 58 18 70Z" fill="#1f2a18"/><path d="M24 100 Q26 80 50 80 Q74 80 76 100Z" fill="#fff" stroke="#16120f" stroke-width="2.5"/><ellipse cx="50" cy="52" rx="21" ry="26" fill="#6fcf3f" stroke="#16120f" stroke-width="3"/><path d="M30 34 Q42 24 56 30 Q66 34 72 46 Q60 36 46 38 Q36 40 30 48Z" fill="#1f2a18"/><path d="M36 46 Q41 43 46 46 M54 46 Q59 43 64 46" stroke="#16120f" stroke-width="2.6" fill="none"/><ellipse cx="41" cy="51" rx="3.6" ry="2.6" fill="#fff"/><ellipse cx="59" cy="51" rx="3.6" ry="2.6" fill="#fff"/><path d="M42 66 Q50 72 58 66 Q50 69 42 66Z" fill="#b0214a"/></g></g><circle r="47" fill="none" stroke="#5cb83a" stroke-width="5"/></g></g>
+          <g class="mv bm"><g transform="translate(270 162) scale(.72)"><path d="M34.0 0.0 L16.0 5.8 L26.0 21.9 L8.5 14.7 L5.9 33.5 L-3.0 16.7 L-17.0 29.4 L-13.0 10.9 L-32.0 11.6 L-17.0 -0.0 L-31.9 -11.6 L-13.0 -10.9 L-17.0 -29.5 L-2.9 -16.7 L5.9 -33.5 L8.5 -14.7 L26.1 -21.8 L16.0 -5.8Z" fill="#ffcf3f" stroke="#16120f" stroke-width="3"/>
+            <text y="9" text-anchor="middle" font-family="Bangers, Impact, sans-serif" font-size="26" fill="#c81f2a">VS</text></g></g>
+        </svg>
+        <div class="logo">UNMATCHED<small>Brains &amp; Brawn</small></div>
+        <span class="tag">🦸 Hero duel</span>
+      </div>
+      <div class="body">
+        <div class="chips"><span>👥 2 players</span><span>⏱ 25 min</span><span>⚔️ Last hero standing</span></div>
+        <div class="desc">Spider-Dude, She-Bulk or Doctor Weird &amp; Wonk: pick a hero with their own deck, move around the mansion and fight. Bluff your attack cards, block with defense, and knock out the other hero!</div>
         <button class="play" tabindex="-1">Create room</button>
       </div>
     </div>

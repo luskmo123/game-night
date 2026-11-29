@@ -343,6 +343,7 @@ const VegasDice = {
 // Newly placed dice fall in and settle. The canvas only redraws when something changes.
 const OPP = { 0: 0, 1: 6, 2: 5, 3: 4, 4: 3, 5: 2, 6: 1 };
 const RING = { 1: [2, 3], 2: [3, 1], 3: [1, 2], 4: [5, 6], 5: [6, 4], 6: [4, 5], 0: [0, 0] };
+const items_flat = m => [...m.values()].flat();
 const VegasBoard = {
   ok: false,
   init(canvas) {
@@ -413,6 +414,7 @@ const VegasBoard = {
     const box = this.canvas.parentElement.getBoundingClientRect();
     const seen = new Set();
     const now = performance.now();
+    const bySeg = new Map();
     for (const el of this.canvas.parentElement.querySelectorAll('.dw[data-key]')) {
       const r = el.getBoundingClientRect();
       if (!r.width) continue;
@@ -425,12 +427,17 @@ const VegasBoard = {
         this.dice.set(key, d);
         if (el.classList.contains('drop')) d.drop = { start: now + (+el.dataset.delay || 0), spin: (Math.random() - .5) * 8 };
       }
-      const size = r.width * 1.02;
-      const p = this.ground(r.left - box.left + r.width / 2, r.top - box.top + r.height / 2 + size * .25);
-      d.size = size;
-      d.pos = new THREE.Vector3(p.x, size / 2, p.z);
       d.yaw = THREE.MathUtils.degToRad(+el.dataset.yaw || 0);
-      if (!d.drop) this.place(d, 1);
+      const seg = el.closest('.seg') || el.parentElement;
+      if (!bySeg.has(seg)) bySeg.set(seg, []);
+      bySeg.get(seg).push({ d, sx: r.left - box.left + r.width / 2, sy: r.top - box.top + r.height / 2, size: r.width * 1.02 });
+    }
+    for (const [seg, items] of bySeg) this.layoutSeg(seg, items, box);
+    for (const it of items_flat(bySeg)) {
+      const p = this.ground(it.sx, it.sy + it.size * .25);
+      it.d.size = it.size;
+      it.d.pos = new THREE.Vector3(p.x, it.size / 2, p.z);
+      if (!it.d.drop) this.place(it.d, 1);
     }
     for (const [key, d] of this.dice) if (!seen.has(key)) { this.scene.remove(d.mesh); this.dice.delete(key); }
     const falling = [...this.dice.values()].filter(d => d.drop);
@@ -442,6 +449,61 @@ const VegasBoard = {
       for (const d of this.dice.values()) if (d.drop) { delete d.drop; this.place(d, 1); }
       this.render();
     }, Math.max(...falling.map(d => d.drop.start - now)) + 900);
+  },
+  // Spread one casino's dice so no two touch (a turned die needs ~1.35x its size), keeping them inside the casino.
+  // If they don't fit, make them a little smaller and try again.
+  layoutSeg(seg, items, box) {
+    const cs = getComputedStyle(seg), rot = cs.transform === 'none' ? 0 : parseFloat(cs.getPropertyValue('--rot')) || 0;
+    const a = rot * Math.PI / 180, cos = Math.cos(a), sin = Math.sin(a);
+    const sr = seg.getBoundingClientRect(), cx = sr.left - box.left + sr.width / 2, cy = sr.top - box.top + sr.height / 2;
+    const W = seg.offsetWidth / 2, H = seg.offsetHeight / 2;
+    // the pile area: below the casino name, across the casino's width
+    const pile = seg.querySelector('.pile');
+    let top = -H, bottom = H;
+    if (pile && rot) { top = pile.offsetTop - H - 4; bottom = pile.offsetTop + pile.offsetHeight - H + 4; }
+    else if (pile) { const pr = pile.getBoundingClientRect(); top = pr.top - sr.top - H - 4; bottom = pr.bottom - sr.top - H + 4; }
+    bottom = Math.max(bottom, top + 10);
+    // On the ring each casino is a trapezoid between two hexagons (inner/outer "radius" 236/372 on a 1200-wide board):
+    // keep dice between them, and narrower near the tray.
+    const ring = cs.position === 'absolute';
+    const bw = this.canvas.parentElement.clientWidth, bh = this.canvas.parentElement.clientHeight, sc = bw / 1200;
+    const dist = Math.hypot(cx - bw / 2, cy - bh / 2), apo = Math.cos(Math.PI / 6), tan30 = Math.tan(Math.PI / 6);
+    const dIn = 236 * apo * sc, dOut = 372 * apo * sc;
+    const toLocal = it => { const dx = it.sx - cx, dy = it.sy - cy; it.u = dx * cos + dy * sin; it.v = -dx * sin + dy * cos; };
+    items.forEach(toLocal);
+    const inward = ring ? Math.sign((-(cx - bw / 2) * -sin + -(cy - bh / 2) * cos) || 1) : 1; // which way (in v) the tray is
+    const start = items.map(it => [it.u, it.v, it.size]);
+    for (let shrink = 0; shrink < 6; shrink++) {
+      const k = Math.pow(.9, shrink);
+      items.forEach((it, i) => { it.u = start[i][0]; it.v = start[i][1]; it.size = start[i][2] * k; });
+      let ok = false;
+      for (let iter = 0; iter < 80 && !ok; iter++) {
+        ok = true;
+        for (let i = 0; i < items.length; i++) for (let j = i + 1; j < items.length; j++) {
+          const A = items[i], C = items[j], need = (A.size + C.size) / 2 * 1.35;
+          let du = C.u - A.u, dv = C.v - A.v, dist = Math.hypot(du, dv);
+          if (dist >= need) continue;
+          ok = false;
+          if (dist < 1e-3) { du = 1; dv = 0; dist = 1; }
+          const push = (need - dist) / 2 + .2;
+          A.u -= du / dist * push; A.v -= dv / dist * push;
+          C.u += du / dist * push; C.v += dv / dist * push;
+        }
+        for (const it of items) {
+          const m = it.size * .7;
+          it.u = Math.min(W - m, Math.max(-W + m, it.u));
+          it.v = Math.min(bottom - m * .6, Math.max(top + m * .6, it.v));
+          if (ring) {
+            const d = Math.min(dOut - m, Math.max(dIn + m, dist - inward * it.v)); // distance from the board centre
+            it.v = (dist - d) * inward;
+            const half = d * tan30 - m;                                             // the casino is narrower nearer the tray
+            it.u = Math.min(half, Math.max(-half, it.u));
+          }
+        }
+      }
+      if (ok) break;
+    }
+    for (const it of items) { it.sx = cx + it.u * cos - it.v * sin; it.sy = cy + it.u * sin + it.v * cos; }
   },
   // t = 0 high above with a spin, t = 1 resting on the table
   place(d, t) {

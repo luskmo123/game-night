@@ -267,7 +267,35 @@
   .rank div { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 14px; background: rgba(255,255,255,.06); }
   .rank div.win { background: linear-gradient(90deg, rgba(242,193,78,.3), rgba(255,59,212,.2)); border: 1.5px solid var(--gold); }
   .rank .amt { margin-left: auto; font-family: "Bebas Neue", sans-serif; font-size: 26px; color: var(--money); }
-  .rules p { margin: 8px 0; }
+  /* rules: two tabs, numbered steps and one small card per tile */
+  .rules { max-width: 720px; line-height: 1.45; font-size: 14.5px; }
+  .rules p { margin: 4px 0; }
+  .rhead { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+  .rhead h3 { margin: 0; font-size: 22px; }
+  .rtabs { display: flex; gap: 4px; padding: 3px; border-radius: 12px; background: rgba(255,255,255,.06); }
+  .rtab { padding: 6px 14px; font-size: 14px; border-radius: 9px; background: transparent; color: var(--muted); box-shadow: none; }
+  .rtab.sel { background: var(--gold); color: #241500; }
+  .facts { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 14px; }
+  .facts span { padding: 8px 10px; border-radius: 10px; background: rgba(242,193,78,.1); border: 1px solid rgba(242,193,78,.25); font-size: 13.5px; }
+  .step { display: flex; align-items: flex-start; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+  .step > div > b { font-size: 16px; color: var(--gold); }
+  .sn { flex: none; width: 26px; height: 26px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 900;
+    background: linear-gradient(#ffe08a, var(--gold)); color: #241500; margin-top: 1px; }
+  .step ol { margin: 4px 0; padding-left: 20px; } .step li { margin: 2px 0; }
+  .note { margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: rgba(46,230,255,.08); border-left: 3px solid var(--cyan); font-size: 13.5px; }
+  .ex { margin-top: 6px; padding: 6px 10px; border-radius: 10px; background: rgba(255,255,255,.05); font-size: 13.5px; }
+  .exl { font-size: 11px; font-weight: 900; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin-right: 6px; }
+  .lead { margin-bottom: 10px !important; }
+  .tgroup { margin: 14px 0 8px; font-size: 12px; font-weight: 900; text-transform: uppercase; letter-spacing: .1em; color: var(--gold); }
+  .tgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; }
+  .tcard { display: flex; gap: 10px; padding: 9px 11px; border-radius: 12px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.08); }
+  .tcard .ti { font-size: 22px; line-height: 1.1; }
+  .tcard > div > b { font-size: 15px; }
+  .tcard p b { font-size: inherit; color: #fff; }
+  .tcard p { font-size: 13px; color: #ddd4ef; }
+  .rw { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+  .rw i { font-style: normal; font-size: 11.5px; font-weight: 800; padding: 2px 7px; border-radius: 8px; background: rgba(47,210,122,.15); color: #8ff0b8; }
+  .rw i.bad { background: rgba(255,80,110,.15); color: #ff8fa6; }
   .toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); background: #000; border: 1px solid var(--gold); color: #fff; padding: 10px 18px; border-radius: 12px; z-index: 50; }
 </style>
 </head>
@@ -286,33 +314,81 @@
 
 <div id="rules" class="modal hidden">
   <div class="box rules">
-    <h3 class="neon c" style="font-size:22px">HOW TO PLAY</h3>
-    <p>There are <b>6 casinos</b>, one for each die face. Each round every casino gets <b>2 money cards</b>. The richest pair goes to casino 6.</p>
-    <p>Everyone has <b>8 dice</b>: 7 small and 1 big <b>Biggy</b>, which counts as <b>2 dice</b>.</p>
-    <p><b>On your turn:</b> roll all your remaining dice. Pick one number and put <b>all</b> the dice showing it on that casino. The rest come back to you. Or pay <b>1 chip</b> to skip and keep all your dice. Players with no dice left sit out until the round ends.</p>
-    <p><b>Payout:</b> when everyone has placed all their dice, each casino pays out. Players with the <b>same number of dice cancel each other</b> and win nothing there. Of the rest, the player with the most dice takes the bigger card and the second takes the other.</p>
-    <p>You get <b>2 chips</b> at the start of every round. After <b>3 rounds</b>, each leftover chip is worth $10k and the most money wins. Your money is secret: others only see how many cards you have.</p>
-    <p class="muted">2 players: a neutral dealer throws 8 dice into the casinos each round. It can block you and cause ties.</p>
-    <h3 class="neon c" style="font-size:18px;margin-top:16px">ROYALE TILES</h3>
-    <p>In Royale mode, 3 random tiles sit next to casinos <b>1, 2 and 3</b> each round (the host can choose up to 6, one per casino). Putting dice in one of those casinos <b>activates</b> its tile for you. Tile money comes from the bank. The 8 tiles are double-sided like the real ones, so their two sides never appear in the same round.</p>
-    <p>👊 <b>Lucky Punch</b>: hide 1–3 tokens. If the player on your left guesses wrong you get 1 → 2 chips, 2 → $30k, 3 → $40k.<br>
-    💰 <b>Jackpot</b>: roll 2 black dice. A 7 or a double wins the jackpot ($30k, growing $10k each miss, up to $80k).<br>
-    📺 <b>Prime Time</b>: before payout, whoever leads this casino rolls 2 black dice and may add them to the matching casinos.<br>
-    🔀 <b>Fifty Fifty</b>: roll 2 black dice, then take the prize or bet higher/lower to climb: $0 → 1 chip → $30k → $40k → $60k. Wrong or the same total: nothing.<br>
-    🖐️ <b>High Five</b>: the first player with 5 dice here (Biggy = 2) takes a token worth $100k.<br>
-    🐈‍⬛ <b>Bad Luck</b>: before payout, everyone with the fewest dice here (0 counts) pays $50k.<br>
-    💵 <b>Pay Day</b>: $10k for every casino you're in ($10k/$20k come as chips).<br>
-    ⚡ <b>Power Play</b>: a clear majority here takes the token. Instead of rolling, you may turn one of your dice to any number and place it. If nobody has a clear majority here any more, the token goes back to the tile.<br>
-    ⛔ <b>No Entry!</b>: close another casino (no dice in or out) and take the next reward: 2 chips → $30k → nothing → 1 chip → nothing, round again.<br>
-    🥊 <b>Knockout?</b>: every opponent puts a remaining die in the bar (max 2 each). You take yours back. Bar dice don't count.<br>
-    🧱 <b>Block It!</b>: you must move a cluster of grey dice into any casino. Grey dice play as a neutral player.<br>
-    ♿ <b>Handicap</b>: grey dice start in the casinos. You may take one onto the tile: 2-space group → 1 chip, 3-space group → $30k, 4-space group → place a die as any number or take one back.<br>
-    🎁 <b>Black Box</b>: 6 reward tokens lie face up on the tile. At payout, the player left of this casino's winner splits them face down into two piles (3+3, 4+2 or 5+1); the winner picks one blind.<br>
-    ✌️ <b>Double Down</b>: move your dice from this casino onto the tile. The tile pays $60k / $30k, ties cancel.<br>
-    🎲 <b>Nice Dice</b>: put a die you just rolled (or just placed in this casino) on its number space (1 → 1 chip, 2 → 2 chips, 3–6 → $30k–$60k at payout). It bumps any die already there.<br>
-    🎯 <b>My Choice</b>: roll 2 black dice and pick one: <b>1</b> 1 chip, <b>2</b> 2 chips, <b>3</b> $30k, <b>4</b> activate another tile, <b>5</b> place a die as any number (no tile) or take one back, <b>6</b> the gold space ($60k at payout).</p>
-    <p class="muted">Hover or tap-and-hold a tile on the board to read it.</p>
-    <div style="text-align:right"><button data-act="closeRules">Got it</button></div>
+    <div class="rhead">
+      <h3 class="neon c">HOW TO PLAY</h3>
+      <div class="rtabs"><button class="rtab sel" data-act="rtab" data-v="basics">Basics</button><button class="rtab" data-act="rtab" data-v="tiles">Royale tiles</button></div>
+    </div>
+
+    <div class="rpage" id="rp-basics">
+      <div class="facts">
+        <span>🎰 <b>6 casinos</b>, one per die face</span>
+        <span>💵 <b>2 money cards</b> at each casino</span>
+        <span>🎲 <b>8 dice</b> each · the Biggy counts as 2</span>
+        <span>🪙 <b>+2 chips</b> every round</span>
+      </div>
+
+      <div class="step"><span class="sn">1</span><div>
+        <b>Your turn</b>
+        <ol>
+          <li>Roll all the dice you have left.</li>
+          <li>Pick one number. <b>All</b> dice showing it go to that casino.</li>
+          <li>The rest come back to you for your next turn.</li>
+        </ol>
+        <div class="note">Don't like your roll? Pay <b>1 chip</b> to skip and keep all your dice.</div>
+      </div></div>
+
+      <div class="step"><span class="sn">2</span><div>
+        <b>Round ends</b>
+        <p>When everyone has placed all their dice, every casino pays out.</p>
+      </div></div>
+
+      <div class="step"><span class="sn">3</span><div>
+        <b>Payout at each casino</b>
+        <ol>
+          <li>Players with the <b>same number of dice cancel out</b> and win nothing there.</li>
+          <li>Of the rest, <b>most dice</b> takes the bigger card, <b>second</b> takes the smaller one.</li>
+        </ol>
+        <div class="ex"><span class="exl">Example</span> 🔴 4 · 🔵 4 · 🟡 2 → red and blue tie and cancel, so <b>yellow wins the bigger card</b>.</div>
+      </div></div>
+
+      <div class="step"><span class="sn">4</span><div>
+        <b>Winning</b>
+        <p>After <b>3 rounds</b>, each leftover chip is worth $10k. The most money wins. Your money is secret: others only see how many cards you have.</p>
+      </div></div>
+
+      <div class="note">👥 <b>2 players:</b> a neutral dealer throws 8 dice into the casinos each round. It can block you and cause ties.</div>
+    </div>
+
+    <div class="rpage hidden" id="rp-tiles">
+      <p class="lead">In <b>Royale</b> mode, 3 random tiles sit next to casinos <b>1, 2 and 3</b> each round (the host can choose up to 6). Put dice in one of those casinos to <b>activate</b> its tile. Tile money comes from the bank.</p>
+
+      <div class="tgroup">When you place dice there</div>
+      <div class="tgrid">
+        <div class="tcard"><span class="ti">👊</span><div><b>Lucky Punch</b><p>Hide 1–3 tokens. If the player on your left guesses wrong, you win:</p><div class="rw"><i>1 → 2 chips</i><i>2 → $30k</i><i>3 → $40k</i></div></div></div>
+        <div class="tcard"><span class="ti">💰</span><div><b>Jackpot</b><p>Roll 2 black dice. A <b>7</b> or a <b>double</b> wins the jackpot. Each miss grows it.</p><div class="rw"><i>$30k → … → $80k</i></div></div></div>
+        <div class="tcard"><span class="ti">🔀</span><div><b>Fifty Fifty</b><p>Roll 2 black dice. Take the prize, or bet higher/lower and climb. Wrong or the same total: nothing.</p><div class="rw"><i>$0</i><i>1 chip</i><i>$30k</i><i>$40k</i><i>$60k</i></div></div></div>
+        <div class="tcard"><span class="ti">🖐️</span><div><b>High Five</b><p>First player with <b>5 dice</b> here (Biggy = 2) takes the token.</p><div class="rw"><i>$100k at payout</i></div></div></div>
+        <div class="tcard"><span class="ti">💵</span><div><b>Pay Day</b><p>Get $10k for every casino you have dice in.</p><div class="rw"><i>$10k–$20k as chips</i><i>$30k+ as money</i></div></div></div>
+        <div class="tcard"><span class="ti">⚡</span><div><b>Power Play</b><p>Clear majority here? Take the token. Instead of rolling, place one die as <b>any number</b>. It goes back if the majority is lost.</p></div></div>
+        <div class="tcard"><span class="ti">⛔</span><div><b>No Entry!</b><p>Close another casino (no dice in or out) and take the next reward.</p><div class="rw"><i>2 chips</i><i>$30k</i><i>–</i><i>1 chip</i><i>–</i></div></div></div>
+        <div class="tcard"><span class="ti">🥊</span><div><b>Knockout?</b><p>Every opponent puts one of their dice in the bar (max 2 each). Bar dice don't count. You take yours back.</p></div></div>
+        <div class="tcard"><span class="ti">🧱</span><div><b>Block It!</b><p>Move one cluster of grey dice into any casino. Grey dice act as a neutral player.</p></div></div>
+        <div class="tcard"><span class="ti">♿</span><div><b>Handicap</b><p>Grey dice start in the casinos. You may move one onto the tile:</p><div class="rw"><i>2-group → 1 chip</i><i>3-group → $30k</i><i>4-group → move a die</i></div></div></div>
+        <div class="tcard"><span class="ti">✌️</span><div><b>Double Down</b><p>Move your dice from this casino onto the tile. It pays like a casino (ties cancel).</p><div class="rw"><i>1st $60k</i><i>2nd $30k</i></div></div></div>
+        <div class="tcard"><span class="ti">🎲</span><div><b>Nice Dice</b><p>Put a die you just rolled on its number space. It bumps any die already there.</p><div class="rw"><i>1 → 1 chip</i><i>2 → 2 chips</i><i>3–6 → $30k–$60k</i></div></div></div>
+        <div class="tcard"><span class="ti">🎯</span><div><b>My Choice</b><p>Roll 2 black dice and pick one result:</p><div class="rw"><i>1 · 1 chip</i><i>2 · 2 chips</i><i>3 · $30k</i><i>4 · another tile</i><i>5 · move a die</i><i>6 · gold space $60k</i></div></div></div>
+      </div>
+
+      <div class="tgroup">At the end of the round</div>
+      <div class="tgrid">
+        <div class="tcard"><span class="ti">📺</span><div><b>Prime Time</b><p>Whoever leads this casino rolls 2 black dice and may add them to the matching casinos.</p></div></div>
+        <div class="tcard"><span class="ti">🐈‍⬛</span><div><b>Bad Luck</b><p>Everyone with the <b>fewest</b> dice here (0 counts) pays the bank.</p><div class="rw"><i class="bad">−$50k</i></div></div></div>
+        <div class="tcard"><span class="ti">🎁</span><div><b>Black Box</b><p>The player left of the winner splits 6 face-up tokens into 2 hidden piles. The winner picks one blind.</p><div class="rw"><i>2 chips</i><i>$40k</i><i>$60k</i><i>$80k</i><i>$100k</i><i>$0</i></div></div></div>
+      </div>
+      <p class="muted" style="margin-top:12px">The 8 tiles are double-sided like the real ones, so the two sides of one tile never appear in the same round. Hover or tap a tile on the board to read it.</p>
+    </div>
+
+    <div style="text-align:right;margin-top:14px"><button data-act="closeRules">Got it</button></div>
   </div>
 </div>
 <div id="pay" class="modal hidden"><div class="box" id="payBox"></div></div>
@@ -916,6 +992,11 @@ document.addEventListener('click', e => {
   switch (el.dataset.act) {
     case 'rules': return $('rules').classList.remove('hidden');
     case 'closeRules': return $('rules').classList.add('hidden');
+    case 'rtab':
+      document.querySelectorAll('.rtab').forEach(b => b.classList.toggle('sel', b === el));
+      $('rp-basics').classList.toggle('hidden', el.dataset.v !== 'basics');
+      $('rp-tiles').classList.toggle('hidden', el.dataset.v !== 'tiles');
+      return;
     case 'closePay': payClosed = payShown; return $('pay').classList.add('hidden');
     case 'openPay': payClosed = null; payShown = null; return renderPayout();
     case 'copy': {

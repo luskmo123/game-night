@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Game Night — Play board games with friends</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Cinzel:wght@700&family=Monoton&family=Nunito:wght@700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Cinzel:wght@700&family=Luckiest+Guy&family=Monoton&family=Nunito:wght@700;900&display=swap" rel="stylesheet">
 <style>
   :root { --bg: #14121c; --card: #1f1c2b; --ink: #f2f0f7; --muted: #9c97ad; --accent: #8b7cf6; }
   * { box-sizing: border-box; }
@@ -87,6 +87,17 @@
   .g-vegas:hover .vd2 { transform: rotate(90deg) translateY(-8px); }
   .g-vegas:hover .bl1 { transform: rotate(-12deg) translate(-8px, -4px); }
   .g-vegas:hover .bl2 { transform: rotate(10deg) translate(8px, -6px); }
+
+  /* Sitting Ducks: carnival shooting gallery */
+  .g-ducks { --glow: rgba(255,201,60,.6); }
+  .g-ducks .logo { font-family: "Luckiest Guy", Impact, sans-serif; font-size: 34px; color: #ffc93c; top: 50px; letter-spacing: 1px; line-height: .95;
+    -webkit-text-stroke: 1.5px #6b2b00; paint-order: stroke fill; text-shadow: 0 3px 0 #6b2b00; }
+  .g-ducks .logo b { display: block; font-weight: 400; color: #fff6e3; }
+  .g-ducks .logo small { display: block; font-family: Nunito, sans-serif; font-size: 13px; color: #1d4f73; -webkit-text-stroke: 0; text-shadow: none; margin-top: 4px; letter-spacing: .5px; }
+  .g-ducks .play { background: linear-gradient(#f25555, #c62828); color: #fff; }
+  .g-ducks:hover .dk1 { transform: translateY(-6px) rotate(-6deg); }
+  .g-ducks:hover .dk2 { transform: translateY(-4px) rotate(5deg); }
+  .g-ducks:hover .tg { transform: translateX(36px); }
 
   /* Coming soon */
   .g-soon { cursor: default; --glow: rgba(139,124,246,.3); }
@@ -378,6 +389,33 @@
       <div class="body">
         <div class="chips"><span>👥 2–5 players</span><span>⏱ 30 min</span><span>💰 Most money</span></div>
         <div class="desc">Roll your dice onto six neon casinos and win the majority to grab the cash. Tie someone and you both walk away empty. Royale mode adds 16 casino tiles.</div>
+        <button class="play" tabindex="-1">Create room</button>
+      </div>
+    </div>
+
+    <!-- SITTING DUCKS -->
+    <div class="game g-ducks" data-game="sittingducks" tabindex="0" role="button" aria-label="Create a Sitting Ducks room">
+      <div class="cover">
+        <svg class="art" viewBox="0 0 400 210" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <defs><linearGradient id="dSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fd3f4"/><stop offset="1" stop-color="#cdeefc"/></linearGradient></defs>
+          <rect width="400" height="210" fill="url(#dSky)"/>
+          <ellipse cx="90" cy="70" rx="40" ry="12" fill="#fff"/><ellipse cx="300" cy="56" rx="54" ry="14" fill="#fff"/>
+          <rect y="128" width="400" height="82" fill="#2f8fc9"/>
+          <path d="M0 136 Q20 128 40 136 T80 136 T120 136 T160 136 T200 136 T240 136 T280 136 T320 136 T360 136 T400 136 V150 H0Z" fill="#5cb7e6"/>
+          <g class="mv dk1"><g transform="translate(190 96) scale(0.58)"><path d="M14 66 Q10 44 34 44 Q48 44 56 52 Q60 30 80 26 Q100 24 104 42 Q106 52 98 58 Q104 62 102 72 Q96 92 58 92 Q22 92 14 66Z" fill="#ffd23f" stroke="#3a2410" stroke-width="3"/><path d="M98 40 Q116 40 118 46 Q112 52 98 50Z" fill="#ff9a1f" stroke="#3a2410" stroke-width="3"/><circle cx="86" cy="38" r="8" fill="#fff" stroke="#3a2410" stroke-width="2.5"/><circle cx="88" cy="38" r="3.5" fill="#1a0d04"/></g></g>
+          <g class="mv dk2"><g transform="translate(262 100) scale(0.54)"><path d="M14 66 Q10 44 34 44 Q48 44 56 52 Q60 30 80 26 Q100 24 104 42 Q106 52 98 58 Q104 62 102 72 Q96 92 58 92 Q22 92 14 66Z" fill="#ff6fae" stroke="#3a2410" stroke-width="3"/><path d="M98 40 Q116 40 118 46 Q112 52 98 50Z" fill="#ff9a1f" stroke="#3a2410" stroke-width="3"/><circle cx="86" cy="38" r="8" fill="#fff" stroke="#3a2410" stroke-width="2.5"/><circle cx="88" cy="38" r="3.5" fill="#1a0d04"/></g></g>
+          <g transform="translate(326 104) scale(0.48)"><path d="M14 66 Q10 44 34 44 Q48 44 56 52 Q60 30 80 26 Q100 24 104 42 Q106 52 98 58 Q104 62 102 72 Q96 92 58 92 Q22 92 14 66Z" fill="#3d9bff" stroke="#3a2410" stroke-width="3"/><path d="M98 40 Q116 40 118 46 Q112 52 98 50Z" fill="#ff9a1f" stroke="#3a2410" stroke-width="3"/><circle cx="86" cy="38" r="8" fill="#fff" stroke="#3a2410" stroke-width="2.5"/><circle cx="88" cy="38" r="3.5" fill="#1a0d04"/></g>
+          <g class="mv tg"><g transform="translate(232 82)" fill="none" stroke="#e23a3a"><circle r="26" stroke-width="5"/><circle r="13.0" stroke-width="3"/><path d="M0 -38 V-20 M0 20 V38 M-38 0 H-20 M20 0 H38" stroke-width="5" stroke-linecap="round"/></g></g>
+          <path d="M0 0 H400 V30 Q390 44 380 30 Q370 44 360 30 Q350 44 340 30 Q330 44 320 30 Q310 44 300 30 Q290 44 280 30 Q270 44 260 30 Q250 44 240 30 Q230 44 220 30 Q210 44 200 30 Q190 44 180 30 Q170 44 160 30 Q150 44 140 30 Q130 44 120 30 Q110 44 100 30 Q90 44 80 30 Q70 44 60 30 Q50 44 40 30 Q30 44 20 30 Q10 44 0 30Z" fill="#e23a3a"/>
+          <g fill="#fff6e3"><path d="M20 0 H40 V30 Q30 44 20 30Z"/><path d="M60 0 H80 V30 Q70 44 60 30Z"/><path d="M100 0 H120 V30 Q110 44 100 30Z"/><path d="M140 0 H160 V30 Q150 44 140 30Z"/><path d="M180 0 H200 V30 Q190 44 180 30Z"/><path d="M220 0 H240 V30 Q230 44 220 30Z"/><path d="M260 0 H280 V30 Q270 44 260 30Z"/><path d="M300 0 H320 V30 Q310 44 300 30Z"/><path d="M340 0 H360 V30 Q350 44 340 30Z"/><path d="M380 0 H400 V30 Q390 44 380 30Z"/></g>
+          <rect y="196" width="400" height="14" fill="#9a5b2c"/>
+        </svg>
+        <div class="logo">SITTING<b>DUCKS</b><small>Aim · Shoot · Survive</small></div>
+        <span class="tag">🦆 Card game</span>
+      </div>
+      <div class="body">
+        <div class="chips"><span>👥 3–6 players</span><span>⏱ 20 min</span><span>🎯 Last duck wins</span></div>
+        <div class="desc">A shooting-gallery card game. Aim at the ducks in line, shoot your friends' ducks, and hide your own. The last player with a duck afloat wins!</div>
         <button class="play" tabindex="-1">Create room</button>
       </div>
     </div>

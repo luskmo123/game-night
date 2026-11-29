@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sitting Ducks — Aim, shoot, survive</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --sky: #8fd3f4; --sky2: #cdeefc; --water: #2f8fc9; --water2: #1d6aa0; --wood: #9a5b2c; --wood2: #6e3b17;
+    --ink: #2a1a0c; --cream: #fff6e3; --red: #e23a3a; --gold: #ffc93c; --muted: #8a7560; --line: rgba(42,26,12,.15);
+  }
+  * { box-sizing: border-box; }
+  html { background: #6e3b17; }
+  body { margin: 0; color: var(--ink); font-family: Nunito, "Segoe UI", system-ui, sans-serif; font-weight: 800; min-height: 100vh;
+    background:
+      repeating-linear-gradient(90deg, rgba(0,0,0,.06) 0 3px, transparent 3px 46px),
+      linear-gradient(#a7682f, #7a431a); }
+  button { font: inherit; font-weight: 900; cursor: pointer; border: 0; border-radius: 12px; padding: 10px 18px; color: #fff;
+    background: linear-gradient(#f25555, #c62828); box-shadow: 0 4px 0 #8e1b1b; transition: transform .08s, filter .15s; }
+  button:hover:not(:disabled) { filter: brightness(1.08); }
+  button:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 #8e1b1b; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  button.ghost { background: var(--cream); color: var(--ink); box-shadow: 0 3px 0 #c9b38f; }
+  button.small { padding: 5px 12px; font-size: 13px; border-radius: 10px; }
+  input { font: inherit; padding: 11px 14px; border-radius: 12px; border: 2px solid #d9c6a3; background: #fff; color: var(--ink); outline: none; }
+  .hidden { display: none !important; }
+  .muted { color: var(--muted); font-size: 14px; }
+  .title { font-family: "Luckiest Guy", "Nunito", sans-serif; font-weight: 400; letter-spacing: 1px; color: var(--gold);
+    -webkit-text-stroke: 2px #6b2b00; paint-order: stroke fill; text-shadow: 0 4px 0 #6b2b00; }
+
+  /* striped carnival awning across the top */
+  .awning { height: 46px; background: repeating-linear-gradient(90deg, #e23a3a 0 50px, #fff6e3 50px 100px);
+    -webkit-mask: radial-gradient(circle at 25px 46px, transparent 24px, #000 25px) 0 0 / 50px 100%; mask: radial-gradient(circle at 25px 46px, transparent 24px, #000 25px) 0 0 / 50px 100%;
+    filter: drop-shadow(0 4px 0 rgba(0,0,0,.25)); }
+
+  .center-box { max-width: 560px; margin: 4vh auto; padding: 24px; border-radius: 22px; background: var(--cream); border: 4px solid var(--wood2); box-shadow: 0 10px 0 var(--wood2), 0 20px 40px rgba(0,0,0,.35); }
+  .center-box .title { font-size: 46px; text-align: center; margin: 0; line-height: 1; }
+  .center-box .sub { text-align: center; color: var(--muted); margin: 6px 0 16px; }
+
+  /* lobby */
+  .roomrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 10px 16px; margin-bottom: 14px; border-radius: 14px; background: #fff; border: 2px dashed #d9c6a3; }
+  .code { font-family: "Luckiest Guy", sans-serif; font-size: 42px; letter-spacing: 8px; color: var(--red); cursor: pointer; line-height: 1; }
+  .lbl { font-size: 12px; font-weight: 900; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); margin: 0 0 8px; }
+  .lbl b { color: var(--ink); }
+  .seats { display: grid; grid-template-columns: repeat(auto-fill, minmax(155px, 1fr)); gap: 8px; margin-bottom: 16px; }
+  .seat { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 12px; background: #fff; border: 2px solid #ead9b8; min-width: 0; }
+  .seat .nm { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .seat em { font-style: normal; color: var(--muted); font-size: 13px; }
+  .seat.empty { border-style: dashed; color: var(--muted); background: transparent; }
+  .seat svg { width: 34px; height: 30px; flex: none; }
+  .seat button { padding: 2px 8px; }
+  .lobbybtns { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding-top: 12px; border-top: 2px dashed #ead9b8; }
+
+  /* ---------- game ---------- */
+  .game { max-width: 1100px; margin: 0 auto; padding: 0 12px 30px; }
+  header { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 0; color: var(--cream); }
+  header .title { font-size: 28px; text-decoration: none; -webkit-text-stroke-width: 1.5px; text-shadow: 0 3px 0 #6b2b00; }
+  .pill { background: rgba(0,0,0,.25); border-radius: 20px; padding: 3px 12px; font-size: 14px; }
+  .pill b { color: var(--gold); }
+  .sp { flex: 1; }
+  .players { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .pl { --pc: #888; flex: 1 1 150px; display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 14px; background: var(--cream); border: 3px solid transparent; min-width: 0; box-shadow: 0 4px 0 rgba(0,0,0,.25); }
+  .pl.now { border-color: var(--pc); box-shadow: 0 0 0 3px #fff, 0 0 18px var(--pc); }
+  .pl.out { opacity: .55; }
+  .pl svg { width: 38px; height: 32px; flex: none; }
+  .pl .nm { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 900; }
+  .pl .st { font-size: 12px; color: var(--muted); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .pips { display: inline-flex; gap: 2px; } .pips i { width: 9px; height: 9px; border-radius: 50%; background: var(--pc); box-shadow: inset 0 -1px 0 rgba(0,0,0,.25); }
+  .pips i.dead { background: #d8cbb6; }
+
+  /* the gallery: wooden booth, sky, target rail, duck line, water */
+  .booth { border-radius: 20px; padding: 12px; background: linear-gradient(#b8763a, var(--wood)); box-shadow: inset 0 0 0 4px var(--wood2), 0 10px 0 var(--wood2), 0 18px 30px rgba(0,0,0,.35); }
+  .gallery { position: relative; border-radius: 12px; overflow: hidden; padding: 14px 12px 18px;
+    background: linear-gradient(var(--sky) 0%, var(--sky2) 52%, var(--water) 52.2%, var(--water2) 100%); }
+  .gallery::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 48%; pointer-events: none; opacity: .5;
+    background: repeating-radial-gradient(ellipse 30px 7px at 30px 6px, transparent 0 9px, rgba(255,255,255,.55) 10px 11px, transparent 12px) 0 0 / 60px 20px; }
+  .clouds { position: absolute; inset: 0 0 50% 0; pointer-events: none; opacity: .9;
+    background: radial-gradient(ellipse 60px 20px at 12% 30%, #fff 60%, transparent 62%), radial-gradient(ellipse 80px 24px at 70% 22%, #fff 60%, transparent 62%), radial-gradient(ellipse 50px 16px at 88% 45%, #fff 60%, transparent 62%); }
+  .row { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
+  .tslot { height: 60px; display: flex; align-items: center; justify-content: center; border-radius: 12px; transition: background .12s; }
+  .tslot svg { width: 52px; height: 52px; filter: drop-shadow(0 2px 2px rgba(0,0,0,.35)); }
+  .tslot .ghost { opacity: .18; }
+  .space { position: relative; aspect-ratio: 3 / 4; border-radius: 12px; transition: transform .15s, box-shadow .15s; }
+  .card { position: absolute; inset: 0; border-radius: 12px; overflow: hidden; background: linear-gradient(var(--sky2) 0 55%, #5cb7e6 55% 100%); border: 4px solid #fff;
+    box-shadow: 0 6px 0 rgba(0,0,0,.25); display: flex; align-items: flex-end; justify-content: center; }
+  .card svg { width: 92%; height: auto; margin-bottom: 8%; }
+  .card.water { background: linear-gradient(var(--sky2) 0 55%, #5cb7e6 55% 100%); }
+  .card.water::after { content: ""; position: absolute; left: 0; right: 0; bottom: 18%; height: 30%;
+    background: repeating-radial-gradient(ellipse 18px 5px at 18px 4px, transparent 0 6px, rgba(255,255,255,.8) 7px 8px, transparent 9px) 0 0 / 36px 14px; }
+  .card .tag { position: absolute; top: 4px; left: 0; right: 0; text-align: center; font-size: 10px; font-weight: 900; color: rgba(42,26,12,.55); }
+  /* a duck hiding behind this one (Duck and Cover) peeks out from the corner */
+  .behind { position: absolute; z-index: 2; top: 16%; right: 4%; width: 46%; padding: 2px 3px 0; border-radius: 10px; background: rgba(255,255,255,.85);
+    box-shadow: 0 2px 6px rgba(0,0,0,.25); text-align: center; font-size: 9px; font-weight: 900; color: var(--muted); line-height: 1.1; }
+  .behind svg { width: 100%; height: auto; display: block; }
+  .hiddenmark { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 34px; background: rgba(255,255,255,.35); }
+  .empty .card { background: rgba(255,255,255,.12); border: 3px dashed rgba(255,255,255,.5); box-shadow: none; }
+  .num { position: absolute; bottom: -18px; left: 0; right: 0; text-align: center; font-size: 12px; color: rgba(255,255,255,.85); }
+  /* choosing: legal spaces glow, the chosen ones pulse */
+  .pickable { cursor: pointer; }
+  .pickable .card, .tslot.pickable { box-shadow: 0 0 0 4px var(--gold), 0 0 18px var(--gold); }
+  .tslot.pickable { background: rgba(255,201,60,.25); }
+  .pickable:hover { transform: translateY(-4px); }
+  .chosen .card, .tslot.chosen { box-shadow: 0 0 0 5px #e23a3a, 0 0 22px #e23a3a; }
+  .ordernum { position: absolute; top: -10px; right: -8px; z-index: 3; width: 26px; height: 26px; border-radius: 50%; background: var(--red); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 14px; }
+  /* shot effects */
+  .bang { position: absolute; z-index: 4; left: 50%; top: 35%; transform: translate(-50%, -50%); pointer-events: none; font-family: "Luckiest Guy", sans-serif; font-size: 30px;
+    color: #fff; -webkit-text-stroke: 2px #b01818; paint-order: stroke fill; animation: bang 1.1s ease-out forwards; }
+  @keyframes bang { 0% { transform: translate(-50%, -50%) scale(.3) rotate(-10deg); opacity: 0; } 20% { transform: translate(-50%, -50%) scale(1.3) rotate(4deg); opacity: 1; } 100% { transform: translate(-50%, -90%) scale(1); opacity: 0; } }
+
+  /* status + hand */
+  .status { margin: 14px 0 10px; text-align: center; color: var(--cream); font-size: 18px; text-shadow: 0 2px 0 rgba(0,0,0,.3); min-height: 26px; }
+  .status b { color: var(--gold); }
+  .hand { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+  .acard { position: relative; width: 150px; min-height: 186px; padding: 10px; border-radius: 14px; text-align: left; color: var(--ink); cursor: pointer;
+    background: linear-gradient(#fffaf0, #f3e3c4); border: 3px solid #fff; box-shadow: 0 6px 0 #b88f58, 0 10px 18px rgba(0,0,0,.3); display: flex; flex-direction: column; gap: 6px; transition: transform .15s; }
+  .acard:hover:not(.off) { transform: translateY(-6px); }
+  .acard .ic { font-size: 30px; line-height: 1; }
+  .acard .nm { font-family: "Luckiest Guy", sans-serif; font-weight: 400; font-size: 18px; color: var(--red); line-height: 1.05; letter-spacing: .5px; }
+  .acard .tx { font-size: 12.5px; font-weight: 700; line-height: 1.3; }
+  .acard.sel { transform: translateY(-10px); border-color: var(--red); box-shadow: 0 6px 0 #8e1b1b, 0 0 22px rgba(226,58,58,.6); }
+  .acard.off { cursor: not-allowed; filter: grayscale(.8); opacity: .6; }
+  .acard.discard { cursor: pointer; filter: none; opacity: 1; }
+  .acard .why { margin-top: auto; font-size: 11px; color: var(--muted); }
+  .handbar { display: flex; gap: 8px; justify-content: center; margin-top: 12px; flex-wrap: wrap; }
+  .log { margin-top: 18px; background: rgba(255,246,227,.92); border-radius: 14px; padding: 8px 14px; font-size: 13px; max-height: 150px; overflow-y: auto; }
+  .log div { padding: 3px 0; border-bottom: 1px solid var(--line); } .log div:last-child { border: 0; }
+
+  .modal { position: fixed; inset: 0; background: rgba(40,20,5,.6); display: flex; align-items: center; justify-content: center; z-index: 40; padding: 16px; }
+  .modal .box { background: var(--cream); border-radius: 20px; padding: 22px; max-width: 680px; width: 100%; max-height: 88vh; overflow-y: auto; line-height: 1.45; border: 4px solid var(--wood2); }
+  .modal h3 { margin: 0 0 10px; font-size: 30px; }
+  .rstep { display: flex; gap: 12px; padding: 8px 0; border-top: 2px dashed #ead9b8; }
+  .rstep .sn { flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--red); color: #fff; display: flex; align-items: center; justify-content: center; }
+  .rstep p { margin: 2px 0; font-weight: 700; }
+  .rcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px; margin-top: 8px; }
+  .rcards div { display: flex; gap: 8px; padding: 6px 8px; border-radius: 10px; background: #fff; font-size: 12.5px; font-weight: 700; }
+  .rcards b { display: block; color: var(--red); font-size: 13.5px; }
+  .rcards span.n { margin-left: auto; color: var(--muted); font-size: 11px; white-space: nowrap; }
+  .toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 10px 18px; border-radius: 12px; z-index: 50; }
+
+  @media (max-width: 640px) {
+    .row { gap: 4px; } .gallery { padding: 10px 6px 18px; } .booth { padding: 7px; }
+    .tslot { height: 44px; } .tslot svg { width: 38px; height: 38px; }
+    .space { aspect-ratio: 2 / 3; } .behind { font-size: 7px; }
+    .card { border-width: 3px; border-radius: 9px; } .card .tag { font-size: 8px; } .hiddenmark { font-size: 24px; }
+    .acard { width: calc(33.3% - 7px); min-height: 170px; padding: 8px; } .acard .nm { font-size: 15px; } .acard .tx { font-size: 11px; } .acard .ic { font-size: 24px; }
+    .center-box .title { font-size: 36px; } .code { font-size: 34px; }
+  }
+</style>
+</head>
+<body>
+<div class="awning"></div>
+
+<div id="nameScreen" class="center-box hidden">
+  <h1 class="title">SITTING DUCKS</h1>
+  <p class="sub">Aim, shoot, and keep your ducks afloat!</p>
+  <input id="nameIn" placeholder="Your name" maxlength="16" style="width:100%;margin-bottom:12px">
+  <button id="goBtn" style="width:100%">Step right up</button>
+  <p style="text-align:center"><a href="/" style="color:var(--muted)">← All games</a></p>
+</div>
+
+<div id="lobby" class="center-box hidden"></div>
+<div id="game" class="game hidden"></div>
+
+<div id="rules" class="modal hidden">
+  <div class="box">
+    <h3 class="title">HOW TO PLAY</h3>
+    <div class="rstep"><span class="sn">1</span><div><b>Goal</b><p>Be the <b>last player with ducks</b> left. You have 5 ducks in the duck deck; 6 cards are in the line at a time, with some empty water.</p></div></div>
+    <div class="rstep"><span class="sn">2</span><div><b>Your turn</b><p>Play <b>one</b> action card, then draw a new one (you always hold 3). You <b>must</b> play a card you can play, even if it hurts you. Only if none can be played do you discard one.</p></div></div>
+    <div class="rstep"><span class="sn">3</span><div><b>Shooting</b><p>First <b>Take Aim</b> to put a target over a space, then <b>Shoot</b> it. A shot duck leaves the game; everything behind it moves up and a new card fills the end. Targets stay on their spaces.</p></div></div>
+    <div class="rstep"><span class="sn">4</span><div><b>Out of ducks?</b><p>You can't win any more, but you keep playing cards (and stirring up trouble).</p></div></div>
+    <div class="lbl" style="margin-top:12px">The cards</div>
+    <div class="rcards" id="rcards"></div>
+    <p class="muted" style="margin-top:10px">Take Aim (11), Shoot (13) and Bottoms Up (3) follow the real deck; the exact numbers of the other cards aren't published, so they're a best guess.</p>
+    <div style="text-align:right"><button data-act="closeRules">Got it</button></div>
+  </div>
+</div>
+<div id="over" class="modal hidden"><div class="box" id="overBox"></div></div>
+<div id="toast" class="toast hidden"></div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const COUNTS = { takeAim: 11, shoot: 13, bottomsUp: 3, quickShot: 2, doubleBarrel: 1, misfire: 2, twoBirds: 1, bumpLeft: 3, bumpRight: 3,
+  lineForward: 4, hangBack: 2, moveAhead: 2, fastForward: 1, disorderly: 1, duckShuffle: 1, duckAndCover: 2 };
+
+let pid = localStorage.getItem('hub_pid');
+if (!pid) { pid = (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now()); localStorage.setItem('hub_pid', pid); }
+$('nameIn').value = localStorage.getItem('hub_name') || '';
+const params = new URLSearchParams(location.search);
+let roomCode = (params.get('room') || '').toUpperCase();
+let wantCreate = params.has('create');
+
+const socket = io();
+let S = null;
+let sel = null;        // { card, step, picks } while choosing how to play a card
+let seenShot = null;   // last shot id we animated
+let overClosed = null;
+
+function toast(m) { const t = $('toast'); t.textContent = m; t.classList.remove('hidden'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.add('hidden'), 2600); }
+function show(id) { ['nameScreen', 'lobby', 'game'].forEach(x => $(x).classList.toggle('hidden', x !== id)); }
+const send = (type, data = {}) => socket.emit('action', { type, ...data });
+
+function enter() {
+  const name = localStorage.getItem('hub_name');
+  if (!name) return show('nameScreen');
+  if (roomCode) socket.emit('join', { code: roomCode, name, playerId: pid });
+  else if (wantCreate) { wantCreate = false; socket.emit('create', { game: 'sittingducks', name, playerId: pid }); }
+  else location.href = '/';
+}
+$('goBtn').onclick = () => { const n = $('nameIn').value.trim(); if (!n) return toast('Enter your name'); localStorage.setItem('hub_name', n); enter(); };
+$('nameIn').addEventListener('keydown', e => { if (e.key === 'Enter') $('goBtn').click(); });
+
+socket.on('connect', enter);
+socket.on('state', s => {
+  if (s.game !== 'sittingducks') { location.href = `/${s.game}.html?room=${s.code}`; return; }
+  roomCode = s.code;
+  if (!params.get('room')) history.replaceState(null, '', `?room=${s.code}`);
+  const prevTurn = S && S.g ? S.g.turnId : null;
+  S = s;
+  if (!s.g || s.g.turnId !== prevTurn) sel = null;
+  render();
+});
+socket.on('errorMsg', m => { sel = null; toast(m); render(); });
+socket.on('noRoom', m => { alert(m); location.href = '/'; });
+socket.on('left', () => { location.href = '/'; });
+socket.on('kicked', () => { alert('You were removed from the room.'); location.href = '/'; });
+
+// ---------- art ----------
+// A cartoon duck in a player's colour (side view, floating)
+function duckSVG(color, cls = '') {
+  return `<svg class="${cls}" viewBox="0 0 120 100" aria-hidden="true">
+    <path d="M14 66 Q10 44 34 44 Q48 44 56 52 Q60 30 80 26 Q100 24 104 42 Q106 52 98 58 Q104 62 102 72 Q96 92 58 92 Q22 92 14 66Z" fill="${color}" stroke="#3a2410" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M30 62 Q46 54 62 64 Q50 76 32 70Z" fill="rgba(0,0,0,.14)"/>
+    <path d="M98 40 Q116 40 118 46 Q112 52 98 50Z" fill="#ff9a1f" stroke="#3a2410" stroke-width="3" stroke-linejoin="round"/>
+    <circle cx="86" cy="38" r="8" fill="#fff" stroke="#3a2410" stroke-width="2.5"/><circle cx="88" cy="38" r="3.5" fill="#1a0d04"/>
+    <path d="M60 30 Q66 22 74 24" stroke="#3a2410" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+  </svg>`;
+}
+const targetSVG = (cls = '') => `<svg class="${cls}" viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="22" fill="none" stroke="#e23a3a" stroke-width="5"/>
+  <circle cx="30" cy="30" r="11" fill="none" stroke="#e23a3a" stroke-width="3"/><circle cx="30" cy="30" r="3" fill="#e23a3a"/>
+  <path d="M30 2 V16 M30 44 V58 M2 30 H16 M44 30 H58" stroke="#e23a3a" stroke-width="5" stroke-linecap="round"/></svg>`;
+
+function setHTML(id, html) { const el = $(id); if (el && el._html !== html) { el.innerHTML = html; el._html = html; } }
+const playerOf = (g, id) => g.players.find(p => p.id === id);
+
+function cardHTML(g, c) {
+  if (!c) return '';
+  if (c.kind === 'water') return `<div class="card water"><span class="tag">EMPTY WATER</span></div>`;
+  const p = playerOf(g, c.owner);
+  return `<div class="card"><span class="tag">${p ? esc(p.name) : ''}</span>${duckSVG(p ? p.color : '#bbb')}${c.hidden ? '<div class="hiddenmark">🙈</div>' : ''}</div>`;
+}
+
+// ---------- render ----------
+function render() {
+  if (!S) return;
+  if (S.phase === 'lobby') { $('over').classList.add('hidden'); return renderLobby(); }
+  renderGame();
+}
+
+function renderLobby() {
+  show('lobby');
+  const s = S, host = s.hostId === s.you, n = s.players.length;
+  const seats = Array.from({ length: s.max }, (_, i) => {
+    const p = s.players[i];
+    if (!p) return `<div class="seat empty">${duckSVG('#e8dcc6')}<span>Waiting…</span></div>`;
+    return `<div class="seat">${duckSVG(['#ffd23f', '#ff6fae', '#ff9233', '#9b5cff', '#3d9bff', '#3ccf6e'][i])}<span class="nm">${p.id === s.hostId ? '👑 ' : ''}${esc(p.name)}${p.id === s.you ? ' <em>(you)</em>' : ''}</span>
+      ${host && p.id !== s.you ? `<button class="ghost small" data-act="kick" data-id="${p.id}" title="Remove">✕</button>` : ''}</div>`;
+  }).join('');
+  const need = s.min - n;
+  $('lobby').innerHTML = `
+    <h1 class="title">SITTING DUCKS</h1>
+    <p class="sub">A shooting-gallery card game · best with 3–6</p>
+    <div class="roomrow"><div><div class="lbl">Room code</div><div class="code" data-act="copy" title="Copy invite link">${s.code}</div></div>
+      <button class="ghost small" data-act="copy">🔗 Copy invite link</button></div>
+    <div class="lbl">Players <b>${n}/${s.max}</b> · duck colours are dealt at the start</div>
+    <div class="seats">${seats}</div>
+    <div class="lobbybtns">
+      ${host ? `<button data-act="start" ${need > 0 ? 'disabled' : ''}>${need > 0 ? `Need ${need} more player${need > 1 ? 's' : ''}` : '🦆 Open the gallery'}</button>` : '<span class="muted">Waiting for the host to start…</span>'}
+      <div style="display:flex;gap:8px"><button class="ghost" data-act="rules">How to play</button><button class="ghost" data-act="leave">Leave</button></div>
+    </div>`;
+}
+
+function renderGame() {
+  show('game');
+  if (!$('row')) $('game').innerHTML = `
+    <header id="hdr"></header>
+    <div class="players" id="players"></div>
+    <div class="booth"><div class="gallery"><div class="clouds"></div>
+      <div class="row" id="trow"></div>
+      <div class="row" id="row" style="margin-top:6px"></div>
+    </div></div>
+    <div class="status" id="status"></div>
+    <div class="hand" id="hand"></div>
+    <div class="handbar" id="handbar"></div>
+    <div class="log" id="log"></div>`;
+  const s = S, g = s.g;
+  const myTurn = g.phase === 'play' && g.turn === s.you;
+  setHTML('hdr', `<a class="title" href="/" title="All games">SITTING DUCKS</a>
+    <span class="pill">Room <b style="cursor:pointer" data-act="copy">${s.code}</b></span>
+    <span class="pill">Duck deck <b>${g.duckDeck}</b></span>
+    <span class="sp"></span>
+    <button class="ghost small" data-act="rules">Rules</button>
+    <button class="ghost small" data-act="leave">Leave</button>`);
+  setHTML('players', g.players.map(p => `<div class="pl ${p.id === g.turn && g.phase === 'play' ? 'now' : ''} ${p.out ? 'out' : ''}" style="--pc:${p.color}">
+      ${duckSVG(p.color)}<div style="min-width:0"><div class="nm">${esc(p.name)}${p.id === s.you ? ' <span class="muted">(you)</span>' : ''}${p.connected ? '' : ' <span class="muted">offline</span>'}</div>
+      <div class="st"><span class="pips">${Array.from({ length: 5 }, (_, i) => `<i class="${i < p.shot ? 'dead' : ''}"></i>`).join('')}</span>${p.out ? 'out of ducks' : `${p.ducks} left`}</div></div></div>`).join(''));
+
+  // what the current choice allows: legal spaces for each row
+  const card = sel && g.hand.find(c => c.id === sel.card);
+  const opts = card && card.options ? card.options : [];
+  const kind = opts.length ? Object.keys(opts[0]).join(',') : '';
+  const pickT = new Set(), pickS = new Set(), chosen = new Set();
+  if (card && myTurn) {
+    if (kind === 'space' && ['takeAim', 'shoot', 'bumpLeft', 'bumpRight'].includes(card.type)) opts.forEach(o => pickT.add(o.space));
+    else if (kind === 'space' && ['doubleBarrel', 'twoBirds'].includes(card.type)) opts.forEach(o => { pickS.add(o.space); pickS.add(o.space + 1); });
+    else if (kind === 'space') opts.forEach(o => pickS.add(o.space));
+    else if (kind === 'from,space') {
+      if (sel.from === undefined) opts.forEach(o => pickT.add(o.from));
+      else { chosen.add('t' + sel.from); opts.filter(o => o.from === sel.from).forEach(o => pickS.add(o.space)); }
+    } else if (kind === 'space,cover') {
+      if (sel.space === undefined) opts.forEach(o => pickS.add(o.space));
+      else { chosen.add('s' + sel.space); opts.filter(o => o.space === sel.space).forEach(o => pickS.add(o.cover)); }
+    } else if (kind === 'order') g.line.forEach((sl, i) => { if (sl && !(sel.order || []).includes(i)) pickS.add(i); });
+  }
+  setHTML('trow', g.targets.map((t, i) => `<div class="tslot ${pickT.has(i) ? 'pickable' : ''} ${chosen.has('t' + i) ? 'chosen' : ''}" ${pickT.has(i) ? `data-act="pickT" data-i="${i}"` : ''}>
+    ${t ? targetSVG() : (card && card.type === 'takeAim' && pickT.has(i) ? targetSVG('ghost') : '')}</div>`).join(''));
+  const order = (sel && sel.order) || [];
+  setHTML('row', g.line.map((sl, i) => `<div class="space ${sl ? '' : 'empty'} ${pickS.has(i) ? 'pickable' : ''} ${chosen.has('s' + i) ? 'chosen' : ''}" ${pickS.has(i) ? `data-act="pickS" data-i="${i}"` : ''} id="sp${i}">
+    ${sl ? cardHTML(g, sl.card) : '<div class="card"></div>'}${sl && sl.under ? (() => { const u = playerOf(g, sl.under.owner); return `<div class="behind" title="${u ? esc(u.name) : ''}'s duck is hiding behind">${duckSVG(u ? u.color : '#bbb')}hiding</div>`; })() : ''}
+    ${order.includes(i) ? `<span class="ordernum">${order.indexOf(i) + 1}</span>` : ''}<span class="num">${i + 1}</span></div>`).join(''));
+
+  // a "BANG!" over each space that was just shot
+  if (g.lastShot && g.lastShot.id !== seenShot) {
+    if (seenShot !== null) g.lastShot.hits.forEach(h => {
+      const el = $('sp' + h.i); if (!el) return;
+      const b = document.createElement('div'); b.className = 'bang'; b.textContent = h.what === 'duck' ? 'BANG!' : h.what === 'hidden' ? 'MISS!' : 'SPLASH';
+      el.appendChild(b); setTimeout(() => b.remove(), 1200);
+    });
+    seenShot = g.lastShot.id;
+  }
+
+  // status line
+  const cur = playerOf(g, g.turn);
+  let status = '';
+  if (g.phase === 'over') status = `🏆 <b>${g.winners.map(id => esc(playerOf(g, id) ? playerOf(g, id).name : '?')).join(' & ')}</b> win${g.winners.length > 1 ? '' : 's'}!`;
+  else if (!myTurn) status = `Waiting for <b>${esc(cur.name)}</b>…`;
+  else if (!card) status = g.hand.some(c => c.options && c.options.length) ? 'Your turn! <b>Pick a card</b> to play.' : 'Nothing can be played: <b>pick a card to discard</b>.';
+  else if (kind === 'order') status = `Tap the cards in their <b>new order</b>, front first (${order.length}/${g.line.filter(Boolean).length}).`;
+  else if (kind === 'from,space') status = sel.from === undefined ? 'Pick the <b>target</b> to misfire from.' : 'Now pick the <b>duck next to it</b> to hit.';
+  else if (kind === 'space,cover') status = sel.space === undefined ? 'Pick <b>your duck</b> to hide.' : 'Pick the <b>duck to hide behind</b>.';
+  else if (!kind) status = `Play <b>${g.cards[card.type].name}</b>?`;
+  else status = `${g.cards[card.type].name}: pick a <b>highlighted space</b>.`;
+  setHTML('status', status);
+
+  // hand
+  const anyPlayable = g.hand.some(c => c.options && c.options.length);
+  setHTML('hand', g.hand.map(c => {
+    const info = g.cards[c.type], can = myTurn && c.options && c.options.length, disc = myTurn && !anyPlayable;
+    return `<div class="acard ${sel && sel.card === c.id ? 'sel' : ''} ${myTurn && !can && !disc ? 'off' : ''} ${disc ? 'discard' : ''}" data-act="${disc ? 'discard' : can ? 'pickCard' : ''}" data-id="${c.id}">
+      <span class="ic">${info.icon}</span><span class="nm">${info.name}</span><span class="tx">${info.text}</span>
+      ${myTurn && !can && !disc ? '<span class="why">Can\'t be played now</span>' : ''}${disc ? '<span class="why">Tap to discard</span>' : ''}</div>`;
+  }).join(''));
+  setHTML('handbar', card && myTurn ? `${!kind ? `<button data-act="playNow">Play ${g.cards[card.type].name}</button>` : ''}
+    ${kind === 'order' && order.length === g.line.filter(Boolean).length ? '<button data-act="playOrder">Done</button>' : ''}
+    <button class="ghost" data-act="cancel">Cancel</button>` : '');
+  setHTML('log', g.log.slice().reverse().map(l => `<div>${esc(l)}</div>`).join(''));
+  renderOver();
+}
+
+function renderOver() {
+  const g = S.g, host = S.hostId === S.you;
+  if (g.phase !== 'over' || overClosed === g.turnId) return $('over').classList.add('hidden');
+  if (!$('over').classList.contains('hidden')) return;
+  const win = g.winners.includes(S.you);
+  $('overBox').innerHTML = `<h3 class="title">${win ? 'YOU WIN!' : 'GAME OVER'}</h3>
+    <p style="font-size:18px">${g.winners.map(id => { const p = playerOf(g, id); return p ? `${duckSVG(p.color).replace('<svg', '<svg style="width:40px;height:34px;vertical-align:middle"')} <b>${esc(p.name)}</b>` : ''; }).join(' & ')} kept the last duck${g.winners.length > 1 ? 's' : ''} afloat!</p>
+    <div style="display:flex;gap:8px;justify-content:flex-end"><button class="ghost" data-act="closeOver">See the gallery</button>
+    ${host ? '<button data-act="restart">Play again</button><button class="ghost" data-act="lobby">Back to lobby</button>' : ''}</div>`;
+  $('over').classList.remove('hidden');
+}
+
+// ---------- input ----------
+function finishPick(extra) {
+  const card = S.g.hand.find(c => c.id === sel.card);
+  const data = { card: sel.card, ...extra };
+  sel = null;
+  send('play', data);
+  render();
+}
+document.addEventListener('click', e => {
+  if (e.target.classList.contains('modal')) { if (e.target.id === 'over') overClosed = S.g.turnId; return e.target.classList.add('hidden'); }
+  const el = e.target.closest('[data-act]'); if (!el) return;
+  const g = S && S.g;
+  switch (el.dataset.act) {
+    case 'rules': return $('rules').classList.remove('hidden');
+    case 'closeRules': return $('rules').classList.add('hidden');
+    case 'closeOver': overClosed = g.turnId; return $('over').classList.add('hidden');
+    case 'copy': { const link = `${location.origin}/sittingducks.html?room=${S.code}`; navigator.clipboard?.writeText(link).then(() => toast('Invite link copied!'), () => toast(link)); return; }
+    case 'start': return socket.emit('start');
+    case 'restart': overClosed = null; return send('restart');
+    case 'lobby': return socket.emit('backToLobby');
+    case 'kick': return socket.emit('kick', { targetId: el.dataset.id });
+    case 'leave': if (confirm('Leave the room?')) socket.emit('leave'); return;
+    case 'pickCard': sel = sel && sel.card === +el.dataset.id ? null : { card: +el.dataset.id }; return render();
+    case 'discard': return send('discard', { card: +el.dataset.id });
+    case 'cancel': sel = null; return render();
+    case 'playNow': return finishPick({});
+    case 'playOrder': return finishPick({ order: sel.order });
+    case 'pickT': {
+      const i = +el.dataset.i, card = g.hand.find(c => c.id === sel.card), kind = Object.keys(card.options[0]).join(',');
+      if (kind === 'from,space') { sel.from = i; return render(); }
+      return finishPick({ space: i });
+    }
+    case 'pickS': {
+      const i = +el.dataset.i, card = g.hand.find(c => c.id === sel.card), opts = card.options, kind = Object.keys(opts[0]).join(',');
+      if (kind === 'order') { sel.order = [...(sel.order || []), i]; return render(); }
+      if (kind === 'from,space') return finishPick({ from: sel.from, space: i });
+      if (kind === 'space,cover') { if (sel.space === undefined) { sel.space = i; return render(); } return finishPick({ space: sel.space, cover: i }); }
+      if (['doubleBarrel', 'twoBirds'].includes(card.type)) { const o = opts.find(x => x.space === i) || opts.find(x => x.space === i - 1); return finishPick({ space: o.space }); }
+      return finishPick({ space: i });
+    }
+  }
+});
+
+// the card list in the rules (same text as the server's cards)
+const CARD_INFO = {"takeAim":["🎯","Take Aim","Put a target over any space that has no target."],"shoot":["💥","Shoot","Shoot a targeted space. The target is used up."],"quickShot":["⚡","Quick Shot","Aim and shoot in one go: shoot any space."],"doubleBarrel":["🔫","Double Barrel","Shoot two targeted spaces next to each other."],"misfire":["😵","Misfire","Pick a target and shoot the duck right next to it instead. That target is used up."],"twoBirds":["🦆","Two Birds","Shoot two ducks next to each other that are both targeted."],"bumpLeft":["⬅️","Bump Left","Move a target one space left (not onto another target)."],"bumpRight":["➡️","Bump Right","Move a target one space right (not onto another target)."],"lineForward":["⏩","Line Forward","Every card moves forward one space. The front card goes under the duck deck."],"hangBack":["🐢","Hang Back","Swap one of your ducks with the card right behind it."],"moveAhead":["🐇","Move Ahead","Swap one of your ducks with the card right in front of it."],"fastForward":["🚀","Fast Forward","Move one of your ducks to the front of the line."],"disorderly":["🔀","Disorderly Conduckt","Put the cards in the line in any order you like. Targets stay put."],"duckShuffle":["🌀","Duck Shuffle","Shuffle the line back into the duck deck and deal 6 new cards. Targets stay put."],"duckAndCover":["🛡️","Duck and Cover","Hide one of your ducks behind a duck next to it. If the front duck is shot, yours survives."],"bottomsUp":["🙈","Bottoms Up","Hide one of your ducks until your next turn. Shots at it only use up the target."]};
+$('rcards').innerHTML = Object.entries(COUNTS).map(([k, n]) => { const [ic, nm, tx] = CARD_INFO[k]; return `<div><span>${ic}</span><span><b>${nm}</b>${tx}</span><span class="n">×${n}</span></div>`; }).join('');
+</script>
+</body>
+</html>

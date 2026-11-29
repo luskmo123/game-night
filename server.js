@@ -10,6 +10,7 @@ const GAMES = {
   coup: require('./games/coup'),
   yacht: require('./games/yacht'),
   lasvegas: require('./games/lasvegas'),
+  sittingducks: require('./games/sittingducks'),
   // Add new games here, e.g.  loveletter: require('./games/loveletter'),
 };
 

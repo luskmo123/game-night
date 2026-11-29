@@ -1,6 +1,6 @@
 # Game Night: multiplayer board game hub
 
-Games: **The Gang** (co-op poker heist), **Coup** (bluffing), **Yacht Dice** and **Las Vegas Royale** (dice and casinos).
+Games: **The Gang** (co-op poker heist), **Coup** (bluffing), **Yacht Dice**, **Las Vegas Royale** (dice and casinos) and **Sitting Ducks** (shooting-gallery cards).
 
 ## Run locally
 ```
@@ -19,11 +19,13 @@ games/poker.js       poker hand evaluator (used by The Gang)
 games/coup.js        Coup rules
 games/yacht.js       Yacht Dice rules
 games/lasvegas.js    Las Vegas Royale rules (spec: docs/las-vegas-royale.md)
+games/sittingducks.js Sitting Ducks rules
 public/index.html    hub menu (pick a game / join by code)
 public/thegang.html  The Gang UI
 public/coup.html     Coup UI
 public/yacht.html    Yacht Dice UI (+ yacht3d.js physics dice)
 public/lasvegas.html Las Vegas Royale UI
+public/sittingducks.html Sitting Ducks UI
 tests/               node:test tests (npm test)
 ```
 

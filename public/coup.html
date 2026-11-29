@@ -40,37 +40,59 @@
 
   /* Seats */
   .seats { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
-  .seat { width: 170px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); text-align: center; position: relative; transition: transform .15s, box-shadow .15s; }
+  .seat { width: 178px; padding: 14px 12px 12px; border: 1px solid var(--line); border-radius: 14px; text-align: center; position: relative; transition: transform .15s, box-shadow .15s;
+    background: linear-gradient(rgba(255,240,220,.07), rgba(0,0,0,.25)); box-shadow: 0 6px 18px rgba(0,0,0,.35); }
   .seat.turn { box-shadow: 0 0 0 2px var(--gold), 0 0 22px rgba(217,180,106,.35); }
   .seat.out { opacity: .4; }
   .seat.pick { cursor: pointer; box-shadow: 0 0 0 2px #e0606e; animation: pulse 1s infinite; }
   .seat.pick:hover { transform: translateY(-4px); }
   @keyframes pulse { 50% { box-shadow: 0 0 0 4px rgba(224,96,110,.5); } }
-  .seat .n { font-size: 16px; margin-bottom: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .seat .cards { display: flex; gap: 6px; justify-content: center; margin: 6px 0; }
-  .coins { color: var(--gold2); font-size: 15px; }
+  .seat .n { font-size: 16px; margin-bottom: 8px; display: flex; align-items: center; gap: 8px; justify-content: center; min-width: 0; }
+  .seat .n > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .avatar { flex: none; width: 26px; height: 26px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 13px;
+    background: radial-gradient(circle at 35% 30%, var(--gold2), #8a6a24); color: #2a1606; font-weight: 700; font-family: system-ui; }
+  .seat .cards { display: flex; gap: 6px; justify-content: center; margin: 6px 0 10px; }
+  .coins { color: var(--gold2); font-size: 15px; display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 4px; border-radius: 20px; background: rgba(0,0,0,.35); border: 1px solid var(--line); }
+  .coin { display: inline-block; width: 18px; height: 18px; border-radius: 50%; vertical-align: -3px;
+    background: radial-gradient(circle at 35% 30%, #fff2c4, #e3b94f 45%, #9c7424); box-shadow: inset 0 0 0 2px rgba(122,86,20,.55), 0 1px 2px rgba(0,0,0,.5); }
+  .coin.lg { width: 30px; height: 30px; vertical-align: -5px; }
   .badge { position: absolute; top: -9px; left: 50%; transform: translateX(-50%); background: var(--gold); color: #2a1606; font-size: 11px; padding: 1px 8px; border-radius: 10px; font-family: system-ui; font-weight: 700; }
   .off { color: #e0606e; font-size: 11px; font-family: system-ui; }
 
   /* Character cards */
-  .cc { width: 52px; height: 74px; border-radius: 7px; display: flex; flex-direction: column; align-items: center; justify-content: center;
-    color: #fff; font-size: 10px; border: 2px solid rgba(255,255,255,.25); box-shadow: 0 3px 8px rgba(0,0,0,.5); position: relative; overflow: hidden; }
-  .cc .ic { font-size: 24px; line-height: 1.1; }
-  .cc.back { background: radial-gradient(circle, #5a1426 0%, #2b0710 100%); border-color: var(--gold); }
-  .cc.back::after { content: "♛"; color: var(--gold); font-size: 22px; opacity: .7; }
-  .cc.dead { filter: grayscale(1) brightness(.55); }
-  .cc.dead::before { content: ""; position: absolute; inset: 0; background: linear-gradient(to top right, transparent 47%, #e0606e 48% 52%, transparent 53%); }
-  .cc.big { width: 120px; height: 172px; border-radius: 12px; font-size: 13px; padding: 8px; }
-  .cc.big .ic { font-size: 54px; }
-  .cc.big .rn { font-size: 17px; margin: 4px 0 2px; letter-spacing: 1px; }
-  .cc.big .ab { font-size: 10.5px; text-align: center; opacity: .85; line-height: 1.3; font-family: system-ui; }
+  /* Each card: illustrated portrait (SVG symbol #art-<Role>), gold frame, name banner, ability text on big cards */
+  .cc { width: 64px; height: 92px; border-radius: 8px; display: flex; flex-direction: column; flex: none;
+    color: #fff; border: 2px solid var(--gold); box-shadow: 0 4px 10px rgba(0,0,0,.55); position: relative; overflow: hidden; }
+  .cc::after { content: ""; position: absolute; inset: 3px; border: 1px solid rgba(243,216,154,.45); border-radius: 5px; pointer-events: none; }
+  .cc .art { display: block; width: 100%; flex: 1; min-height: 0; }
+  .cc .rn { flex: none; text-align: center; font-size: 7px; letter-spacing: 0; font-family: system-ui; white-space: nowrap; text-transform: uppercase; color: var(--gold2); padding: 2px 0 4px;
+    background: linear-gradient(rgba(0,0,0,.35), rgba(0,0,0,.7)); border-top: 1px solid rgba(217,180,106,.7); }
+  .cc.back { background:
+      repeating-linear-gradient(45deg, rgba(217,180,106,.16) 0 2px, transparent 2px 10px),
+      repeating-linear-gradient(-45deg, rgba(217,180,106,.16) 0 2px, transparent 2px 10px),
+      radial-gradient(circle, #6a1a2e 0%, #2b0710 100%); align-items: center; justify-content: center; }
+  .cc.back::before { content: "♛"; width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    background: #2b0710; border: 1.5px solid var(--gold); color: var(--gold); font-size: 17px; }
+  .cc.dead { filter: grayscale(1) brightness(.5); }
+  .cc.dead::before { content: ""; position: absolute; inset: 0; z-index: 2; background: linear-gradient(to top right, transparent 47%, #e0606e 48% 52%, transparent 53%); }
+  .cc.big { width: 136px; height: 204px; border-radius: 12px; border-width: 3px; }
+  .cc.big::after { inset: 5px; border-radius: 8px; }
+  .cc.big .art { flex: none; height: 126px; }
+  .cc.big .rn { font-size: 15px; letter-spacing: 3px; padding: 4px 0; font-family: Georgia, serif; }
+  .cc.big .ab { flex: 1; display: flex; align-items: center; justify-content: center; text-align: center; padding: 4px 10px 8px;
+    font-size: 11px; line-height: 1.35; font-family: system-ui; background: rgba(0,0,0,.45); color: #f4ece0; }
+  .cc.big.back::before { width: 54px; height: 54px; font-size: 30px; border-width: 2px; }
   .cc.click { cursor: pointer; transition: transform .12s; } .cc.click:hover { transform: translateY(-6px); }
   .cc.sel { box-shadow: 0 0 0 3px var(--gold2), 0 0 20px var(--gold); transform: translateY(-6px); }
-  .r-Duke { background: linear-gradient(160deg, #8a5cc4, var(--Duke)); }
-  .r-Assassin { background: linear-gradient(160deg, #4a4a52, var(--Assassin)); }
-  .r-Captain { background: linear-gradient(160deg, #4b8fd0, var(--Captain)); }
-  .r-Ambassador { background: linear-gradient(160deg, #5cae6e, var(--Ambassador)); }
-  .r-Contessa { background: linear-gradient(160deg, #d55a68, var(--Contessa)); }
+  @media (max-width: 520px) { .cc.big { width: 116px; height: 176px; } .cc.big .art { height: 104px; } .cc.big .ab { font-size: 10px; } }
+  @media (max-width: 520px) { .seat { width: calc(50% - 6px); padding: 12px 6px 10px; } .seat .cc { width: 56px; height: 80px; } }
+  .r-Duke { background: radial-gradient(ellipse at 50% 30%, #9b6fd6, var(--Duke) 70%); }
+  .r-Assassin { background: radial-gradient(ellipse at 50% 30%, #5c5c66, var(--Assassin) 70%); }
+  .r-Captain { background: radial-gradient(ellipse at 50% 30%, #5fa2e0, var(--Captain) 70%); }
+  .r-Ambassador { background: radial-gradient(ellipse at 50% 30%, #6fc282, var(--Ambassador) 70%); }
+  .r-Contessa { background: radial-gradient(ellipse at 50% 30%, #e27280, var(--Contessa) 70%); }
+  /* Small round portrait used in tags, buttons and the cheat sheet */
+  .ico { width: 20px; height: 20px; border-radius: 50%; vertical-align: -5px; border: 1px solid rgba(243,216,154,.7); flex: none; }
 
   /* Court (prompt) */
   .court { margin: 18px 0; padding: 18px; border-radius: 14px; border: 1px solid var(--line); background: rgba(0,0,0,.35); text-align: center; min-height: 110px; }
@@ -78,16 +100,23 @@
   .court .msg b { color: var(--gold2); font-weight: 400; }
   .court .btns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
   .court .wait { margin-top: 10px; }
-  .claim { display: inline-block; padding: 1px 8px; border-radius: 6px; color: #fff; font-size: 14px; }
+  .claim { display: inline-flex; align-items: center; gap: 5px; padding: 1px 9px 1px 2px; border-radius: 14px; color: #fff; font-size: 14px; border: 1px solid rgba(243,216,154,.5); vertical-align: 1px; }
+  .court { position: relative; background: linear-gradient(rgba(61,13,26,.55), rgba(0,0,0,.45)); box-shadow: inset 0 0 30px rgba(0,0,0,.5); }
+  .court::before, .court::after { content: "❖"; position: absolute; top: 8px; color: var(--gold); opacity: .5; font-size: 14px; }
+  .court::before { left: 12px; } .court::after { right: 12px; }
+  .court .btns button { display: inline-flex; align-items: center; gap: 6px; }
 
   /* Me */
   .me { padding: 16px; border-radius: 14px; border: 1px solid var(--gold); background: linear-gradient(rgba(61,13,26,.6), rgba(0,0,0,.4)); }
   .me .top { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
   .me .hand { display: flex; gap: 12px; }
-  .me .bigcoins { font-size: 34px; color: var(--gold2); }
-  .acts { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin-top: 14px; }
-  .act { text-align: left; padding: 10px 12px; background: rgba(255,240,220,.06); color: var(--ink); border: 1px solid var(--line); }
-  .act:hover { border-color: var(--gold); filter: none; background: rgba(217,180,106,.12); }
+  .me .bigcoins { font-size: 34px; color: var(--gold2); display: flex; align-items: center; gap: 10px; }
+  .acts { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px; margin-top: 14px; }
+  .act { text-align: left; padding: 10px 12px; background: rgba(255,240,220,.06); color: var(--ink); border: 1px solid var(--line); border-left: 4px solid var(--rc, var(--gold));
+    display: flex; gap: 10px; align-items: center; }
+  .act:hover:not(:disabled) { border-color: var(--gold); filter: none; background: rgba(217,180,106,.12); transform: translateY(-1px); }
+  .act .ico, .act .gen { width: 34px; height: 34px; }
+  .act .gen { flex: none; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.35); border: 1px solid var(--line); font-size: 17px; }
   .act b { display: block; font-size: 15px; color: var(--gold2); }
   .act span { font-size: 12px; color: var(--muted); font-family: system-ui; }
 
@@ -95,8 +124,9 @@
   .log { border: 1px solid var(--line); border-radius: 12px; padding: 12px; font-size: 13px; font-family: system-ui; max-height: 360px; overflow-y: auto; background: rgba(0,0,0,.3); }
   .log div { padding: 4px 0; border-bottom: 1px solid rgba(255,255,255,.05); color: #d8ccc0; }
   .cheat { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font-size: 12.5px; font-family: system-ui; background: rgba(0,0,0,.3); }
-  .cheat div { padding: 4px 0; display: flex; gap: 8px; align-items: baseline; }
-  .cheat .rl { min-width: 88px; font-weight: 700; }
+  .cheat > div { padding: 5px 0; display: flex; gap: 10px; align-items: center; }
+  .cheat .ico { width: 34px; height: 34px; }
+  .cheat b { display: block; font-family: Georgia, serif; font-weight: 400; font-size: 14px; }
 
   .banner { font-size: 40px; color: var(--gold2); letter-spacing: 4px; }
   .modal { position: fixed; inset: 0; background: rgba(0,0,0,.7); display: flex; align-items: center; justify-content: center; z-index: 40; padding: 16px; }
@@ -139,17 +169,123 @@
 </div>
 <div id="toast" class="toast hidden"></div>
 
+<!-- Character portraits (original art). Each symbol is 100x120; cards and icons reference them with <use>. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="art-Duke" viewBox="0 0 100 120">
+    <g fill="#f3d89a" opacity=".22">
+      <circle cx="50" cy="46" r="30"/>
+      <path d="M50 4 L54 18 L46 18Z M50 88 L54 74 L46 74Z M8 46 L22 42 L22 50Z M92 46 L78 42 L78 50Z M20 16 L31 26 L26 31Z M80 16 L69 26 L74 31Z M20 76 L26 61 L31 66Z M80 76 L74 61 L69 66Z"/>
+    </g>
+    <path d="M6 120 Q10 86 50 80 Q90 86 94 120Z" fill="#3b1d5e"/>
+    <path d="M45 84 L50 120 L55 84Z" fill="#d9b46a"/>
+    <path d="M20 93 Q50 72 80 93 Q64 102 50 99 Q36 102 20 93Z" fill="#f4ece0"/>
+    <g fill="#1a1a1a"><rect x="31" y="90" width="2" height="4"/><rect x="42" y="88" width="2" height="4"/><rect x="56" y="88" width="2" height="4"/><rect x="67" y="90" width="2" height="4"/></g>
+    <rect x="44" y="66" width="12" height="14" fill="#d9a87e"/>
+    <ellipse cx="50" cy="54" rx="15" ry="17" fill="#e8c39e"/>
+    <path d="M35 56 Q36 80 50 82 Q64 80 65 56 Q60 67 50 67 Q40 67 35 56Z" fill="#9a958e"/>
+    <path d="M42 63 Q50 58 58 63 Q50 65.5 42 63Z" fill="#77726b"/>
+    <path d="M40 48 L47 47 M53 47 L60 48" stroke="#5a4a3a" stroke-width="1.6" stroke-linecap="round"/>
+    <circle cx="44" cy="52" r="1.6" fill="#2a1606"/><circle cx="56" cy="52" r="1.6" fill="#2a1606"/>
+    <path d="M33 41 L33 23 L40 31 L45 16 L50 29 L55 16 L60 31 L67 23 L67 41Z" fill="#e3b94f" stroke="#8a6a24" stroke-width="1"/>
+    <rect x="32" y="37" width="36" height="6" rx="1" fill="#b8913f"/>
+    <circle cx="50" cy="40" r="2" fill="#b23a48"/><circle cx="40" cy="40" r="1.5" fill="#2a6fb0"/><circle cx="60" cy="40" r="1.5" fill="#2a6fb0"/>
+    <g stroke="#8a6a24" stroke-width=".8" fill="#e3b94f"><circle cx="16" cy="110" r="6"/><circle cx="24" cy="104" r="6"/><circle cx="84" cy="108" r="6"/></g>
+  </symbol>
+
+  <symbol id="art-Assassin" viewBox="0 0 100 120">
+    <path d="M72 10 A16 16 0 1 0 86 36 A12 12 0 1 1 72 10Z" fill="#ece6d6" opacity=".55"/>
+    <g fill="#ece6d6" opacity=".4"><circle cx="20" cy="18" r="1"/><circle cx="32" cy="10" r=".8"/><circle cx="14" cy="34" r=".8"/><circle cx="88" cy="56" r=".8"/></g>
+    <path d="M4 120 Q8 80 50 74 Q92 80 96 120Z" fill="#101013"/>
+    <path d="M50 20 Q23 24 25 60 Q27 78 20 94 L80 94 Q73 78 75 60 Q77 24 50 20Z" fill="#1c1c22"/>
+    <path d="M50 20 Q40 40 42 94 L36 94 Q32 40 50 20Z" fill="#26262e"/>
+    <ellipse cx="50" cy="57" rx="13" ry="16" fill="#060607"/>
+    <path d="M37 61 Q50 67 63 61 L62 71 Q50 77 38 71Z" fill="#2c2c33"/>
+    <path d="M40 53 L47 55.5 L40 57Z" fill="#e0606e"/><path d="M60 53 L53 55.5 L60 57Z" fill="#e0606e"/>
+    <path d="M70 98 L70 66 L72 58 L74 66 L74 98Z" fill="#d8dce3"/>
+    <path d="M72 60 L72 98" stroke="#9aa0aa" stroke-width=".8"/>
+    <rect x="63" y="97" width="18" height="3.5" rx="1" fill="#d9b46a"/>
+    <rect x="70" y="100" width="4" height="11" fill="#5a3a20"/>
+    <ellipse cx="72" cy="106" rx="7" ry="5.5" fill="#1c1c22"/>
+  </symbol>
+
+  <symbol id="art-Captain" viewBox="0 0 100 120">
+    <g fill="none" stroke="#f3d89a" stroke-width="5" opacity=".22" stroke-linecap="round">
+      <circle cx="50" cy="14" r="6"/><path d="M50 20 V104 M34 30 H66 M22 80 Q50 112 78 80"/>
+    </g>
+    <path d="M6 120 Q10 86 50 80 Q90 86 94 120Z" fill="#163a63"/>
+    <path d="M41 81 L50 102 L59 81Z" fill="#f4ece0"/>
+    <path d="M38 81 L50 108 L44 81Z M62 81 L50 108 L56 81Z" fill="#0f2b4a"/>
+    <g fill="#e3b94f"><circle cx="40" cy="100" r="1.8"/><circle cx="40" cy="110" r="1.8"/><circle cx="60" cy="100" r="1.8"/><circle cx="60" cy="110" r="1.8"/></g>
+    <ellipse cx="18" cy="92" rx="13" ry="5" fill="#e3b94f"/><ellipse cx="82" cy="92" rx="13" ry="5" fill="#e3b94f"/>
+    <g stroke="#b8913f" stroke-width="1.2"><path d="M8 95 V101 M12 96 V102 M16 97 V103 M20 97 V103 M24 96 V102 M28 95 V101 M72 95 V101 M76 96 V102 M80 97 V103 M84 97 V103 M88 96 V102 M92 95 V101"/></g>
+    <rect x="44" y="66" width="12" height="14" fill="#c99470"/>
+    <ellipse cx="50" cy="55" rx="15" ry="17" fill="#d9a87e"/>
+    <path d="M36 58 Q37 76 50 78 Q63 76 64 58 Q58 66 50 66 Q42 66 36 58Z" fill="#3a2414"/>
+    <path d="M42 63 Q50 59 58 63 Q50 65 42 63Z" fill="#2a180c"/>
+    <path d="M40 50 L47 49 M53 49 L60 50" stroke="#2a180c" stroke-width="1.8" stroke-linecap="round"/>
+    <circle cx="44" cy="54" r="1.6" fill="#1a0f08"/><circle cx="56" cy="54" r="1.6" fill="#1a0f08"/>
+    <path d="M33 42 Q35 22 50 20 Q65 22 67 42Z" fill="#17171a"/>
+    <path d="M18 44 Q50 22 82 44 Q66 37 50 39 Q34 37 18 44Z" fill="#0d0d0f" stroke="#d9b46a" stroke-width="1.4"/>
+    <circle cx="50" cy="31" r="3" fill="#b23a48" stroke="#e3b94f" stroke-width="1"/>
+  </symbol>
+
+  <symbol id="art-Ambassador" viewBox="0 0 100 120">
+    <g fill="none" stroke="#f3d89a" stroke-width="1.6" opacity=".3">
+      <circle cx="50" cy="46" r="32"/><ellipse cx="50" cy="46" rx="14" ry="32"/><path d="M18 46 H82 M22 30 H78 M22 62 H78"/>
+    </g>
+    <path d="M6 120 Q10 86 50 80 Q90 86 94 120Z" fill="#1e5230"/>
+    <path d="M22 89 L33 84 L78 120 L62 120Z" fill="#d9b46a"/>
+    <path d="M42 81 Q50 88 58 81 L56 79 Q50 84 44 79Z" fill="#f4ece0"/>
+    <rect x="44" y="66" width="12" height="14" fill="#9c6a45"/>
+    <ellipse cx="50" cy="55" rx="15" ry="17" fill="#b07a52"/>
+    <path d="M41 64 Q50 60 59 64 Q50 66 41 64Z" fill="#2a1a10"/>
+    <path d="M45 68 Q50 76 55 68 Q50 70 45 68Z" fill="#2a1a10"/>
+    <path d="M40 50 L47 49 M53 49 L60 50" stroke="#2a1a10" stroke-width="1.6" stroke-linecap="round"/>
+    <circle cx="44" cy="54" r="1.6" fill="#1a0f08"/><circle cx="56" cy="54" r="1.6" fill="#1a0f08"/>
+    <path d="M34 45 Q33 27 50 27 Q67 27 66 45 Q50 40 34 45Z" fill="#2c6b40"/>
+    <path d="M33 44 Q50 39 67 44 L67 48 Q50 43 33 48Z" fill="#d9b46a"/>
+    <path d="M62 36 Q78 18 86 10 Q82 28 66 40Z" fill="#f4ece0"/><path d="M64 38 Q76 24 86 10" stroke="#c9bfa8" stroke-width=".8" fill="none"/>
+    <rect x="28" y="98" width="44" height="14" rx="2" fill="#efe2c0"/>
+    <ellipse cx="28" cy="105" rx="5" ry="8" fill="#d8c79a"/><ellipse cx="72" cy="105" rx="5" ry="8" fill="#d8c79a"/>
+    <path d="M34 102 H62 M34 106 H58" stroke="#8a7a5a" stroke-width=".8"/>
+    <circle cx="50" cy="111" r="3.5" fill="#b23a48"/>
+  </symbol>
+
+  <symbol id="art-Contessa" viewBox="0 0 100 120">
+    <ellipse cx="50" cy="50" rx="33" ry="40" fill="none" stroke="#f3d89a" stroke-width="2.5" opacity=".3"/>
+    <path d="M30 52 Q27 25 50 23 Q73 25 70 52 Q75 78 67 90 L33 90 Q25 78 30 52Z" fill="#2a120e"/>
+    <path d="M8 120 Q14 90 50 86 Q86 90 92 120Z" fill="#f0cfae"/>
+    <path d="M6 120 Q12 100 30 98 Q50 108 70 98 Q88 100 94 120Z" fill="#7a1c28"/>
+    <path d="M30 98 Q50 108 70 98" stroke="#d9b46a" stroke-width="1.6" fill="none"/>
+    <rect x="44" y="66" width="12" height="16" fill="#e6bf9c"/>
+    <ellipse cx="50" cy="55" rx="14" ry="17" fill="#f0cfae"/>
+    <path d="M36 50 Q38 33 50 33 Q62 33 64 50 Q58 39 50 39 Q42 39 36 50Z" fill="#2a120e"/>
+    <path d="M41 51 Q44 49 47 51 M53 51 Q56 49 59 51" stroke="#2a120e" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+    <circle cx="44" cy="55" r="1.5" fill="#1a0a08"/><circle cx="56" cy="55" r="1.5" fill="#1a0a08"/>
+    <ellipse cx="41" cy="61" rx="3" ry="1.8" fill="#e8a0a0" opacity=".6"/><ellipse cx="59" cy="61" rx="3" ry="1.8" fill="#e8a0a0" opacity=".6"/>
+    <path d="M46 65 Q50 67.5 54 65 Q50 68.5 46 65Z" fill="#b23a48"/>
+    <path d="M38 35 L42 28 L46 32 L50 22 L54 32 L58 28 L62 35 Q50 31 38 35Z" fill="#e3b94f" stroke="#8a6a24" stroke-width=".6"/>
+    <circle cx="50" cy="28" r="1.8" fill="#2a6fb0"/>
+    <path d="M42 84 Q50 92 58 84" stroke="#e3b94f" stroke-width="1.5" fill="none"/><circle cx="50" cy="90" r="2.2" fill="#b23a48" stroke="#e3b94f" stroke-width=".8"/>
+    <path d="M70 116 L72 104" stroke="#2f6b3a" stroke-width="2"/><path d="M71 110 Q78 106 80 110 Q76 113 71 110Z" fill="#3c8d4f"/>
+    <circle cx="72" cy="101" r="6.5" fill="#c23a4a"/><path d="M72 97 Q76 99 74 103 Q70 104 69 100 Q70 97 73 98" stroke="#7a1c28" stroke-width="1" fill="none"/>
+  </symbol>
+</svg>
+
 <script src="/socket.io/socket.io.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ROLE = {
-  Duke:       { ic: '👑', ab: 'Tax: take 3<br>Blocks Foreign Aid' },
-  Assassin:   { ic: '🗡️', ab: 'Pay 3: assassinate' },
-  Captain:    { ic: '⚓', ab: 'Steal 2 coins<br>Blocks stealing' },
-  Ambassador: { ic: '📜', ab: 'Exchange cards<br>Blocks stealing' },
-  Contessa:   { ic: '🌹', ab: 'Blocks assassination' },
+  Duke:       { ab: 'Tax: take 3<br>Blocks Foreign Aid' },
+  Assassin:   { ab: 'Pay 3: assassinate' },
+  Captain:    { ab: 'Steal 2 coins<br>Blocks stealing' },
+  Ambassador: { ab: 'Exchange cards<br>Blocks stealing' },
+  Contessa:   { ab: 'Blocks assassination' },
 };
+// Round head-and-shoulders crop of a portrait, for tags, buttons and the cheat sheet
+const icon = role => `<svg class="ico r-${role}" viewBox="18 16 64 64"><use href="#art-${role}" width="100" height="120"/></svg>`;
+const COIN = '<i class="coin"></i>';
 const ACTS = [
   { id: 'income', label: 'Income', desc: 'Take 1 coin' },
   { id: 'foreignAid', label: 'Foreign Aid', desc: 'Take 2 · Duke blocks' },
@@ -206,11 +342,13 @@ socket.on('kicked', () => { alert('You were removed from the room.'); location.h
 // ---------- render ----------
 function card(c, cls = '', attrs = '') {
   if (!c || c.hidden) return `<div class="cc back ${cls}" ${attrs}></div>`;
-  const r = ROLE[c.role];
   const big = cls.includes('big');
-  return `<div class="cc r-${c.role} ${c.dead ? 'dead' : ''} ${cls}" ${attrs}><div class="ic">${r.ic}</div>${big ? `<div class="rn">${c.role}</div><div class="ab">${r.ab}</div>` : `<div>${c.role}</div>`}</div>`;
+  return `<div class="cc r-${c.role} ${c.dead ? 'dead' : ''} ${cls}" ${attrs} title="${c.role}">
+    <svg class="art" viewBox="0 0 100 120" preserveAspectRatio="xMidYMax slice"><use href="#art-${c.role}" width="100" height="120"/></svg>
+    <div class="rn">${c.role}</div>${big ? `<div class="ab">${ROLE[c.role].ab}</div>` : ''}</div>`;
 }
-const claimTag = role => `<span class="claim r-${role}">${ROLE[role].ic} ${role}</span>`;
+const claimTag = role => `<span class="claim r-${role}">${icon(role)} ${role}</span>`;
+const blockBtn = r => `<button data-act="block" data-role="${r}">${icon(r)} Block with ${r}</button>`;
 
 function render() {
   if (!S) return;
@@ -249,9 +387,9 @@ function renderGame() {
     const pick = picking && p.alive;
     return `<div class="seat ${g.turn === p.id && g.phase !== 'over' ? 'turn' : ''} ${p.alive ? '' : 'out'} ${pick ? 'pick' : ''}" ${pick ? `data-act="target" data-id="${p.id}"` : ''}>
       ${g.turn === p.id && g.phase !== 'over' ? '<div class="badge">TURN</div>' : ''}
-      <div class="n">${esc(p.name)} ${!p.connected ? '<span class="off">● offline</span>' : ''}</div>
+      <div class="n"><span class="avatar">${esc(p.name.charAt(0).toUpperCase())}</span><span>${esc(p.name)}</span>${!p.connected ? '<span class="off">● offline</span>' : ''}</div>
       <div class="cards">${p.cards.map(c => card(c)).join('')}</div>
-      <div class="coins">🪙 ${p.coins}</div>
+      <div class="coins">${COIN} ${p.coins}</div>
       ${host && !p.connected ? `<button class="ghost small" data-act="kick" data-id="${p.id}" style="margin-top:6px">Remove</button>` : ''}
     </div>`;
   }).join('');
@@ -274,11 +412,11 @@ function renderGame() {
     if (amWaiting) {
       btns = `<button class="ghost" data-act="pass">Allow</button>`;
       if (meta.claim) btns += `<button class="danger" data-act="challenge">Challenge!</button>`;
-      if (meta.block.length && (meta.anyoneBlocks || a.target === s.you)) btns += meta.block.map(r => `<button data-act="block" data-role="${r}">Block with ${ROLE[r].ic} ${r}</button>`).join('');
+      if (meta.block.length && (meta.anyoneBlocks || a.target === s.you)) btns += meta.block.map(blockBtn).join('');
     }
   } else if (g.phase === 'blockWindow') {
     msg = `${actDesc}. The claim held up. ${a.target === s.you ? 'Do you want to block?' : `Will <b>${name(a.target)}</b> block?`}`;
-    if (amWaiting) btns = `<button class="ghost" data-act="pass">Don't block</button>` + meta.block.map(r => `<button data-act="block" data-role="${r}">Block with ${ROLE[r].ic} ${r}</button>`).join('');
+    if (amWaiting) btns = `<button class="ghost" data-act="pass">Don't block</button>` + meta.block.map(blockBtn).join('');
   } else if (g.phase === 'blockRespond') {
     msg = `<b>${name(g.block.by)}</b> blocks ${name(a.actor)}'s ${meta.label}, claiming ${claimTag(g.block.role)}.`;
     if (amWaiting) btns = `<button class="ghost" data-act="pass">Accept block</button><button class="danger" data-act="challenge">Challenge!</button>`;
@@ -299,7 +437,8 @@ function renderGame() {
   const must = me.coins >= 10;
   const acts = myTurn && !picking ? `<div class="acts">${ACTS.map(x => {
     const dis = (x.cost && me.coins < x.cost) || (must && x.id !== 'coup');
-    return `<button class="act" data-act="do" data-id="${x.id}" ${dis ? 'disabled' : ''}><b>${x.claim ? ROLE[x.claim].ic + ' ' : ''}${x.label}</b><span>${x.desc}</span></button>`;
+    const pic = x.claim ? icon(x.claim) : `<span class="gen">${x.id === 'coup' ? '⚔' : COIN}</span>`;
+    return `<button class="act" data-act="do" data-id="${x.id}" ${dis ? 'disabled' : ''} ${x.claim ? `style="--rc:var(--${x.claim})"` : ''}>${pic}<div><b>${x.label}</b><span>${x.desc}</span></div></button>`;
   }).join('')}</div>${must ? '<div class="muted" style="margin-top:8px">You have 10+ coins, so you must Coup.</div>' : ''}` : '';
 
   $('game').innerHTML = `
@@ -319,14 +458,14 @@ function renderGame() {
             <div class="hand">${myCards}</div>
             <div>
               <div class="muted">${esc(me.name)} (you)${me.alive ? '' : ' · eliminated'}</div>
-              <div class="bigcoins">🪙 ${me.coins}</div>
+              <div class="bigcoins"><i class="coin lg"></i> ${me.coins}</div>
             </div>
           </div>
           ${acts}
         </div>
       </div>
       <div class="side">
-        <div class="cheat">${Object.entries(ROLE).map(([r, v]) => `<div><span class="rl"><span class="claim r-${r}" style="font-size:12px">${v.ic} ${r}</span></span><span>${v.ab.replace('<br>', ' · ')}</span></div>`).join('')}
+        <div class="cheat">${Object.entries(ROLE).map(([r, v]) => `<div>${icon(r)}<div><b>${r}</b><span class="muted" style="font-size:12px">${v.ab.replace('<br>', ' · ')}</span></div></div>`).join('')}
           <div class="muted" style="font-size:11.5px">3 copies of each character in the deck.</div></div>
         <div class="log">${g.log.slice().reverse().map(l => `<div>${esc(l)}</div>`).join('')}</div>
       </div>

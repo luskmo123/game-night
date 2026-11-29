@@ -123,9 +123,14 @@
   .seg .die.mini.biggy { width: 1.6cqw; height: 1.6cqw; outline-width: .12cqw; } .seg .die.mini.biggy i { width: .28cqw; height: .28cqw; }
   .seg .stack .cnt { font-size: 1cqw; padding: 0 .45cqw; margin-left: .25cqw; }
   /* 3D dice on a casino: a cube seen from slightly above and to the side; the front face shows the casino's number */
-  .pile { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: center; gap: .15cqw .5cqw; max-width: 19cqw; }
-  .pgrp { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .25cqw; padding: .25cqw .35cqw; border-radius: .7cqw; background: rgba(255,255,255,.08); }
-  .pgrp .cnt { align-self: center; font-size: .95cqw; font-weight: 900; color: #fff; background: rgba(0,0,0,.55); border-radius: .6cqw; padding: 0 .4cqw; margin-left: .1cqw; }
+  /* each player's dice lie in a loose pile in the middle of the casino; players count them themselves */
+  .pile { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .3cqw 1.3cqw; max-width: 19cqw; }
+  .pgrp { position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; max-width: 9cqw; padding: .2cqw .3cqw; }
+  .pgrp::before { content: ""; position: absolute; inset: 18% 4% -6%; border-radius: 50%; background: radial-gradient(ellipse, rgba(0,0,0,.45), transparent 70%); z-index: -1; }
+  .pgrp .dw { margin: .15cqw -.12cqw 0; transform: translate(var(--jx, 0), var(--jy, 0)) rotate(var(--jr, 0deg)); }
+  .pgrp .dw.drop { animation-name: dropin2; }
+  @keyframes dropin2 { 0% { transform: translate(var(--jx, 0), calc(var(--jy, 0) - 3.5cqw)) rotate(var(--jr, 0deg)) scale(1.3); opacity: 0; } 60% { opacity: 1; }
+    100% { transform: translate(var(--jx, 0), var(--jy, 0)) rotate(var(--jr, 0deg)); } }
   .dw { --s: 1.85cqw; display: inline-block; width: var(--s); height: var(--s); margin-top: .45cqw; }
   .dw.big { --s: 2.5cqw; }
   .dw.drop { animation: dropin .6s cubic-bezier(.3,1.5,.5,1) both; }
@@ -202,7 +207,9 @@
     .seg .stacks { gap: 6px; } .seg .stack { padding: 3px 6px 3px 4px; gap: 2px; border-radius: 10px; } .seg .stack .cnt { font-size: 12px; padding: 0 6px; margin-left: 4px; }
     .seg .die.mini { width: 14px; height: 14px; padding: 1px; border-radius: 3px; } .seg .die.mini i { width: 2.5px; height: 2.5px; }
     .seg .die.mini.biggy { width: 20px; height: 20px; outline-width: 1.5px; } .seg .die.mini.biggy i { width: 3.5px; height: 3.5px; }
-    .pile { max-width: none; gap: 4px 8px; } .pgrp { gap: 4px; padding: 3px 6px; border-radius: 10px; } .pgrp .cnt { font-size: 12px; padding: 0 6px; border-radius: 8px; }
+    .pile { max-width: none; gap: 4px 16px; } .pgrp { max-width: 120px; padding: 2px 4px; } .pgrp .dw { margin: 2px -1px 0; }
+    @keyframes dropin2 { 0% { transform: translate(var(--jx, 0), calc(var(--jy, 0) - 40px)) rotate(var(--jr, 0deg)) scale(1.3); opacity: 0; } 60% { opacity: 1; }
+      100% { transform: translate(var(--jx, 0), var(--jy, 0)) rotate(var(--jr, 0deg)); } }
     .dw { --s: 22px; margin-top: 6px; } .dw.big { --s: 30px; }
     @keyframes dropin { 0% { transform: translateY(-40px) scale(1.3); opacity: 0; } 60% { opacity: 1; } 100% { transform: none; } }
     .seg .ne { font-size: 14px; padding: 1px 8px; border-radius: 10px; } .seg .empty { font-size: 12px; }
@@ -616,7 +623,7 @@ const blackDice = (d, size = 'mini') => (d || []).map(v => dieHTML(v, '#1b1b20',
 // One 3D die: front face shows n, the top and right faces show neighbouring numbers
 const SIDES = { 0: [0, 0], 1: [2, 3], 2: [3, 1], 3: [1, 2], 4: [5, 6], 5: [6, 4], 6: [4, 5] };
 const pipsOf = n => Array.from({ length: 9 }, (_, i) => `<i class="${(PIPS[n] || []).includes(i) ? 'on' : ''}"></i>`).join('');
-const cube3 = (n, color, big, drop) => `<span class="dw ${big ? 'big' : ''} ${drop ? 'drop' : ''}" ${drop ? `style="animation-delay:${drop}ms"` : ''}><span class="cube3 ${n ? '' : 'blank'}">
+const cube3 = (n, color, big, drop, jit = '') => `<span class="dw ${big ? 'big' : ''} ${drop ? 'drop' : ''}" style="${jit}${drop ? `animation-delay:${drop}ms` : ''}"><span class="cube3 ${n ? '' : 'blank'}">
   <b class="f" style="--dc:${color}">${pipsOf(n)}</b><b class="t" style="--dc:${color}">${pipsOf(SIDES[n][0])}</b><b class="r" style="--dc:${color}">${pipsOf(SIDES[n][1])}</b></span></span>`;
 // The dice on a casino as little 3D cubes, grouped by player. Dice added since the last update drop in.
 const seenDice = {};
@@ -631,8 +638,10 @@ function pileOf(g, n, dice) {
     const fresh = Math.max(0, total - (seenDice[key] ?? (known ? 0 : total)));
     seenDice[key] = total;
     const list = [...(d.big ? [true] : []), ...Array(d.small).fill(false)];
-    return `<span class="pgrp" title="${nameOf(g, id)}: ${d.small + d.big * g.biggyWeight}">${list.map((big, i) => cube3(face, col, big, i >= total - fresh ? 1 + (i - (total - fresh)) * 70 : 0)).join('')}
-      <span class="cnt">${d.small + d.big * g.biggyWeight}</span></span>`;
+    // a fixed little wobble per die, so piles look tossed but stay the same between updates
+    const jit = i => { const h = k => { const x = Math.sin((n * 131 + i * 17 + k * 7 + id.length * 3 + id.charCodeAt(0)) * 9301.7) * 43758.5; return x - Math.floor(x); };
+      return `--jx:${((h(1) - .5) * .5).toFixed(2)}cqw;--jy:${((h(2) - .5) * .6).toFixed(2)}cqw;--jr:${((h(3) - .5) * 34).toFixed(0)}deg;`; };
+    return `<span class="pgrp" title="${nameOf(g, id)}">${list.map((big, i) => cube3(face, col, big, i >= total - fresh ? 1 + (i - (total - fresh)) * 70 : 0, jit(i))).join('')}</span>`;
   }).join('')}</div>`;
 }
 const stacksOf = (g, dice, face, max = 8) => Object.entries(dice || {}).filter(([, d]) => d.small + d.big > 0).map(([id, d]) => {
@@ -791,8 +800,8 @@ function renderArena() {
       const stuck = nums.every(closed);
       const grp = n => {
         const k = g.roll.small.filter(v => v === n).length, big = g.roll.big === n;
-        const label = `${big ? dieHTML(n, cur.color, 'biggy') : ''}${k ? `${dieHTML(n, cur.color)}${k > 1 ? `×${k}` : ''}` : ''} ${closed(n) ? '⛔' : `<b>${k + (big ? g.biggyWeight : 0)}</b>`}`;
-        const tip = `${CASINOS[n - 1].name}${closed(n) ? ' (closed)' : `: ${k + (big ? g.biggyWeight : 0)} dice`}`;
+        const label = `${big ? dieHTML(n, cur.color, 'biggy') : ''}${Array.from({ length: k }, () => dieHTML(n, cur.color)).join('')}${closed(n) ? ' ⛔' : ''}`;
+        const tip = `${CASINOS[n - 1].name}${closed(n) ? ' (closed)' : ''}`;
         return myTurn
           ? `<button class="cgrp" data-act="place" data-num="${n}" data-hot="${n}" title="${tip}" style="--nc:${CASINOS[n - 1].c}" ${closed(n) ? 'disabled' : ''}>${label}</button>`
           : `<span class="cgrp" data-hot="${n}" title="${tip}" style="--nc:${CASINOS[n - 1].c}">${label}</span>`;

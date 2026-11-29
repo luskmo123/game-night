@@ -113,16 +113,23 @@
   .status { margin: 14px 0 10px; text-align: center; color: var(--cream); font-size: 18px; text-shadow: 0 2px 0 rgba(0,0,0,.3); min-height: 26px; }
   .status b { color: var(--gold); }
   .hand { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
-  .acard { position: relative; width: 150px; min-height: 186px; padding: 10px; border-radius: 14px; text-align: left; color: var(--ink); cursor: pointer;
-    background: linear-gradient(#fffaf0, #f3e3c4); border: 3px solid #fff; box-shadow: 0 6px 0 #b88f58, 0 10px 18px rgba(0,0,0,.3); display: flex; flex-direction: column; gap: 6px; transition: transform .15s; }
+  /* action cards, styled like the real ones: blue frame, title ribbon, pond picture, rule panel. Every card is the same size. */
+  .acard { position: relative; width: 160px; aspect-ratio: 5 / 7.4; padding: 7px; border-radius: 14px; color: var(--ink); cursor: pointer;
+    display: flex; flex-direction: column; gap: 5px; transition: transform .15s, box-shadow .15s;
+    background: linear-gradient(160deg, #5aaef0, #2f7fc8 55%, #1f62a8); box-shadow: 0 5px 0 #17487d, 0 10px 18px rgba(0,0,0,.35); }
+  .acard::after { content: ""; position: absolute; inset: 3px; border-radius: 11px; border: 1.5px solid rgba(255,255,255,.45); pointer-events: none; }
   .acard:hover:not(.off) { transform: translateY(-6px); }
-  .acard .ic { font-size: 30px; line-height: 1; }
-  .acard .nm { font-family: "Luckiest Guy", sans-serif; font-weight: 400; font-size: 18px; color: var(--red); line-height: 1.05; letter-spacing: .5px; }
-  .acard .tx { font-size: 12.5px; font-weight: 700; line-height: 1.3; }
-  .acard.sel { transform: translateY(-10px); border-color: var(--red); box-shadow: 0 6px 0 #8e1b1b, 0 0 22px rgba(226,58,58,.6); }
-  .acard.off { cursor: not-allowed; filter: grayscale(.8); opacity: .6; }
+  .acard .nm { flex: none; display: flex; align-items: center; justify-content: center; height: 24px; padding: 0 6px; border-radius: 7px; white-space: nowrap; overflow: hidden;
+    font-family: "Luckiest Guy", sans-serif; font-weight: 400; font-size: 14px; letter-spacing: .6px; text-transform: uppercase; line-height: 1;
+    color: #fff; background: linear-gradient(#1d4f8a, #143a67); box-shadow: inset 0 -2px 0 rgba(0,0,0,.25); text-shadow: 0 2px 0 #0c2645; }
+  .acard .nm.long { font-size: 11px; letter-spacing: .2px; }
+  .acard .art { flex: none; width: 100%; height: auto; display: block; border-radius: 8px; border: 2px solid #fff; background: #bfe8fb; box-shadow: 0 2px 4px rgba(0,0,0,.25); }
+  .acard .tx { flex: 1; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 11.5px; font-weight: 800; line-height: 1.28;
+    padding: 5px 6px; border-radius: 8px; background: #fffaf0; color: #2a1a0c; }
+  .acard.sel { transform: translateY(-10px); box-shadow: 0 5px 0 #8e1b1b, 0 0 0 4px #ffd23f, 0 0 24px rgba(255,210,63,.75); }
+  .acard.off { cursor: not-allowed; filter: grayscale(.85); opacity: .55; }
   .acard.discard { cursor: pointer; filter: none; opacity: 1; }
-  .acard .why { margin-top: auto; font-size: 11px; color: var(--muted); }
+  .acard .why { flex: none; text-align: center; font-size: 10.5px; font-weight: 900; color: #fff; background: rgba(23,72,125,.92); border-radius: 8px; padding: 3px 0; }
   .handbar { display: flex; gap: 8px; justify-content: center; margin-top: 12px; flex-wrap: wrap; }
   .log { margin-top: 18px; background: rgba(255,246,227,.92); border-radius: 14px; padding: 8px 14px; font-size: 13px; max-height: 150px; overflow-y: auto; }
   .log div { padding: 3px 0; border-bottom: 1px solid var(--line); } .log div:last-child { border: 0; }
@@ -136,6 +143,7 @@
   .rcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px; margin-top: 8px; }
   .rcards div { display: flex; gap: 8px; padding: 6px 8px; border-radius: 10px; background: #fff; font-size: 12.5px; font-weight: 700; }
   .rcards b { display: block; color: var(--red); font-size: 13.5px; }
+  .rcards .rart { flex: none; width: 64px; } .rcards .rart svg { width: 64px; height: auto; border-radius: 5px; border: 2px solid #3d8fd6; display: block; }
   .rcards span.n { margin-left: auto; color: var(--muted); font-size: 11px; white-space: nowrap; }
   .toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 10px 18px; border-radius: 12px; z-index: 50; }
 
@@ -144,7 +152,7 @@
     .tslot { height: 44px; } .tslot svg { width: 38px; height: 38px; }
     .space { aspect-ratio: 2 / 3; } .behind { font-size: 7px; }
     .card { border-width: 3px; border-radius: 9px; } .card .tag { font-size: 8px; } .hiddenmark { font-size: 24px; }
-    .acard { width: calc(33.3% - 7px); min-height: 170px; padding: 8px; } .acard .nm { font-size: 15px; } .acard .tx { font-size: 11px; } .acard .ic { font-size: 24px; }
+    .acard { width: calc(33.3% - 7px); padding: 5px; gap: 4px; } .acard .nm { height: 20px; font-size: 10.5px; } .acard .nm.long { font-size: 8px; } .acard .tx { font-size: 9.5px; padding: 3px 4px; }
     .center-box .title { font-size: 36px; } .code { font-size: 34px; }
   }
 </style>
@@ -241,6 +249,65 @@ function duckSVG(color, cls = '') {
 const targetSVG = (cls = '') => `<svg class="${cls}" viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="22" fill="none" stroke="#e23a3a" stroke-width="5"/>
   <circle cx="30" cy="30" r="11" fill="none" stroke="#e23a3a" stroke-width="3"/><circle cx="30" cy="30" r="3" fill="#e23a3a"/>
   <path d="M30 2 V16 M30 44 V58 M2 30 H16 M44 30 H58" stroke="#e23a3a" stroke-width="5" stroke-linecap="round"/></svg>`;
+
+// ---------- card art: an original cartoon scene for every action card ----------
+// Scenes are drawn on a 120 x 90 pond (sky, reeds, water). D() puts a duck: x, y (bottom centre), size, colour, facing left?
+const DUCK_PATH = 'M14 66 Q10 44 34 44 Q48 44 56 52 Q60 30 80 26 Q100 24 104 42 Q106 52 98 58 Q104 62 102 72 Q96 92 58 92 Q22 92 14 66Z';
+function D(x, y, s, c, left = false, extra = '') {
+  const k = s / 100;
+  return `<g transform="translate(${x} ${y}) scale(${left ? -k : k} ${k}) translate(-60 -92)">
+    <path d="${DUCK_PATH}" fill="${c}" stroke="#3a2410" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M30 62 Q46 54 62 64 Q50 76 32 70Z" fill="rgba(0,0,0,.14)"/>
+    <path d="M98 40 Q116 40 118 46 Q112 52 98 50Z" fill="#ff9a1f" stroke="#3a2410" stroke-width="4" stroke-linejoin="round"/>
+    <circle cx="86" cy="38" r="8" fill="#fff" stroke="#3a2410" stroke-width="3"/><circle cx="88" cy="38" r="3.5" fill="#1a0d04"/>${extra}</g>`;
+}
+const CROSS = (x, y, r, w = 3) => `<g fill="none" stroke="#e23a3a" stroke-width="${w}" stroke-linecap="round"><circle cx="${x}" cy="${y}" r="${r}"/><circle cx="${x}" cy="${y}" r="${r * .45}" stroke-width="${w * .7}"/>
+  <path d="M${x} ${y - r - 6} V${y - r + 4} M${x} ${y + r - 4} V${y + r + 6} M${x - r - 6} ${y} H${x - r + 4} M${x + r - 4} ${y} H${x + r + 6}"/></g>`;
+const ARROW = (x1, x2, y) => `<g stroke="#e23a3a" stroke-width="3.5" stroke-linecap="round" fill="none"><path d="M${x1} ${y} H${x2}"/><path d="M${x2 + (x2 > x1 ? -7 : 7)} ${y - 6} L${x2} ${y} L${x2 + (x2 > x1 ? -7 : 7)} ${y + 6}"/></g>`;
+const BURST = (x, y, r, txt, fs = 11) => `<path d="${Array.from({ length: 16 }, (_, i) => { const a = i * Math.PI / 8, rr = i % 2 ? r * .55 : r; return `${i ? 'L' : 'M'}${(x + rr * Math.cos(a)).toFixed(1)} ${(y + rr * Math.sin(a)).toFixed(1)}`; }).join(' ')}Z" fill="#ffd23f" stroke="#e23a3a" stroke-width="2"/>
+  <text x="${x}" y="${y + fs * .35}" text-anchor="middle" font-family="Luckiest Guy, sans-serif" font-size="${fs}" fill="#e23a3a">${txt}</text>`;
+const Y = '#ffd23f', R = '#f0483e', B = '#3d9bff', G = '#3ccf6e', O = '#ff9233', P = '#9b5cff';
+const SPEED = (x, y) => `<g stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".95"><path d="M${x} ${y} H${x + 22} M${x + 6} ${y + 9} H${x + 30} M${x} ${y + 18} H${x + 20}"/></g>`;
+const SWAP = (x1, x2, y) => `<g stroke="#e23a3a" stroke-width="3" fill="none" stroke-linecap="round"><path d="M${x1} ${y} Q${(x1 + x2) / 2} ${y - 16} ${x2} ${y}"/><path d="M${x2 - 7} ${y - 4} L${x2} ${y} L${x2 - 2} ${y - 8}"/>
+  <path d="M${x2} ${y + 8} Q${(x1 + x2) / 2} ${y + 22} ${x1} ${y + 8}"/><path d="M${x1 + 7} ${y + 12} L${x1} ${y + 8} L${x1 + 2} ${y + 16}"/></g>`;
+const WING = '<path d="M34 56 Q22 22 4 30 Q14 40 10 50 Q22 50 30 64Z" fill="#fff" stroke="#3a2410" stroke-width="3.5" stroke-linejoin="round"/><path d="M14 38 Q22 42 26 50 M10 46 Q20 50 26 58" stroke="#3a2410" stroke-width="2" fill="none"/>';
+const ART = {
+  takeAim: `<rect width="120" height="90" fill="#16260f"/><circle cx="60" cy="45" r="40" fill="#2d8a3a"/><circle cx="60" cy="45" r="40" fill="none" stroke="#1d5f28" stroke-width="3"/>${D(60, 72, 48, '#5aa84a')}${CROSS(60, 45, 26, 4)}`,
+  doubleBarrel: `${D(60, 82, 52, G)}${CROSS(36, 48, 15)}${CROSS(84, 48, 15)}`,
+  bumpLeft: `${D(34, 82, 40, '#ff6fae')}${D(86, 82, 40, '#f4f4f4', true)}${CROSS(86, 54, 14)}${ARROW(70, 30, 18)}`,
+  bumpRight: `${D(34, 82, 40, '#ff6fae')}${D(86, 82, 40, '#f4f4f4', true)}${CROSS(34, 54, 14)}${ARROW(50, 90, 18)}`,
+  givePeace: `${D(56, 84, 60, '#f4f4f4', false, '<path d="M50 30 Q80 16 106 32" stroke="#e23a3a" stroke-width="7" fill="none" stroke-linecap="round"/><circle cx="62" cy="26" r="5" fill="#ffd23f" stroke="#3a2410" stroke-width="2"/>')}
+    <g transform="translate(97 30)"><circle r="12" fill="#fff" stroke="#3a2410" stroke-width="2.5"/><path d="M0 -12 V12 M0 2 L-8 9 M0 2 L8 9" stroke="#3a2410" stroke-width="2.5" stroke-linecap="round"/></g>`,
+  shoot: `<rect x="57" y="42" width="6" height="44" rx="2" fill="#8a8f99" stroke="#3a2410" stroke-width="1.5"/><ellipse cx="60" cy="86" rx="15" ry="3" fill="rgba(0,0,0,.25)"/>${BURST(60, 30, 26, 'BANG!', 11)}`,
+  quickShot: `${D(60, 84, 62, G, false, '<path d="M54 30 Q80 6 104 30 Z" fill="#c8a24a" stroke="#3a2410" stroke-width="4" stroke-linejoin="round"/><path d="M40 32 H118" stroke="#3a2410" stroke-width="7" stroke-linecap="round"/>')}
+    <g transform="translate(98 66) rotate(-20)"><rect x="-4" y="-3" width="20" height="6" rx="2" fill="#5b4a3a" stroke="#3a2410" stroke-width="1.5"/><rect x="-8" y="-2" width="6" height="10" rx="2" fill="#8a6b4a" stroke="#3a2410" stroke-width="1.5"/></g>`,
+  misfire: `${CROSS(28, 50, 14)}${D(84, 84, 48, G, true)}<path d="M40 50 L52 40 L60 54 L70 46" stroke="#3a2410" stroke-width="2.5" fill="none" stroke-dasharray="4 3" stroke-linecap="round"/>
+    <text x="92" y="32" font-family="Luckiest Guy, sans-serif" font-size="16" fill="#e23a3a" stroke="#fff" stroke-width="3" paint-order="stroke">!</text>`,
+  twoBirds: `${D(36, 84, 46, R)}${D(84, 84, 46, B, true)}<circle cx="60" cy="24" r="8" fill="#4a4a52" stroke="#2a2a30" stroke-width="2"/><path d="M68 20 Q88 8 108 16" stroke="#4a4a52" stroke-width="2" fill="none" stroke-dasharray="3 3"/>`,
+  lineForward: `${D(26, 82, 34, B)}${D(60, 82, 34, '#ff6fae')}${D(94, 82, 34, Y)}${ARROW(74, 22, 20)}`,
+  hangBack: `<circle cx="100" cy="20" r="11" fill="#ffd23f"/><g stroke="#ffd23f" stroke-width="2.5" stroke-linecap="round"><path d="M100 2 V5 M118 20 H115 M86 8 L88 10 M112 8 L110 10"/></g>
+    <ellipse cx="56" cy="76" rx="40" ry="11" fill="#ff6fae" stroke="#3a2410" stroke-width="3"/><ellipse cx="56" cy="74" rx="24" ry="5" fill="#4aa7dd"/>
+    ${D(56, 80, 46, Y, false, '<path d="M72 32 H104 V40 Q96 44 88 40 Q80 44 72 40Z" fill="#111"/>')}`,
+  moveAhead: `${D(62, 80, 52, P, true, WING)}${SPEED(84, 40)}`,
+  fastForward: `${D(44, 80, 50, Y, true)}${SPEED(72, 36)}<g fill="#fff" opacity=".85"><circle cx="100" cy="72" r="6"/><circle cx="110" cy="66" r="4"/><circle cx="92" cy="64" r="3"/></g>`,
+  disorderly: `${D(34, 84, 42, R)}${D(86, 84, 42, '#f4f4f4', true)}${SWAP(36, 84, 24)}`,
+  duckShuffle: `${D(30, 82, 32, B)}${D(60, 64, 32, '#ff6fae')}${D(90, 82, 32, Y, true)}<g stroke="#e23a3a" stroke-width="3" fill="none" stroke-linecap="round">
+    <path d="M24 46 Q30 22 54 22"/><path d="M48 18 L54 22 L48 27"/></g><path d="M74 26 Q94 26 98 48" stroke="#e23a3a" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M93 44 L98 48 L102 42" stroke="#e23a3a" stroke-width="3" fill="none" stroke-linecap="round"/>`,
+  duckAndCover: `${D(72, 84, 58, P, true)}${D(42, 88, 44, Y, false, '<path d="M84 26 L92 16 M76 22 L80 10" stroke="#3a2410" stroke-width="3" stroke-linecap="round"/>')}`,
+  bottomsUp: `<path d="M34 66 Q36 40 60 38 Q80 36 90 22 Q94 34 88 46 Q86 60 86 66Z" fill="#f4f4f4" stroke="#3a2410" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M48 44 Q56 38 66 42" stroke="#3a2410" stroke-width="2" fill="none"/>
+    <g fill="#ff9a1f" stroke="#3a2410" stroke-width="2" stroke-linejoin="round"><path d="M44 40 L36 24 L44 28 L46 20 L50 30Z"/><path d="M58 38 L56 20 L62 26 L66 18 L66 34Z"/></g>
+    <rect y="64" width="120" height="26" fill="#4aa7dd"/><g stroke="#fff" stroke-width="2" fill="none"><ellipse cx="60" cy="67" rx="34" ry="4"/><ellipse cx="60" cy="72" rx="46" ry="6" opacity=".6"/></g>`,
+  resurrection: `${D(60, 86, 56, '#f4f4f4', false, WING + '<ellipse cx="84" cy="14" rx="16" ry="5" fill="none" stroke="#ffd23f" stroke-width="5"/>')}<g fill="#ffd23f"><path d="M16 22 l3 7 7 3 -7 3 -3 7 -3 -7 -7 -3 7 -3Z"/><path d="M104 54 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2Z"/></g>`,
+};
+// Pond background shared by every card (Take Aim brings its own)
+const POND = `<rect width="120" height="90" fill="#bfe8fb"/><ellipse cx="22" cy="16" rx="16" ry="5" fill="#fff"/><ellipse cx="92" cy="12" rx="20" ry="6" fill="#fff"/>
+  <g fill="#6fa64a"><path d="M2 70 Q4 40 8 30 Q10 50 10 70Z"/><path d="M110 70 Q112 44 116 34 Q118 52 118 70Z"/></g>
+  <g fill="#8b5a2b"><rect x="6.5" y="22" width="3" height="12" rx="1.5"/><rect x="114" y="26" width="3" height="11" rx="1.5"/></g>
+  <rect y="64" width="120" height="26" fill="#4aa7dd"/><path d="M0 66 Q10 62 20 66 T40 66 T60 66 T80 66 T100 66 T120 66" stroke="#fff" stroke-width="1.5" fill="none" opacity=".7"/>`;
+function cardArt(type) {
+  return `<svg class="art" viewBox="0 0 120 90" aria-hidden="true">${type === 'takeAim' ? '' : POND}${ART[type] || ''}</svg>`;
+}
 
 function setHTML(id, html) { const el = $(id); if (el && el._html !== html) { el.innerHTML = html; el._html = html; } }
 const playerOf = (g, id) => g.players.find(p => p.id === id);
@@ -361,7 +428,7 @@ function renderGame() {
   setHTML('hand', g.hand.map(c => {
     const info = g.cards[c.type], can = myTurn && c.options && c.options.length, disc = myTurn && !anyPlayable;
     return `<div class="acard ${sel && sel.card === c.id ? 'sel' : ''} ${myTurn && !can && !disc ? 'off' : ''} ${disc ? 'discard' : ''}" data-act="${disc ? 'discard' : can ? 'pickCard' : ''}" data-id="${c.id}">
-      <span class="ic">${info.icon}</span><span class="nm">${info.name}</span><span class="tx">${info.text}</span>
+      <span class="nm ${info.name.length > 13 ? 'long' : ''}">${info.name}</span>${cardArt(c.type)}<span class="tx">${info.text}</span>
       ${myTurn && !can && !disc ? '<span class="why">Can\'t be played now</span>' : ''}${disc ? '<span class="why">Tap to discard</span>' : ''}</div>`;
   }).join(''));
   setHTML('handbar', card && myTurn ? `${!kind ? `<button data-act="playNow">Play ${g.cards[card.type].name}</button>` : ''}
@@ -429,7 +496,7 @@ document.addEventListener('click', e => {
 
 // the card list in the rules (same text as the server's cards)
 const CARD_INFO = {"takeAim":["🎯","Take Aim","Put a target over any space that has no target."],"shoot":["💥","Shoot","Shoot a targeted space. The target is used up."],"quickShot":["🤠","Quick Shot","Shoot any duck, even one without a target."],"doubleBarrel":["🔭","Double Barrel","Put targets over two spaces next to each other (or one, if only one is free)."],"misfire":["😵","Misfire","Shoot a duck next to a targeted card. That target is used up."],"twoBirds":["🦆","Two Birds","Shoot two targeted cards next to each other at once."],"givePeace":["☮️","Give Peace a Chance","Remove every target from the gallery."],"bumpLeft":["⬅️","Bump Left","Move a target one space left (not onto another target)."],"bumpRight":["➡️","Bump Right","Move a target one space right (not onto another target)."],"lineForward":["⏩","Line Forward","Every card moves forward one space. The front card goes under the duck deck."],"hangBack":["🐢","Hang Back","Swap one of your ducks with the card right behind it."],"moveAhead":["🐇","Move Ahead","Swap one of your ducks with the card right in front of it."],"fastForward":["🚀","Fast Forward","Move one of your ducks to the front of the line."],"disorderly":["🔀","Disorderly Conduckt","Put the cards in the line in any order you like. Targets stay put."],"duckShuffle":["🌀","Duck Shuffle","Shuffle the line back into the duck deck and deal 6 new cards. Targets stay put."],"duckAndCover":["🛡️","Duck and Cover","Hide one of your ducks behind a duck next to it. If the front duck is shot, yours survives."],"bottomsUp":["🙈","Bottoms Up","Hide any duck until your next turn. Shots at it only use up the target."],"resurrection":["👼","Resurrection","One of your shot ducks goes back to the bottom of the duck deck."]};
-$('rcards').innerHTML = Object.entries(COUNTS).map(([k, n]) => { const [ic, nm, tx] = CARD_INFO[k]; return `<div><span>${ic}</span><span><b>${nm}</b>${tx}</span><span class="n">×${n}</span></div>`; }).join('');
+$('rcards').innerHTML = Object.entries(COUNTS).map(([k, n]) => { const [, nm, tx] = CARD_INFO[k]; return `<div><span class="rart">${cardArt(k)}</span><span><b>${nm}</b>${tx}</span><span class="n">×${n}</span></div>`; }).join('');
 </script>
 </body>
 </html>

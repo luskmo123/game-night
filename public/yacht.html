@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yacht Dice — Roll, keep, score</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #2b2b2b; --muted: #7a7064; --paper: #f8f5ee; --grid: #4a4a4a; --dark: #454545;
+    --yellow: #f2df6b; --yellow2: #e9cf3d; --felt: #a3213a; --felt2: #7b1528; --frame: #3e4045; --frame2: #2c2d31;
+    --accent: #f5c400;
+    --p0: #c8304a; --p1: #2f6fd6; --p2: #1f9a62; --p3: #d98a00;
+  }
+  * { box-sizing: border-box; }
+  html { background: #a86a33; }
+  body { margin: 0; color: var(--ink); font-family: Nunito, "Segoe UI", system-ui, sans-serif; font-weight: 700; min-height: 100vh;
+    /* wooden table */
+    background:
+      repeating-linear-gradient(0deg, rgba(60,30,5,.10) 0 1px, transparent 1px 7px),
+      repeating-linear-gradient(0deg, rgba(255,220,170,.06) 0 2px, transparent 2px 23px),
+      repeating-linear-gradient(0deg, transparent 0 118px, rgba(50,25,5,.35) 118px 120px),
+      linear-gradient(180deg, #c98d50 0%, #b47640 50%, #a3672f 100%) fixed; }
+  button { font: inherit; font-weight: 900; cursor: pointer; border: 0; border-radius: 12px; padding: 10px 18px; color: #2b2b2b;
+    background: linear-gradient(#ffe25a, var(--accent)); box-shadow: 0 3px 0 #b58f00; transition: transform .08s, filter .15s; }
+  button:hover:not(:disabled) { filter: brightness(1.06); }
+  button:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 #b58f00; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  button.ghost { background: var(--paper); color: var(--ink); box-shadow: 0 2px 0 rgba(0,0,0,.25); }
+  button.small { padding: 5px 12px; font-size: 13px; border-radius: 10px; }
+  input { font: inherit; padding: 11px 14px; border-radius: 12px; border: 2px solid #d8cfbf; background: #fff; color: var(--ink); outline: none; }
+  input:focus { border-color: var(--accent); }
+  .hidden { display: none !important; }
+  .muted { color: var(--muted); font-size: 14px; }
+
+  .center-box { max-width: 440px; margin: 8vh auto; padding: 30px; border-radius: 22px; background: var(--paper); text-align: center; box-shadow: 0 14px 40px rgba(40,20,0,.35); }
+  .logo { font-size: 44px; font-weight: 900; margin: 0; letter-spacing: 1px; color: var(--felt); }
+  .logo span { color: var(--frame); }
+  .plist { list-style: none; padding: 0; margin: 18px 0; text-align: left; }
+  .plist li { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; border-bottom: 1px solid #e3dccd; }
+  .code { font-size: 42px; letter-spacing: 10px; color: var(--felt); cursor: pointer; font-weight: 900; }
+  .badge { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 50%; color: #fff; font-weight: 900; font-size: 13px;
+    border: 2.5px solid #fff; box-shadow: 0 1px 3px rgba(0,0,0,.4); flex: none; }
+
+  /* ---------- Game layout ---------- */
+  .game { max-width: 1200px; margin: 0 auto; padding: 10px 14px 30px; }
+  header { display: flex; align-items: center; gap: 10px; padding: 2px 2px 10px; flex-wrap: wrap; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.45); }
+  header .t { font-size: 22px; font-weight: 900; color: #fff; text-decoration: none; }
+  header .room { font-size: 14px; }
+  header .room b { cursor: pointer; color: #ffe25a; }
+  .sp { flex: 1; }
+  .layout { display: grid; grid-template-columns: auto 1fr; gap: 22px; align-items: start; }
+  @media (max-width: 920px) { .layout { grid-template-columns: 1fr; gap: 14px; } .layout > .board { display: contents; } .layout .sheet { order: 1; } .layout .log { order: 2; } }
+
+  /* ---------- Scorecard (paper sheet with dark grid) ---------- */
+  .sheet { background: var(--paper); border: 3px solid var(--grid); border-radius: 4px; box-shadow: 0 10px 28px rgba(40,20,0,.4); justify-self: start; width: 100%; max-width: 460px; }
+  .sheet table { width: 100%; border-collapse: collapse; }
+  .sheet td, .sheet th { border: 2px solid var(--grid); height: 34px; padding: 0 6px; text-align: center; }
+  .sheet tr:first-child th { border-top: 0; } .sheet tr > :first-child { border-left: 0; } .sheet tr > :last-child { border-right: 0; } .sheet tr:last-child td { border-bottom: 0; }
+  .sheet th.turnc { height: 74px; font-weight: 800; font-size: 20px; color: #555; line-height: 1.05; text-align: center; }
+  .sheet th.turnc b { display: block; font-size: 30px; color: #444; font-weight: 800; }
+  .sheet th.pl { width: 76px; vertical-align: middle; }
+  .sheet th.pl .badge { width: 40px; height: 40px; font-size: 16px; border-width: 3px; }
+  .sheet th.pl .pn { display: block; font-size: 11px; color: #555; max-width: 72px; margin: 2px auto 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sheet th.pl .off { color: #c8304a; }
+  .sheet th.pl.now { background: var(--yellow); }
+  .sheet .cats td { background: var(--dark); color: #fff; height: 28px; text-align: left; font-size: 16px; padding-left: 10px; }
+  .sheet .cats td.blank { background: var(--dark); }
+  .sheet td.cat { text-align: left; padding-left: 8px; white-space: nowrap; font-size: 15px; }
+  .sheet td.cat .ci { display: inline-flex; vertical-align: middle; margin-right: 6px; width: 22px; justify-content: center; }
+  .sheet td.v { font-size: 24px; font-weight: 800; color: #222; }
+  .sheet td.v.now { background: var(--yellow); }
+  .sheet td.v.pv { color: #a99b5a; font-weight: 700; }
+  .sheet td.v.pick { cursor: pointer; }
+  .sheet td.v.pick:hover, .sheet tr.hl td.v.pv { background: var(--yellow2); box-shadow: inset 0 0 0 3px #b58f00; color: #6d5d10; }
+  .sheet td.v.just { animation: pop .9s ease; }
+  @keyframes pop { 0% { transform: scale(1.7); color: var(--felt); } 100% { transform: scale(1); } }
+  .sheet tr.sub td { background: var(--dark); color: #fff; height: 26px; font-size: 13px; }
+  .sheet tr.sub td.cat { font-size: 13px; }
+  .sheet tr.sub td.v { font-size: 13px; background: #a9a9a9; color: #fff; font-weight: 800; }
+  .sheet tr.sub td.v.got { background: #3c9a5f; }
+  .sheet tr.note td { font-size: 11.5px; height: 22px; text-align: left; padding-left: 8px; color: #333; background: var(--paper); }
+  .sheet tr.total td { height: 50px; }
+  .sheet tr.total td.cat { font-size: 18px; padding-left: 12px; }
+  .sheet tr.total td.v { font-size: 28px; }
+  /* category icons: dark mini dice for Aces–Sixes, dot patterns for the rest */
+  .md { width: 18px; height: 18px; border-radius: 3px; background: #333; display: inline-grid; vertical-align: middle; grid-template: repeat(3, 1fr) / repeat(3, 1fr); padding: 2px; }
+  .md i { width: 3.5px; height: 3.5px; border-radius: 50%; background: #fff; place-self: center; visibility: hidden; }
+  .md i.on { visibility: visible; }
+  .pat { width: 22px; height: 18px; vertical-align: middle; }
+  .sheet tr.note .md { width: 14px; height: 14px; padding: 1.5px; } .sheet tr.note .md i { width: 2.5px; height: 2.5px; }
+
+  /* ---------- Board ---------- */
+  .board { display: flex; flex-direction: column; gap: 14px; align-items: center; }
+  .topline { width: 100%; display: flex; align-items: center; gap: 10px; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.5); font-size: 18px; }
+  .left { display: flex; align-items: center; gap: 8px; font-size: 22px; font-weight: 900; }
+  .left svg { filter: drop-shadow(0 1px 2px rgba(0,0,0,.5)); }
+  .playarea { width: 100%; display: grid; grid-template-columns: 1fr minmax(0, 520px) 1fr; align-items: center; gap: 10px; }
+  .side { display: flex; align-items: center; gap: 4px; color: #fff; font-weight: 900; font-size: 17px; text-shadow: 0 1px 3px rgba(0,0,0,.55); white-space: nowrap; }
+  .side.l { justify-content: flex-end; } .side.r { justify-content: flex-start; }
+  .chev { color: var(--accent); font-size: 40px; line-height: .8; letter-spacing: -7px; margin-right: 12px; font-weight: 900; text-shadow: 0 2px 2px rgba(0,0,0,.4); }
+  .side.r .chev { margin: 0 0 0 4px; }
+  .reroll { background: none; box-shadow: none; color: #fff; padding: 6px 4px; font-size: 18px; text-shadow: 0 1px 3px rgba(0,0,0,.55); display: inline-flex; align-items: center; }
+  .reroll:disabled { opacity: .35; }
+  .reroll:hover:not(:disabled) { filter: none; transform: translateX(3px); }
+  .reroll:active:not(:disabled) { box-shadow: none; }
+  .side.dim { opacity: .4; }
+
+  /* The tray: dark rounded frame with rings, kept-dice slots on top, red felt below */
+  .tray { position: relative; width: 100%; border-radius: 46px; padding: 22px 26px 34px;
+    background: linear-gradient(160deg, #55585e, var(--frame) 40%, var(--frame2));
+    box-shadow: 0 16px 30px rgba(30,10,0,.5), inset 0 2px 0 rgba(255,255,255,.18),
+      inset 0 0 0 7px #34363b, inset 0 0 0 9px #5b5e64, inset 0 0 0 14px #303236, inset 0 0 0 16px #55585e; }
+  .shelf { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; padding: 8px; background: #1f2023; border-radius: 6px 6px 0 0; box-shadow: inset 0 3px 6px rgba(0,0,0,.6); }
+  .slot { aspect-ratio: 1; background: linear-gradient(#55575c, #45474c); border-radius: 3px; display: flex; align-items: center; justify-content: center; box-shadow: inset 0 2px 4px rgba(0,0,0,.45); }
+  .felt { position: relative; height: 230px; overflow: hidden; border-radius: 0 0 8px 8px;
+    background: radial-gradient(ellipse at 50% 35%, #c02c47 0%, var(--felt) 45%, var(--felt2) 100%); box-shadow: inset 0 8px 20px rgba(0,0,0,.45); }
+  .felt::before { content: ""; position: absolute; inset: 0; opacity: .12;
+    background: repeating-linear-gradient(45deg, rgba(0,0,0,.4) 0 1px, transparent 1px 3px); }
+  .felt .hint { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: rgba(255,255,255,.8); font-size: 20px; font-weight: 900; text-align: center; padding: 20px; }
+  .tray .pb { position: absolute; left: 50%; bottom: -24px; transform: translateX(-50%); }
+  .tray .pb .badge { width: 58px; height: 58px; font-size: 22px; border-width: 4px; box-shadow: 0 3px 8px rgba(0,0,0,.5); }
+  .rollbig { font-size: 22px; padding: 14px 44px; border-radius: 18px; letter-spacing: 2px; box-shadow: 0 5px 0 #b58f00; margin-top: 10px; }
+
+  /* ---------- Dice ---------- */
+  .die { width: 66px; height: 66px; border-radius: 12px; position: relative; display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); padding: 10px;
+    background: linear-gradient(150deg, #ffffff 0%, #f1efea 55%, #d6d2c8 100%);
+    box-shadow: 0 7px 10px rgba(0,0,0,.4), inset 0 -4px 0 rgba(120,110,90,.25), inset 0 2px 0 #fff; }
+  .die i { width: 11px; height: 11px; border-radius: 50%; place-self: center; visibility: hidden; background: radial-gradient(circle at 35% 35%, #444, #0d0d0d); }
+  .die i.on { visibility: visible; }
+  .die.one i.on { width: 15px; height: 15px; }
+  .felt .die { position: absolute; transform: translate(-50%, -50%) rotate(var(--rot)); transition: left .3s ease; }
+  .die.click { cursor: pointer; }
+  /* yellow corner brackets + "Keep" bubble when pointing at a die */
+  .felt .die.click::before { content: ""; position: absolute; inset: -9px; border-radius: 6px; opacity: 0; transition: opacity .1s;
+    background:
+      linear-gradient(var(--accent), var(--accent)) top left / 16px 4px, linear-gradient(var(--accent), var(--accent)) top left / 4px 16px,
+      linear-gradient(var(--accent), var(--accent)) top right / 16px 4px, linear-gradient(var(--accent), var(--accent)) top right / 4px 16px,
+      linear-gradient(var(--accent), var(--accent)) bottom left / 16px 4px, linear-gradient(var(--accent), var(--accent)) bottom left / 4px 16px,
+      linear-gradient(var(--accent), var(--accent)) bottom right / 16px 4px, linear-gradient(var(--accent), var(--accent)) bottom right / 4px 16px;
+    background-repeat: no-repeat; }
+  .felt .die.click::after { content: "Keep"; position: absolute; left: 50%; bottom: calc(100% + 16px); transform: translateX(-50%); background: #2f2f2f; color: #fff;
+    font-size: 15px; padding: 4px 12px; border-radius: 8px; white-space: nowrap; opacity: 0; transition: opacity .1s; pointer-events: none; }
+  .felt .die.click:hover::before, .felt .die.click:hover::after { opacity: 1; }
+  .shelf .die { width: 82%; height: 82%; padding: 12%; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,.5), inset 0 -3px 0 rgba(120,110,90,.25); }
+  .shelf .die i { width: 70%; height: 70%; } .shelf .die.one i.on { width: 85%; height: 85%; }
+  .shelf .die.click:hover { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .felt .die.tumble { animation: tumble .65s cubic-bezier(.2,.7,.3,1); }
+  /* dice fly in from the cup on the right */
+  @keyframes tumble {
+    0% { transform: translate(calc(-50% + 340px), calc(-50% + var(--fy))) rotate(calc(var(--rot) + 600deg)) scale(.8); }
+    70% { transform: translate(calc(-50% - 6px), -50%) rotate(calc(var(--rot) - 12deg)) scale(1.04); }
+    100% { transform: translate(-50%, -50%) rotate(var(--rot)) scale(1); }
+  }
+  @media (max-width: 560px) {
+    .playarea { grid-template-columns: 1fr; } .side.l { display: none; } .side.r { justify-content: center; margin-top: 34px; }
+    .reroll { background: linear-gradient(#ffe25a, var(--accent)); box-shadow: 0 4px 0 #b58f00; color: #2b2b2b; text-shadow: none; padding: 12px 36px; font-size: 20px; border-radius: 16px; }
+    .reroll .chev { color: #2b2b2b; text-shadow: none; font-size: 30px; }
+    .tray { border-radius: 34px; padding: 18px 18px 30px; } .felt { height: 180px; }
+    .felt .die { width: 50px; height: 50px; padding: 7px; border-radius: 9px; } .felt .die i { width: 9px; height: 9px; } .felt .die.one i.on { width: 12px; height: 12px; }
+    .sheet th.pl { width: 58px; } .sheet td.v { font-size: 20px; } .sheet td.cat { font-size: 13px; } .sheet th.turnc b { font-size: 24px; }
+  }
+
+  .log { width: 100%; background: rgba(248,245,238,.92); border-radius: 12px; padding: 8px 14px; font-size: 13px; max-height: 140px; overflow-y: auto; box-shadow: 0 4px 14px rgba(40,20,0,.25); margin-top: 18px; }
+  .log div { padding: 3px 0; border-bottom: 1px solid #e3dccd; }
+  .log div:last-child { border: 0; }
+
+  .modal { position: fixed; inset: 0; background: rgba(30,15,0,.55); display: flex; align-items: center; justify-content: center; z-index: 40; padding: 16px; }
+  .modal .box { background: var(--paper); border-radius: 18px; padding: 24px; max-width: 560px; width: 100%; max-height: 88vh; overflow-y: auto; line-height: 1.55; box-shadow: 0 20px 60px rgba(0,0,0,.4); }
+  .modal h3 { margin-top: 0; color: var(--felt); font-size: 24px; font-weight: 900; }
+  .rt { width: 100%; border-collapse: collapse; font-size: 14px; margin: 8px 0 12px; }
+  .rt td { padding: 6px 4px; border-bottom: 1px solid #e3dccd; vertical-align: top; }
+  .rt td:first-child { font-weight: 900; white-space: nowrap; padding-right: 12px; }
+  .podium { display: flex; flex-direction: column; gap: 8px; margin: 14px 0 20px; }
+  .podium div { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 14px; background: #ece5d6; font-size: 18px; }
+  .podium div.win { background: linear-gradient(90deg, #fff0a0, var(--yellow)); font-weight: 900; }
+  .podium .pts { margin-left: auto; font-weight: 900; font-size: 22px; }
+  .toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); background: #2b2b2b; color: #fff; padding: 10px 18px; border-radius: 12px; z-index: 50; }
+</style>
+</head>
+<body>
+
+<div id="nameScreen" class="center-box hidden">
+  <h1 class="logo">YACHT <span>DICE</span></h1>
+  <p class="muted">Roll five dice, keep the good ones, fill your scorecard.</p>
+  <input id="nameIn" placeholder="Your name" maxlength="16" style="width:100%;margin:14px 0">
+  <button id="goBtn" style="width:100%">Let's roll</button>
+  <p><a href="/" style="color:var(--muted)">← All games</a></p>
+</div>
+
+<div id="lobby" class="center-box hidden"></div>
+<div id="game" class="game hidden"></div>
+
+<div id="rules" class="modal hidden">
+  <div class="box">
+    <h3>How to play Yacht Dice</h3>
+    <p>The game lasts <b>12 turns</b>. On your turn, roll the five dice up to <b>3 times</b>. After each roll, tap dice to <b>keep</b> them (they move to the slots at the top of the tray), then reroll the rest. Tap a kept die to put it back.</p>
+    <p>When you're happy, or out of rolls, pick an <b>empty box</b> in your column of the scorecard. Each box can be used once, so sometimes you'll have to take a 0.</p>
+    <table class="rt">
+      <tr><td>Aces – Sixes</td><td>Total of the dice showing that number. Three 5s in Fives = 15.</td></tr>
+      <tr><td>+35 Bonus</td><td>If Aces through Sixes add up to <b>63 or more</b>. That's three of each number.</td></tr>
+      <tr><td>Choice</td><td>Total of all 5 dice. Any roll works.</td></tr>
+      <tr><td>4 of a Kind</td><td>At least 4 dice the same: total of all 5 dice.</td></tr>
+      <tr><td>Full House</td><td>3 of one number + 2 of another: total of all 5 dice.</td></tr>
+      <tr><td>S. Straight</td><td>4 in a row (1-2-3-4, 2-3-4-5 or 3-4-5-6): <b>15</b> points.</td></tr>
+      <tr><td>L. Straight</td><td>5 in a row (1-2-3-4-5 or 2-3-4-5-6): <b>30</b> points.</td></tr>
+      <tr><td>Yacht</td><td>All 5 dice the same: <b>50</b> points.</td></tr>
+    </table>
+    <p class="muted">On your turn, the yellow boxes in your column show what you'd score with the current dice. Highest total after 12 turns wins.</p>
+    <div style="text-align:right"><button data-act="closeRules">Got it</button></div>
+  </div>
+</div>
+
+<div id="over" class="modal hidden"><div class="box" id="overBox"></div></div>
+<div id="toast" class="toast hidden"></div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const UPPER = ['ones', 'twos', 'threes', 'fours', 'fives', 'sixes'];
+const LOWER = ['choice', 'fourKind', 'fullHouse', 'smallStraight', 'largeStraight', 'yacht'];
+const LABEL = { ones: 'Aces', twos: 'Deuces', threes: 'Threes', fours: 'Fours', fives: 'Fives', sixes: 'Sixes',
+  choice: 'Choice', fourKind: '4 of a Kind', fullHouse: 'Full House', smallStraight: 'S. Straight', largeStraight: 'L. Straight', yacht: 'Yacht' };
+// Dot patterns for the lower-section icons, as [x, y] on a 22x18 grid
+const LOWER_DOTS = {
+  choice: [[4, 3], [14, 3], [9, 9], [4, 15], [14, 15]],
+  fourKind: [[5, 5], [11, 5], [5, 13], [11, 13]],
+  fullHouse: [[3, 5], [9, 5], [15, 5], [6, 13], [12, 13]],
+  smallStraight: [[3, 3], [8, 7], [13, 11], [18, 15]],
+  largeStraight: [[2, 2], [6, 5.5], [10, 9], [14, 12.5], [18, 16]],
+  yacht: [[11, 2], [5, 7], [17, 7], [8, 15], [14, 15]],
+};
+const PCOL = ['var(--p0)', 'var(--p1)', 'var(--p2)', 'var(--p3)'];
+// Which of the 9 grid cells hold a pip for each face
+const PIPS = { 1: [4], 2: [2, 6], 3: [2, 4, 6], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+
+let pid = localStorage.getItem('hub_pid');
+if (!pid) { pid = (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now()); localStorage.setItem('hub_pid', pid); }
+$('nameIn').value = localStorage.getItem('hub_name') || '';
+const params = new URLSearchParams(location.search);
+let roomCode = (params.get('room') || '').toUpperCase();
+let wantCreate = params.has('create');
+
+const socket = io();
+let S = null;
+let seenRoll = null;     // last rollId we animated
+let tumbling = 0;        // timestamp until which dice faces flicker
+let lastScored = null;   // last score event we flashed
+let myHover = null;
+
+function toast(m) { const t = $('toast'); t.textContent = m; t.classList.remove('hidden'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.add('hidden'), 2600); }
+function show(id) { ['nameScreen', 'lobby', 'game'].forEach(x => $(x).classList.toggle('hidden', x !== id)); }
+const send = (type, data = {}) => socket.emit('action', { type, ...data });
+
+function enter() {
+  const name = localStorage.getItem('hub_name');
+  if (!name) return show('nameScreen');
+  if (roomCode) socket.emit('join', { code: roomCode, name, playerId: pid });
+  else if (wantCreate) { wantCreate = false; socket.emit('create', { game: 'yacht', name, playerId: pid }); }
+  else location.href = '/';
+}
+$('goBtn').onclick = () => { const n = $('nameIn').value.trim(); if (!n) return toast('Enter your name'); localStorage.setItem('hub_name', n); enter(); };
+$('nameIn').addEventListener('keydown', e => { if (e.key === 'Enter') $('goBtn').click(); });
+
+socket.on('connect', enter);
+socket.on('state', s => {
+  if (s.game !== 'yacht') { location.href = `/${s.game}.html?room=${s.code}`; return; }
+  roomCode = s.code;
+  if (!params.get('room')) history.replaceState(null, '', `?room=${s.code}`);
+  const g = s.g;
+  if (g) {
+    if (seenRoll !== null && g.rollId > seenRoll) startTumble();
+    seenRoll = g.rollId;
+  } else seenRoll = null;
+  S = s;
+  render();
+});
+socket.on('errorMsg', toast);
+socket.on('noRoom', m => { alert(m); location.href = '/'; });
+socket.on('left', () => { location.href = '/'; });
+socket.on('kicked', () => { alert('You were removed from the room.'); location.href = '/'; });
+
+// ---------- dice helpers ----------
+function dieHTML(v, cls = '', attrs = '', style = '') {
+  const on = PIPS[v] || [];
+  return `<div class="die ${v === 1 ? 'one' : ''} ${cls}" ${attrs} style="${style}">${Array.from({ length: 9 }, (_, i) => `<i class="${on.includes(i) ? 'on' : ''}"></i>`).join('')}</div>`;
+}
+const miniDie = v => `<span class="md">${Array.from({ length: 9 }, (_, i) => `<i class="${PIPS[v].includes(i) ? 'on' : ''}"></i>`).join('')}</span>`;
+const dotIcon = k => `<svg class="pat" viewBox="0 0 22 18">${LOWER_DOTS[k].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2" fill="#333"/>`).join('')}</svg>`;
+const badge = (players, id, cls = '') => {
+  const i = players.findIndex(p => p.id === id);
+  return `<span class="badge ${cls}" style="background:${PCOL[i % 4]}">P${i + 1}</span>`;
+};
+// Same slight tilt on every screen for a given roll
+const rnd = seed => { const x = Math.sin(seed * 12.9898) * 43758.5453; return x - Math.floor(x); };
+function startTumble() {
+  tumbling = Date.now() + 650;
+  clearInterval(startTumble.iv);
+  startTumble.iv = setInterval(() => {
+    if (Date.now() > tumbling) { clearInterval(startTumble.iv); tumbling = 0; }
+    renderDice();
+  }, 70);
+}
+
+// ---------- render ----------
+function render() {
+  if (!S) return;
+  if (S.phase === 'lobby') { $('over').classList.add('hidden'); return renderLobby(); }
+  renderGame();
+}
+
+function renderLobby() {
+  show('lobby');
+  const s = S, host = s.hostId === s.you;
+  $('lobby').innerHTML = `
+    <h1 class="logo" style="font-size:38px">YACHT <span>DICE</span></h1>
+    <div class="muted" style="margin-top:14px">ROOM CODE · click to copy invite link</div>
+    <div class="code" data-act="copy">${s.code}</div>
+    <div class="muted">${s.players.length}/${s.max} players · 1 player = solo high-score run</div>
+    <ul class="plist">${s.players.map((p, i) => `<li><span style="display:flex;align-items:center;gap:10px"><span class="badge" style="background:${PCOL[i % 4]}">P${i + 1}</span>${p.id === s.hostId ? '👑 ' : ''}${esc(p.name)}${p.id === s.you ? ' <span class="muted">(you)</span>' : ''}</span>
+      ${host && p.id !== s.you ? `<button class="ghost small" data-act="kick" data-id="${p.id}">Remove</button>` : ''}</li>`).join('')}</ul>
+    <div style="display:flex;gap:8px;justify-content:center">
+      ${host ? `<button data-act="start">Start game</button>` : '<span class="muted" style="align-self:center">Waiting for the host…</span>'}
+      <button class="ghost" data-act="rules">Rules</button>
+      <button class="ghost" data-act="leave">Leave</button>
+    </div>`;
+}
+
+function renderGame() {
+  show('game');
+  const s = S, g = s.g, host = s.hostId === s.you;
+  const playing = g.phase === 'playing';
+  const cur = g.players.find(p => p.id === g.turn);
+  const myTurn = playing && g.turn === s.you;
+  const rolled = g.rollsLeft < 3;
+  const flash = g.last && (!lastScored || lastScored.id !== g.last.id || lastScored.pid !== g.last.pid) ? g.last : null;
+  lastScored = g.last;
+  const cols = g.players.length;
+
+  // --- scorecard ---
+  const head = `<tr><th class="turnc">Turn<b>${Math.min(g.round, g.rounds)}/${g.rounds}</b></th>${g.players.map(p =>
+    `<th class="pl ${p.id === g.turn && playing ? 'now' : ''}">${badge(g.players, p.id)}<span class="pn ${p.connected ? '' : 'off'}">${p.connected ? esc(p.name) : 'offline'}${p.id === s.you ? ' ★' : ''}</span></th>`).join('')}</tr>`;
+  const row = (k, icon) => {
+    const hl = g.hover === k && playing;
+    return `<tr class="${hl ? 'hl' : ''}"><td class="cat"><span class="ci">${icon}</span>${LABEL[k]}</td>${g.players.map(p => {
+      const v = p.sheet[k], now = p.id === g.turn && playing;
+      const just = flash && flash.pid === p.id && flash.cat === k;
+      if (v !== null) return `<td class="v ${now ? 'now' : ''} ${just ? 'just' : ''}">${v}</td>`;
+      if (now && g.preview) {
+        return `<td class="v pv now ${myTurn ? 'pick' : ''}" ${myTurn ? `data-act="score" data-cat="${k}" data-hover="${k}"` : ''}>${g.preview[k]}</td>`;
+      }
+      return `<td class="v ${now ? 'now' : ''}"></td>`;
+    }).join('')}</tr>`;
+  };
+  const sheet = `<div class="sheet"><table>
+    ${head}
+    <tr class="cats"><td>Categories</td>${'<td class="blank"></td>'.repeat(cols)}</tr>
+    ${UPPER.map((k, i) => row(k, miniDie(i + 1))).join('')}
+    <tr class="sub"><td class="cat">Subtotal</td>${g.players.map(p => `<td class="v ${p.upper >= g.bonusAt ? 'got' : ''}">${p.upper}/${g.bonusAt}</td>`).join('')}</tr>
+    <tr class="sub"><td class="cat">+${g.bonus} Bonus</td>${g.players.map(p => `<td class="v ${p.bonus ? 'got' : ''}">${p.bonus ? `+${p.bonus}` : ''}</td>`).join('')}</tr>
+    <tr class="note"><td colspan="${cols + 1}">Bonus if ${miniDie(1)} – ${miniDie(6)} total ${g.bonusAt} or more</td></tr>
+    ${LOWER.map(k => row(k, dotIcon(k))).join('')}
+    <tr class="total"><td class="cat">Total</td>${g.players.map(p => `<td class="v ${p.id === g.turn && playing ? 'now' : ''}">${p.total}</td>`).join('')}</tr>
+  </table></div>`;
+
+  // --- board around the tray ---
+  const allHeld = rolled && g.held.every(Boolean);
+  const canRoll = myTurn && g.rollsLeft > 0 && !allHeld;
+  const leftHint = myTurn && rolled ? 'Choose category' : '';
+  const rollsLeft = playing ? `<span class="left"><svg width="24" height="24" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4" fill="#fff"/><g fill="#333"><circle cx="8" cy="8" r="1.8"/><circle cx="16" cy="8" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="8" cy="16" r="1.8"/><circle cx="16" cy="16" r="1.8"/></g></svg>${g.rollsLeft} left</span>` : '';
+  const whose = playing ? (myTurn ? 'Your turn' : `${esc(cur.name)}'s turn`) : '🏁 Game over';
+  const centerBtn = playing && myTurn && !rolled ? `<button class="rollbig" data-act="roll">ROLL</button>`
+    : (!playing && host ? `<div style="display:flex;gap:8px;margin-top:10px"><button data-act="restart">Play again</button><button class="ghost" data-act="lobby">Back to lobby</button></div>` : '');
+
+  $('game').innerHTML = `
+    <header>
+      <a class="t" href="/" title="All games">YACHT DICE</a>
+      <span class="room">Room <b data-act="copy">${s.code}</b></span>
+      <span class="sp"></span>
+      <button class="ghost small" data-act="rules">Rules</button>
+      <button class="ghost small" data-act="leave">Leave</button>
+    </header>
+    <div class="layout">
+      ${sheet}
+      <div class="board">
+        <div class="topline"><span>${whose}</span><span class="sp"></span>${rollsLeft}</div>
+        <div class="playarea">
+          <div class="side l ${leftHint ? '' : 'dim'}">${leftHint ? '<span class="chev">‹‹</span>' + leftHint : ''}</div>
+          <div class="tray">
+            <div class="shelf" id="shelf"></div>
+            <div class="felt" id="felt"></div>
+            ${playing ? `<div class="pb">${badge(g.players, g.turn)}</div>` : ''}
+          </div>
+          <div class="side r">${myTurn && rolled ? `<button class="reroll" data-act="roll" ${canRoll ? '' : 'disabled'}>Reroll<span class="chev">››</span></button>` : ''}</div>
+        </div>
+        ${centerBtn}
+        <div class="log">${g.log.slice().reverse().map(l => `<div>${esc(l)}</div>`).join('')}</div>
+      </div>
+    </div>`;
+  renderDice();
+  renderOver();
+}
+
+// Dice only (re-run quickly during the tumble animation)
+function renderDice() {
+  const felt = $('felt'), shelf = $('shelf');
+  if (!felt || !S || !S.g) return;
+  const g = S.g, myTurn = g.phase === 'playing' && g.turn === S.you;
+  const rolled = g.rollsLeft < 3;
+  const canHold = myTurn && rolled && g.rollsLeft > 0;
+  const flicker = tumbling && Date.now() < tumbling;
+  shelf.innerHTML = g.dice.map((v, i) => `<div class="slot">${rolled && g.held[i] ? dieHTML(v, canHold ? 'click' : '', canHold ? `data-act="hold" data-i="${i}" title="Put back"` : '') : ''}</div>`).join('');
+  if (!rolled) {
+    felt.innerHTML = `<div class="hint">${g.phase === 'over' ? '' : (myTurn ? 'Press ROLL to throw the dice' : 'Waiting for the throw…')}</div>`;
+    return;
+  }
+  // Mid-tumble: keep the animating elements and just flicker their faces
+  if (flicker && renderDice.anim === g.rollId && felt.querySelector('.die')) {
+    felt.querySelectorAll('.die').forEach(d => setFace(d, 1 + Math.floor(Math.random() * 6)));
+    return;
+  }
+  // Loose dice line up in a row across the felt
+  const loose = g.dice.map((v, i) => i).filter(i => !g.held[i]);
+  felt.innerHTML = loose.map((i, k) => {
+    const left = 50 + (k - (loose.length - 1) / 2) * 19;
+    const rot = (rnd(g.rollId * 17 + i) - .5) * 10;
+    const fy = Math.round((rnd(g.rollId * 19 + i) - .5) * 160);
+    const face = flicker ? 1 + Math.floor(Math.random() * 6) : g.dice[i];
+    return dieHTML(face, `${canHold ? 'click' : ''} ${flicker ? 'tumble' : ''}`, canHold ? `data-act="hold" data-i="${i}"` : '',
+      `left:${left}%;top:52%;--rot:${rot}deg;--fy:${fy}px`);
+  }).join('');
+  renderDice.anim = flicker ? g.rollId : null;
+}
+function setFace(el, v) {
+  el.classList.toggle('one', v === 1);
+  el.querySelectorAll('i').forEach((p, k) => p.classList.toggle('on', PIPS[v].includes(k)));
+}
+
+function renderOver() {
+  const g = S.g, host = S.hostId === S.you;
+  if (g.phase !== 'over') return $('over').classList.add('hidden');
+  if (!$('over').classList.contains('hidden') || renderOver.closed === g.rollId) return;
+  const ranked = g.players.slice().sort((a, b) => b.total - a.total);
+  const medal = ['🥇', '🥈', '🥉', '4️⃣'];
+  $('overBox').innerHTML = `<h3>${g.winners.includes(S.you) ? '🎉 You win!' : `🏆 ${ranked.filter(p => g.winners.includes(p.id)).map(p => esc(p.name)).join(' & ')} win${g.winners.length > 1 ? '' : 's'}!`}</h3>
+    <div class="podium">${ranked.map((p, i) => `<div class="${g.winners.includes(p.id) ? 'win' : ''}"><span>${medal[i] || ''}</span>${badge(g.players, p.id)}<span>${esc(p.name)}</span><span class="muted">${p.bonus ? `incl. +${p.bonus} bonus` : ''}</span><span class="pts">${p.total}</span></div>`).join('')}</div>
+    <div style="display:flex;gap:8px;justify-content:flex-end">
+      <button class="ghost" data-act="closeOver">See scorecard</button>
+      ${host ? '<button data-act="restart">Play again</button>' : ''}
+    </div>`;
+  $('over').classList.remove('hidden');
+}
+
+// ---------- input ----------
+document.addEventListener('click', e => {
+  if (e.target.classList.contains('modal')) {
+    if (e.target.id === 'over') renderOver.closed = S.g.rollId;
+    return e.target.classList.add('hidden');
+  }
+  const el = e.target.closest('[data-act]'); if (!el) return;
+  switch (el.dataset.act) {
+    case 'rules': return $('rules').classList.remove('hidden');
+    case 'closeRules': return $('rules').classList.add('hidden');
+    case 'closeOver': renderOver.closed = S.g.rollId; return $('over').classList.add('hidden');
+    case 'copy': {
+      const link = `${location.origin}/yacht.html?room=${S.code}`;
+      navigator.clipboard?.writeText(link).then(() => toast('Invite link copied!'), () => toast(link)); return;
+    }
+    case 'start': return socket.emit('start');
+    case 'restart': renderOver.closed = null; $('over').classList.add('hidden'); return send('restart');
+    case 'lobby': return socket.emit('backToLobby');
+    case 'kick': return socket.emit('kick', { targetId: el.dataset.id });
+    case 'leave': if (confirm('Leave the room?')) socket.emit('leave'); return;
+    case 'roll': return send('roll');
+    case 'hold': return send('hold', { index: +el.dataset.i });
+    case 'score': myHover = null; return send('score', { cat: el.dataset.cat });
+  }
+});
+// Show other players which box you're considering
+document.addEventListener('mouseover', e => {
+  if (!S || !S.g || S.g.turn !== S.you) return;
+  const cell = e.target.closest('[data-hover]');
+  const cat = cell ? cell.dataset.hover : null;
+  if (cat !== myHover) { myHover = cat; send('hover', { cat }); }
+});
+document.addEventListener('keydown', e => {
+  if (e.code === 'Space' && S && S.g && S.g.phase === 'playing' && S.g.turn === S.you && S.g.rollsLeft > 0 && document.activeElement.tagName !== 'INPUT') { e.preventDefault(); send('roll'); }
+});
+</script>
+</body>
+</html>

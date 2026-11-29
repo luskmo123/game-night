@@ -26,6 +26,8 @@
   .cover small { position: absolute; bottom: 10px; right: 12px; font-size: 12px; letter-spacing: 0; font-weight: 600; opacity: .85; }
   .gang { background: radial-gradient(ellipse, #1b6b4f, #0b2e23); color: #e8b64c; }
   .coup { background: linear-gradient(135deg, #3d0d1a, #12060a); color: #d9b46a; font-family: Georgia, serif; }
+  .yacht { background: radial-gradient(ellipse at 50% 40%, #2a9466, #135c3f); color: #fff; font-family: Nunito, system-ui, sans-serif; }
+  .yacht b { color: #ffb03a; }
   .soon { background: repeating-linear-gradient(45deg, #24212f 0 10px, #1f1c2b 10px 20px); color: #555; }
   .body { padding: 16px; flex: 1; display: flex; flex-direction: column; gap: 10px; }
   .meta { color: var(--muted); font-size: 13px; }
@@ -62,6 +64,14 @@
         <div class="meta">👥 2–6 players · ⏱ 15 min · ⚔️ Last one standing</div>
         <div class="desc">Claim any character, lie about the rest. Steal, assassinate and call out bluffs until only one remains.</div>
         <button data-game="coup">Create room</button>
+      </div>
+    </div>
+    <div class="game">
+      <div class="cover yacht">YACHT <b>&nbsp;DICE</b><small>🎲 dice</small></div>
+      <div class="body">
+        <div class="meta">👥 1–4 players · ⏱ 15 min · 🏆 High score</div>
+        <div class="desc">Roll five dice up to three times, keep the ones you like, and fill a 12-box scorecard. Score a Yacht for 50!</div>
+        <button data-game="yacht">Create room</button>
       </div>
     </div>
     <div class="game">

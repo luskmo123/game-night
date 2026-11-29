@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Unmatched: Brains & Brawn — Game Night</title>
+<title>Unmatched — Game Night</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Oswald:wght@400;500;700&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
 <style>
@@ -23,22 +23,27 @@
   button.ghost { background: var(--panel2); color: var(--txt); box-shadow: 0 3px 0 #0a0c18; }
   button.red { background: linear-gradient(#f2555a, #c9232c); color: #fff; box-shadow: 0 3px 0 #7a0f16; }
   button.small { padding: 6px 11px; font-size: 13px; }
+  button.on { outline: 3px solid var(--gold); }
   input { font: inherit; padding: 11px 14px; border-radius: 10px; border: 2px solid #3a3f66; background: #0f1226; color: var(--txt); outline: none; }
   .hidden { display: none !important; }
   .muted { color: var(--muted); font-size: 14px; }
   .title { font-family: Bangers, Impact, sans-serif; font-weight: 400; letter-spacing: 1.5px; color: var(--gold); margin: 0;
     text-shadow: 3px 3px 0 #a3171f, 6px 6px 0 rgba(0,0,0,.4); }
-  .center-box { max-width: 560px; margin: 6vh auto; padding: 26px; background: var(--panel); border-radius: 20px; border: 1px solid var(--line); box-shadow: 0 20px 60px rgba(0,0,0,.5); }
+  .center-box { max-width: 600px; margin: 5vh auto; padding: 26px; background: var(--panel); border-radius: 20px; border: 1px solid var(--line); box-shadow: 0 20px 60px rgba(0,0,0,.5); }
   .center-box .title { font-size: 50px; text-align: center; line-height: .95; }
   .sub { text-align: center; color: var(--muted); margin: 8px 0 20px; }
   .lbl { font-size: 12px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--muted); margin: 14px 0 6px; }
   .roomrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: #0f1226; border-radius: 14px; padding: 12px 16px; }
   .code { font-family: Bangers, sans-serif; font-size: 40px; letter-spacing: 6px; color: var(--gold); cursor: pointer; }
-  .seats { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: center; }
-  .seat { background: #0f1226; border-radius: 14px; padding: 14px 10px; text-align: center; border: 2px solid var(--line); min-height: 110px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
+  .seats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .seat { background: #0f1226; border-radius: 14px; padding: 12px 10px; text-align: center; border: 2px solid var(--line); min-height: 92px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; }
   .seat.empty { opacity: .5; border-style: dashed; }
-  .seat .av { font-size: 34px; }
-  .vs { font-family: Bangers, sans-serif; font-size: 40px; color: var(--red); text-shadow: 2px 2px 0 #000; }
+  .seat .av { font-size: 30px; }
+  .modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .mode { background: #0f1226; border: 2px solid var(--line); border-radius: 12px; padding: 10px; text-align: center; font-size: 13px; color: var(--muted); }
+  .mode b { display: block; font-family: Bangers, sans-serif; font-size: 22px; letter-spacing: 1px; color: var(--txt); font-weight: 400; }
+  .mode.on { border-color: var(--gold); color: var(--txt); box-shadow: 0 0 0 3px rgba(255,207,63,.15); }
+  .mode.can { cursor: pointer; } .mode.off { opacity: .4; }
   .lobbybtns { display: flex; justify-content: space-between; gap: 10px; margin-top: 18px; flex-wrap: wrap; }
   .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #000d; color: #fff; padding: 10px 18px; border-radius: 12px; z-index: 99; max-width: 90vw; text-align: center; }
 
@@ -48,49 +53,49 @@
   .topbar .title { font-size: 30px; flex: 1; text-shadow: 2px 2px 0 #a3171f; }
   .topbar .title small { font-family: Nunito, sans-serif; font-size: 13px; color: var(--muted); text-shadow: none; letter-spacing: 0; }
   .main { display: grid; grid-template-columns: minmax(0, 1fr) 290px; gap: 12px; align-items: start; }
-  .side { display: flex; flex-direction: column; gap: 10px; }
-  .pl { background: var(--panel); border-radius: 14px; padding: 10px; border: 2px solid var(--line); display: grid; grid-template-columns: 58px 1fr; gap: 4px 10px; position: relative; }
+  .side { display: flex; flex-direction: column; gap: 8px; }
+  .pl { background: var(--panel); border-radius: 14px; padding: 9px; border: 2px solid var(--line); display: grid; grid-template-columns: 54px 1fr; gap: 3px 9px; position: relative; }
   .pl.turn { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(255,207,63,.18); }
-  .pl .por { grid-row: span 3; width: 58px; height: 58px; border-radius: 50%; overflow: hidden; border: 3px solid var(--c, #888); background: #000; }
+  .pl.out { opacity: .45; filter: grayscale(.8); }
+  .pl .por { grid-row: span 3; width: 54px; height: 54px; border-radius: 50%; overflow: hidden; border: 3px solid var(--c, #888); background: #000; box-shadow: 0 0 0 3px var(--pc); }
   .pl .por svg { width: 100%; height: 100%; display: block; }
-  .pl .nm { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pl .nm { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .pl .nm em { color: var(--muted); font-style: normal; font-size: 12px; }
-  .pl .hn { font-family: Bangers, sans-serif; letter-spacing: 1px; color: var(--c); font-size: 17px; line-height: 1; }
+  .pl .hn { font-family: Bangers, sans-serif; letter-spacing: 1px; color: var(--c); font-size: 17px; line-height: 1; padding-right: 40px; }
   .hpbar { display: flex; align-items: center; gap: 6px; font-size: 12px; }
-  .hpbar .bar { flex: 1; height: 9px; border-radius: 6px; background: #000; overflow: hidden; }
+  .hpbar .who { width: 50px; font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hpbar .bar { flex: 1; height: 9px; border-radius: 6px; background: #000; overflow: hidden; min-width: 30px; }
   .hpbar .bar i { display: block; height: 100%; background: linear-gradient(90deg, #3ad06a, #9cf06a); transition: width .4s; }
   .hpbar.low .bar i { background: linear-gradient(90deg, #e2312f, #ff7a3a); }
-  .hpbar b { min-width: 38px; text-align: right; }
-  .pl .stats { grid-column: 1 / -1; display: flex; gap: 6px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin-top: 2px; }
-  .pl .stats span { background: #0f1226; border-radius: 8px; padding: 2px 8px; }
+  .hpbar b { min-width: 36px; text-align: right; }
+  .pl .stats { grid-column: 1 / -1; display: flex; gap: 5px; flex-wrap: wrap; font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+  .pl .stats span { background: #0f1226; border-radius: 8px; padding: 2px 7px; }
   .pl .stats .disc { cursor: pointer; text-decoration: underline dotted; }
-  .pips { position: absolute; right: 10px; top: 10px; display: flex; gap: 3px; }
-  .pips i { width: 12px; height: 12px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 6px var(--gold); }
-  .logbox { background: var(--panel); border-radius: 14px; padding: 8px 10px; border: 1px solid var(--line); max-height: 320px; overflow: auto; font-size: 12.5px; font-weight: 700; }
+  .pl .stats .hot { color: var(--txt); background: #2a2350; }
+  .pl .tm { position: absolute; left: 6px; top: -9px; font-size: 10px; padding: 1px 7px; border-radius: 6px; background: var(--pc); color: #000; font-weight: 900; }
+  .pips { position: absolute; right: 9px; top: 9px; display: flex; gap: 3px; }
+  .pips i { width: 11px; height: 11px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 6px var(--gold); }
+  .logbox { background: var(--panel); border-radius: 14px; padding: 8px 10px; border: 1px solid var(--line); max-height: 300px; overflow: auto; font-size: 12.5px; font-weight: 700; }
   .logbox div { padding: 3px 0; border-bottom: 1px solid var(--line); }
   .logbox div:last-child { border: 0; }
 
   /* ---------- board ---------- */
   .boardwrap { position: relative; border-radius: 16px; overflow: hidden; box-shadow: 0 10px 40px rgba(0,0,0,.6); background: #3b2414; }
   #board { display: block; width: 100%; height: auto; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
-  #board .sp { cursor: default; }
-  #board .sp.hl { cursor: pointer; }
   #board .hlring { fill: none; stroke: #ffe14d; stroke-width: 11; stroke-dasharray: 26 14; animation: march 1s linear infinite; pointer-events: none; }
   @keyframes march { to { stroke-dashoffset: -40; } }
-  #board .fig { transition: transform .55s cubic-bezier(.3,.8,.3,1.1); cursor: default; }
-  #board .fig.sel, #board .fig.tgt { cursor: pointer; }
+  #board .fig { transition: transform .55s cubic-bezier(.3,.8,.3,1.1); }
   #board .fig .ring2 { fill: none; stroke-width: 9; opacity: 0; }
-  #board .fig.sel .ring2 { opacity: 1; stroke: #ffe14d; stroke-dasharray: 20 10; animation: march 1s linear infinite; }
-  #board .fig.tgt .ring2 { opacity: 1; stroke: #ff3b3b; stroke-dasharray: 20 10; animation: march .8s linear infinite; }
-  #board .fig.ghost { opacity: .55; }
+  #board .fig.sel { cursor: pointer; } #board .fig.sel .ring2 { opacity: 1; stroke: #ffe14d; stroke-dasharray: 20 10; animation: march 1s linear infinite; }
+  #board .fig.tgt { cursor: pointer; } #board .fig.tgt .ring2 { opacity: 1; stroke: #ff3b3b; stroke-dasharray: 20 10; animation: march .8s linear infinite; }
   #board .item { cursor: pointer; }
   .clash { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; background: rgba(8,8,18,.88);
-    padding: 10px 14px; border-radius: 16px; border: 2px solid rgba(255,207,63,.5); box-shadow: 0 10px 30px rgba(0,0,0,.6); z-index: 5; pointer-events: auto; }
-  .clash .ucard { --w: 128px; }
+    padding: 10px 14px; border-radius: 16px; border: 2px solid rgba(255,207,63,.5); box-shadow: 0 10px 30px rgba(0,0,0,.6); z-index: 5; }
+  .clash .ucard, .clash .none { --w: 128px; width: 128px; }
   .clash .vsx { font-family: Bangers, sans-serif; font-size: 36px; color: var(--red); text-shadow: 2px 2px 0 #000; text-align: center; line-height: 1; }
   .clash .vsx small { display: block; font-family: Nunito, sans-serif; font-size: 13px; color: #fff; margin-top: 6px; max-width: 120px; }
   .clash .dmg { font-family: Bangers, sans-serif; font-size: 30px; color: var(--gold); }
-  .clash .none { width: 128px; aspect-ratio: 5/7; border-radius: 10px; border: 3px dashed #555; display: grid; place-items: center; color: #888; font-size: 13px; text-align: center; padding: 8px; }
+  .clash .none { aspect-ratio: 5/7; border-radius: 10px; border: 3px dashed #555; display: grid; place-items: center; color: #888; font-size: 13px; text-align: center; padding: 8px; }
   .clash .close { position: absolute; right: 6px; top: 4px; background: none; box-shadow: none; color: #aaa; padding: 2px 6px; font-size: 16px; }
 
   /* ---------- prompt + hand ---------- */
@@ -99,28 +104,32 @@
   .prompt .msg { flex: 1; min-width: 200px; font-size: 15px; }
   .prompt .msg small { display: block; color: var(--muted); font-size: 12.5px; font-weight: 700; margin-top: 2px; }
   .prompt .btns { display: flex; gap: 8px; flex-wrap: wrap; }
-  .handwrap { margin-top: 10px; }
   .hand { display: flex; gap: 10px; padding: 18px 6px 10px; overflow-x: auto; scroll-snap-type: x proximity; }
   .hand .ucard { --w: 168px; flex: 0 0 auto; scroll-snap-align: start; transition: transform .15s, box-shadow .15s, opacity .15s; }
   .hand .ucard.can { cursor: pointer; }
   .hand .ucard.can:hover { transform: translateY(-8px); }
   .hand .ucard.dim { opacity: .45; filter: saturate(.6); }
-  .hand .ucard.picked { transform: translateY(-14px); box-shadow: 0 0 0 4px var(--gold), 0 10px 24px rgba(0,0,0,.6); }
-  .pickrow { display: flex; gap: 8px; overflow-x: auto; padding: 4px 0; width: 100%; }
-  .pickrow .ucard { --w: 120px; flex: 0 0 auto; cursor: pointer; }
+  .hand .ucard.picked, .pickrow .ucard.picked { transform: translateY(-14px); box-shadow: 0 0 0 4px var(--gold), 0 10px 24px rgba(0,0,0,.6); }
+  .pickrow { display: flex; gap: 8px; overflow-x: auto; padding: 14px 2px 4px; width: 100%; }
+  .pickrow .ucard { --w: 120px; flex: 0 0 auto; cursor: pointer; transition: transform .15s; }
+  .pickrow .ucard.dim { opacity: .4; cursor: default; }
+  .mate { margin-top: 4px; }
+  .mate .lbl { margin: 6px 4px 0; }
+  .mate .hand { padding-top: 6px; } .mate .hand .ucard { --w: 110px; }
 
   /* ---------- the cards: same layout as the real Unmatched cards ---------- */
   .ucard { position: relative; width: var(--w, 160px); aspect-ratio: 5 / 7; container-type: inline-size; background: var(--cream); border-radius: calc(var(--w, 160px) * .07);
     box-shadow: 0 4px 12px rgba(0,0,0,.5); user-select: none; color: #fff; font-family: Oswald, "Arial Narrow", sans-serif; }
+  .ucard.trick { background: #e9efe0; }
   .ucard .art { position: absolute; left: 4.5cqw; right: 4.5cqw; top: 4.5cqw; height: 55%; border-radius: 4cqw 4cqw 0 0; overflow: hidden; background: #333; }
   .ucard .art svg { width: 100%; height: 100%; display: block; }
   .ucard .ban { position: absolute; left: 9cqw; top: 4.5cqw; width: 14cqw; display: flex; flex-direction: column; align-items: center; filter: drop-shadow(0 .6cqw .6cqw rgba(0,0,0,.45)); }
   .ucard .ty { width: 100%; padding: 1.6cqw 0 1.2cqw; display: flex; flex-direction: column; align-items: center; gap: .4cqw; }
   .ucard .ty svg { width: 9cqw; height: 9cqw; }
   .ucard .ty b { font-size: 11cqw; line-height: 1; font-weight: 700; }
+  .ucard .ty .orb { width: 7cqw; height: 7cqw; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #9ff7e6, #138a7a); border: .6cqw solid #fff; margin-top: .6cqw; }
   .ucard .who { width: 100%; background: #1d1d20; padding: 2cqw 0 6cqw; clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 4cqw), 0 100%);
-    writing-mode: vertical-rl; transform: rotate(180deg); text-align: center; font-weight: 700; font-size: 5.6cqw; letter-spacing: .3cqw; text-transform: uppercase; white-space: nowrap; }
-  .ucard .who { transform: none; writing-mode: initial; display: flex; justify-content: center; }
+    display: flex; justify-content: center; font-weight: 700; font-size: 5.6cqw; letter-spacing: .3cqw; text-transform: uppercase; white-space: nowrap; }
   .ucard .who span { writing-mode: vertical-rl; transform: rotate(180deg); display: block; }
   .ucard.t-attack .ty { background: var(--atk); } .ucard.t-versatile .ty { background: var(--ver); }
   .ucard.t-defense .ty { background: var(--def); } .ucard.t-scheme .ty { background: var(--sch); }
@@ -129,25 +138,32 @@
   .ucard .tx { position: absolute; left: 4.5cqw; right: 4.5cqw; bottom: 4.5cqw; top: calc(4.5cqw + 55%); background: #1d1d20; border-radius: 0 0 4cqw 4cqw; padding: 3cqw 5cqw 2cqw; display: flex; flex-direction: column; }
   .ucard .nm { font-weight: 700; font-size: 7.2cqw; text-transform: uppercase; line-height: 1.05; padding-right: 10cqw; border-bottom: .5cqw solid rgba(255,255,255,.75); padding-bottom: 1.2cqw; }
   .ucard .ef { font-size: 5.5cqw; line-height: 1.22; margin-top: 1.6cqw; flex: 1; overflow: hidden; font-weight: 400; }
-  .ucard .ef b { font-weight: 700; }
   .ucard .ef.long { font-size: 4.7cqw; line-height: 1.18; }
+  .ucard .ef.xl { font-size: 4.2cqw; line-height: 1.14; }
+  .ucard .ef b { font-weight: 700; }
+  .ucard .ef .tag { display: inline-block; font-size: .8em; font-weight: 700; padding: 0 1.2cqw; border-radius: 1cqw; background: #5f9a3a; margin-right: .6cqw; }
+  .ucard .ef .tag.not { background: #8a3a3a; }
+  .ucard .ef .lv { display: inline-block; min-width: 1.4em; text-align: center; border-radius: 50%; background: #138a7a; border: .4cqw solid #9ff7e6; font-weight: 700; font-size: .85em; margin-right: .5cqw; }
+  .ucard .ef .og { color: #ffb84d; }
   .ucard .ft { font-size: 3.6cqw; text-align: right; font-weight: 700; letter-spacing: .2cqw; opacity: .85; }
   .ucard.back { background: #1b1440; border: calc(var(--w, 160px) * .045) solid var(--cream); display: grid; place-items: center; }
   .ucard.back .bk { font-family: Bangers, sans-serif; color: var(--gold); font-size: 13cqw; text-align: center; line-height: .9; text-shadow: .6cqw .6cqw 0 #a3171f; }
   .ucard.back .bk small { display: block; font-family: Nunito, sans-serif; color: #fff; font-size: 7cqw; text-shadow: none; margin-top: 3cqw; }
 
   /* ---------- hero pick ---------- */
-  .picks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 14px; }
-  .hcard { background: var(--panel); border: 3px solid var(--line); border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 8px; position: relative; }
+  .picks { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; margin-top: 12px; }
+  .hcard { background: var(--panel); border: 3px solid var(--line); border-radius: 18px; padding: 12px; display: flex; flex-direction: column; gap: 7px; position: relative; transition: transform .12s, border-color .12s; }
   .hcard.can { cursor: pointer; } .hcard.can:hover { border-color: var(--c); transform: translateY(-3px); }
   .hcard.taken { opacity: .55; }
-  .hcard .bigpor { width: 100%; aspect-ratio: 1; border-radius: 14px; overflow: hidden; border: 3px solid var(--c); }
+  .hcard .bigpor { width: 100%; aspect-ratio: 1.3; border-radius: 14px; overflow: hidden; border: 3px solid var(--c); }
   .hcard .bigpor svg { width: 100%; height: 100%; display: block; }
-  .hcard h3 { font-family: Bangers, sans-serif; font-weight: 400; letter-spacing: 1.5px; font-size: 30px; margin: 0; color: var(--c); }
-  .hcard .chips { display: flex; gap: 6px; flex-wrap: wrap; font-size: 12.5px; }
+  .hcard h3 { font-family: Bangers, sans-serif; font-weight: 400; letter-spacing: 1.5px; font-size: 27px; margin: 0; color: var(--c); line-height: 1; }
+  .hcard h3 small { font-size: .55em; }
+  .hcard .set { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+  .hcard .chips { display: flex; gap: 6px; flex-wrap: wrap; font-size: 12px; }
   .hcard .chips span { background: #0f1226; border-radius: 8px; padding: 3px 8px; }
-  .hcard .ab { font-size: 13.5px; font-weight: 700; color: #d9d7f0; }
-  .hcard .ab b { color: var(--c); display: block; font-size: 14px; text-transform: uppercase; letter-spacing: .5px; }
+  .hcard .ab { font-size: 12.5px; font-weight: 700; color: #d9d7f0; }
+  .hcard .ab b { color: var(--c); display: block; font-size: 13px; text-transform: uppercase; letter-spacing: .5px; }
   .hcard .tag { position: absolute; top: 10px; right: 10px; background: #000c; padding: 4px 10px; border-radius: 8px; font-size: 13px; }
 
   .modal { position: fixed; inset: 0; background: rgba(4,4,12,.75); display: grid; place-items: center; z-index: 50; padding: 14px; }
@@ -172,27 +188,28 @@
     .game { padding: 6px 6px 24px; }
     .topbar .title { font-size: 22px; }
     .topbar .title small { display: none; }
-    .pl { grid-template-columns: 40px 1fr; padding: 7px; gap: 2px 7px; }
-    .pl .por { width: 40px; height: 40px; grid-row: span 2; }
-    .pl .hn { font-size: 14px; } .pl .nm { font-size: 12.5px; }
-    .pl .stats { font-size: 10.5px; gap: 4px; } .pl .stats span { padding: 1px 5px; }
-    .pips i { width: 9px; height: 9px; }
+    .pl { grid-template-columns: 38px 1fr; padding: 7px; gap: 2px 7px; }
+    .pl .por { width: 38px; height: 38px; grid-row: span 2; }
+    .pl .hn { font-size: 14px; padding-right: 26px; } .pl .nm { font-size: 12px; }
+    .hpbar .who { display: none; }
+    .pl .stats { font-size: 10px; gap: 3px; } .pl .stats span { padding: 1px 5px; }
+    .pips i { width: 8px; height: 8px; }
     .hand .ucard { --w: 132px; }
     .clash .ucard, .clash .none { --w: 92px; width: 92px; }
     .clash { gap: 6px; padding: 8px; }
     .clash .vsx { font-size: 26px; }
-    .picks { grid-template-columns: 1fr; }
-    .hcard { display: grid; grid-template-columns: 110px 1fr; }
-    .hcard .bigpor { grid-row: span 4; }
+    .hcard { display: grid; grid-template-columns: 100px 1fr; }
+    .hcard .bigpor { grid-row: span 5; aspect-ratio: 1; }
     .center-box { margin: 3vh 10px; padding: 18px; }
     .center-box .title { font-size: 40px; }
     .prompt .msg { font-size: 14px; min-width: 100%; }
+    .modes .mode b { font-size: 18px; }
   }
 </style>
 </head>
 <body>
 <div id="nameScreen" class="center-box hidden">
-  <h1 class="title">UNMATCHED<br><span style="font-size:.6em">BRAINS &amp; BRAWN</span></h1>
+  <h1 class="title">UNMATCHED</h1>
   <p class="sub">In battle, there are no equals.</p>
   <input id="nameIn" placeholder="Your name" maxlength="16" style="width:100%;margin-bottom:12px">
   <button id="goBtn" style="width:100%">Enter the arena</button>
@@ -204,23 +221,23 @@
 <div id="rules" class="modal hidden">
   <div class="box">
     <h3 class="title">HOW TO PLAY</h3>
-    <div class="rstep"><span class="sn">1</span><div><b>Goal</b><p>Bring the other <b>hero</b> to 0 health. (Doctor Weird's sidekick Wonk can be defeated too, but only the hero matters.)</p></div></div>
+    <div class="rstep"><span class="sn">1</span><div><b>Modes</b><p><b>1 vs 1</b> with 2 players. <b>Free-for-all</b> with 3 or 4: last hero standing wins, and on your very first turn you may only attack the player after you (or someone who already had a turn). <b>2 vs 2</b> with 4: teammates sit opposite, can't hurt each other, see each other's hand, and win when both enemy heroes are down.</p></div></div>
     <div class="rstep"><span class="sn">2</span><div><b>Your turn: take 2 actions</b><p>Pick any two (the same one twice is fine):<br>
       🧭 <b>Maneuver</b>: draw 1 card, then move each of your fighters up to your move value. Discard a card to <b>boost</b> the move by its boost number.<br>
       ⚡ <b>Scheme</b>: play an orange scheme card for its effect.<br>
       ⚔️ <b>Attack</b>: play an attack card at an enemy next to you, or anywhere in your zone (colour) if you are ranged.</p></div></div>
     <div class="rstep"><span class="sn">3</span><div><b>Combat</b><p>The attacker plays a card face down, and the defender may answer with a defense card. Both are revealed. Damage = attack value − defense value. Card effects happen <b>immediately</b>, <b>during</b> or <b>after</b> combat (the defender's go first).</p></div></div>
     <div class="rstep"><span class="sn">4</span><div><b>Watch out</b><p>Hand limit: 7 at the end of your turn. If your deck runs out, each time you would draw, your fighters take 2 damage instead.</p></div></div>
-    <div class="rstep"><span class="sn">5</span><div><b>The board</b><p>Fighters move along the lines; one fighter per space. Spaces of the same colour are one <b>zone</b> (spaces with several colours are in several zones). Item tokens: ⚡ items are used as an action, combat items add to your combat card.</p></div></div>
+    <div class="rstep"><span class="sn">5</span><div><b>The board</b><p>Fighters move along the lines; one fighter per space; you can move through friends but not enemies. Spaces of the same colour are one <b>zone</b>. Item tokens: ⚡ items are used as an action, combat items add to your combat card.</p></div></div>
     <div class="lbl">Card types</div>
     <div class="legend" id="legend"></div>
     <div class="lbl">Heroes</div>
-    <div id="rheroes"></div>
+    <div id="rheroes" class="muted"></div>
     <div style="text-align:right;margin-top:12px"><button data-act="closeRules">Got it</button></div>
   </div>
 </div>
 <div id="pile" class="modal hidden"><div class="box" id="pileBox"></div></div>
-<div id="over" class="modal hidden"><div class="box" id="overBox" style="text-align:center;max-width:460px"></div></div>
+<div id="over" class="modal hidden"><div class="box" id="overBox" style="text-align:center;max-width:480px"></div></div>
 <div id="toast" class="toast hidden"></div>
 
 <script src="/socket.io/socket.io.js"></script>
@@ -237,7 +254,7 @@ let wantCreate = params.has('create');
 
 const socket = io();
 let S = null;
-let ui = null;           // what the player is doing right now (maneuvering, picking a target…)
+let ui = null;           // what the player is doing right now (maneuvering, picking a target, picking cards…)
 let clash = null;        // the last combat shown on the board { id, until }
 let overClosed = null;
 
@@ -302,10 +319,55 @@ const PORTRAIT = {
     <ellipse cx="50" cy="46" rx="22" ry="25" fill="#c98d5e" stroke="${INK}" stroke-width="3"/>
     <path d="M38 44 Q42 42 46 44 M54 44 Q58 42 62 44" stroke="${INK}" stroke-width="2.6" fill="none" stroke-linecap="round"/>
     <path d="M44 58 Q50 61 56 58" stroke="${INK}" stroke-width="2.4" fill="none" stroke-linecap="round"/><ellipse cx="42" cy="30" rx="8" ry="4" fill="#e3ae80" opacity=".8"/>`,
+  brutelee: `<rect width="100" height="100" fill="#f7b500"/><circle cx="50" cy="50" r="40" fill="#e2412a"/><path d="M50 10 A40 40 0 0 1 50 90 A20 20 0 0 1 50 50 A20 20 0 0 0 50 10Z" fill="#c22a1a"/>
+    <path d="M14 100 Q16 74 50 72 Q84 74 86 100Z" fill="#ffd21f" stroke="${INK}" stroke-width="2.5"/><path d="M30 100 L36 78 M70 100 L64 78" stroke="${INK}" stroke-width="5"/>
+    <ellipse cx="50" cy="48" rx="19" ry="23" fill="#e0a77a" stroke="${INK}" stroke-width="3"/>
+    <path d="M29 44 Q26 20 50 18 Q74 20 71 44 Q68 32 60 30 Q52 36 40 32 Q32 34 29 44Z" fill="#14100c" stroke="${INK}" stroke-width="2"/>
+    <path d="M37 42 L47 45 M63 42 L53 45" stroke="${INK}" stroke-width="3.2" stroke-linecap="round"/>
+    <circle cx="42" cy="48" r="1.9" fill="${INK}"/><circle cx="58" cy="48" r="1.9" fill="${INK}"/>
+    <path d="M44 61 Q50 58 56 61" stroke="${INK}" stroke-width="2.4" fill="none" stroke-linecap="round"/>`,
+  kiri: `<rect width="100" height="100" fill="#0f5c63"/><g stroke="#7ff0e0" stroke-width="1.3" opacity=".5" fill="none"><path d="M10 10 L30 30 M90 14 L72 34 M8 80 L26 66 M94 86 L76 70"/></g>
+    <path d="M78 6 L60 70" stroke="#c9d6dc" stroke-width="4"/><path d="M74 16 L84 18" stroke="#8a6a3a" stroke-width="4"/>
+    <path d="M16 100 Q18 74 50 72 Q82 74 84 100Z" fill="#efe3c8" stroke="${INK}" stroke-width="2.5"/><path d="M30 78 L66 98" stroke="#7a4a2a" stroke-width="5"/>
+    <path d="M24 76 Q18 40 30 24 Q50 8 70 24 Q78 36 74 62 Q70 46 66 40 Q50 30 36 42 Q30 56 24 76Z" fill="#e9eef2" stroke="${INK}" stroke-width="2"/>
+    <ellipse cx="51" cy="50" rx="17" ry="22" fill="#f2d2bd" stroke="${INK}" stroke-width="3"/>
+    <path d="M34 40 Q46 30 66 38 Q56 36 46 40 Q40 42 36 48Z" fill="#e9eef2" stroke="${INK}" stroke-width="1.2"/>
+    <path d="M41 49 Q45 47 48 49 M55 49 Q58 47 62 49" stroke="${INK}" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+    <circle cx="44.5" cy="52" r="1.8" fill="#2a9a6a"/><circle cx="58" cy="52" r="1.8" fill="#2a9a6a"/>
+    <path d="M38 56 L42 64" stroke="#b55" stroke-width="1.4"/><path d="M46 64 Q51 66 56 64" stroke="${INK}" stroke-width="2" fill="none"/>`,
+  'kiri-sk': `<rect width="100" height="100" fill="#1d7f86"/><g fill="#bff7ee" opacity=".7"><circle cx="16" cy="20" r="1.6"/><circle cx="84" cy="14" r="1.4"/><circle cx="88" cy="70" r="1.6"/><circle cx="12" cy="76" r="1.2"/></g>
+    <path d="M60 6 L52 34" stroke="#f5e6a8" stroke-width="5" stroke-linecap="round"/><path d="M58 12 L54 14 M57 18 L53 20 M55 24 L51 26" stroke="#c9a94a" stroke-width="1.4"/>
+    <path d="M30 100 Q24 70 34 50 Q40 34 56 32 Q74 32 80 48 Q84 60 74 66 Q66 70 60 64 Q54 74 56 100Z" fill="#f7f7f2" stroke="${INK}" stroke-width="3"/>
+    <path d="M36 52 Q28 40 36 30 Q38 42 46 40 Q40 48 36 52Z M30 70 Q20 60 26 46 Q30 60 36 60Z" fill="#e8e8f6" stroke="${INK}" stroke-width="2"/>
+    <circle cx="64" cy="46" r="3" fill="${INK}"/><path d="M74 58 Q77 60 78 57" stroke="${INK}" stroke-width="1.8" fill="none"/>`,
+  loki: `<rect width="100" height="100" fill="#1f4a2a"/><circle cx="50" cy="46" r="34" fill="none" stroke="#d9b44a" stroke-width="3"/><circle cx="50" cy="46" r="40" fill="none" stroke="#d9b44a" stroke-width="1" stroke-dasharray="1 4"/>
+    <path d="M14 100 Q18 72 50 70 Q82 72 86 100Z" fill="#2f6b2a" stroke="${INK}" stroke-width="2.5"/>
+    <path d="M22 86 Q36 70 50 80 Q64 90 78 76" fill="none" stroke="#c9a23a" stroke-width="6" stroke-linecap="round"/><circle cx="80" cy="74" r="4" fill="#c9a23a" stroke="${INK}"/>
+    <ellipse cx="50" cy="46" rx="17" ry="23" fill="#cfd2c8" stroke="${INK}" stroke-width="3"/>
+    <path d="M33 40 Q34 18 54 18 Q66 20 67 30 Q56 24 46 28 Q40 32 36 44Z" fill="#1a1a14" stroke="${INK}" stroke-width="2"/>
+    <path d="M40 42 L47 44 M60 40 L53 43" stroke="${INK}" stroke-width="2.6" stroke-linecap="round"/>
+    <circle cx="43" cy="47" r="1.8" fill="#2a8a3a"/><circle cx="57" cy="46" r="1.8" fill="#2a8a3a"/>
+    <path d="M43 60 Q51 64 58 57" stroke="${INK}" stroke-width="2.4" fill="none" stroke-linecap="round"/>`,
+  noonknight: `<rect width="100" height="100" fill="#111827"/><circle cx="78" cy="20" r="13" fill="#e8eef6"/><circle cx="84" cy="16" r="12" fill="#111827"/>
+    <path d="M8 100 Q8 60 24 50 L50 64 L76 50 Q92 60 92 100Z" fill="#e9edf2" stroke="${INK}" stroke-width="2.5"/>
+    <path d="M24 66 Q22 30 50 16 Q78 30 76 66 Q66 76 50 76 Q34 76 24 66Z" fill="#f4f6f8" stroke="${INK}" stroke-width="3"/>
+    <path d="M34 50 Q42 44 47 50 Q42 54 34 50Z M66 50 Q58 44 53 50 Q58 54 66 50Z" fill="#0b0f16"/>
+    <path d="M47 82 A9 9 0 1 0 55 94 A7 7 0 1 1 47 82Z" fill="#9aa6b6"/>`,
+  'noonknight-1': `<rect width="100" height="100" fill="#0b1220"/><circle cx="50" cy="44" r="40" fill="#1f2b3d"/>
+    <path d="M10 100 Q10 64 28 56 L50 70 L72 56 Q90 64 90 100Z" fill="#dfe4ea" stroke="${INK}" stroke-width="2.5"/>
+    <path d="M30 64 Q24 26 50 16 Q74 26 70 52 L84 66 L66 64 Q58 74 46 72 Q34 72 30 64Z" fill="#f2efe6" stroke="${INK}" stroke-width="3"/>
+    <circle cx="48" cy="44" r="6" fill="#0b0f16"/><circle cx="48" cy="44" r="2" fill="#7fd6ff"/><path d="M36 30 Q50 22 64 30" stroke="${INK}" stroke-width="2" fill="none"/>`,
+  'noonknight-2': `<rect width="100" height="100" fill="#d9dde3"/><circle cx="50" cy="46" r="40" fill="#eef1f4"/>
+    <path d="M10 100 Q10 64 28 58 L50 76 L72 58 Q90 64 90 100Z" fill="#fff" stroke="${INK}" stroke-width="2.5"/><path d="M42 64 L50 80 L58 64" fill="#111" stroke="${INK}"/>
+    <ellipse cx="50" cy="44" rx="20" ry="24" fill="#fafafa" stroke="${INK}" stroke-width="3"/>
+    <path d="M34 42 Q42 38 46 44 Q40 48 34 42Z M66 42 Q58 38 54 44 Q60 48 66 42Z" fill="#111"/><path d="M47 30 A6 6 0 1 0 53 38 A5 5 0 1 1 47 30Z" fill="#9aa6b6"/>`,
 };
+PORTRAIT['brutelee-sk'] = PORTRAIT.brutelee;
 const portrait = (key, cls = '') => `<svg class="${cls}" viewBox="0 0 100 100" aria-hidden="true">${PORTRAIT[key] || ''}</svg>`;
+const fKey = f => f.key === 'noonknight' && f.identity ? `noonknight-${f.identity}` : f.key;
+const MK_IDS = ['Noon Knight', 'Khon-shoe', 'Mr. Nite'];
 
-// Card-type icons (shapes like the real ones: burst = attack, shield = defense, both = versatile, bolt = scheme)
+// Card-type icons (burst = attack, shield = defense, both = versatile, bolt = scheme)
 const ICON = {
   attack: '<path d="M12 1 L14.6 7.4 L21.4 5.2 L17.6 11 L23 15.2 L16.2 15.6 L16.6 22.6 L12 17.4 L7.4 22.6 L7.8 15.6 L1 15.2 L6.4 11 L2.6 5.2 L9.4 7.4Z" fill="#fff"/>',
   defense: '<path d="M12 1.5 L21 5 Q21 16 12 22.5 Q3 16 3 5Z" fill="#fff"/>',
@@ -314,7 +376,7 @@ const ICON = {
 };
 const icon = t => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[t]}</svg>`;
 
-// Card art: hero backdrops + a little scene for every card
+// ---------- card art: hero backdrops + a little scene for every card ----------
 const BG = {
   spiderdude: id => `<defs><radialGradient id="g${id}" cx=".55" cy=".45" r=".8"><stop offset="0" stop-color="#ffe26a"/><stop offset="1" stop-color="#f0a81e"/></radialGradient></defs>
     <rect width="100" height="80" fill="url(#g${id})"/><g stroke="#fff" stroke-opacity=".45" stroke-width=".7" fill="none"><path d="M60 40 L0 0 M60 40 L100 0 M60 40 L0 80 M60 40 L100 80 M60 40 L60 0 M60 40 L0 40 M60 40 L100 40 M60 40 L30 80"/><circle cx="60" cy="40" r="16"/><circle cx="60" cy="40" r="30"/><circle cx="60" cy="40" r="46"/></g>`,
@@ -322,8 +384,18 @@ const BG = {
     <rect width="100" height="80" fill="url(#g${id})"/><g fill="#fff" opacity=".12"><path d="M60 40 L100 10 L100 22Z M60 40 L100 60 L100 74Z M60 40 L74 0 L86 0Z M60 40 L40 80 L54 80Z"/></g>`,
   docweird: id => `<defs><radialGradient id="g${id}" cx=".6" cy=".4" r=".9"><stop offset="0" stop-color="#fff2a8"/><stop offset=".35" stop-color="#ff7aa8"/><stop offset=".7" stop-color="#7a3fd0"/><stop offset="1" stop-color="#1f6fd0"/></radialGradient></defs>
     <rect width="100" height="80" fill="url(#g${id})"/><g fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="1.2"><circle cx="60" cy="38" r="12"/><circle cx="60" cy="38" r="24" stroke-dasharray="3 4"/><circle cx="60" cy="38" r="38"/></g>`,
+  brutelee: id => `<defs><radialGradient id="g${id}" cx=".6" cy=".4" r=".85"><stop offset="0" stop-color="#ffd76a"/><stop offset="1" stop-color="#f08a00"/></radialGradient></defs>
+    <rect width="100" height="80" fill="url(#g${id})"/><circle cx="64" cy="34" r="22" fill="#e2412a" opacity=".55"/><path d="M64 12 A22 22 0 0 1 64 56 A11 11 0 0 1 64 34 A11 11 0 0 0 64 12Z" fill="#a82a14" opacity=".5"/>
+    <g stroke="#fff" stroke-opacity=".35" stroke-width=".8"><path d="M0 70 L100 10 M10 80 L100 26"/></g>`,
+  kiri: id => `<defs><linearGradient id="g${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0d3d44"/><stop offset=".6" stop-color="#1b8a8a"/><stop offset="1" stop-color="#8ff2e0"/></linearGradient></defs>
+    <rect width="100" height="80" fill="url(#g${id})"/><g stroke="#bff7ee" stroke-opacity=".5" stroke-width=".9" fill="none"><path d="M70 0 L60 20 L68 24 L56 48 M90 30 L84 44 L90 46 L82 62"/></g><g fill="#dffff8" opacity=".7"><circle cx="20" cy="14" r="1"/><circle cx="34" cy="60" r="1.2"/><circle cx="88" cy="70" r="1"/></g>`,
+  loki: id => `<defs><radialGradient id="g${id}" cx=".6" cy=".4" r=".9"><stop offset="0" stop-color="#7fb04a"/><stop offset=".6" stop-color="#2f6b2a"/><stop offset="1" stop-color="#143018"/></radialGradient></defs>
+    <rect width="100" height="80" fill="url(#g${id})"/><circle cx="60" cy="36" r="24" fill="none" stroke="#e3c35a" stroke-width="1.4" opacity=".8"/><circle cx="60" cy="36" r="30" fill="none" stroke="#e3c35a" stroke-width=".8" stroke-dasharray="1 3" opacity=".8"/>`,
+  noonknight: id => `<defs><linearGradient id="g${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b0f16"/><stop offset="1" stop-color="#3b4656"/></linearGradient></defs>
+    <rect width="100" height="80" fill="url(#g${id})"/><circle cx="82" cy="16" r="10" fill="#e8eef6"/><circle cx="87" cy="13" r="9" fill="#0b0f16"/><g fill="#dfe6ee" opacity=".25"><ellipse cx="30" cy="72" rx="34" ry="7"/><ellipse cx="80" cy="76" rx="30" ry="6"/></g>`,
 };
-const head = (key, x, y, s, rot = 0) => `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${s / 100}) translate(-50 -50)"><clipPath id="hc${key}${x}${y}"><circle cx="50" cy="48" r="34"/></clipPath><g clip-path="url(#hc${key}${x}${y})">${PORTRAIT[key]}</g></g>`;
+const headClip = (key, x, y, s, rot = 0) => { const id = `hc${(headClip.n = (headClip.n || 0) + 1)}`; return `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${s / 100}) translate(-50 -50)"><clipPath id="${id}"><circle cx="50" cy="48" r="34"/></clipPath><g clip-path="url(#${id})">${PORTRAIT[key]}</g></g>`; };
+const head = headClip;
 const FIST = (x, y, s, c, r = 0) => `<g transform="translate(${x} ${y}) rotate(${r}) scale(${s / 30})"><rect x="-13" y="-10" width="26" height="20" rx="7" fill="${c}" stroke="${INK}" stroke-width="2"/><path d="M-6 -10 V6 M1 -10 V6 M8 -10 V6" stroke="${INK}" stroke-width="1.4"/><rect x="-16" y="-4" width="8" height="14" rx="4" fill="${c}" stroke="${INK}" stroke-width="2"/></g>`;
 const HAND = (x, y, s, c, r = 0) => `<g transform="translate(${x} ${y}) rotate(${r}) scale(${s / 30})"><path d="M-10 14 Q-14 0 -12 -6 Q-10 -10 -8 -4 L-7 -16 Q-5 -20 -3 -16 L-2 -20 Q0 -24 2 -20 L3 -17 Q5 -21 7 -17 L7 -8 Q10 -12 12 -9 Q12 2 8 14Z" fill="${c}" stroke="${INK}" stroke-width="1.8" stroke-linejoin="round"/></g>`;
 const BURST = (x, y, r, c = '#fff') => `<path d="${Array.from({ length: 18 }, (_, i) => { const a = i * Math.PI / 9, rr = i % 2 ? r * .5 : r; return `${i ? 'L' : 'M'}${(x + rr * Math.cos(a)).toFixed(1)} ${(y + rr * Math.sin(a)).toFixed(1)}`; }).join(' ')}Z" fill="${c}" stroke="${INK}" stroke-width="1.5"/>`;
@@ -335,58 +407,135 @@ const EYE = (x, y, s, c = '#8ee64a') => `<g transform="translate(${x} ${y}) scal
 const SCALES = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s / 40})" stroke="${INK}" stroke-width="1.6"><path d="M0 -18 V16 M-14 -10 H14" fill="none" stroke="#ffe8a0" stroke-width="2.4"/><path d="M-20 4 Q-14 12 -8 4Z M8 4 Q14 12 20 4Z" fill="#ffe8a0"/><path d="M-14 -10 L-20 4 M-14 -10 L-8 4 M14 -10 L8 4 M14 -10 L20 4" fill="none" stroke="#ffe8a0" stroke-width="1"/><rect x="-8" y="15" width="16" height="4" fill="#ffe8a0"/></g>`;
 const BOOK = (x, y, s, c = '#7a2fae', t = 'LAW') => `<g transform="translate(${x} ${y}) rotate(-14) scale(${s / 30})"><rect x="-14" y="-18" width="28" height="36" rx="2" fill="${c}" stroke="${INK}" stroke-width="2"/><rect x="10" y="-16" width="4" height="32" fill="#f3e6c8"/><text x="-2" y="3" text-anchor="middle" font-family="Bangers" font-size="9" fill="#ffd9ff">${t}</text></g>`;
 const ROCKS = (x, y) => `<g fill="#8a7d74" stroke="${INK}" stroke-width="1.2"><path d="M${x} ${y} l6 -4 l5 3 l-2 5 l-7 1z"/><path d="M${x + 22} ${y - 14} l5 -3 l4 4 l-4 4 l-5 -1z"/><path d="M${x - 16} ${y - 20} l4 -2 l3 3 l-3 3z"/><path d="M${x + 30} ${y + 6} l6 -2 l2 5 l-6 2z"/></g>`;
-const BUBBLE = (x, y, t) => `<g><path d="M${x - 18} ${y - 10} h36 a6 6 0 0 1 6 6 v12 a6 6 0 0 1 -6 6 h-22 l-8 7 l1 -7 h-7 a6 6 0 0 1 -6 -6 v-12 a6 6 0 0 1 6 -6z" fill="#fff" stroke="${INK}" stroke-width="1.6"/><text x="${x + 3}" y="${y + 5}" text-anchor="middle" font-family="Bangers" font-size="11" fill="${INK}">${t}</text></g>`;
+const BUBBLE = (x, y, t, fs = 11) => `<g><path d="M${x - 20} ${y - 10} h40 a6 6 0 0 1 6 6 v12 a6 6 0 0 1 -6 6 h-24 l-8 7 l1 -7 h-9 a6 6 0 0 1 -6 -6 v-12 a6 6 0 0 1 6 -6z" fill="#fff" stroke="${INK}" stroke-width="1.6"/><text x="${x + 3}" y="${y + 5}" text-anchor="middle" font-family="Bangers" font-size="${fs}" fill="${INK}">${t}</text></g>`;
 const SB_ARM = (x, y, s, r = 0) => `<g transform="translate(${x} ${y}) rotate(${r}) scale(${s / 40})"><path d="M-20 18 Q-22 0 -8 -4 Q-6 -18 6 -20 Q16 -18 12 -6 Q22 -2 20 12 Q10 22 -20 18Z" fill="#6fcf3f" stroke="${INK}" stroke-width="2"/>${FIST(8, -20, 14, '#6fcf3f')}<path d="M-20 18 Q-22 24 -14 26 H6 Q14 24 12 18" fill="#7a2fae" stroke="${INK}" stroke-width="2"/></g>`;
-const CAPE = (x, y, s) => `<path transform="translate(${x} ${y}) scale(${s / 40})" d="M-6 -20 Q-26 -4 -30 22 Q-14 14 -4 24 Q0 10 6 24 Q16 14 30 22 Q24 -4 6 -20Z" fill="#d22a2a" stroke="${INK}" stroke-width="2"/>`;
+const CAPE = (x, y, s, c = '#d22a2a') => `<path transform="translate(${x} ${y}) scale(${s / 40})" d="M-6 -20 Q-26 -4 -30 22 Q-14 14 -4 24 Q0 10 6 24 Q16 14 30 22 Q24 -4 6 -20Z" fill="${c}" stroke="${INK}" stroke-width="2"/>`;
+const SWORD = (x1, y1, x2, y2, c = '#d8e2ea') => `<g stroke-linecap="round"><path d="M${x1} ${y1} L${x2} ${y2}" stroke="${INK}" stroke-width="5"/><path d="M${x1} ${y1} L${x2} ${y2}" stroke="${c}" stroke-width="3"/><circle cx="${x1}" cy="${y1}" r="3" fill="#a07a3a" stroke="${INK}"/></g>`;
+const UNI = (x, y, s, flip = 1) => `<g transform="translate(${x} ${y}) scale(${flip * s / 40} ${s / 40})"><path d="M-14 24 Q-18 4 -8 -6 Q0 -14 10 -12 Q20 -10 22 0 Q24 8 16 10 Q10 12 6 8 Q2 16 4 24Z" fill="#fafaf4" stroke="${INK}" stroke-width="2"/><path d="M6 -12 L14 -30" stroke="#f5e6a8" stroke-width="3" stroke-linecap="round"/><path d="M-10 -2 Q-20 -10 -14 -20 Q-12 -10 -4 -10Z" fill="#e6e6f4" stroke="${INK}" stroke-width="1.4"/><circle cx="10" cy="-3" r="1.8" fill="${INK}"/></g>`;
+const MOON = (x, y, r, c = '#eef3f8', bg = '#0b0f16') => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/><circle cx="${x + r * .45}" cy="${y - r * .3}" r="${r * .9}" fill="${bg}"/>`;
+const FLAME = (x, y, s, c1 = '#ff8a1f', c2 = '#ffd24a') => `<g transform="translate(${x} ${y}) scale(${s / 30})"><path d="M0 14 Q-14 8 -10 -6 Q-6 2 -2 -2 Q-6 -14 4 -22 Q2 -10 10 -6 Q16 4 8 14Z" fill="${c1}" stroke="${INK}" stroke-width="1.4"/><path d="M0 12 Q-6 6 -2 0 Q2 4 4 0 Q8 6 4 12Z" fill="${c2}"/></g>`;
+const WAVES = (y, c = '#fff') => `<g fill="none" stroke="${c}" stroke-width="2.4" stroke-linecap="round" opacity=".85"><path d="M0 ${y} q10 -8 20 0 t20 0 t20 0 t20 0 t20 0"/><path d="M-6 ${y + 10} q10 -8 20 0 t20 0 t20 0 t20 0 t20 0 t20 0"/></g>`;
+const MASK = (x, y, s, c = '#f4f6f8') => `<g transform="translate(${x} ${y}) scale(${s / 40})"><path d="M-16 8 Q-18 -16 0 -22 Q18 -16 16 8 Q8 16 0 16 Q-8 16 -16 8Z" fill="${c}" stroke="${INK}" stroke-width="2"/><path d="M-10 -2 Q-5 -6 -2 -1 Q-6 2 -10 -2Z M10 -2 Q5 -6 2 -1 Q6 2 10 -2Z" fill="#0b0f16"/></g>`;
+const BIRDSKULL = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s / 40})"><path d="M-14 6 Q-18 -16 0 -18 Q14 -16 14 -4 L30 10 L10 8 Q4 16 -6 14 Q-12 12 -14 6Z" fill="#f2efe6" stroke="${INK}" stroke-width="2"/><circle cx="-2" cy="-4" r="4.5" fill="#0b0f16"/></g>`;
+const COIN = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#e3c35a" stroke="${INK}" stroke-width="1.4"/><circle cx="${x}" cy="${y}" r="${r * .6}" fill="none" stroke="#a8862a" stroke-width="1"/>`;
+const SKULL = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s / 30})"><path d="M-12 4 Q-14 -14 0 -15 Q14 -14 12 4 L8 6 L8 12 L-8 12 L-8 6Z" fill="#e8e4d8" stroke="${INK}" stroke-width="1.6"/><circle cx="-5" cy="-2" r="3.4" fill="${INK}"/><circle cx="5" cy="-2" r="3.4" fill="${INK}"/></g>`;
+const SNAKE = (y) => `<path d="M6 ${y} Q20 ${y - 14} 34 ${y} T62 ${y} T90 ${y}" fill="none" stroke="#c9a23a" stroke-width="5" stroke-linecap="round"/><circle cx="92" cy="${y - 2}" r="3.4" fill="#c9a23a" stroke="${INK}"/>`;
 const SCENE = {
-  swingKick: `${head('spiderdude', 66, 34, 50, -20)}<path d="M20 70 Q30 40 50 36" stroke="#2c4fb8" stroke-width="9" fill="none" stroke-linecap="round"/><path d="M14 74 L26 66" stroke="#d8262a" stroke-width="10" stroke-linecap="round"/>${SPEED(70, 58)}<path d="M64 6 L92 0" stroke="#fff" stroke-width="1"/>`,
+  // Spider-Dude
+  swingKick: `${head('spiderdude', 66, 34, 50, -20)}<path d="M20 70 Q30 40 50 36" stroke="#2c4fb8" stroke-width="9" fill="none" stroke-linecap="round"/><path d="M14 74 L26 66" stroke="#d8262a" stroke-width="10" stroke-linecap="round"/>${SPEED(70, 58)}`,
   thwip: `${HAND(56, 50, 46, '#d8262a', -20)}<path d="M62 30 L100 4" stroke="#fff" stroke-width="2.2"/><path d="M62 30 L100 10" stroke="#fff" stroke-width="1"/>${WEB(60, 40, 22)}`,
-  disarm: `${WEB(56, 40, 34)}${HAND(58, 46, 40, '#8a6a52', 20)}<path d="M74 66 L86 28" stroke="#5a3a22" stroke-width="5" stroke-linecap="round"/><path d="M74 66 L86 28" stroke="#fff" stroke-width="1" stroke-dasharray="2 3"/>`,
+  disarm: `${WEB(56, 40, 34)}${HAND(58, 46, 40, '#8a6a52', 20)}<path d="M74 66 L86 28" stroke="#5a3a22" stroke-width="5" stroke-linecap="round"/>`,
   inTheFace: `<circle cx="58" cy="44" r="24" fill="#2a2a32" stroke="${INK}" stroke-width="2"/><ellipse cx="58" cy="42" rx="12" ry="5" fill="#e8c09a"/><circle cx="53" cy="42" r="2" fill="${INK}"/><circle cx="63" cy="42" r="2" fill="${INK}"/>${WEB(60, 48, 18)}${head('spiderdude', 88, 22, 26)}`,
   snark: `${head('spiderdude', 60, 46, 54, 180)}${BUBBLE(34, 18, 'lol')}`,
   wallCrawl: `<g stroke="#c98a2a" stroke-width="1.5" opacity=".7"><path d="M0 20 H100 M0 40 H100 M0 60 H100 M20 0 V20 M50 20 V40 M30 40 V60 M70 0 V20 M80 40 V60 M60 60 V80"/></g>${head('spiderdude', 58, 46, 50, -10)}${HAND(28, 58, 22, '#d8262a', -40)}${HAND(86, 62, 22, '#d8262a', 40)}`,
   momentum: `${RINGS(62, 42, '#ffe8a0', '#e8a51a')}${FIST(62, 44, 46, '#d8262a', -90)}<path d="M62 70 V80" stroke="#2c4fb8" stroke-width="12"/>`,
-  tingling: `${head('spiderdude', 58, 52, 56)}<g stroke="#e2312f" stroke-width="2.2" fill="none" stroke-linecap="round"><path d="M26 18 l4 6 l-4 4 l4 6"/><path d="M86 16 l-4 6 l4 4 l-4 6"/><path d="M58 2 l-4 5 l4 4"/></g><g stroke="#2c4fb8" stroke-width="2.2" fill="none"><path d="M18 46 l6 2 l-2 4 l6 2"/><path d="M96 44 l-6 2 l2 4 l-6 2"/></g>`,
+  tingling: `${head('spiderdude', 58, 52, 56)}<g stroke="#e2312f" stroke-width="2.2" fill="none" stroke-linecap="round"><path d="M26 18 l4 6 l-4 4 l4 6"/><path d="M86 16 l-4 6 l4 4 l-4 6"/><path d="M58 2 l-4 5 l4 4"/></g>`,
   counter: `${head('spiderdude', 44, 44, 44, -8)}${FIST(76, 36, 34, '#d8262a', -10)}${BURST(90, 30, 10, '#ffd23f')}${SPEED(54, 22, 3)}`,
-  webShooters: `${HAND(56, 46, 56, '#d8262a', 10)}<rect x="40" y="60" width="26" height="9" rx="3" fill="#9aa3b5" stroke="${INK}" stroke-width="1.5"/><g fill="#5b6475"><rect x="44" y="62" width="4" height="5"/><rect x="51" y="62" width="4" height="5"/><rect x="58" y="62" width="4" height="5"/></g>`,
-  neighborhood: `${head('spiderdude', 70, 40, 46)}<circle cx="34" cy="34" r="12" fill="#c9b49a" stroke="${INK}" stroke-width="2"/><path d="M26 30 Q34 24 42 30" stroke="#999" stroke-width="3" fill="none"/><path d="M22 80 Q24 50 34 48 Q44 50 46 80Z" fill="#8a7a6a" stroke="${INK}" stroke-width="2"/><path d="M48 70 h18 v-14 h-18z" fill="#ffd23f" stroke="${INK}" stroke-width="1.5"/><path d="M52 56 q2 -8 6 -8" stroke="#5cb83a" stroke-width="3" fill="none"/>`,
+  webShooters: `${HAND(56, 46, 56, '#d8262a', 10)}<rect x="40" y="60" width="26" height="9" rx="3" fill="#9aa3b5" stroke="${INK}" stroke-width="1.5"/>`,
+  neighborhood: `${head('spiderdude', 70, 40, 46)}<circle cx="34" cy="34" r="12" fill="#c9b49a" stroke="${INK}" stroke-width="2"/><path d="M22 80 Q24 50 34 48 Q44 50 46 80Z" fill="#8a7a6a" stroke="${INK}" stroke-width="2"/><path d="M48 70 h18 v-14 h-18z" fill="#ffd23f" stroke="${INK}" stroke-width="1.5"/>`,
   greatPower: `${BURST(56, 30, 24, '#fff3c4')}${ROCKS(30, 54)}<path d="M56 78 V54 M56 58 L44 40 M56 58 L68 40 M56 76 L48 80 M56 76 L64 80" stroke="#d8262a" stroke-width="6" stroke-linecap="round"/><circle cx="56" cy="48" r="7" fill="#d8262a" stroke="${INK}" stroke-width="1.5"/>`,
+  // She-Bulk
   omega: `${head('shebulk', 60, 34, 52, -8)}${SB_ARM(34, 60, 30, -20)}${SB_ARM(86, 62, 30, 20)}`,
   sensational: `<path d="M44 80 Q40 50 58 46 Q76 50 72 80Z" fill="#6fcf3f" stroke="${INK}" stroke-width="2"/><path d="M50 50 Q30 40 30 18 M66 50 Q86 40 86 18" stroke="#6fcf3f" stroke-width="10" stroke-linecap="round" fill="none"/>${FIST(30, 14, 16, '#7a2fae')}${FIST(86, 14, 16, '#7a2fae')}<path d="M42 50 Q58 30 74 50 Q74 62 58 56 Q42 62 42 50Z" fill="#1f2a18"/>`,
-  savage: `<g fill="none" stroke="#e3b3ff" stroke-width="2" opacity=".7"><circle cx="58" cy="40" r="30"/><circle cx="58" cy="40" r="20"/></g>${EYE(58, 40, 44, '#6fcf3f')}<path d="M58 60 l-4 14 l4 -4 l4 4z" fill="#6fcf3f"/>`,
-  greenEnergy: `<rect width="100" height="80" fill="#5fbf2a" opacity=".5"/>${EYE(56, 40, 70, '#c6ff4a')}<g fill="#e9ff8a">${[[20, 18], [84, 12], [90, 64], [18, 64], [40, 8]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.4"/>`).join('')}</g>`,
+  savage: `<g fill="none" stroke="#e3b3ff" stroke-width="2" opacity=".7"><circle cx="58" cy="40" r="30"/><circle cx="58" cy="40" r="20"/></g>${EYE(58, 40, 44, '#6fcf3f')}`,
+  greenEnergy: `<rect width="100" height="80" fill="#5fbf2a" opacity=".5"/>${EYE(56, 40, 70, '#c6ff4a')}`,
   nerve: `${HAND(60, 40, 54, '#6fcf3f', 60)}${ZAP(28, 22, 22, '#e9ff8a')}${ZAP(90, 58, 20, '#e9ff8a')}${ZAP(84, 14, 14, '#e9ff8a')}`,
   legalese: `<path d="M30 76 L82 12 L88 18 L36 80Z" fill="#7a2fae" stroke="${INK}" stroke-width="2"/><path d="M30 76 L26 82 L36 80Z" fill="#ffd23f" stroke="${INK}" stroke-width="1.5"/><path d="M40 70 q10 -6 18 2 q8 6 16 -4" stroke="${INK}" stroke-width="1.2" fill="none"/>`,
   cease: `${BOOK(52, 44, 52, '#8a3fc0', 'CIVIL LAW')}${head('shebulk', 86, 18, 28, 15)}`,
-  defenseRests: `${SB_ARM(48, 52, 64, 0)}<rect x="62" y="50" width="30" height="14" fill="#8a3a2a" stroke="${INK}" stroke-width="1.6"/><rect x="66" y="64" width="4" height="12" fill="#5a241a"/><rect x="84" y="64" width="4" height="12" fill="#5a241a"/>`,
+  defenseRests: `${SB_ARM(48, 52, 64, 0)}<rect x="62" y="50" width="30" height="14" fill="#8a3a2a" stroke="${INK}" stroke-width="1.6"/>`,
   ladyJustice: `${SCALES(60, 40, 46)}${head('shebulk', 60, 18, 26)}<rect x="48" y="12" width="24" height="4" fill="#fff"/>`,
-  esq: `<rect x="10" y="50" width="80" height="30" fill="#6a2fa0" stroke="${INK}" stroke-width="1.6"/>${SCALES(74, 30, 30)}${BOOK(30, 38, 22, '#d9b25a', '')}<rect x="44" y="44" width="16" height="6" fill="#fff" stroke="${INK}"/>`,
+  esq: `<rect x="10" y="50" width="80" height="30" fill="#6a2fa0" stroke="${INK}" stroke-width="1.6"/>${SCALES(74, 30, 30)}${BOOK(30, 38, 22, '#d9b25a', '')}`,
   leap: `${head('shebulk', 56, 38, 50, 12)}${ROCKS(20, 30)}${ROCKS(70, 66)}${SB_ARM(84, 26, 26, 50)}`,
-  jeopardy: `${BURST(58, 40, 34, '#fff7b0')}<path d="M50 80 L52 52 H64 L66 80" fill="#2a2a32" stroke="${INK}" stroke-width="1.5"/><path d="M48 54 Q58 40 68 54 L64 60 H52Z" fill="#2a2a32"/>${head('shebulk', 58, 34, 26)}`,
+  jeopardy: `${BURST(58, 40, 34, '#fff7b0')}<path d="M50 80 L52 52 H64 L66 80" fill="#2a2a32" stroke="${INK}" stroke-width="1.5"/>${head('shebulk', 58, 34, 26)}`,
+  // Doctor Weird
   winds: `<g fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".9"><path d="M60 40 m-30 0 a30 22 0 1 1 30 22"/><path d="M60 40 m-18 0 a18 14 0 1 1 18 14"/></g>${HAND(34, 56, 40, '#ffd23f', -30)}`,
   rings: `${RINGS(60, 40)}${RINGS(60, 40, '#7fd8ff', '#ffffff')}${head('docweird', 60, 40, 22)}`,
   bolts: `${ZAP(60, 36, 50, '#fff')}<path d="M60 36 L40 80 M60 36 L80 78 M60 36 L20 50" stroke="#fff" stroke-width="1.2" opacity=".8"/>${CAPE(60, 30, 22)}${head('docweird', 60, 22, 20)}`,
   sevenSuns: `<circle cx="60" cy="40" r="14" fill="#2a5fc0" stroke="#ffcc33" stroke-width="3"/>${[0, 1, 2, 3, 4, 5, 6].map(i => { const a = i * 2 * Math.PI / 7 - Math.PI / 2; return head('docweird', (60 + 27 * Math.cos(a)).toFixed(1), (40 + 27 * Math.sin(a)).toFixed(1), 18); }).join('')}`,
   feint: `${CAPE(56, 44, 50)}${head('docweird', 58, 26, 28, -10)}${SPEED(74, 50, 3)}`,
   steadfast: `${head('docweird-sk', 50, 34, 40)}<path d="M54 60 L88 52" stroke="#2f7d3a" stroke-width="9" stroke-linecap="round"/>${BURST(90, 52, 9, '#ffd23f')}${ROCKS(18, 66)}`,
-  cloak: `${CAPE(60, 46, 64)}${head('docweird', 60, 24, 26)}<g fill="#fff" opacity=".8"><circle cx="24" cy="20" r="1.6"/><circle cx="92" cy="30" r="1.6"/><circle cx="88" cy="70" r="1.4"/></g>`,
+  cloak: `${CAPE(60, 46, 64)}${head('docweird', 60, 24, 26)}`,
   kamarTaj: `${head('docweird-sk', 46, 44, 46)}<circle cx="80" cy="34" r="12" fill="#fff6a8" opacity=".9"/>${HAND(80, 46, 22, '#c98d5e', 10)}`,
   mists: `<g fill="#fff" opacity=".55"><ellipse cx="30" cy="20" rx="26" ry="8"/><ellipse cx="80" cy="64" rx="28" ry="9"/><ellipse cx="50" cy="44" rx="40" ry="10"/></g>${HAND(58, 42, 54, '#a68ad8', 0)}`,
-  eye: `${head('docweird', 60, 30, 42)}<circle cx="60" cy="64" r="11" fill="#ffcc33" stroke="${INK}" stroke-width="2"/>${EYE(60, 64, 16, '#2f8f3a')}<g stroke="#ffcc33" stroke-width="2">${[0, 1, 2, 3, 4, 5, 6, 7].map(i => { const a = i * Math.PI / 4; return `<path d="M${(60 + 14 * Math.cos(a)).toFixed(1)} ${(64 + 14 * Math.sin(a)).toFixed(1)} L${(60 + 19 * Math.cos(a)).toFixed(1)} ${(64 + 19 * Math.sin(a)).toFixed(1)}"/>`; }).join('')}</g>`,
-  realDoctor: `<rect x="32" y="8" width="52" height="66" rx="5" fill="#fff" stroke="${INK}" stroke-width="2" transform="rotate(8 58 40)"/><g transform="rotate(8 58 40)"><rect x="32" y="8" width="52" height="12" rx="4" fill="#3d7fd0"/>${head('docweird', 58, 40, 30)}<rect x="38" y="58" width="40" height="4" fill="#3d7fd0"/><rect x="42" y="65" width="30" height="3" fill="#999"/></g><path d="M20 10 h8 v8 h8 v8 h-8 v8 h-8 v-8 h-8 v-8 h8z" fill="#e2312f" stroke="#fff" stroke-width="1.5"/>`,
+  eye: `${head('docweird', 60, 30, 42)}<circle cx="60" cy="64" r="11" fill="#ffcc33" stroke="${INK}" stroke-width="2"/>${EYE(60, 64, 16, '#2f8f3a')}`,
+  realDoctor: `<g transform="rotate(8 58 40)"><rect x="32" y="8" width="52" height="66" rx="5" fill="#fff" stroke="${INK}" stroke-width="2"/><rect x="32" y="8" width="52" height="12" rx="4" fill="#3d7fd0"/>${head('docweird', 58, 40, 30)}<rect x="38" y="58" width="40" height="4" fill="#3d7fd0"/></g><path d="M20 10 h8 v8 h8 v8 h-8 v8 h-8 v-8 h-8 v-8 h8z" fill="#e2312f" stroke="#fff" stroke-width="1.5"/>`,
+  // Brute Lee
+  jkdJab: `${head('brutelee', 40, 42, 46, -6)}${HAND(76, 36, 30, '#e0a77a', 80)}${BURST(92, 34, 9, '#fff3c4')}${SPEED(54, 54)}`,
+  jkdKick: `${head('brutelee', 30, 30, 34)}<path d="M36 46 L60 58 L94 44" stroke="${INK}" stroke-width="10" stroke-linecap="round" fill="none"/><path d="M36 46 L60 58 L94 44" stroke="#2a2a2a" stroke-width="7" stroke-linecap="round" fill="none"/>${SPEED(60, 64)}`,
+  jkdFist: `${FIST(38, 42, 36, '#e0a77a', 0)}${FIST(76, 42, 36, '#8a6a52', 180)}${BURST(57, 42, 10, '#fff')}`,
+  jkdLock: `<path d="M10 60 Q40 50 70 46" stroke="#6a5a4a" stroke-width="12" stroke-linecap="round" fill="none"/>${HAND(56, 44, 34, '#e0a77a', -100)}${HAND(72, 52, 26, '#e0a77a', 80)}`,
+  jkdLead: `${head('brutelee', 30, 40, 40)}<path d="M44 44 L80 40" stroke="#e0a77a" stroke-width="9" stroke-linecap="round"/>${FIST(86, 40, 20, '#e0a77a', 0)}${SPEED(48, 24, 3)}${SPEED(48, 56, 3)}`,
+  jkdHook: `${head('brutelee', 38, 44, 44, -10)}<path d="M54 64 Q86 64 82 32" stroke="#e0a77a" stroke-width="8" fill="none" stroke-linecap="round"/>${FIST(80, 28, 20, '#e0a77a', -90)}`,
+  skirmish: `${head('brutelee', 32, 40, 38)}<circle cx="76" cy="40" r="16" fill="#555" stroke="${INK}" stroke-width="2"/><path d="M50 22 L60 22 M56 18 L60 22 L56 26 M60 60 L50 60 M54 56 L50 60 L54 64" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round"/>`,
+  blMomentum: `${RINGS(60, 40, '#fff3c4', '#e2412a')}${FIST(60, 42, 44, '#e0a77a', -90)}`,
+  littleDragon: `<path d="M20 70 Q10 40 40 36 Q70 32 60 14 Q86 20 80 44 Q74 64 46 58 Q30 56 34 72" fill="none" stroke="#7a4a10" stroke-width="7" stroke-linecap="round"/><path d="M20 70 Q10 40 40 36 Q70 32 60 14 Q86 20 80 44 Q74 64 46 58 Q30 56 34 72" fill="none" stroke="#f7c84a" stroke-width="3" stroke-dasharray="4 3"/><circle cx="62" cy="16" r="3" fill="${INK}"/>`,
+  blFeint: `<g opacity=".4">${head('brutelee', 36, 40, 40)}</g>${head('brutelee', 62, 40, 44)}${SPEED(14, 30)}`,
+  regroup: `${RINGS(56, 40, '#fff3c4', '#e2412a')}${head('brutelee', 56, 38, 36)}<path d="M36 76 Q56 60 76 76" stroke="#2a2a2a" stroke-width="10" fill="none"/>`,
+  likeWater: `${WAVES(56)}${WAVES(68, '#fff3c4')}${head('brutelee', 56, 30, 36)}`,
+  tasteBlood: `<circle cx="56" cy="38" r="30" fill="#e2412a"/>${head('brutelee', 56, 42, 54)}<path d="M66 60 l2 8" stroke="#b01010" stroke-width="2"/>`,
+  oneInch: `${FIST(46, 44, 40, '#e0a77a', 0)}<path d="M66 20 L78 34 L70 40 L84 54 L74 60" stroke="#fff" stroke-width="2" fill="none"/>${BURST(66, 44, 12, '#fff3c4')}`,
+  hooWha: `${head('brutelee', 44, 46, 54)}${BUBBLE(72, 18, 'HOO!', 12)}`,
+  bringIt: `${head('brutelee', 32, 40, 40)}${HAND(74, 44, 40, '#e0a77a', 10)}<path d="M64 26 q6 -4 12 0 M62 20 q10 -6 20 0" stroke="#fff" stroke-width="1.8" fill="none"/>`,
+  nunchaku: `<path d="M24 22 L40 52" stroke="#3a2210" stroke-width="7" stroke-linecap="round"/><path d="M76 22 L60 52" stroke="#3a2210" stroke-width="7" stroke-linecap="round"/><path d="M24 22 Q50 8 76 22" stroke="#bbb" stroke-width="1.6" fill="none" stroke-dasharray="2 1.5"/>${head('brutelee', 50, 56, 34)}`,
+  // Kiri
+  bane: `${UNI(56, 40, 46)}<path d="M64 26 L66 40" stroke="#c01818" stroke-width="2.4"/>${SPEED(14, 30)}`,
+  lionCub: `${head('kiri', 46, 42, 50)}${SWORD(64, 70, 92, 10)}<path d="M20 70 Q56 90 92 30" fill="none" stroke="#7ff0e0" stroke-width="3" opacity=".7"/>`,
+  channel: `${head('kiri', 56, 42, 46)}${ZAP(26, 24, 22, '#bff7ee')}${ZAP(88, 30, 20, '#bff7ee')}${ZAP(80, 66, 16, '#bff7ee')}`,
+  blink: `<g opacity=".35">${head('kiri', 30, 46, 36)}</g>${head('kiri', 70, 40, 40)}<g fill="#dffff8">${[[42, 30], [48, 50], [54, 36], [36, 60], [58, 58]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.6"/>`).join('')}</g>`,
+  pushed: `${head('kiri', 54, 46, 56, -12)}${ZAP(18, 20, 20, '#bff7ee')}${ZAP(90, 24, 18, '#bff7ee')}`,
+  searching: `${UNI(40, 46, 40)}<circle cx="76" cy="34" r="12" fill="none" stroke="#fff" stroke-width="3"/><path d="M84 42 L94 54" stroke="#fff" stroke-width="4" stroke-linecap="round"/>`,
+  zireael: `${SWORD(22, 72, 84, 10)}${ZAP(60, 34, 22, '#bff7ee')}${ROCKS(20, 40)}`,
+  lady: `<path d="M38 20 H74 Q72 48 56 52 Q40 48 38 20Z" fill="#59d6c6" stroke="#e3c35a" stroke-width="3"/><path d="M56 52 V66 M44 70 H68" stroke="#e3c35a" stroke-width="4"/>${HAND(30, 40, 26, '#f2d2bd', -70)}${HAND(82, 40, 26, '#f2d2bd', 70)}`,
+  parry: `${SWORD(24, 70, 86, 14)}<g stroke="#5a3a22" stroke-width="2.2"><path d="M8 20 L40 34 M10 40 L38 44 M70 70 L92 60"/></g>`,
+  child: `${BURST(56, 40, 32, '#bff7ee')}${head('kiri', 56, 40, 40)}`,
+  unicorn: `${UNI(56, 44, 54)}<g fill="#fff" opacity=".8"><circle cx="20" cy="20" r="1.6"/><circle cx="88" cy="30" r="1.4"/><circle cx="16" cy="60" r="1.2"/></g>`,
+  // Loki
+  baldr: `${head('loki', 56, 40, 48)}<circle cx="56" cy="38" r="26" fill="none" stroke="#ffe27a" stroke-width="2"/><path d="M90 50 L64 56" stroke="#fff" stroke-width="2"/><path d="M64 56 l6 -4 M64 56 l6 3" stroke="#fff" stroke-width="2"/>`,
+  trouble: `${head('loki', 34, 40, 44)}${SKULL(74, 40, 40)}<path d="M54 6 V76" stroke="#0f3a1a" stroke-width="5"/>`,
+  shapeshifter: `${MASK(30, 44, 30, '#cfd2c8')}${head('loki', 56, 36, 34)}${MASK(82, 44, 30, '#9ac25a')}`,
+  ragnarok: `<path d="M10 80 L50 28 L90 80Z" fill="#2a1a10"/>${FLAME(30, 58, 34)}${FLAME(56, 46, 46)}${FLAME(80, 60, 30)}`,
+  flyting: `${head('loki', 40, 44, 48)}${BUBBLE(78, 22, '#@!', 12)}`,
+  underhanded: `<path d="M30 76 L46 46 L70 54 L60 76" fill="#2f6b2a" stroke="${INK}" stroke-width="2"/>${head('loki', 54, 34, 34, 170)}<path d="M74 30 L90 14" stroke="#ddd" stroke-width="3"/>`,
+  freyja: `<circle cx="56" cy="36" r="28" fill="#f7f2c8" opacity=".6"/>${head('loki', 56, 38, 46)}`,
+  mischief: `${head('loki', 56, 42, 54)}<path d="M38 20 Q30 6 38 2 Q40 12 46 14Z M74 20 Q82 6 74 2 Q72 12 66 14Z" fill="#c9a23a" stroke="${INK}" stroke-width="1.4"/>`,
+  laevateinn: `${SWORD(26, 72, 82, 12, '#ffd24a')}${FLAME(78, 20, 26)}`,
+  sindri: `${COIN(36, 46, 12)}${COIN(56, 52, 12)}${COIN(74, 40, 12)}${head('loki', 56, 22, 26)}`,
+  lure: `<path d="M24 66 Q22 40 40 34 Q56 28 70 36 Q84 30 88 42 Q80 46 76 44 Q74 62 70 70 M40 62 L38 78 M66 62 L68 78" fill="#3a2a1a" stroke="${INK}" stroke-width="2"/>${head('loki', 30, 24, 26)}`,
+  // Noon Knight
+  notReal: `<rect x="44" y="18" width="40" height="54" rx="3" fill="#dfe4ea" stroke="${INK}" stroke-width="2" transform="rotate(-8 64 44)"/>${MASK(62, 42, 26)}${head('noonknight-2', 26, 40, 36)}`,
+  alwaysWin: `${CAPE(56, 46, 66, '#e9edf2')}${MASK(56, 26, 22)}${BURST(86, 22, 10, '#fff')}`,
+  goodEnough: `${MASK(26, 44, 28)}${BIRDSKULL(56, 40, 28)}${head('noonknight-2', 82, 44, 30)}`,
+  partILike: `${MASK(40, 40, 40)}${FIST(78, 44, 28, '#e9edf2', 0)}`,
+  fist: `${MOON(30, 24, 14)}${FIST(60, 46, 50, '#e9edf2', 0)}${SPEED(14, 48)}`,
+  sane: `${CAPE(56, 40, 60, '#e9edf2')}${MASK(56, 22, 20)}<g stroke="#fff" stroke-width="1.4" opacity=".7"><path d="M10 10 L40 40 M90 10 L70 30 M8 60 L30 50"/></g>`,
+  pastPresent: `${MOON(76, 20, 10)}<path d="M50 78 L52 48 H60 L62 78" fill="#f4f6f8" stroke="${INK}" stroke-width="1.5"/>${head('noonknight-2', 56, 40, 20)}<path d="M20 80 L46 40 M90 80 L66 40" stroke="#7a8696" stroke-width="2"/>`,
+  nkFeint: `<g opacity=".35">${MASK(34, 40, 34)}</g>${MASK(64, 40, 40)}${SPEED(84, 56)}`,
+  insanity: `${BIRDSKULL(52, 40, 48)}<path d="M80 10 V40 M86 10 V36" stroke="#ddd" stroke-width="1"/><path d="M76 40 l8 6 l-4 10" stroke="#ddd" stroke-width="2" fill="none"/>`,
+  together: `${MASK(56, 40, 40)}<g stroke="#fff" stroke-width="1.4" opacity=".8"><path d="M56 40 L10 10 M56 40 L96 8 M56 40 L8 72 M56 40 L94 76 M56 40 L56 0"/></g>`,
+  travelers: `${MOON(58, 34, 24, '#eef3f8', '#1a2230')}<path d="M40 50 l6 -4 l4 6 l6 -8 l4 4" stroke="${INK}" stroke-width="3" fill="none"/><path d="M10 80 L24 50 L36 80Z" fill="#1a2230"/>`,
+  madness: `${EYE(36, 40, 30, '#9fb6c8')}${EYE(76, 40, 30, '#9fb6c8')}${HAND(56, 60, 30, '#f4f6f8', 0)}`,
 };
 const ownerHero = c => { const p = S.g.players.find(x => x.id === c.owner); return p ? p.hero : 'spiderdude'; };
 let artN = 0;
 function cardArt(key, hero) { const id = 'a' + (artN++); return `<svg viewBox="0 0 100 80" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${BG[hero](id)}${SCENE[key] || ''}</svg>`; }
+function cardText(c) {
+  let t = esc(c.text)
+    .replace(/(IMMEDIATELY:|DURING COMBAT:|AFTER COMBAT:)/g, '<b>$1</b>')
+    .replace(/BLIND BOOST|BOOST/g, m => `<b>${m}</b>`)
+    .replace(/NOT LOKI — /g, '<br><span class="tag not">NOT LOKI</span>').replace(/LOKI — /g, '<span class="tag">LOKI</span>')
+    .replace(/◉(\d)/g, '<span class="lv">$1</span>')
+    .replace(/(ONGOING:.*)$/, '<span class="og">$1</span>');
+  return t;
+}
 function cardHTML(c, cls = '', attrs = '', hero = c.owner ? ownerHero(c) : c.hero) {
   const H = S.g.heroes[hero];
   const who = c.who === 'any' ? 'Any' : c.who === 'sidekick' ? H.sidekick.name : H.name;
-  const text = esc(c.text).replace(/(IMMEDIATELY:|DURING COMBAT:|AFTER COMBAT:)/g, '<b>$1</b>').replace(/BLIND BOOST|BOOST/g, m => `<b>${m}</b>`);
-  return `<div class="ucard t-${c.type} ${cls}" ${attrs}>
+  const len = c.text.length;
+  return `<div class="ucard t-${c.type} ${c.trick ? 'trick' : ''} ${cls}" ${attrs}>
     <div class="art">${cardArt(c.key, hero)}</div>
-    <div class="ban"><div class="ty">${icon(c.type)}${c.type === 'scheme' ? '' : `<b>${c.value}</b>`}</div><div class="who"><span>${esc(who)}</span></div></div>
-    <div class="boost">${c.boost}</div>
-    <div class="tx"><div class="nm">${esc(c.name)}</div><div class="ef${c.text.length > 140 ? ' long' : ''}">${text}</div><div class="ft">${esc(H.name.toUpperCase())} | x${c.n}</div></div>
+    <div class="ban"><div class="ty">${icon(c.type)}${c.type === 'scheme' ? '' : `<b>${c.value}</b>`}${c.elder ? '<i class="orb"></i>' : ''}</div><div class="who"><span>${esc(who)}</span></div></div>
+    ${c.boost != null ? `<div class="boost">${c.boost}</div>` : ''}
+    <div class="tx"><div class="nm">${esc(c.name)}</div><div class="ef ${len > 175 ? 'xl' : len > 135 ? 'long' : ''}">${cardText(c)}</div><div class="ft">${esc(H.name.toUpperCase())} | x${c.n}</div></div>
   </div>`;
 }
 const cardBack = (cls = '', extra = '') => `<div class="ucard back ${cls}"><div class="bk">UN<br>MATCHED${extra ? `<small>${extra}</small>` : ''}</div></div>`;
@@ -394,9 +543,8 @@ const cardBack = (cls = '', extra = '') => `<div class="ucard back ${cls}"><div 
 // ---------- board ----------
 const ZC = { blue: '#8fb3c6', purple: '#8174b8', tan: '#f2c48e', green: '#5f8f4a', red: '#b4532f', brown: '#b8702f', stone: '#6f5d4c' };
 const BW = 1450, BH = 940;
-let boardMode = null;   // 'land' | 'port'
+let boardMode = null;
 const isPort = () => window.innerWidth < 700;
-// slices of a space split between its zones (like the real board: halves, or thirds)
 function spaceShape(s, r) {
   const z = s.zones;
   if (z.length === 1) return `<circle r="${r}" fill="${ZC[z[0]]}"/>`;
@@ -406,7 +554,6 @@ function spaceShape(s, r) {
     return `<path d="M0 0 L${(r * Math.cos(a0)).toFixed(1)} ${(r * Math.sin(a0)).toFixed(1)} A${r} ${r} 0 0 1 ${(r * Math.cos(a1)).toFixed(1)} ${(r * Math.sin(a1)).toFixed(1)}Z" fill="${ZC[zn]}" stroke="${INK}" stroke-width="3"/>`;
   }).join('');
 }
-// the room around the battlefield: an original drawing of a wizard's mansion (library walls, rugs, a golden seal, stairs, stone floor)
 function roomArt() {
   const books = Array.from({ length: 60 }, (_, i) => `<rect x="${i * 25}" y="0" width="${14 + (i * 7) % 9}" height="${20 + (i * 13) % 10}" fill="${['#6b2a2a', '#2a4a6b', '#6b5a2a', '#2a5a3a', '#5a2a6b'][i % 5]}"/>`).join('');
   return `<defs>
@@ -440,7 +587,6 @@ function buildBoard() {
   const g = S.g, port = isPort();
   boardMode = port ? 'port' : 'land';
   const W = port ? BH : BW, H = port ? BW : BH;
-  // portrait phones: the board turns 90° so the spaces stay big
   const outer = port ? `translate(${BH} 0) rotate(90)` : '';
   const edges = g.board.adj.flatMap((ns, i) => ns.filter(j => j > i).map(j => [g.board.spaces[i], g.board.spaces[j]]));
   $('boardSlot').innerHTML = `<svg id="board" viewBox="0 0 ${W} ${H}"><g transform="${outer}">${roomArt()}
@@ -450,33 +596,33 @@ function buildBoard() {
     <g id="itemL"></g><g id="hlL"></g><g id="figL"></g></g></svg>`;
 }
 const pos = id => S.g.board.spaces[id];
+const pColor = id => (S.g.players.find(p => p.id === id) || {}).color || '#888';
 function renderBoard(hl) {
   const g = S.g;
   if (!$('board') || boardMode !== (isPort() ? 'port' : 'land')) buildBoard();
   const port = boardMode === 'port', counter = port ? 'rotate(-90)' : '';
-  // items
   $('itemL').innerHTML = Object.entries(g.items).map(([sid, it]) => { const s = pos(+sid);
     return `<g class="item" data-act="itemInfo" data-id="${sid}" transform="translate(${s.x + 58} ${s.y - 58})"><rect x="-30" y="-30" width="60" height="60" rx="10" fill="${it.kind === 'scheme' ? '#e8c890' : '#c8b8e8'}" stroke="${INK}" stroke-width="4"/>
-      <g transform="${counter} translate(-15 -15) scale(1.25)"><g fill="${INK}">${ITEM_ICON[it.kind].replace(/fill="#fff"/g, `fill="${it.kind === 'scheme' ? '#b46a10' : '#5a3a9a'}"`)}</g></g></g>`; }).join('');
-  // highlighted spaces
+      <g transform="${counter} translate(-15 -15) scale(1.25)">${ITEM_ICON[it.kind].replace(/fill="#fff"/g, `fill="${it.kind === 'scheme' ? '#b46a10' : '#5a3a9a'}"`)}</g></g>`; }).join('');
   $('hlL').innerHTML = [...hl.spaces].map(id => { const s = pos(id); return `<circle class="hlring" cx="${s.x}" cy="${s.y}" r="70"/>`; }).join('');
-  // fighters (kept between renders so they slide when they move)
   const layer = $('figL'), alive = new Set();
   for (const f of g.fighters) {
     if (f.hp <= 0) continue;
     alive.add(f.id);
     let el = layer.querySelector(`[data-fid="${CSS.escape(f.id)}"]`);
-    const R = f.hero ? 52 : 42;
+    const R = f.hero ? 52 : 42, pk = fKey(f);
+    if (el && el.dataset.pk !== pk) { el.remove(); el = null; }
     if (!el) {
       el = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-      el.setAttribute('class', 'fig'); el.dataset.fid = f.id; el.dataset.act = 'fighter'; el.dataset.id = f.id;
-      el.innerHTML = `<circle r="${R + 12}" class="ring2"/><circle r="${R + 4}" fill="${f.color}" stroke="${INK}" stroke-width="5"/>
-        <g transform="${counter}"><clipPath id="cp${f.id.replace(/\W/g, '')}"><circle r="${R - 3}"/></clipPath><g clip-path="url(#cp${f.id.replace(/\W/g, '')})"><g transform="translate(${-R} ${-R}) scale(${R / 50})">${PORTRAIT[f.key]}</g></g>
+      el.setAttribute('class', 'fig'); el.dataset.fid = f.id; el.dataset.act = 'fighter'; el.dataset.id = f.id; el.dataset.pk = pk;
+      const cid = 'cp' + f.id.replace(/\W/g, '') + pk.replace(/\W/g, '');
+      el.innerHTML = `<circle r="${R + 14}" class="ring2"/><circle r="${R + 8}" fill="${pColor(f.owner)}" stroke="${INK}" stroke-width="4"/><circle r="${R + 2}" fill="${f.color}" stroke="${INK}" stroke-width="3"/>
+        <g transform="${counter}"><clipPath id="${cid}"><circle r="${R - 3}"/></clipPath><g clip-path="url(#${cid})"><g transform="translate(${-R} ${-R}) scale(${R / 50})">${PORTRAIT[pk] || ''}</g></g>
         <g transform="translate(${R * .72} ${R * .72})"><circle r="21" fill="${INK}" stroke="#fff" stroke-width="3"/><text class="hpt" y="8" text-anchor="middle" font-family="Bangers" font-size="24" fill="#fff"></text></g></g>`;
       layer.appendChild(el);
       const s = pos(f.space); el.style.transform = `translate(${s.x}px, ${s.y}px)`;
     }
-    const sp = hl.ghost && hl.ghost[f.id] != null ? hl.ghost[f.id] : f.space, s = pos(sp);
+    const spc = hl.ghost && hl.ghost[f.id] != null ? hl.ghost[f.id] : f.space, s = pos(spc);
     el.style.transform = `translate(${s.x}px, ${s.y}px)`;
     el.querySelector('.hpt').textContent = f.hp;
     el.classList.toggle('sel', hl.select.has(f.id));
@@ -489,11 +635,9 @@ function renderBoard(hl) {
 const G = () => S.g;
 const myFighters = () => G().fighters.filter(f => f.owner === S.you && f.hp > 0);
 const fById = id => G().fighters.find(f => f.id === id);
-const heroOfP = p => G().heroes[p.hero];
 const meP = () => G().players.find(p => p.id === S.you);
 const nameOf = id => { const p = G().players.find(x => x.id === id); return p ? p.name : '?'; };
-const sameZone = (a, b) => pos(a).zones.some(z => pos(b).zones.includes(z));
-// client copy of the move rules, using planned positions while maneuvering
+const friendly = (a, b) => G().team[a] === G().team[b];
 function reach(f, steps, at) {
   const occ = new Map(G().fighters.filter(x => x.hp > 0).map(x => [at[x.id] != null ? at[x.id] : x.space, x]));
   const start = at[f.id] != null ? at[f.id] : f.space;
@@ -505,21 +649,18 @@ function reach(f, steps, at) {
     for (const n of G().board.adj[s]) {
       if (seen.has(n)) continue;
       const o = occ.get(n);
-      if (o && o.owner !== f.owner) continue;
+      if (o && !friendly(o.owner, f.owner)) continue;
       seen.set(n, d + 1); q.push(n);
     }
   }
   return [...seen.keys()].filter(s => s === start || !occ.get(s));
 }
+const manRange = () => { const g = G(), b = ui.boost != null ? g.hand.find(c => c.id === ui.boost) : null; return g.move + (b ? (b.boost || 0) : 0); };
 function highlights() {
   const g = G(), hl = { spaces: new Set(), select: new Set(), targets: new Set(), ghost: null };
   const pe = g.pending;
-  if (pe && pe.mine && (pe.kind === 'move' || pe.kind === 'place')) pe.spaces.forEach(s => hl.spaces.add(s));
-  if (pe && pe.mine && pe.kind === 'chuck' && ui && ui.card) {
-    const h = myFighters().find(f => f.hero);
-    g.fighters.filter(f => f.hp > 0 && f !== h && sameZone(f.space, h.space)).forEach(f => hl.targets.add(f.id));
-  }
-  if (pe && pe.mine && pe.kind === 'realDoctor' && ui && ui.card && pe.targets.length > 1) pe.targets.forEach(id => hl.select.add(id));
+  if (pe && pe.mine && pe.kind === 'space') pe.spaces.forEach(s => hl.spaces.add(s));
+  if (pe && pe.mine && pe.kind === 'fighter') pe.fighters.forEach(id => (friendly(fById(id).owner, S.you) ? hl.select : hl.targets).add(id));
   if (!ui) return hl;
   if (ui.mode === 'man') {
     hl.ghost = Object.fromEntries(ui.moves.map(m => [m.fighter, m.space]));
@@ -528,21 +669,15 @@ function highlights() {
     const f = ui.sel && fById(ui.sel);
     if (f) reach(f, manRange(), hl.ghost).forEach(s => hl.spaces.add(s));
   }
-  if (ui.mode === 'atk') {
+  if (ui.mode === 'atk' || ui.mode === 'sch') {
     const opts = ui.card.play;
     if (!ui.fighter && opts.length > 1) opts.forEach(o => hl.select.add(o.id));
     const o = opts.find(x => x.id === ui.fighter);
-    if (o) o.targets.forEach(t => hl.targets.add(t));
-  }
-  if (ui.mode === 'sch') {
-    const opts = ui.card.play;
-    if (!ui.fighter && opts.length > 1) opts.forEach(o => hl.select.add(o.id));
-    const o = opts.find(x => x.id === ui.fighter);
+    if (o && o.targets) o.targets.forEach(t => hl.targets.add(t));
     if (o && o.spaces) o.spaces.forEach(s => hl.spaces.add(s));
   }
   return hl;
 }
-const manRange = () => { const g = G(), me = meP(), b = ui.boost != null ? g.hand.find(c => c.id === ui.boost) : null; return heroOfP(me).move + (b ? b.boost : 0); };
 
 // ---------- render ----------
 function render() {
@@ -551,22 +686,29 @@ function render() {
   if (S.g.phase === 'pick') return renderPick();
   renderGame();
 }
-
+const MODES = [['duel', '1 vs 1', '2 players'], ['ffa', 'Free-for-all', '3–4 players'], ['teams', '2 vs 2', '4 players']];
 function renderLobby() {
   show('lobby');
   const s = S, host = s.hostId === s.you, n = s.players.length;
-  const seat = i => { const p = s.players[i]; if (!p) return '<div class="seat empty"><div class="av">❔</div><span>Waiting…</span></div>';
-    return `<div class="seat"><div class="av">${i ? '🦸' : '🦹'}</div><b>${p.id === s.hostId ? '👑 ' : ''}${esc(p.name)}${p.id === s.you ? ' <em class="muted">(you)</em>' : ''}</b>
+  const mode = n <= 2 ? 'duel' : n === 3 ? 'ffa' : s.options.mode === 'teams' ? 'teams' : 'ffa';
+  const seat = i => { const p = s.players[i]; if (!p) return `<div class="seat empty"><div class="av">❔</div><span class="muted">${i < 2 ? 'Waiting…' : 'Open seat'}</span></div>`;
+    const team = mode === 'teams' ? `<span class="muted" style="font-size:12px">${i % 2 ? 'Team B' : 'Team A'} (teams are shuffled at the start)</span>` : '';
+    return `<div class="seat"><div class="av">${['🦹', '🦸', '🥷', '🧙'][i]}</div><b>${p.id === s.hostId ? '👑 ' : ''}${esc(p.name)}${p.id === s.you ? ' <em class="muted">(you)</em>' : ''}</b>
       ${host && p.id !== s.you ? `<button class="ghost small" data-act="kick" data-id="${p.id}">Remove</button>` : ''}</div>`; };
   $('lobby').innerHTML = `
     <h1 class="title">UNMATCHED</h1>
-    <p class="sub">Brains &amp; Brawn · a 2-player hero duel · ~25 min</p>
+    <p class="sub">Hero battles for 2–4 players · ~25 min</p>
     <div class="roomrow"><div><div class="lbl" style="margin-top:0">Room code</div><div class="code" data-act="copy" title="Copy invite link">${s.code}</div></div>
       <button class="ghost small" data-act="copy">🔗 Copy invite link</button></div>
-    <div class="lbl">Fighters ${n}/2 · heroes are chosen when the game starts</div>
-    <div class="seats">${seat(0)}<div class="vs">VS</div>${seat(1)}</div>
+    <div class="lbl">Mode${n === 4 && host ? ' · tap to choose' : ''}</div>
+    <div class="modes">${MODES.map(([k, nm, sub]) => {
+      const possible = k === 'duel' ? n === 2 : k === 'ffa' ? n >= 3 : n === 4;
+      const can = host && n === 4 && (k === 'ffa' || k === 'teams');
+      return `<div class="mode ${mode === k ? 'on' : ''} ${can ? 'can' : ''} ${possible ? '' : 'off'}" ${can ? `data-act="mode" data-v="${k}"` : ''}><b>${nm}</b>${sub}</div>`; }).join('')}</div>
+    <div class="lbl">Players ${n}/4</div>
+    <div class="seats">${[0, 1, 2, 3].map(seat).join('')}</div>
     <div class="lobbybtns">
-      ${host ? `<button class="red" data-act="start" ${n < 2 ? 'disabled' : ''}>${n < 2 ? 'Waiting for an opponent' : '⚔️ Start the duel'}</button>` : '<span class="muted">Waiting for the host to start…</span>'}
+      ${host ? `<button class="red" data-act="start" ${n < 2 ? 'disabled' : ''}>${n < 2 ? 'Waiting for an opponent' : `⚔️ Start ${MODES.find(m => m[0] === mode)[1]}`}</button>` : '<span class="muted">Waiting for the host to start…</span>'}
       <div style="display:flex;gap:8px"><button class="ghost" data-act="rules">How to play</button><button class="ghost" data-act="leave">Leave</button></div>
     </div>`;
 }
@@ -574,13 +716,16 @@ function renderLobby() {
 function renderPick() {
   show('game');
   const g = G(), next = g.players.find(p => !p.hero), myPick = next && next.id === S.you;
-  $('game').innerHTML = `<div class="topbar"><h1 class="title">CHOOSE YOUR HERO</h1><button class="ghost small" data-act="rules">Rules</button><button class="ghost small" data-act="leave">Leave</button></div>
-    <p class="muted" style="font-size:16px">${myPick ? '👉 <b style="color:var(--gold)">Your pick!</b> Tap a hero.' : `Waiting for <b>${esc(next.name)}</b> to pick…`} The first picker takes the first turn.</p>
+  const modeName = { duel: '1 vs 1', ffa: 'Free-for-all', teams: '2 vs 2' }[g.mode];
+  const teamTxt = g.mode === 'teams' ? ` Teams: <b>${g.order.filter((_, i) => i % 2 === 0).map(nameOf).map(esc).join(' & ')}</b> vs <b>${g.order.filter((_, i) => i % 2).map(nameOf).map(esc).join(' & ')}</b>.` : '';
+  $('game').innerHTML = `<div class="topbar"><h1 class="title">CHOOSE YOUR HERO <small>${modeName}</small></h1><button class="ghost small" data-act="rules">Rules</button><button class="ghost small" data-act="leave">Leave</button></div>
+    <p class="muted" style="font-size:15px">${myPick ? '👉 <b style="color:var(--gold)">Your pick!</b> Tap a hero.' : `Waiting for <b>${esc(next.name)}</b> to pick…`} Pick order = turn order: ${g.order.map(nameOf).map(esc).join(' → ')}.${teamTxt}</p>
     <div class="picks">${Object.entries(g.heroes).map(([k, h]) => { const by = g.players.find(p => p.hero === k);
-      return `<div class="hcard ${!by && myPick ? 'can' : ''} ${by ? 'taken' : ''}" style="--c:${h.color}" ${!by && myPick ? `data-act="pick" data-hero="${k}"` : ''}>
+      return `<div class="hcard ${!by && myPick ? 'can' : ''} ${by ? 'taken' : ''}" style="--c:${h.color === '#c9d3dc' ? '#dfe7ef' : h.color}" ${!by && myPick ? `data-act="pick" data-hero="${k}"` : ''}>
         ${by ? `<span class="tag">Taken by ${esc(by.name)}</span>` : ''}
         <div class="bigpor">${portrait(k)}</div>
-        <h3>${esc(h.name)}${h.sidekick ? ` <span style="font-size:.6em">&amp; ${esc(h.sidekick.name)}</span>` : ''}</h3>
+        <h3>${esc(h.name)}${h.sidekick ? ` <small>&amp; ${esc(h.sidekick.name)}</small>` : ''}</h3>
+        <div class="set">${esc(h.set)}</div>
         <div class="chips"><span>❤️ ${h.hp}${h.sidekick ? ` · ${esc(h.sidekick.name)} ${h.sidekick.hp}` : ''}</span><span>👟 Move ${h.move}</span><span>${h.ranged ? '🏹 Ranged' : '👊 Melee'}</span></div>
         <div class="ab"><b>${esc(h.ability)}</b>${esc(h.abilityText)}</div></div>`; }).join('')}</div>`;
 }
@@ -589,13 +734,14 @@ function renderGame() {
   show('game');
   const g = G();
   if (!$('boardSlot')) {
-    $('game').innerHTML = `<div class="topbar"><h1 class="title">UNMATCHED <small>Brains &amp; Brawn · room ${S.code}</small></h1>
+    $('game').innerHTML = `<div class="topbar"><h1 class="title">UNMATCHED <small id="modeLbl"></small></h1>
         <button class="ghost small" data-act="rules">Rules</button><button class="ghost small" data-act="leave">Leave</button></div>
       <div class="main"><div><div class="boardwrap"><div id="boardSlot"></div><div id="clash" class="clash hidden"></div></div>
-        <div id="prompt" class="prompt"></div><div class="handwrap"><div id="hand" class="hand"></div></div></div>
+        <div id="prompt" class="prompt"></div><div id="hand" class="hand"></div><div id="mate" class="mate"></div></div>
         <div class="side"><div id="pls" style="display:contents"></div><div id="log" class="logbox"></div></div></div>`;
     boardMode = null;
   }
+  $('modeLbl').textContent = `${{ duel: '1 vs 1', ffa: 'Free-for-all', teams: '2 vs 2' }[g.mode]} · room ${S.code}`;
   const hl = highlights();
   renderPlayers();
   renderBoard(hl);
@@ -610,16 +756,21 @@ function renderGame() {
 
 function renderPlayers() {
   const g = G();
-  $('pls').innerHTML = g.players.map(p => {
-    const h = heroOfP(p), fs = g.fighters.filter(f => f.owner === p.id), turn = g.turn === p.id && g.phase !== 'over';
-    const hp = f => `<div class="hpbar ${f.hp <= f.maxHp / 3 ? 'low' : ''}"><span style="width:44px;font-size:11px;color:var(--muted)">${esc(f.hero ? 'Hero' : f.name)}</span><div class="bar"><i style="width:${100 * f.hp / f.maxHp}%"></i></div><b>${f.hp}/${f.maxHp}</b></div>`;
-    return `<div class="pl ${turn ? 'turn' : ''}" style="--c:${h.color}">
+  $('pls').innerHTML = g.players.map((p, i) => {
+    const h = g.heroes[p.hero], fs = g.fighters.filter(f => f.owner === p.id && f.hp > 0), turn = g.turn === p.id && g.phase !== 'over', out = g.out.includes(p.id);
+    const hp = f => `<div class="hpbar ${f.hp <= f.maxHp / 3 ? 'low' : ''}"><span class="who">${esc(f.hero ? (f.key === 'noonknight' ? MK_IDS[f.identity || 0] : 'Hero') : f.name)}</span><div class="bar"><i style="width:${100 * f.hp / f.maxHp}%"></i></div><b>${f.hp}/${f.maxHp}</b></div>`;
+    const extra = [];
+    if (p.hero === 'kiri') extra.push(`<span class="hot" title="◉ cards in the discard pile">◉ ${p.elder}</span>`);
+    if (p.tricks) extra.push(`<span class="hot" title="Loki's tricks in this hand">🐍 ${p.tricks} trick${p.tricks > 1 ? 's' : ''}</span>`);
+    if (p.ongoing.length) extra.push(`<span class="hot">🦄 Unicorn Ally${p.ongoing.length > 1 ? ' ×' + p.ongoing.length : ''}</span>`);
+    const tm = g.mode === 'teams' ? `<span class="tm">TEAM ${g.team[p.id] ? 'B' : 'A'}</span>` : '';
+    return `<div class="pl ${turn ? 'turn' : ''} ${out ? 'out' : ''}" style="--c:${h.color === '#c9d3dc' ? '#dfe7ef' : h.color};--pc:${p.color}">${tm}
       ${turn ? `<div class="pips">${'<i></i>'.repeat(Math.max(0, g.actions))}</div>` : ''}
-      <div class="por">${portrait(p.hero)}</div>
-      <div class="hn">${esc(h.name)}</div>
+      <div class="por">${portrait(fs[0] && fs[0].hero ? fKey(fs[0]) : p.hero)}</div>
+      <div class="hn">${esc(h.name)}${out ? ' · OUT' : ''}</div>
       <div class="nm">${esc(p.name)}${p.id === S.you ? ' <em>(you)</em>' : ''}${p.connected ? '' : ' <em>· offline</em>'}</div>
       <div>${fs.map(hp).join('')}</div>
-      <div class="stats"><span>🂠 Deck ${p.deckCount}</span><span>✋ Hand ${p.handCount}</span><span class="disc" data-act="pile" data-id="${p.id}">🗑 Discard ${p.discard.length}</span></div></div>`;
+      <div class="stats"><span>🂠 ${p.deckCount}</span><span>✋ ${p.handCount}</span><span class="disc" data-act="pile" data-id="${p.id}">🗑 ${p.discard.length}</span>${extra.join('')}</div></div>`;
   }).join('');
 }
 
@@ -633,20 +784,19 @@ function renderClash() {
   }
   const cb = g.combat;
   let html = '';
-  const defName = id => { const f = fById(id); return f ? f.name : ''; };
-  const sideCard = (c, value) => c ? cardHTML(c) : `<div class="none">no defense</div>`;
+  const fname = id => { const f = fById(id); return f ? f.name : ''; };
+  const sideCard = c => c ? cardHTML(c) : '<div class="none">no defense</div>';
+  const defCard = ref => { if (!ref) return null; const p = g.players.find(x => x.id === ref.owner); return { ...g.heroes[p.hero].deck.find(c => c.key === ref.key), owner: ref.owner }; };
   if (cb && !cb.revealed) {
-    const mineAtt = cb.attacker === S.you;
-    html = `${mineAtt && cb.att ? cardHTML(cb.att) : cardBack('', cb.tingle != null ? `Spidey-Tingle: ${cb.tingle}` : '')}
-      <div class="vsx">VS<small>${esc(defName(cb.attFighter))} attacks ${esc(defName(cb.defFighter))}!</small></div>${cardBack('', '?')}`;
+    html = `${cb.attacker === S.you && cb.att ? cardHTML(cb.att) : cardBack('', cb.tingle != null ? `Spidey-Tingle: ${cb.tingle}` : '')}
+      <div class="vsx">VS<small>${esc(fname(cb.attFighter))} attacks ${esc(fname(cb.defFighter))}!</small></div>${cardBack('', '?')}`;
   } else if (cb && cb.revealed) {
     const r = cb.result;
     html = `${sideCard(cb.att)}<div class="vsx">VS<small>${r ? `<span class="dmg">${r.dmg ? `💥 ${r.dmg}` : '🛡️ 0'}</span><br>${r.attValue} vs ${r.defValue == null ? '—' : r.defValue}` : `${cb.attValue}${cb.defValue != null ? ` vs ${cb.defValue}` : ''}`}</small></div>${sideCard(cb.def)}`;
-  } else if (clash && clash.until > Date.now() && clash.data.attKey) {
-    const d = clash.data, hA = (g.players.find(p => p.id === d.attacker) || {}).hero, hD = (g.players.find(p => p.id === d.defender) || {}).hero;
-    const cA = g.heroes[hA].deck.find(c => c.key === d.attKey), cD = d.defKey ? g.heroes[hD].deck.find(c => c.key === d.defKey) : null;
-    html = `${cardHTML({ ...cA, hero: hA }, '', '', hA)}<div class="vsx">VS<small><span class="dmg">${d.dmg ? `💥 ${d.dmg}` : '🛡️ 0'}</span><br>${d.attValue} vs ${d.defValue == null ? '—' : d.defValue}</small></div>
-      ${cD ? cardHTML({ ...cD, hero: hD }, '', '', hD) : '<div class="none">no defense</div>'}<button class="close" data-act="closeClash">✕</button>`;
+  } else if (clash && clash.until > Date.now() && clash.data.attCard) {
+    const d = clash.data;
+    html = `${cardHTML(defCard(d.attCard))}<div class="vsx">VS<small><span class="dmg">${d.dmg ? `💥 ${d.dmg}` : '🛡️ 0'}</span><br>${d.attValue} vs ${d.defValue == null ? '—' : d.defValue}</small></div>
+      ${d.defCard ? cardHTML(defCard(d.defCard)) : '<div class="none">no defense</div>'}<button class="close" data-act="closeClash">✕</button>`;
   }
   box.classList.toggle('hidden', !html);
   if (box.dataset.h !== html) { box.innerHTML = html; box.dataset.h = html; }
@@ -656,8 +806,7 @@ function btn(label, act, cls = '', extra = '') { return `<button class="${cls}" 
 function renderPrompt() {
   const g = G(), pe = g.pending, me = S.you, el = $('prompt');
   let msg = '', btns = '', mine = false;
-  const turnName = nameOf(g.turn);
-  if (g.phase === 'over') { msg = `🏆 ${esc(nameOf(g.winner))} wins the duel!`; btns = btn('See result', 'showOver', 'ghost'); }
+  if (g.phase === 'over') { msg = `🏆 ${g.winners.map(nameOf).map(esc).join(' & ')} win${g.winners.length > 1 ? '' : 's'} the fight!`; btns = btn('See result', 'showOver', 'ghost'); }
   else if (g.phase === 'defend') {
     const cb = g.combat;
     if (cb.defender === me) {
@@ -669,29 +818,27 @@ function renderPrompt() {
     } else msg = `⏳ Waiting for ${esc(nameOf(cb.defender))} to choose a defense…`;
   } else if (pe && pe.mine) {
     mine = true;
+    msg = esc(pe.text);
     switch (pe.kind) {
-      case 'chuck': msg = `🪨 <b>Just Chuck Something</b>: tap a card to throw${ui && ui.card ? ', then tap a fighter in your zone' : ''}. It deals damage equal to its boost.<small>Or skip and start your turn.</small>`; btns = btn('Skip', 'chooseSkip', 'ghost'); break;
-      case 'discardDown': { const n = ui && ui.picks ? ui.picks.length : 0; msg = `✋ Hand limit: pick <b>${pe.count}</b> card${pe.count > 1 ? 's' : ''} to discard (${n}/${pe.count}).`; btns = btn('Discard', 'discardDown', '', n === pe.count ? '' : 'disabled'); break; }
-      case 'blind': msg = `🔮 <b>Blind boost?</b> Your card is worth <b>${pe.value}</b> now. Reveal the top card of your deck and add its boost.${pe.cardKey === 'sevenSuns' ? ` <small>Seven Sneezes: above 7 it becomes 0! (${pe.blindLeft} left)</small>` : ''}`; btns = btn('🔮 Blind boost', 'yes') + btn('Keep it', 'no', 'ghost'); break;
-      case 'savage': msg = '💢 <b>Go savage?</b> Spend your other action to make this attack worth 9.'; btns = btn('💢 SAVAGE!', 'yes', 'red') + btn('No', 'no', 'ghost'); break;
-      case 'pact': msg = '🤝 <b>Shady Pact</b>: Doctor Weird takes 1 damage to put the card he played on the bottom of your deck and draw a card.'; btns = btn('Make the pact (−1 ❤️)', 'yes') + btn('No thanks', 'no', 'ghost'); break;
-      case 'move': msg = `🏃 Move ${esc(fById(pe.fighter).name)}: tap a highlighted space.`; btns = pe.optional ? btn("Don't move", 'chooseSkip', 'ghost') : ''; break;
-      case 'place': msg = `📍 Place ${esc(fById(pe.fighter).name)}: tap a highlighted space.${pe.why === 'winds1' ? ' <small>Winds of Wa-Tomb: you pick a starting space for Doctor Weird.</small>' : pe.why === 'winds2' ? ' <small>Now put the enemy on another starting space.</small>' : ''}`; break;
-      case 'recycle': msg = '♻️ <b>Sensational</b>: pick a card from your discard pile to shuffle back into your deck.'; btns = btn('Skip', 'chooseSkip', 'ghost') + `<div class="pickrow">${pe.cardList.map(c => cardHTML(c, '', `data-act="recycle" data-id="${c.id}"`)).join('')}</div>`; break;
-      case 'legalese': msg = '📜 <b>Legalese</b>: choose for both players.'; btns = btn('Both draw a card', 'legaleseDraw') + btn('Both discard a card', 'legaleseDiscard', 'ghost'); break;
-      case 'discard1': msg = '🗑️ Pick a card from your hand to discard.'; break;
-      case 'realDoctor': msg = `🩺 <b>No, Really, I'm a Doctor</b>: tap a card to put on top of your deck${pe.targets.length > 1 ? ', then tap who heals' : ''}. Healing = its boost.`; break;
+      case 'yesno': btns = btn(esc(pe.yes || 'Yes'), 'yes') + btn(esc(pe.no || 'No'), 'no', 'ghost'); break;
+      case 'options': btns = pe.options.map((o, i) => btn(esc(o), 'option', i ? 'ghost' : '', `data-i="${i}"`)).join(''); break;
+      case 'hand': case 'cards': {
+        const n = ui && ui.picks ? ui.picks.length : 0, single = pe.max === 1 && pe.min === 1;
+        msg += `<small>${single ? 'Tap a card.' : `Pick ${pe.min === pe.max ? pe.min : pe.min ? `${pe.min}–${pe.max}` : `up to ${pe.max}`} (${n} picked).`}</small>`;
+        if (!single) btns = btn(n ? `Confirm (${n})` : pe.min ? 'Confirm' : 'None', 'pickDone', '', n >= pe.min && n <= pe.max ? '' : 'disabled');
+        else if (pe.min === 0) btns = btn('None', 'pickDone', 'ghost');
+        if (pe.kind === 'cards') btns += `<div class="pickrow">${pe.cards.map(c => cardHTML(c, (pe.allowed && !pe.allowed.includes(c.id)) ? 'dim' : ui && ui.picks && ui.picks.includes(c.id) ? 'picked' : '', `data-act="pickCard" data-id="${c.id}"`)).join('')}</div>`;
+        break;
+      }
+      case 'fighter': msg += '<small>Tap a highlighted fighter.</small>'; btns = pe.optional ? btn('Skip', 'chooseSkip', 'ghost') : ''; break;
+      case 'space': msg += '<small>Tap a highlighted space.</small>'; btns = pe.optional ? btn(pe.optional ? "Don't move" : 'Skip', 'chooseSkip', 'ghost') : ''; break;
     }
   } else if (pe) {
-    const who = esc(nameOf(pe.pid));
-    const what = { chuck: 'is deciding whether to chuck something', discardDown: 'is discarding down to 7', blind: 'is deciding on a blind boost', savage: 'is deciding whether to go savage',
-      pact: 'is considering a Shady Pact', move: 'is moving a fighter', place: 'is placing a fighter', recycle: 'is picking a card to shuffle back', legalese: 'is choosing: draw or discard',
-      discard1: 'is discarding a card', realDoctor: 'is picking a card to heal with' }[pe.kind] || 'is choosing';
-    msg = `⏳ ${who} ${what}…`;
+    msg = `⏳ ${esc(nameOf(pe.pid))} is choosing… <small>${esc(pe.text)}</small>`;
   } else if (g.phase === 'action' && g.turn === me) {
     mine = true;
     if (!ui) {
-      msg = `⭐ Your turn: <b>${g.actions}</b> action${g.actions > 1 ? 's' : ''} left.<small>Maneuver, or tap a card to attack or play a scheme.</small>`;
+      msg = `⭐ Your turn: <b>${g.actions}</b> action${g.actions > 1 ? 's' : ''} left.<small>Maneuver, or tap a card to attack or play a scheme.${g.mode === 'ffa' && !g.tookTurn.includes(me) && g.order.length > 2 ? ' First turn: you may only attack the next player.' : ''}</small>`;
       btns = btn('🧭 Maneuver', 'maneuver');
       for (const f of myFighters()) { const it = g.items[f.space]; if (it && it.kind === 'scheme') btns += btn(`🎁 ${esc(it.name)}`, 'useItem', 'ghost', `data-id="${f.id}" title="${esc(it.text)}"`); }
     } else if (ui.mode === 'man') {
@@ -704,11 +851,11 @@ function renderPrompt() {
       btns = btn('Cancel', 'cancel', 'ghost');
     } else if (ui.mode === 'sch') {
       const o = ui.card.play.find(x => x.id === ui.fighter);
-      msg = `⚡ <b>${esc(ui.card.name)}</b>: ${!ui.fighter ? 'tap which fighter plays it.' : o && o.spaces ? 'tap a highlighted space.' : esc(ui.card.text)}`;
-      btns = (o && !o.spaces ? btn('⚡ Play it', 'schemeGo') : '') + btn('Cancel', 'cancel', 'ghost');
+      msg = `⚡ <b>${esc(ui.card.name)}</b>: ${!ui.fighter ? 'tap which fighter plays it.' : o && o.spaces ? 'tap a highlighted space.' : o && o.targets ? 'tap a red-ringed fighter.' : esc(ui.card.text)}`;
+      btns = (o && !o.spaces && !o.targets ? btn('⚡ Play it', 'schemeGo') : '') + btn('Cancel', 'cancel', 'ghost');
     }
-  } else if (g.phase === 'combat') msg = '⚔️ Combat…';
-  else msg = `⏳ ${esc(turnName)}'s turn.`;
+  } else if (g.phase === 'combat' || g.phase === 'busy') msg = '⚔️ …';
+  else msg = `⏳ ${esc(nameOf(g.turn))}'s turn.`;
   el.className = 'prompt' + (mine ? ' me' : '');
   el.innerHTML = `<div class="msg">${msg}</div><div class="btns">${btns}</div>`;
 }
@@ -721,8 +868,7 @@ function handState(c) {
     return ok ? (ui && ui.card === c.id ? 'can picked' : 'can') : 'dim';
   }
   if (pe && pe.mine) {
-    if (pe.kind === 'chuck' || pe.kind === 'discard1' || pe.kind === 'realDoctor') return ui && ui.card === c.id ? 'can picked' : 'can';
-    if (pe.kind === 'discardDown') return ui && ui.picks && ui.picks.includes(c.id) ? 'can picked' : 'can';
+    if (pe.kind === 'hand') return pe.ids.includes(c.id) ? (ui && ui.picks && ui.picks.includes(c.id) ? 'can picked' : 'can') : 'dim';
     return 'dim';
   }
   if (g.phase !== 'action' || g.turn !== S.you) return '';
@@ -734,45 +880,48 @@ function renderHand() {
   const g = G();
   const html = g.hand.map(c => cardHTML(c, handState(c), `data-act="card" data-id="${c.id}"`)).join('') || '<span class="muted">No cards in hand.</span>';
   if ($('hand').dataset.h !== html) { $('hand').innerHTML = html; $('hand').dataset.h = html; }
+  const mate = g.mateHand ? `<div class="lbl">🤝 Your teammate's hand</div><div class="hand">${g.mateHand.map(c => cardHTML(c)).join('') || '<span class="muted">Empty.</span>'}</div>` : '';
+  if ($('mate').dataset.h !== mate) { $('mate').innerHTML = mate; $('mate').dataset.h = mate; }
 }
 
 function renderOver() {
   const g = G();
   if (g.phase !== 'over' || overClosed === g.turnId) return $('over').classList.add('hidden');
   if (!$('over').classList.contains('hidden')) return;
-  const host = S.hostId === S.you, w = g.players.find(p => p.id === g.winner);
-  $('overBox').innerHTML = `<h3 class="title">${g.winner === S.you ? 'VICTORY!' : 'DEFEAT'}</h3>
-    ${w ? `<div style="width:140px;height:140px;margin:6px auto;border-radius:50%;overflow:hidden;border:5px solid ${heroOfP(w).color}">${portrait(w.hero)}</div>
-    <p style="font-size:18px"><b>${esc(w.name)}</b> wins with <b style="color:${heroOfP(w).color}">${esc(heroOfP(w).name)}</b>!</p>` : ''}
+  const host = S.hostId === S.you, ws = g.players.filter(p => g.winners.includes(p.id));
+  $('overBox').innerHTML = `<h3 class="title">${g.winners.includes(S.you) ? 'VICTORY!' : 'DEFEAT'}</h3>
+    <div style="display:flex;gap:12px;justify-content:center;margin:8px 0">${ws.map(w => `<div style="width:120px;height:120px;border-radius:50%;overflow:hidden;border:5px solid ${g.heroes[w.hero].color}">${portrait(w.hero)}</div>`).join('')}</div>
+    <p style="font-size:18px">${ws.map(w => `<b>${esc(w.name)}</b> (${esc(g.heroes[w.hero].name)})`).join(' &amp; ') || 'Nobody'} win${ws.length > 1 ? '' : 's'}!</p>
     <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button class="ghost" data-act="closeOver">See the board</button>
     ${host ? '<button class="red" data-act="restart">Rematch</button><button class="ghost" data-act="lobby">Back to lobby</button>' : ''}</div>`;
   $('over').classList.remove('hidden');
 }
 
 // ---------- input ----------
+function togglePick(id) {
+  const pe = G().pending;
+  ui = ui && ui.picks ? ui : { picks: [] };
+  if (pe.max === 1 && pe.min === 1) return send('choose', { cards: [id] });
+  ui.picks = ui.picks.includes(id) ? ui.picks.filter(x => x !== id) : [...ui.picks, id].slice(-pe.max);
+  render();
+}
 function clickCard(id) {
   const g = G(), c = g.hand.find(x => x.id === id), pe = g.pending;
   if (!c) return;
   if (g.phase === 'defend' && g.combat.defender === S.you) { if (handState(c) === 'dim') return; ui = { mode: 'def', card: ui && ui.card === id ? null : id }; return render(); }
-  if (pe && pe.mine) {
-    if (pe.kind === 'chuck') { ui = { mode: 'chuck', card: ui && ui.card === id ? null : id }; return render(); }
-    if (pe.kind === 'discard1') return send('choose', { card: id });
-    if (pe.kind === 'realDoctor') { if (pe.targets.length === 1) return send('choose', { card: id, target: pe.targets[0] }); ui = { mode: 'rd', card: id }; return render(); }
-    if (pe.kind === 'discardDown') { ui = ui && ui.picks ? ui : { picks: [] }; ui.picks = ui.picks.includes(id) ? ui.picks.filter(x => x !== id) : [...ui.picks, id].slice(-pe.count); return render(); }
-    return;
-  }
+  if (pe && pe.mine) { if (pe.kind === 'hand' && pe.ids.includes(id)) togglePick(id); return; }
   if (g.phase !== 'action' || g.turn !== S.you) return;
   if (ui && ui.mode === 'man') { ui.boost = ui.boost === id ? null : id; ui.moves = []; ui.sel = myFighters().filter(f => !g.pinned.includes(f.id))[0]?.id || null; return render(); }
   if (ui && ui.card && ui.card.id === id) { ui = null; return render(); }
-  if (!c.play || !c.play.length) return toast(c.type === 'defense' ? 'Defense cards are played when you are attacked.' : c.type === 'scheme' ? "No one can play this right now." : 'No enemy in reach. Move closer first!');
+  if (!c.play || !c.play.length) return toast(c.type === 'defense' ? 'Defense cards are played when you are attacked.' : c.type === 'scheme' ? 'No one can play this right now.' : 'No enemy in reach. Move closer first!');
   ui = { mode: c.type === 'scheme' ? 'sch' : 'atk', card: c, fighter: c.play.length === 1 ? c.play[0].id : null };
-  if (ui.mode === 'sch' && ui.fighter && !c.play[0].spaces) { /* wait for "Play it" */ }
   render();
 }
 function clickSpace(id) {
   const g = G(), pe = g.pending;
-  if (pe && pe.mine && (pe.kind === 'move' || pe.kind === 'place')) { if (pe.spaces.includes(id)) send('choose', { space: id }); return; }
-  if (!ui) { const f = g.fighters.find(x => x.hp > 0 && x.space === id); if (f) clickFighter(f.id); return; }
+  if (pe && pe.mine && pe.kind === 'space') { if (pe.spaces.includes(id)) send('choose', { space: id }); return; }
+  const at = s => g.fighters.find(x => x.hp > 0 && x.space === s);
+  if (!ui) { const f = at(id); if (f) clickFighter(f.id); return; }
   if (ui.mode === 'man' && ui.sel) {
     const f = fById(ui.sel), ghost = Object.fromEntries(ui.moves.map(m => [m.fighter, m.space]));
     if (!reach(f, manRange(), ghost).includes(id)) { const o = g.fighters.find(x => x.hp > 0 && (ghost[x.id] ?? x.space) === id); if (o) clickFighter(o.id); return; }
@@ -783,27 +932,25 @@ function clickSpace(id) {
   }
   if (ui.mode === 'sch' && ui.fighter) {
     const o = ui.card.play.find(x => x.id === ui.fighter);
-    if (o && o.spaces && o.spaces.includes(id)) send('scheme', { card: ui.card.id, fighter: ui.fighter, space: id });
-    return;
+    if (o && o.spaces && o.spaces.includes(id)) return send('scheme', { card: ui.card.id, fighter: ui.fighter, space: id });
   }
-  const f = g.fighters.find(x => x.hp > 0 && x.space === id); if (f) clickFighter(f.id);
+  const f = at(id); if (f) clickFighter(f.id);
 }
 function clickFighter(id) {
   const g = G(), pe = g.pending, f = fById(id);
-  if (pe && pe.mine && pe.kind === 'chuck' && ui && ui.card) return send('choose', { card: ui.card, target: id });
-  if (pe && pe.mine && pe.kind === 'realDoctor' && ui && ui.card) { if (pe.targets.includes(id)) send('choose', { card: ui.card, target: id }); return; }
-  if (pe && pe.mine && (pe.kind === 'move' || pe.kind === 'place')) return clickSpaceFromFighter(f);
-  if (!ui) return toast(`${f.name}: ${f.hp}/${f.maxHp} health${f.ranged ? ', ranged' : ', melee'}.`);
+  if (pe && pe.mine && pe.kind === 'fighter') { if (pe.fighters.includes(id)) send('choose', { fighter: id }); return; }
+  if (pe && pe.mine && pe.kind === 'space') { if (pe.spaces.includes(f.space)) send('choose', { space: f.space }); return; }
+  if (!ui) return toast(`${f.name} (${nameOf(f.owner)}): ${f.hp}/${f.maxHp} health, ${f.ranged ? 'ranged' : 'melee'}.`);
   if (ui.mode === 'man') { if (f.owner === S.you && !g.pinned.includes(id)) { ui.moves = ui.moves.filter(m => m.fighter !== id); ui.sel = id; render(); } return; }
-  if (ui.mode === 'atk') {
-    if (ui.card.play.some(o => o.id === id)) { ui.fighter = id; return render(); }
+  if (ui.mode === 'atk' || ui.mode === 'sch') {
+    if (ui.card.play.some(o => o.id === id) && (!ui.fighter || f.owner === S.you)) { ui.fighter = id; return render(); }
     const o = ui.card.play.find(x => x.id === ui.fighter);
-    if (o && o.targets.includes(id)) send('attack', { fighter: ui.fighter, target: id, card: ui.card.id });
-    return;
+    if (o && o.targets && o.targets.includes(id)) {
+      if (ui.mode === 'atk') send('attack', { fighter: ui.fighter, target: id, card: ui.card.id });
+      else send('scheme', { card: ui.card.id, fighter: ui.fighter, target: id });
+    }
   }
-  if (ui.mode === 'sch' && ui.card.play.some(o => o.id === id)) { ui.fighter = id; render(); }
 }
-function clickSpaceFromFighter(f) { const pe = G().pending; if (pe.spaces.includes(f.space)) send('choose', { space: f.space }); }
 
 document.addEventListener('click', e => {
   if (e.target.classList.contains('modal')) { if (e.target.id === 'over') overClosed = S.g.turnId; return e.target.classList.add('hidden'); }
@@ -816,11 +963,12 @@ document.addEventListener('click', e => {
     case 'showOver': overClosed = null; return renderOver();
     case 'closeClash': clash.until = 0; return renderClash();
     case 'copy': { const link = `${location.origin}/unmatched.html?room=${S.code}`; navigator.clipboard?.writeText(link).then(() => toast('Invite link copied!'), () => toast(link)); return; }
+    case 'mode': return socket.emit('setOption', { key: 'mode', value: el.dataset.v });
     case 'start': return socket.emit('start');
     case 'restart': overClosed = null; return send('restart');
     case 'lobby': return socket.emit('backToLobby');
     case 'kick': return socket.emit('kick', { targetId: id });
-    case 'leave': if (confirm('Leave the duel?')) socket.emit('leave'); return;
+    case 'leave': if (confirm('Leave the fight?')) socket.emit('leave'); return;
     case 'pick': return send('pick', { hero: el.dataset.hero });
     case 'card': return clickCard(+id);
     case 'space': return clickSpace(+id);
@@ -829,6 +977,7 @@ document.addEventListener('click', e => {
     case 'pile': {
       const p = g.players.find(x => x.id === id);
       $('pileBox').innerHTML = `<h3 class="title">${esc(p.name)}'s discard pile</h3><div class="gallery">${p.discard.slice().reverse().map(c => cardHTML(c)).join('') || '<span class="muted">Empty.</span>'}</div>
+        ${p.ongoing.length ? `<div class="lbl">In play</div><div class="gallery">${p.ongoing.map(c => cardHTML(c)).join('')}</div>` : ''}
         <div style="text-align:right;margin-top:12px"><button data-act="closePile">Close</button></div>`;
       return $('pile').classList.remove('hidden');
     }
@@ -843,11 +992,10 @@ document.addEventListener('click', e => {
     case 'noDefense': return send('defend', {});
     case 'yes': return send('choose', { yes: true });
     case 'no': return send('choose', { yes: false });
+    case 'option': return send('choose', { option: +el.dataset.i });
     case 'chooseSkip': return send('choose', { skip: true });
-    case 'discardDown': return send('choose', { cards: ui.picks });
-    case 'recycle': return send('choose', { card: +id });
-    case 'legaleseDraw': return send('choose', { option: 'draw' });
-    case 'legaleseDiscard': return send('choose', { option: 'discard' });
+    case 'pickCard': { const pe = g.pending; if (pe.allowed && !pe.allowed.includes(+id)) return; return togglePick(+id); }
+    case 'pickDone': return send('choose', { cards: ui && ui.picks ? ui.picks : [] });
   }
 });
 let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (S && S.g && $('board') && boardMode !== (isPort() ? 'port' : 'land')) render(); }, 150); });
@@ -855,7 +1003,7 @@ let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTime
 // rules: card type legend + heroes
 $('legend').innerHTML = [['attack', 'Attack', 'var(--atk)'], ['defense', 'Defense', 'var(--def)'], ['versatile', 'Versatile: attack or defend', 'var(--ver)'], ['scheme', 'Scheme: play as an action', 'var(--sch)']]
   .map(([t, n, c]) => `<div><i style="background:${c}">${icon(t)}</i>${n}</div>`).join('') + '<div><i style="background:#1d1d20;border:2px solid #fff;border-radius:50%;color:#fff;font-size:12px">2</i>Boost value</div>';
-$('rheroes').innerHTML = `<p class="muted">Spider-Dude (15 ❤️, move 3, melee) · She-Bulk (20 ❤️, move 2, melee) · Doctor Weird (14 ❤️, move 2, ranged) &amp; Wonk (6 ❤️, ranged). Each hero has a 30-card deck and a special ability shown when you pick.</p>`;
+$('rheroes').innerHTML = 'Spider-Dude (15 ❤️, move 3) · She-Bulk (20, move 2) · Doctor Weird (14, ranged) &amp; Wonk (6) · Brute Lee (14, move 3) · Kiri (15) &amp; Huarra-Quacks (7) · Loki (16) · Noon Knight (16, move 3). Each hero has a 30-card deck and a special ability shown when you pick.';
 </script>
 </body>
 </html>

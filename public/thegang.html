@@ -130,6 +130,11 @@
   .modal { position: fixed; inset: 0; background: rgba(0,0,0,.65); display: flex; align-items: center; justify-content: center; z-index: 40; padding: 16px; }
   .modal .box { background: #10261e; border-radius: 16px; padding: 24px; max-width: 560px; max-height: 85vh; overflow-y: auto; line-height: 1.55; }
   .modal h3 { margin-top: 0; color: var(--gold); }
+  .hands { list-style: none; padding: 0; margin: 0 0 14px; }
+  .hands li { display: grid; grid-template-columns: 22px 1fr; gap: 2px 10px; padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,.08); }
+  .hands .n { color: var(--gold); font-weight: 700; grid-row: span 2; }
+  .hands .eg { display: flex; gap: 4px; margin-top: 6px; }
+  .card.xs { width: 34px; height: 48px; border-radius: 5px; animation: none; } .card.xs .r { font-size: 14px; } .card.xs .s { font-size: 14px; }
   .muted { color: var(--muted); font-size: 13px; }
 </style>
 </head>
@@ -160,7 +165,21 @@
     <p><b>Showdown:</b> hands are revealed from the lowest 🔴 red chip to the highest. If each hand is at least as strong as the one before it, you crack the vault 💰. If not, the alarm goes off 🚨.</p>
     <p><b>Crack 3 vaults to win. Trigger 3 alarms and you lose.</b></p>
     <p class="muted">The golden rule: never say what cards you have. The only way to talk is through the chips you take, and the ones you steal.</p>
+    <p>New to poker? <button class="ghost small" data-act="hands">See the hand rankings</button></p>
     <div style="text-align:right"><button data-act="closeRules">Got it</button></div>
+  </div>
+</div>
+
+<!-- HAND RANKINGS -->
+<div id="hands" class="modal hidden">
+  <div class="box">
+    <h3>Poker hand rankings</h3>
+    <p>Your hand is the <b>best 5 cards</b> you can make from your 2 secret cards plus the 5 shared cards. You can use both, one, or none of your own cards. Strongest first:</p>
+    <ul class="hands" id="handsList"></ul>
+    <p class="muted"><b>Ties:</b> if two hands are the same type, the one with higher cards wins (a pair of Kings beats a pair of 7s). If that's still tied, compare the leftover cards, highest first. Suits never break a tie.<br>
+    <b>Aces</b> are the highest card, but can also be low in a straight: A-2-3-4-5.<br>
+    Gold-outlined cards are the ones that make the hand.</p>
+    <div style="text-align:right"><button data-act="closeHands">Got it</button></div>
   </div>
 </div>
 
@@ -230,6 +249,29 @@ function chipHTML(num, round, extra = '', attrs = '') {
   return `<div class="chip c${round} ${extra}" ${attrs}><span>${num}</span><i>${'★'.repeat(round + 1)}</i></div>`;
 }
 
+// Hand rankings popup: [name, explanation, example cards "rank+suit" (s h d c), how many cards make the hand]
+const HAND_GUIDE = [
+  ['Royal Flush', 'A, K, Q, J, 10, all the same suit. The best possible hand.', 'Ah Kh Qh Jh 10h', 5],
+  ['Straight Flush', '5 cards in a row, all the same suit.', '9s 8s 7s 6s 5s', 5],
+  ['Four of a Kind', '4 cards of the same rank.', 'Ks Kh Kd Kc 3s', 4],
+  ['Full House', '3 of one rank plus 2 of another.', 'Qs Qh Qd 7c 7s', 5],
+  ['Flush', 'Any 5 cards of the same suit, not in a row.', 'Ad Jd 8d 4d 2d', 5],
+  ['Straight', '5 cards in a row, any suits.', '10s 9h 8d 7c 6s', 5],
+  ['Three of a Kind', '3 cards of the same rank.', '8s 8h 8d Kc 3s', 3],
+  ['Two Pair', '2 cards of one rank plus 2 of another.', 'Js Jh 4d 4c As', 4],
+  ['One Pair', '2 cards of the same rank.', '10s 10h Kd 6c 2s', 2],
+  ['High Card', 'None of the above. Your highest card counts.', 'Ah Js 8d 5c 3h', 1],
+];
+function parseCard(t) {
+  const r = { J: 11, Q: 12, K: 13, A: 14 }[t[0]] || parseInt(t);
+  return { r, s: 'shdc'.indexOf(t.slice(-1)) };
+}
+$('handsList').innerHTML = HAND_GUIDE.map(([name, desc, eg, n], i) => {
+  const cards = eg.split(' ').map(parseCard), best = cards.slice(0, n);
+  return `<li><span class="n">${i + 1}</span><div><b>${name}</b> <span class="muted">${desc}</span></div>
+    <div class="eg">${cards.map(c => cardHTML(c, 'xs', best)).join('')}</div></li>`;
+}).join('');
+
 function render() {
   if (!state) return show('home');
   if (state.phase === 'lobby') renderLobby(); else renderGame();
@@ -252,6 +294,7 @@ function renderLobby() {
     <div style="display:flex;gap:8px">
       ${host ? `<button style="flex:1" data-act="start" ${s.players.length < 2 ? 'disabled' : ''}>Start the heist</button>` : `<div class="muted" style="flex:1;align-self:center">Waiting for the host to start…</div>`}
       <button class="ghost" data-act="rules">Rules</button>
+      <button class="ghost" data-act="hands">Hands</button>
       <button class="ghost" data-act="leave">Leave</button>
     </div>`;
 }
@@ -343,6 +386,7 @@ function renderGame() {
       <div class="track">Vaults ${pips(s.vaults, s.winVaults, 'vault')}</div>
       <div class="track">Alarms ${pips(s.alarms, s.loseAlarms, 'alarm')}</div>
       <button class="ghost small" data-act="rules">Rules</button>
+      <button class="ghost small" data-act="hands">Hands</button>
       <button class="ghost small" data-act="leave">Leave</button>
     </header>
     <div class="table">
@@ -364,11 +408,13 @@ function renderGame() {
 
 // ---------- clicks ----------
 document.addEventListener('click', e => {
-  if (e.target.id === 'rules') return $('rules').classList.add('hidden');
+  if (e.target.classList.contains('modal')) return e.target.classList.add('hidden');
   const el = e.target.closest('[data-act]'); if (!el) return;
   const a = el.dataset.act;
   if (a === 'rules') return $('rules').classList.remove('hidden');
   if (a === 'closeRules') return $('rules').classList.add('hidden');
+  if (a === 'hands') { $('rules').classList.add('hidden'); return $('hands').classList.remove('hidden'); }
+  if (a === 'closeHands') return $('hands').classList.add('hidden');
   if (a === 'copy') {
     const link = `${location.origin}/thegang.html?room=${state.code}`;
     navigator.clipboard?.writeText(link).then(() => toast('Invite link copied!'), () => toast(link));

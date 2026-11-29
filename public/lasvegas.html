@@ -191,9 +191,10 @@
     🖐️ <b>High Five</b>: the first player with 5 dice here (Biggy = 2) takes a token worth $100k.<br>
     🐈‍⬛ <b>Bad Luck</b>: before payout, everyone with the fewest dice here (0 counts) pays $50k.<br>
     💵 <b>Pay Day</b>: $10k for every casino you're in ($10k/$20k come as chips).<br>
-    🧱 <b>Block It!</b>: move a cluster of grey dice into any casino. Grey dice play as a neutral player.<br>
+    🧱 <b>Block It!</b>: you must move a cluster of grey dice into any casino. Grey dice play as a neutral player.<br>
     ✌️ <b>Double Down</b>: move your dice from this casino onto the tile. The tile pays $60k / $30k, ties cancel.<br>
-    🎯 <b>My Choice</b>: roll 2 black dice and pick one: 1 chip, 2 chips, $30k, activate another tile, take a die back, or put a die on the gold space for $60k.</p>
+    🎯 <b>My Choice</b>: roll 2 black dice and pick one: <b>1</b> 1 chip, <b>2</b> 2 chips, <b>3</b> $30k, <b>4</b> activate another tile, <b>5</b> place one of your dice as any number (no tile) or take one back, <b>6</b> put one of your dice on the gold space ($60k at payout; it bumps any die already there).<br>
+    <i>The 8 tiles are double-sided, like the real ones, so their two sides never appear in the same round.</i></p>
     <p class="muted">Hover or tap-and-hold a tile on the board to read it.</p>
     <div style="text-align:right"><button data-act="closeRules">Got it</button></div>
   </div>
@@ -281,7 +282,7 @@ function tileState(g, t) {
     case 'highFive': return t.holder ? `${swatch(g, t.holder)} token: ${nameOf(g, t.holder)}` : 'Token still free';
     case 'blockIt': return t.clusters.length ? t.clusters.map(n => `<span class="grey">${'<i></i>'.repeat(n)}</span>`).join('') : 'All grey dice used';
     case 'doubleDown': return stacksOf(g, t.dice, t.casino) || 'No dice on the tile';
-    case 'myChoice': return `${t.last ? `last: ${blackDice(t.last.dice)}` : ''}${t.gold.length ? ` gold: ${t.gold.map(x => swatch(g, x.id)).join('')}` : ''}` || 'Ready';
+    case 'myChoice': return `${t.last ? `last: ${blackDice(t.last.dice)}` : ''}${t.gold ? ` gold space: ${swatch(g, t.gold.id)}` : ' gold space empty'}`;
     default: return 'Acts before payout';
   }
 }
@@ -425,7 +426,6 @@ function choiceHTML(s, g) {
       <div class="row">${t.clusters.map((n, i) => opt('cluster', i, `<span class="grey">${'<i></i>'.repeat(n)}</span> ${n}`)).join('')}</div>
       <div class="row">${[1, 2, 3, 4, 5, 6].map(n => casinoOpt('casino', n)).join('')}</div>`;
     ready = pendSel.cluster !== undefined && pendSel.casino !== undefined;
-    skip = `<button class="ghost small" data-act="pcSkip">Leave them</button>`;
   } else if (pend.kind === 'doubleDown') {
     const mine = g.casinos[t.casino - 1].dice[s.you] || { small: 0, big: 0 };
     pendSel.small = Math.min(pendSel.small || 0, mine.small);
@@ -448,13 +448,25 @@ function choiceHTML(s, g) {
       body += `<div class="row">${g.tiles.map((x, i) => i === pend.tile ? '' : opt('tile', i, `${x.icon} ${x.name}`)).join('')}</div>`;
       ready = pendSel.tile !== undefined;
     } else if (face === 5) {
-      body += `<div class="row">${g.casinos.filter(c => c.dice[s.you] && c.dice[s.you].small + c.dice[s.you].big > 0).map(c => {
-        const d = c.dice[s.you];
-        return `${d.small ? opt('back', `${c.num}s`, `${faceIcon(c.num)} die from ${CASINOS[c.num - 1].name}`) : ''}${d.big ? opt('back', `${c.num}b`, `${faceIcon(c.num)} Biggy from ${CASINOS[c.num - 1].name}`) : ''}`;
-      }).join('')}</div>`;
-      ready = !!pendSel.back;
+      // either turn one of your remaining dice to any number and place it, or take a placed die back
+      const placed = g.casinos.filter(c => c.dice[s.you] && c.dice[s.you].small + c.dice[s.you].big > 0);
+      body += `<div class="row">${(me.small || me.big) ? opt('mode', 'rotate', '🎲 Place a die as any number') : ''}${placed.length ? opt('mode', 'back', '↩️ Take a die back') : ''}</div>`;
+      if (pendSel.mode === 'rotate') {
+        body += `<div class="row">${me.small ? opt('rbig', 's', `${dieHTML(pendSel.num || 6, me.color)} small die`) : ''}${me.big ? opt('rbig', 'b', `${dieHTML(pendSel.num || 6, me.color, 'biggy')} Biggy`) : ''}</div>
+          <div class="row">${[1, 2, 3, 4, 5, 6].map(n => casinoOpt('num', n)).join('')}</div>
+          <div class="muted">It goes on that casino without activating its tile.</div>`;
+        ready = !!pendSel.rbig && !!pendSel.num;
+      } else if (pendSel.mode === 'back') {
+        body += `<div class="row">${placed.map(c => {
+          const d = c.dice[s.you];
+          return `${d.small ? opt('back', `${c.num}s`, `${faceIcon(c.num)} die from ${CASINOS[c.num - 1].name}`) : ''}${d.big ? opt('back', `${c.num}b`, `${faceIcon(c.num)} Biggy from ${CASINOS[c.num - 1].name}`) : ''}`;
+        }).join('')}</div>`;
+        ready = !!pendSel.back;
+      }
     } else if (face === 6) {
-      body += `<div class="row">${me.small ? opt('gold', 's', `${dieHTML(6, me.color)} a small die`) : ''}${me.big ? opt('gold', 'b', `${dieHTML(6, me.color, 'biggy')} the Biggy`) : ''}</div>`;
+      const gold = t.gold && g.players.find(p => p.id === t.gold.id);
+      body += `<div class="row">${me.small ? opt('gold', 's', `${dieHTML(6, me.color)} a small die`) : ''}${me.big ? opt('gold', 'b', `${dieHTML(6, me.color, 'biggy')} the Biggy`) : ''}</div>
+        ${gold ? `<div class="muted">${esc(gold.name)}'s die on the gold space goes back to them.</div>` : ''}`;
       ready = !!pendSel.gold;
     } else ready = face !== null;
   }
@@ -468,7 +480,8 @@ function choicePayload(g) {
   if (pend.kind === 'primeTime') return { use: [!!sel.use0, !!sel.use1] };
   const out = { pick: +sel.pick };
   if (sel.tile !== undefined) out.tile = +sel.tile;
-  if (sel.back) { out.casino = +sel.back[0]; out.big = sel.back[1] === 'b'; }
+  if (sel.mode === 'rotate') { out.mode = 'rotate'; out.big = sel.rbig === 'b'; out.num = +sel.num; }
+  if (sel.mode === 'back' && sel.back) { out.mode = 'back'; out.casino = +sel.back[0]; out.big = sel.back[1] === 'b'; }
   if (sel.gold) out.big = sel.gold === 'b';
   return out;
 }
@@ -541,7 +554,12 @@ document.addEventListener('click', e => {
     case 'skip': return send('skip');
     case 'continue': $('pay').classList.add('hidden'); return send('continue');
     case 'mode': return socket.emit('setOption', { key: 'royale', value: el.dataset.v === 'royale' });
-    case 'pc': { const v = el.dataset.v; pendSel[el.dataset.k] = el.dataset.k === 'small' ? +v : (v === '' ? undefined : v); return renderArena(); }
+    case 'pc': {
+      const v = el.dataset.v, k = el.dataset.k;
+      pendSel[k] = k === 'small' ? +v : (v === '' ? undefined : v);
+      if (k === 'pick') { delete pendSel.mode; delete pendSel.tile; delete pendSel.back; delete pendSel.gold; delete pendSel.rbig; delete pendSel.num; }
+      return renderArena();
+    }
     case 'pcSend': return send('tileChoice', choicePayload(S.g));
     case 'pcSkip': return send('tileChoice', { none: true, small: 0, big: false });
     case 'force': return send('forceResolve');

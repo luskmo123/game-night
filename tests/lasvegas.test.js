@@ -259,15 +259,42 @@ test('My Choice: each result does what it says', () => {
   // 5: a die comes back from casino 4
   const five = run([5, 1], { pick: 0, casino: 4, big: false }, gs => put(gs, 4, 'a', 2));
   assert.deepEqual([five.gs.casinos[3].dice.a.small, five.gs.ps.a.small], [1, 4]); // had 3 in supply
+  // 5 (other option): turn a remaining die to 4 and place it, without activating anything
+  const turn = run([5, 1], { pick: 0, mode: 'rotate', big: false, num: 4 });
+  assert.deepEqual([turn.gs.casinos[3].dice.a, turn.gs.ps.a.small], [{ small: 1, big: 0 }, 2]);
   // 6: the Biggy goes on the gold space and pays at payout
   const six = run([6, 1], { pick: 0, big: true });
   assert.equal(six.gs.ps.a.big, 0);
-  assert.deepEqual(six.t.gold, [{ id: 'a', big: 1 }]);
+  assert.deepEqual(six.t.gold, { id: 'a', big: 1 });
   endRound({ gs: six.gs });
   assert.ok(six.gs.payout.tiles.some(r => r.tile === 'myChoice'));
-  // 5 is not allowed with no dice in any casino
-  const bad = run([5, 5], { pick: 0, casino: 1 });
-  assert.equal(bad.gs.pending, null); // neither result usable -> nothing to choose
+  // 6 with an empty supply can't be used; with neither result usable there is nothing to choose
+  const bad = run([6, 6], { pick: 0 }, gs => { gs.ps.a.small = 0; gs.ps.a.big = 0; });
+  assert.equal(bad.gs.pending, null);
+});
+
+test('My Choice: there is one gold space, and a new die sends the old one back to its owner', () => {
+  const room = tileRoom(['myChoice', 'payDay', 'jackpot']);
+  const gs = room.gs, t = gs.tiles[0];
+  gs.ps.a.small = 2; gs.ps.b.small = 2;
+  withDice([6, 1], () => lv.activate(room, 'a', t, 'turn'));
+  resolve(room, 'a', { pick: 0, big: false });
+  withDice([6, 1], () => lv.activate(room, 'b', t, 'turn'));
+  resolve(room, 'b', { pick: 0, big: false });
+  assert.deepEqual(t.gold, { id: 'b', big: 0 });
+  assert.equal(gs.ps.a.small, 2); // a's die came back
+  endRound(room);
+  assert.deepEqual(gs.payout.tiles.find(r => r.tile === 'myChoice').lines.map(l => l.id), ['b']);
+});
+
+test('tiles are double-sided like the real ones: two sides of one tile never appear together', () => {
+  const sideOf = {};
+  for (const [k, sides] of Object.entries(CONFIG.TILE_SIDES)) sides.forEach(id => { sideOf[id] = k; });
+  for (let i = 0; i < 300; i++) {
+    const t = mkRoom(3, true).gs.tiles;
+    assert.equal(new Set(t.map(x => sideOf[x.id])).size, 3);
+    assert.ok(t.every(x => CONFIG.ENABLED_TILES.includes(x.id)));
+  }
 });
 
 test('Prime Time: the clear leader adds black dice before payout', () => {
@@ -311,14 +338,18 @@ const cardsInPlay = gs => gs.deck.length + gs.casinos.reduce((n, c) => n + c.car
 function botAnswer(gs) {
   const pend = gs.pending, t = gs.tiles[pend.tile], pid = pend.pid, p = gs.ps[pid];
   const pick = a => a[Math.floor(Math.random() * a.length)];
-  if (pend.kind === 'blockIt') return Math.random() < .2 ? { none: true } : { cluster: Math.floor(Math.random() * t.clusters.length), casino: 1 + Math.floor(Math.random() * 6) };
+  if (pend.kind === 'blockIt') return { cluster: Math.floor(Math.random() * t.clusters.length), casino: 1 + Math.floor(Math.random() * 6) };
   if (pend.kind === 'doubleDown') { const m = gs.casinos[t.casino - 1].dice[pid]; return { small: Math.floor(Math.random() * (m.small + 1)), big: m.big > 0 && Math.random() < .5 }; }
   if (pend.kind === 'primeTime') return { use: [Math.random() < .5, Math.random() < .5] };
   const k = pick([0, 1].filter(i => pend.valid[i])), face = pend.dice[k];
   if (face === 4) return { pick: k, tile: pick(gs.tiles.map((x, i) => i).filter(i => i !== pend.tile)) };
   if (face === 5) {
-    const c = pick(gs.casinos.filter(x => weight(x.dice[pid]) > 0)), m = c.dice[pid];
-    return { pick: k, casino: c.num, big: m.small ? (m.big > 0 && Math.random() < .5) : true };
+    const placed = gs.casinos.filter(x => weight(x.dice[pid]) > 0);
+    if (placed.length && (!(p.small || p.big) || Math.random() < .5)) {
+      const c = pick(placed), m = c.dice[pid];
+      return { pick: k, mode: 'back', casino: c.num, big: m.small ? (m.big > 0 && Math.random() < .5) : true };
+    }
+    return { pick: k, mode: 'rotate', big: p.small ? (p.big > 0 && Math.random() < .5) : true, num: 1 + Math.floor(Math.random() * 6) };
   }
   if (face === 6) return { pick: k, big: p.small ? (p.big > 0 && Math.random() < .5) : true };
   return { pick: k };

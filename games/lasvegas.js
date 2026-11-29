@@ -17,6 +17,9 @@ const CONFIG = {
 
   // ---- Royale tiles ----
   ENABLED_TILES: ['jackpot', 'primeTime', 'highFive', 'badLuck', 'payDay', 'blockIt', 'doubleDown', 'myChoice'],
+  // The 8 physical tiles are double-sided (as in the box): two sides of one tile are never out together
+  TILE_SIDES: { A: ['luckyPunch', 'jackpot'], B: ['primeTime', 'fiftyFifty'], C: ['highFive', 'badLuck'], D: ['payDay', 'powerPlay'],
+    E: ['noEntry', 'knockout'], F: ['blockIt', 'handicap'], G: ['blackBox', 'doubleDown'], H: ['niceDice', 'myChoice'] },
   TILES_PER_ROUND: 3,
   TILE_CASINOS: [1, 2, 3],
   JACKPOT_START: 30, JACKPOT_STEP: 10, JACKPOT_MAX: 80,
@@ -47,9 +50,9 @@ const TILES = {
   doubleDown: { name: 'Double Down', icon: '✌️', short: `Move your dice onto the tile: it pays $${CONFIG.DOUBLE_DOWN_PRIZES[0]}k / $${CONFIG.DOUBLE_DOWN_PRIZES[1]}k.`,
     full: `You may move any of your dice from this casino onto the tile. At payout the tile pays like a casino: 1st $${CONFIG.DOUBLE_DOWN_PRIZES[0]}k, 2nd $${CONFIG.DOUBLE_DOWN_PRIZES[1]}k, ties cancel. Dice on the tile don't count for the casino.` },
   myChoice: { name: 'My Choice', icon: '🎯', short: 'Roll 2 black dice and pick a reward.',
-    full: `Roll 2 black dice and pick one result: 1 = +1 chip, 2 = +2 chips, 3 = +$${CONFIG.MY_CHOICE_MONEY}k, 4 = activate another tile, 5 = take one of your dice back from any casino, 6 = put one of your remaining dice on the gold space ($${CONFIG.MY_CHOICE_GOLD}k at payout).` },
+    full: `Roll 2 black dice and pick one result: 1 = +1 chip, 2 = +2 chips, 3 = +$${CONFIG.MY_CHOICE_MONEY}k, 4 = activate another tile, 5 = turn one of your remaining dice to any number and place it (no tile activation), or take one of your dice back from a casino, 6 = put one of your remaining dice on the gold space, sending back any die already there ($${CONFIG.MY_CHOICE_GOLD}k at payout).` },
 };
-const MY_CHOICE_TEXT = { 1: '+1 chip', 2: '+2 chips', 3: `+$${CONFIG.MY_CHOICE_MONEY}k`, 4: 'Activate another tile', 5: 'Take a die back', 6: `Gold space ($${CONFIG.MY_CHOICE_GOLD}k)` };
+const MY_CHOICE_TEXT = { 1: '+1 chip', 2: '+2 chips', 3: `+$${CONFIG.MY_CHOICE_MONEY}k`, 4: 'Activate another tile', 5: 'Place a die as any number, or take one back', 6: `Gold space ($${CONFIG.MY_CHOICE_GOLD}k)` };
 
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const d6 = () => 1 + Math.floor(Math.random() * 6);
@@ -118,8 +121,13 @@ function makeTile(id, casino) {
   if (id === 'highFive') t.holder = null;
   if (id === 'blockIt') t.clusters = CONFIG.BLOCK_IT_CLUSTERS.slice();
   if (id === 'doubleDown') t.dice = {};
-  if (id === 'myChoice') t.gold = [];
+  if (id === 'myChoice') t.gold = null; // one gold space: { id, big }
   return t;
+}
+// Shuffle the physical tiles, take 3, and flip each to a random enabled side
+function pickTiles() {
+  const usable = Object.values(CONFIG.TILE_SIDES).map(sides => sides.filter(id => CONFIG.ENABLED_TILES.includes(id))).filter(s => s.length);
+  return shuffle(usable).slice(0, CONFIG.TILES_PER_ROUND).map(sides => sides[Math.floor(Math.random() * sides.length)]);
 }
 const tileAt = (gs, num) => gs.tiles.find(t => t.casino === num);
 const dieName = d => (d.big ? 'the Biggy' : 'a die');
@@ -128,7 +136,7 @@ const dieName = d => (d.big ? 'the Biggy' : 'a die');
 function myChoiceValid(gs, pid, face, tile) {
   const p = gs.ps[pid];
   if (face === 4) return gs.tiles.some(t => t !== tile);
-  if (face === 5) return gs.casinos.some(c => weight(c.dice[pid]) > 0);
+  if (face === 5) return p.small > 0 || p.big > 0 || gs.casinos.some(c => weight(c.dice[pid]) > 0);
   if (face === 6) return p.small > 0 || p.big > 0;
   return true;
 }
@@ -186,7 +194,6 @@ function resolve(room, pid, d) {
   const fail = msg => { gs.pending = pend; return msg; };
   switch (pend.kind) {
     case 'blockIt': {
-      if (d.none) { log(gs, `🧱 ${p.name} leaves the grey dice where they are.`); break; }
       const size = t.clusters[d.cluster], num = +d.casino;
       if (!size || !(num >= 1 && num <= 6)) return fail('Pick a cluster and a casino.');
       t.clusters.splice(d.cluster, 1);
@@ -216,6 +223,14 @@ function resolve(room, pid, d) {
         log(gs, `🎯 ${p.name} activates ${TILES[other.id].name}.`);
         activate(room, pid, other, pend.after);
         if (gs.pending) return; // that tile needs its own choice
+      } else if (face === 5 && d.mode === 'rotate') {
+        // turn one remaining die to any number and place it there, without activating that casino's tile
+        const big = d.big ? 1 : 0, num = +d.num;
+        if (big ? !p.big : !p.small) return fail('Pick one of your remaining dice.');
+        if (!(num >= 1 && num <= 6)) return fail('Pick a number.');
+        if (big) p.big -= 1; else p.small -= 1;
+        addDice(gs.casinos[num - 1], pid, 1 - big, big);
+        log(gs, `🎯 ${p.name} turns ${dieName({ big })} to ${num} and places it on casino ${num}.`);
       } else if (face === 5) {
         const c = gs.casinos[+d.casino - 1], mine = c && c.dice[pid];
         const big = d.big ? 1 : 0;
@@ -226,7 +241,12 @@ function resolve(room, pid, d) {
         const big = d.big ? 1 : 0;
         if (big ? !p.big : !p.small) return fail('Pick one of your remaining dice.');
         if (big) p.big -= 1; else p.small -= 1;
-        t.gold.push({ id: pid, big });
+        if (t.gold && gs.ps[t.gold.id]) {
+          const o = gs.ps[t.gold.id];
+          if (t.gold.big) o.big += 1; else o.small += 1;
+          log(gs, `🎯 ${o.name}'s die goes back to them from the gold space.`);
+        }
+        t.gold = { id: pid, big };
         log(gs, `🎯 ${p.name} puts ${dieName({ big })} on the gold space (${money(CONFIG.MY_CHOICE_GOLD)} at payout).`);
       }
       break;
@@ -251,11 +271,15 @@ function defaultChoice(gs) {
     const k = [0, 1].filter(i => pend.valid[i]).sort((a, b) => order.indexOf(pend.dice[a]) - order.indexOf(pend.dice[b]))[0];
     const face = pend.dice[k], t = gs.tiles[pend.tile], p = gs.ps[pend.pid];
     const extra = face === 4 ? { tile: gs.tiles.findIndex(x => x !== t) }
-      : face === 5 ? (() => { const c = gs.casinos.find(x => weight(x.dice[pend.pid]) > 0); return { casino: c.num, big: !c.dice[pend.pid].small }; })()
+      : face === 5 ? (() => {
+        const c = gs.casinos.find(x => weight(x.dice[pend.pid]) > 0);
+        return c ? { mode: 'back', casino: c.num, big: !c.dice[pend.pid].small } : { mode: 'rotate', big: !p.small, num: t.casino };
+      })()
       : face === 6 ? { big: !p.small } : {};
     return { pick: k, ...extra };
   }
-  return pend.kind === 'primeTime' ? { use: [false, false] } : { none: true, small: 0, big: false };
+  if (pend.kind === 'blockIt') return { cluster: 0, casino: gs.tiles[pend.tile].casino };
+  return pend.kind === 'primeTime' ? { use: [false, false] } : { small: 0, big: false };
 }
 
 function addDice(holder, id, small, big, key = 'dice') {
@@ -298,8 +322,7 @@ function startRound(room) {
   gs.phase = 'roll';
   gs.tiles = [];
   if (gs.royale) {
-    const pool = shuffle(CONFIG.ENABLED_TILES.slice()).slice(0, CONFIG.TILES_PER_ROUND);
-    gs.tiles = pool.map((id, i) => makeTile(id, CONFIG.TILE_CASINOS[i]));
+    gs.tiles = pickTiles().map((id, i) => makeTile(id, CONFIG.TILE_CASINOS[i]));
   }
   log(gs, `🎰 Round ${gs.round} of ${CONFIG.ROUNDS}. Everyone gets ${CONFIG.CHIPS_PER_ROUND} chips.`);
   if (gs.tiles.length) log(gs, `🃏 Tiles this round: ${gs.tiles.map(t => `${TILES[t.id].name} (casino ${t.casino})`).join(', ')}.`);
@@ -373,9 +396,9 @@ function payout(room) {
       if (r.winners.length || r.cancelled.length) tileResults.push({ tile: 'doubleDown', casino: t.casino,
         lines: [...r.winners.map(w => ({ id: w.id, text: `+${money(w.card)}` })), ...r.cancelled.map(id => ({ id, text: 'tie', tie: true }))] });
     }
-    if (t.id === 'myChoice' && t.gold.length) {
-      t.gold.forEach(g => receive(gs, g.id, CONFIG.MY_CHOICE_GOLD));
-      tileResults.push({ tile: 'myChoice', casino: t.casino, lines: t.gold.map(g => ({ id: g.id, text: `+${money(CONFIG.MY_CHOICE_GOLD)} (gold)` })) });
+    if (t.id === 'myChoice' && t.gold && gs.ps[t.gold.id]) {
+      receive(gs, t.gold.id, CONFIG.MY_CHOICE_GOLD);
+      tileResults.push({ tile: 'myChoice', casino: t.casino, lines: [{ id: t.gold.id, text: `+${money(CONFIG.MY_CHOICE_GOLD)} (gold)` }] });
     }
   }
 
@@ -507,7 +530,7 @@ module.exports = {
     for (const c of gs.casinos) delete c.dice[pid];
     for (const t of gs.tiles) {
       if (t.dice) delete t.dice[pid];
-      if (t.gold) t.gold = t.gold.filter(g => g.id !== pid);
+      if (t.gold && t.gold.id === pid) t.gold = null;
       if (t.holder === pid) t.holder = null;
     }
     gs.order.splice(idx, 1);

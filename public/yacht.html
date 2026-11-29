@@ -147,6 +147,8 @@
   .shelf .die i { width: 70%; height: 70%; } .shelf .die.one i.on { width: 85%; height: 85%; }
   .shelf .die.click:hover { outline: 3px solid var(--accent); outline-offset: 2px; }
   .felt .die.tumble { animation: tumble .65s cubic-bezier(.2,.7,.3,1); }
+  .shelf .die.rise { animation: rise .45s cubic-bezier(.2,.8,.3,1.15); }
+  @keyframes rise { 0% { transform: translateY(150px) scale(1.2); opacity: .3; } 100% { transform: none; opacity: 1; } }
   /* dice fly in from the cup on the right */
   @keyframes tumble {
     0% { transform: translate(calc(-50% + 340px), calc(-50% + var(--fy))) rotate(calc(var(--rot) + 600deg)) scale(.8); }
@@ -393,7 +395,7 @@ function renderGame() {
             <div class="felt" id="felt"></div>
             ${playing ? `<div class="pb">${badge(g.players, g.turn)}</div>` : ''}
           </div>
-          <div class="side r">${myTurn && rolled ? `<button class="reroll" data-act="roll" ${canRoll ? '' : 'disabled'}>Reroll<span class="chev">››</span></button>` : ''}</div>
+          <div class="side r">${myTurn && rolled && g.rollsLeft > 0 ? `<button class="reroll" data-act="roll" ${canRoll ? '' : 'disabled'}>Reroll<span class="chev">››</span></button>` : ''}</div>
         </div>
         ${centerBtn}
         <div class="log">${g.log.slice().reverse().map(l => `<div>${esc(l)}</div>`).join('')}</div>
@@ -411,7 +413,19 @@ function renderDice() {
   const rolled = g.rollsLeft < 3;
   const canHold = myTurn && rolled && g.rollsLeft > 0;
   const flicker = tumbling && Date.now() < tumbling;
-  shelf.innerHTML = g.dice.map((v, i) => `<div class="slot">${rolled && g.held[i] ? dieHTML(v, canHold ? 'click' : '', canHold ? `data-act="hold" data-i="${i}" title="Put back"` : '') : ''}</div>`).join('');
+  // After the last roll lands, every die moves up into the slots (the loose ones rise from the felt once per roll)
+  const settled = g.phase === 'playing' && rolled && g.rollsLeft === 0 && !flicker;
+  const rise = settled && renderDice.rose !== g.rollId;
+  if (settled) renderDice.rose = g.rollId;
+  shelf.innerHTML = g.dice.map((v, i) => {
+    const up = rolled && (g.held[i] || settled);
+    const cls = canHold ? 'click' : (rise && !g.held[i] ? 'rise' : '');
+    return `<div class="slot">${up ? dieHTML(v, cls, canHold ? `data-act="hold" data-i="${i}" title="Put back"` : '') : ''}</div>`;
+  }).join('');
+  if (settled) {
+    felt.innerHTML = `<div class="hint">${myTurn ? '‹‹ Choose a category' : 'Choosing a score…'}</div>`;
+    return;
+  }
   if (!rolled) {
     felt.innerHTML = `<div class="hint">${g.phase === 'over' ? '' : (myTurn ? 'Press ROLL to throw the dice' : 'Waiting for the throw…')}</div>`;
     return;

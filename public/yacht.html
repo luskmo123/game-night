@@ -160,6 +160,20 @@
     100% { transform: rotateZ(var(--rz)) rotateX(-18deg) rotateY(16deg) rotateX(var(--fa)) rotateY(var(--fb)); }
   }
   #center:empty { display: none; }
+  /* Physics dice draw into a canvas over the felt; #feltui holds hints (and the CSS dice if 3D can't load) */
+  .felt canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: none; }
+  .felt.has3d canvas { display: block; }
+  #feltui { position: absolute; inset: 0; }
+  .felt.has3d #feltui { pointer-events: none; }
+  .keepmark { position: absolute; width: 86px; height: 86px; transform: translate(-50%, -50%); pointer-events: none;
+    background:
+      linear-gradient(var(--accent), var(--accent)) top left / 18px 4px, linear-gradient(var(--accent), var(--accent)) top left / 4px 18px,
+      linear-gradient(var(--accent), var(--accent)) top right / 18px 4px, linear-gradient(var(--accent), var(--accent)) top right / 4px 18px,
+      linear-gradient(var(--accent), var(--accent)) bottom left / 18px 4px, linear-gradient(var(--accent), var(--accent)) bottom left / 4px 18px,
+      linear-gradient(var(--accent), var(--accent)) bottom right / 18px 4px, linear-gradient(var(--accent), var(--accent)) bottom right / 4px 18px;
+    background-repeat: no-repeat; }
+  .keepmark span { position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%); background: #2f2f2f; color: #fff;
+    font-size: 15px; padding: 4px 12px; border-radius: 8px; white-space: nowrap; }
   /* yellow corner brackets + "Keep" bubble when pointing at a die */
   .d3.click::before { content: ""; position: absolute; inset: -9px; border-radius: 6px; opacity: 0; transition: opacity .1s;
     background:
@@ -273,6 +287,7 @@ let seenRoll = null;     // last rollId we animated
 let tumbling = 0;        // timestamp until which the roll animation runs
 let lastScored = null;   // last score event we flashed
 let myHover = null;
+let pendingThrow = null;   // rollId whose throw hasn't been shown yet
 let optimisticHold = null; // die index toggled locally, waiting for the server
 const canHover = matchMedia('(hover: hover) and (pointer: fine)').matches; // mouse, not touch
 
@@ -297,7 +312,7 @@ socket.on('state', s => {
   if (!params.get('room')) history.replaceState(null, '', `?room=${s.code}`);
   const g = s.g;
   if (g) {
-    if (seenRoll !== null && g.rollId > seenRoll) startTumble();
+    if (seenRoll !== null && g.rollId > seenRoll) { pendingThrow = g.rollId; startTumble(); }
     seenRoll = g.rollId;
   } else seenRoll = null;
   S = s;
@@ -380,7 +395,7 @@ function renderGame() {
         <div class="topline" id="topline"></div>
         <div class="playarea">
           <div class="side l" id="sideL"></div>
-          <div class="tray"><div class="shelf" id="shelf"></div><div class="felt" id="felt"></div><div class="pb" id="pb"></div></div>
+          <div class="tray"><div class="shelf" id="shelf"></div><div class="felt" id="felt"><canvas id="dcv"></canvas><div id="feltui"></div></div><div class="pb" id="pb"></div></div>
           <div class="side r" id="sideR"></div>
         </div>
         <div id="center"></div>
@@ -445,13 +460,27 @@ function renderGame() {
   renderOver();
 }
 
-// Shelf (kept dice) and felt (loose 3D dice)
+// Start the physics dice once the module has loaded and the felt exists; false means use the CSS dice
+function ensure3D() {
+  const D = window.Dice3D;
+  if (!D || D.failed || !$('dcv')) return false;
+  if (!D.ok) {
+    try { D.init($('dcv'), { onPick: holdDie, onSettle: renderDice, canHover }); }
+    catch (e) { D.failed = true; console.warn('3D dice unavailable, using CSS dice', e); return false; }
+    $('felt').classList.add('has3d');
+  }
+  return true;
+}
+window.addEventListener('dice3d-loaded', () => renderDice());
+
+// Shelf (kept dice) and felt (loose dice)
 function renderDice() {
   if (!$('felt') || !S || !S.g) return;
   const g = S.g, myTurn = g.phase === 'playing' && g.turn === S.you;
   const rolled = g.rollsLeft < 3;
   const canHold = myTurn && rolled && g.rollsLeft > 0;
-  const rolling = isTumbling();
+  const use3D = ensure3D();
+  const rolling = use3D ? Dice3D.busy() || pendingThrow === g.rollId : isTumbling();
   // After the last roll lands, every die moves up into the slots (the loose ones rise from the felt once per roll)
   const settled = g.phase === 'playing' && rolled && g.rollsLeft === 0 && !rolling;
   const rise = settled && renderDice.rose !== g.rollId;
@@ -461,11 +490,21 @@ function renderDice() {
     const cls = canHold ? 'click' : (rise && !g.held[i] ? 'rise' : '');
     return `<div class="slot">${up ? dieHTML(v, cls, canHold ? `data-act="hold" data-i="${i}" title="Put back"` : '') : ''}</div>`;
   }).join(''));
-  if (settled) return setHTML('felt', `<div class="hint">${myTurn ? '‹‹ Choose a category' : 'Choosing a score…'}</div>`);
-  if (!rolled) return setHTML('felt', `<div class="hint">${g.phase === 'over' ? '' : (myTurn ? 'Press ROLL to throw the dice' : 'Waiting for the throw…')}</div>`);
-  // Loose dice line up in a row across the felt
+  if (settled || !rolled) {
+    if (use3D) Dice3D.hideAll();
+    return setHTML('feltui', `<div class="hint">${settled ? (myTurn ? '‹‹ Choose a category' : 'Choosing a score…')
+      : (g.phase === 'over' ? '' : (myTurn ? 'Press ROLL to throw the dice' : 'Waiting for the throw…'))}</div>`);
+  }
+  if (use3D) {
+    setHTML('feltui', '');
+    Dice3D.update({ dice: g.dice, held: g.held, rollId: g.rollId, throwNow: pendingThrow === g.rollId, canHold });
+    pendingThrow = null;
+    return;
+  }
+  pendingThrow = null;
+  // CSS fallback: loose dice line up in a row across the felt
   const loose = g.dice.map((v, i) => i).filter(i => !g.held[i]);
-  setHTML('felt', loose.map((i, k) => {
+  setHTML('feltui', loose.map((i, k) => {
     const left = 50 + (k - (loose.length - 1) / 2) * 19;
     const rz = ((rnd(g.rollId * 17 + i) - .5) * 14).toFixed(1);
     const fy = Math.round((rnd(g.rollId * 19 + i) - .5) * 160);
@@ -490,6 +529,13 @@ function renderOver() {
 }
 
 // ---------- input ----------
+// Move the die right away; the server's state will confirm it (or errorMsg undoes it)
+function holdDie(i) {
+  S.g.held[i] = !S.g.held[i];
+  optimisticHold = i;
+  renderDice();
+  send('hold', { index: i });
+}
 document.addEventListener('click', e => {
   if (e.target.classList.contains('modal')) {
     if (e.target.id === 'over') renderOver.closed = S.g.rollId;
@@ -510,14 +556,7 @@ document.addEventListener('click', e => {
     case 'kick': return socket.emit('kick', { targetId: el.dataset.id });
     case 'leave': if (confirm('Leave the room?')) socket.emit('leave'); return;
     case 'roll': return send('roll');
-    case 'hold': {
-      // Move the die right away; the server's state will confirm it
-      const i = +el.dataset.i;
-      S.g.held[i] = !S.g.held[i];
-      optimisticHold = i;
-      renderDice();
-      return send('hold', { index: i });
-    }
+    case 'hold': return holdDie(+el.dataset.i);
     case 'score': myHover = null; return send('score', { cat: el.dataset.cat });
   }
 });
@@ -532,5 +571,12 @@ document.addEventListener('keydown', e => {
   if (e.code === 'Space' && S && S.g && S.g.phase === 'playing' && S.g.turn === S.you && S.g.rollsLeft > 0 && document.activeElement.tagName !== 'INPUT') { e.preventDefault(); send('roll'); }
 });
 </script>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "cannon-es": "https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js"
+} }
+</script>
+<script type="module" src="/yacht3d.js"></script>
 </body>
 </html>

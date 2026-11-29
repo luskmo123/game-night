@@ -124,3 +124,21 @@ Later:
 ```
 Read docs/las-vegas-royale.md and build Phase 2 (the first 8 casino tiles). Test each tile, then commit and push.
 ```
+
+---
+
+## 7. Implementation notes (values confirmed from photos of the real tiles)
+
+All 16 tile faces are built, on 8 double-sided tiles (A–H) like the box: two sides of one tile never appear in the same round.
+
+| Tile | Values used |
+|---|---|
+| Lucky Punch (A1) | hidden 1 → 2 chips, 2 → $30k, 3 → $40k (if the guess is wrong) |
+| Fifty Fifty (B2) | track $0 → 1 chip → $30k → $40k → $60k |
+| No Entry! (E1) | ring after the start arrow: 2 chips → $30k → empty → 1 chip → arrow (nothing) |
+| Handicap (F2) | setup 1 grey die in casinos 1–3, 2 in 4–6; groups 2 spaces → 1 chip, 3 → $30k, 4 → place a die as any number / take one back |
+| Nice Dice (H1) | spaces 1 → 1 chip, 2 → 2 chips, 3 → $30k, 4 → $40k, 5 → $50k, 6 → $60k |
+| Black Box (G1) | tokens 2 chips, $40k, $60k, $80k, $100k and **one unconfirmed token (placeholder $0)** |
+
+Everything is in `CONFIG` in `games/lasvegas.js`; change `BLACK_BOX_TOKENS` once the sixth token is known.
+Casino names follow the real board: 1 Miracle, 2 Kings, 3 Marina, 4 Plaza, 5 Cleopatra, 6 Sunset.

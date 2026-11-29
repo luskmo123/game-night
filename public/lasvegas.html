@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Las Vegas Royale — Roll the dice, win the casinos</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Monoton&family=Bebas+Neue&family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Monoton&family=Bebas+Neue&family=Yellowtail&family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
 <style>
   :root {
-    --night: #0a0618; --night2: #1b0b3b; --ink: #f6f0ff; --muted: #a99cc9; --panel: rgba(20,10,45,.78); --line: rgba(255,255,255,.12);
-    --pink: #ff3bd4; --cyan: #2ee6ff; --gold: #ffd23f; --money: #2fd27a;
+    --night: #07050f; --night2: #160a2c; --ink: #f6f0ff; --muted: #a99cc9; --panel: rgba(14,10,26,.86); --line: rgba(255,255,255,.12);
+    --pink: #ff3bd4; --cyan: #2ee6ff; --gold: #f2c14e; --gold2: #b8862b; --money: #2fd27a;
   }
   * { box-sizing: border-box; }
   html { background: var(--night); }
@@ -18,12 +18,8 @@
       radial-gradient(1px 1px at 10% 20%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 30% 8%, #fff 50%, transparent 51%),
       radial-gradient(1.5px 1.5px at 55% 15%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 75% 5%, #fff 50%, transparent 51%),
       radial-gradient(1px 1px at 88% 22%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 42% 28%, #fff 50%, transparent 51%),
-      radial-gradient(ellipse at 50% 120%, #5a1a7a 0%, transparent 60%),
+      radial-gradient(ellipse at 50% 120%, #4a1466 0%, transparent 60%),
       linear-gradient(var(--night) 0%, var(--night2) 100%); }
-  /* skyline silhouette along the bottom */
-  body::after { content: ""; position: fixed; left: 0; right: 0; bottom: 0; height: 120px; pointer-events: none; z-index: -1; opacity: .55;
-    background: linear-gradient(transparent, rgba(255,59,212,.15)),
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 120' preserveAspectRatio='none'%3E%3Cpath d='M0 120V80h30V50h20v30h25V30h15v-12h10v12h15v90h20V60h30v60h15V40l20-15 20 15v80h20V70h35v50h20V20h8V5h4v15h8v100h25V55h40v65h20V35h25v85h30V65h20v55h30V45h15V30h20v15h15v75h30V75h40v45z' fill='%23070312'/%3E%3C/svg%3E") bottom / 100% 100% no-repeat; }
   button { font: inherit; font-weight: 900; cursor: pointer; border: 0; border-radius: 12px; padding: 10px 18px; color: #1a0630;
     background: linear-gradient(#ff7ae6, var(--pink)); box-shadow: 0 0 18px rgba(255,59,212,.55); transition: transform .08s, filter .15s; }
   button:hover:not(:disabled) { filter: brightness(1.1); }
@@ -31,25 +27,26 @@
   button:disabled { opacity: .4; cursor: not-allowed; box-shadow: none; }
   button.ghost { background: transparent; color: var(--cyan); border: 1.5px solid var(--cyan); box-shadow: 0 0 10px rgba(46,230,255,.35); }
   button.small { padding: 5px 12px; font-size: 13px; border-radius: 10px; }
+  button.goldbtn { background: linear-gradient(#ffe08a, var(--gold)); color: #241500; box-shadow: 0 0 16px rgba(242,193,78,.5); }
   input { font: inherit; padding: 11px 14px; border-radius: 12px; border: 1.5px solid var(--line); background: rgba(0,0,0,.4); color: var(--ink); outline: none; }
   input:focus { border-color: var(--pink); }
   .hidden { display: none !important; }
   .muted { color: var(--muted); font-size: 14px; }
   .neon { font-family: Monoton, "Bebas Neue", sans-serif; font-weight: 400; color: #ffe6fb;
     text-shadow: 0 0 4px #fff, 0 0 12px var(--pink), 0 0 26px var(--pink), 0 0 44px var(--pink); }
-  .neon .neon.c, .neon.c.gap { margin-left: .45em; }
+  .neon .neon.c { margin-left: .45em; }
   .neon.c { text-shadow: 0 0 4px #fff, 0 0 12px var(--cyan), 0 0 26px var(--cyan), 0 0 44px var(--cyan); color: #e8fdff; }
 
   .center-box { max-width: 460px; margin: 7vh auto; padding: 30px; border-radius: 22px; background: var(--panel); text-align: center;
-    border: 1.5px solid rgba(255,59,212,.5); box-shadow: 0 0 40px rgba(255,59,212,.25); }
+    border: 1.5px solid rgba(242,193,78,.6); box-shadow: 0 0 40px rgba(242,193,78,.2); }
   .logo { font-size: 34px; margin: 0; line-height: 1.25; }
   .plist { list-style: none; padding: 0; margin: 18px 0; text-align: left; }
   .plist li { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--line); }
-  .code { font-family: "Bebas Neue", sans-serif; font-size: 52px; letter-spacing: 12px; color: var(--gold); cursor: pointer; text-shadow: 0 0 16px rgba(255,210,63,.6); }
+  .code { font-family: "Bebas Neue", sans-serif; font-size: 52px; letter-spacing: 12px; color: var(--gold); cursor: pointer; text-shadow: 0 0 16px rgba(242,193,78,.6); }
   .swatch { display: inline-block; width: 16px; height: 16px; border-radius: 4px; vertical-align: -2px; margin-right: 8px; box-shadow: 0 0 8px currentColor; }
 
   /* ---------- Game ---------- */
-  .game { max-width: 1180px; margin: 0 auto; padding: 10px 14px 140px; }
+  .game { max-width: 1240px; margin: 0 auto; padding: 10px 14px 60px; }
   header { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 4px 0 12px; }
   header .t { font-size: 22px; text-decoration: none; }
   .pill { border: 1.5px solid var(--line); border-radius: 20px; padding: 3px 12px; font-size: 14px; background: rgba(0,0,0,.35); }
@@ -57,7 +54,7 @@
   .sp { flex: 1; }
 
   .players { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
-  .pl { flex: 1 1 160px; display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 14px; background: var(--panel); border: 1.5px solid var(--line); min-width: 0; }
+  .pl { flex: 1 1 170px; display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 14px; background: var(--panel); border: 1.5px solid var(--line); min-width: 0; }
   .pl.now { border-color: var(--pc); box-shadow: 0 0 16px var(--pc), inset 0 0 12px rgba(255,255,255,.05); }
   .pl .nm { font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .pl .st { font-size: 12.5px; color: var(--muted); display: flex; gap: 10px; flex-wrap: wrap; }
@@ -65,21 +62,30 @@
   .pl .mine { color: var(--money); font-weight: 900; }
   .pl.off { opacity: .55; }
 
-  /* board: casinos around the hexagonal arena */
-  .board { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; grid-template-areas: "c1 c2 c3" "arena arena arena" "c4 c5 c6"; }
-  @media (max-width: 560px) { .prow { grid-template-columns: 1fr; gap: 4px; } }
-  @media (max-width: 760px) { .board { grid-template-columns: 1fr 1fr; grid-template-areas: "arena arena" "c1 c2" "c3 c4" "c5 c6"; gap: 10px; } }
-  .casino { --nc: #fff; position: relative; border-radius: 16px; padding: 10px 12px 12px; background: linear-gradient(rgba(10,4,30,.85), rgba(25,8,55,.85));
-    border: 2px solid var(--nc); box-shadow: 0 0 10px var(--nc), inset 0 0 14px rgba(255,255,255,.04); transition: transform .15s, box-shadow .15s; min-height: 150px; }
-  .casino.hot { transform: translateY(-3px) scale(1.02); box-shadow: 0 0 28px var(--nc), 0 0 6px #fff, inset 0 0 22px var(--nc); }
-  .casino .sign { display: flex; align-items: center; gap: 8px; }
-  .casino .nm { font-family: "Bebas Neue", sans-serif; font-size: 22px; letter-spacing: 1.5px; color: #fff; text-shadow: 0 0 6px var(--nc), 0 0 14px var(--nc); line-height: 1; }
-  .casino .bills { display: flex; gap: 6px; margin: 8px 0; }
+  /* The board, laid out like the real one: a gold hexagon dice tray with the six casinos around it
+     (3 Marina, 4 Plaza on top; 2 Kings, 5 Cleopatra beside it; 1 Miracle, 6 Sunset below) */
+  .board { display: grid; grid-template-columns: 1fr 1.3fr 1fr; gap: 14px; grid-template-areas: "c3 arena c4" "c2 arena c5" "c1 arena c6"; }
+  @media (max-width: 900px) { .board { grid-template-columns: 1fr 1fr; grid-template-areas: "arena arena" "c1 c2" "c3 c4" "c5 c6"; gap: 10px; } }
+  .casino { --nc: #fff; position: relative; border-radius: 16px; padding: 10px 12px 12px; overflow: hidden;
+    background: radial-gradient(circle at 80% 20%, rgba(255,255,255,.05) 0 6px, transparent 7px), radial-gradient(circle at 20% 70%, rgba(255,255,255,.04) 0 9px, transparent 10px),
+      radial-gradient(circle at 60% 85%, rgba(255,255,255,.04) 0 5px, transparent 6px), linear-gradient(#0b0a10, #12101a);
+    border: 1.5px solid color-mix(in srgb, var(--nc) 55%, transparent); box-shadow: 0 0 12px color-mix(in srgb, var(--nc) 45%, transparent), inset 0 0 20px rgba(0,0,0,.6);
+    transition: transform .15s, box-shadow .15s; min-height: 160px; }
+  .casino.hot { transform: translateY(-3px) scale(1.02); box-shadow: 0 0 28px var(--nc), 0 0 6px #fff, inset 0 0 22px color-mix(in srgb, var(--nc) 40%, transparent); }
+  .casino.closed { opacity: .55; }
+  @media (max-width: 900px) { .casino.closed::after { top: auto; bottom: 8px; font-size: 14px; } }
+  .casino.closed::after { content: "⛔ NO ENTRY"; position: absolute; top: 10px; right: 10px; z-index: 1; font-family: "Bebas Neue", sans-serif; font-size: 18px; letter-spacing: 1px;
+    background: #b3141e; color: #fff; padding: 2px 10px; border-radius: 12px; box-shadow: 0 0 12px #ff3b3b; }
+  .casino .sign { display: flex; align-items: center; gap: 10px; }
+  .casino .nm { font-family: Yellowtail, cursive; font-size: 32px; color: #fff; line-height: 1; letter-spacing: .5px;
+    text-shadow: 0 0 3px #fff, 0 0 10px var(--nc), 0 0 22px var(--nc), 0 0 34px var(--nc); }
+  .casino .sky { position: absolute; right: 0; bottom: 0; width: 46%; height: 52%; opacity: .2; pointer-events: none; }
+  .casino .bills { display: flex; gap: 6px; margin: 8px 0; position: relative; }
   .bill { font-family: "Bebas Neue", sans-serif; font-size: 20px; letter-spacing: 1px; color: #eaffef; padding: 3px 9px; border-radius: 6px;
     background: linear-gradient(135deg, #1f8f52, #126b3b); border: 1.5px solid #6dffb0; box-shadow: 0 2px 6px rgba(0,0,0,.4); }
   .bill.big { color: #fff6c8; border-color: var(--gold); background: linear-gradient(135deg, #2d9e5e, #136d3c); }
-  .stacks { display: flex; flex-wrap: wrap; gap: 6px; min-height: 30px; }
-  .stack { display: flex; align-items: center; gap: 2px; padding: 3px 6px 3px 4px; border-radius: 10px; background: rgba(255,255,255,.06); }
+  .stacks { display: flex; flex-wrap: wrap; gap: 6px; min-height: 30px; position: relative; }
+  .stack { display: flex; align-items: center; gap: 2px; padding: 3px 6px 3px 4px; border-radius: 10px; background: rgba(255,255,255,.07); }
   .stack .cnt { margin-left: 4px; font-size: 12px; font-weight: 900; color: #fff; background: rgba(0,0,0,.5); border-radius: 8px; padding: 0 6px; }
 
   /* dice: player-coloured with white pips; the Biggy is larger */
@@ -94,61 +100,80 @@
   .die.mini.biggy { width: 20px; height: 20px; border-radius: 4px; outline-width: 1.5px; padding: 2px; } .die.mini.biggy i { width: 3.5px; height: 3.5px; }
   .die.lg { width: 50px; height: 50px; border-radius: 11px; padding: 7px; } .die.lg i { width: 9px; height: 9px; }
   .die.lg.biggy { width: 66px; height: 66px; border-radius: 14px; padding: 9px; } .die.lg.biggy i { width: 12px; height: 12px; }
-  .face { width: 22px; height: 22px; --dc: #fff; } .face i { background: #1a0630; }
+  .face { width: 28px; height: 28px; --dc: #f3dc8f; border-radius: 7px; } .face i { background: #2a1a00; box-shadow: none; }
+  .die.bl { --dc: #1b1b20; } .die.bl i { background: #d9dde3; }
 
-  /* the arena */
-  .arena { grid-area: arena; position: relative; min-height: 220px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 26px 40px;
-    clip-path: polygon(6% 0, 94% 0, 100% 50%, 94% 100%, 6% 100%, 0 50%);
-    background: radial-gradient(ellipse at 50% 40%, #2b0f5c 0%, #160733 70%), #160733; }
-  .arena::before { content: ""; position: absolute; inset: 0; pointer-events: none; clip-path: inherit;
-    background: linear-gradient(90deg, var(--pink), var(--cyan), var(--pink)); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; padding: 3px; }
-  .arena .msg { font-size: 18px; text-align: center; }
-  .arena .msg b { color: var(--gold); }
+  /* the gold hexagon dice tray */
+  .arena { grid-area: arena; position: relative; min-height: 360px; padding: 12px;
+    clip-path: polygon(22% 0, 78% 0, 100% 50%, 78% 100%, 22% 100%, 0 50%);
+    background: linear-gradient(135deg, #f7d77e, #b8862b 35%, #f2c14e 55%, #8a5f17 80%, #e2b04a); }
+  .tray { position: absolute; inset: 12px; clip-path: polygon(22% 0, 78% 0, 100% 50%, 78% 100%, 22% 100%, 0 50%);
+    background: radial-gradient(circle at 30% 30%, rgba(255,255,200,.08) 0 14px, transparent 15px), radial-gradient(circle at 70% 60%, rgba(255,255,200,.06) 0 22px, transparent 23px),
+      radial-gradient(circle at 45% 80%, rgba(255,255,200,.05) 0 12px, transparent 13px), radial-gradient(ellipse at 50% 40%, #1f1a12, #050403 75%);
+    display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 10px; padding: 26px 14%; overflow-y: auto; }
+  /* choices inside the hexagon are kept compact so they fit */
+  .tray .opt { padding: 5px 9px; font-size: 13px; border-radius: 10px; }
+  .tray .opt .face { width: 20px; height: 20px; padding: 2px; } .tray .opt .face i { width: 4px; height: 4px; }
+  .tray .choice { gap: 8px; } .tray .choice .row { gap: 6px; } .tray .msg { font-size: 15px; }
+  @media (max-width: 900px) { .arena, .tray { clip-path: polygon(8% 0, 92% 0, 100% 50%, 92% 100%, 8% 100%, 0 50%); } .arena { min-height: 300px; } .tray { padding: 20px 9%; } }
+  .tray .msg { font-size: 17px; text-align: center; }
+  .tray .msg b { color: var(--gold); }
   .groups { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
   .grp { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 10px; border-radius: 14px; background: rgba(255,255,255,.05); border: 1.5px solid rgba(255,255,255,.15);
     color: var(--ink); box-shadow: none; transition: transform .12s, border-color .12s, box-shadow .12s; }
-  .grp .dd { display: flex; gap: 4px; align-items: center; }
+  .grp .dd { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; justify-content: center; }
   .grp .to { font-size: 12px; color: var(--muted); }
   button.grp { background: rgba(255,255,255,.05); }
-  button.grp:hover { transform: translateY(-3px); border-color: var(--nc); box-shadow: 0 0 16px var(--nc); filter: none; }
+  button.grp:hover:not(:disabled) { transform: translateY(-3px); border-color: var(--nc); box-shadow: 0 0 16px var(--nc); filter: none; }
   .rollbtn { font-size: 26px; padding: 14px 54px; letter-spacing: 3px; font-family: "Bebas Neue", sans-serif; border-radius: 16px; }
   .tumble .die { animation: tumble .7s ease-out; }
   @keyframes tumble { 0% { transform: translate(var(--tx), -60px) rotate(400deg) scale(.6); opacity: 0; } 60% { opacity: 1; } 100% { transform: none; } }
 
-  /* Royale tile next to casinos 1-3 */
-  .tile { margin-top: 8px; padding: 6px 8px; border-radius: 10px; display: flex; gap: 8px; align-items: flex-start; cursor: help;
-    background: linear-gradient(135deg, rgba(255,210,63,.16), rgba(255,59,212,.12)); border: 1.5px dashed rgba(255,210,63,.55); }
+  /* Royale tile: gold card with a black name strip, like the real tiles */
+  .tile { position: relative; margin-top: 8px; border-radius: 8px; cursor: help; overflow: hidden; color: #1d1405;
+    background: linear-gradient(160deg, #f6dc8c, #e1b552 60%, #cf9d3b); border: 2px solid #0c0a06; box-shadow: 0 0 10px rgba(242,193,78,.35); }
+  .tile .tb { display: flex; gap: 8px; align-items: flex-start; padding: 6px 8px 4px; }
   .tile .ti { font-size: 20px; line-height: 1; }
-  .tile b { display: block; color: var(--gold); font-size: 13px; letter-spacing: .5px; }
-  .tile .tx { display: block; font-size: 11.5px; color: #e9ddff; line-height: 1.3; }
-  .tile .tv { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; font-size: 12px; margin-top: 4px; color: #fff; }
-  .die.bl { --dc: #1d1d22; }
-  .grey { display: inline-flex; gap: 1px; padding: 1px 3px; border-radius: 5px; background: rgba(255,255,255,.08); }
+  .tile .tx { display: block; font-size: 11.5px; line-height: 1.3; font-weight: 800; }
+  .tile .tv { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; font-size: 12px; margin-top: 4px; }
+  .tile .tn { background: #0c0a06; color: var(--gold); text-align: center; font-family: Georgia, serif; font-weight: 700; font-size: 13px; letter-spacing: .5px; padding: 2px 0 3px; }
+  .tile .bill { font-size: 13px; padding: 1px 5px; }
+  .grey { display: inline-flex; gap: 1px; padding: 1px 3px; border-radius: 5px; background: rgba(0,0,0,.18); }
   .grey i { width: 9px; height: 9px; border-radius: 2px; background: #6b7280; }
+  .grey i.empty { background: transparent; outline: 1px dashed rgba(0,0,0,.5); }
+  .track { display: inline-flex; gap: 3px; flex-wrap: wrap; }
+  .track span { font-size: 10.5px; padding: 1px 5px; border-radius: 8px; background: rgba(0,0,0,.15); }
+  .track span.on { background: #0c0a06; color: var(--gold); }
+  .chooser .track span { background: rgba(255,255,255,.1); color: var(--ink); font-size: 13px; padding: 3px 8px; }
+  .chooser .track span.on { background: var(--gold); color: #1d1405; }
+
   /* choice panel for tiles */
-  .choice { display: flex; flex-direction: column; gap: 10px; align-items: center; width: 100%; max-width: 640px; }
+  .choice { display: flex; flex-direction: column; gap: 10px; align-items: center; width: 100%; }
   .choice .row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
-  .opt { background: rgba(255,255,255,.06); color: var(--ink); border: 1.5px solid rgba(255,255,255,.2); box-shadow: none; padding: 7px 12px; font-size: 14px;
+  .opt { background: rgba(255,255,255,.07); color: var(--ink); border: 1.5px solid rgba(255,255,255,.22); box-shadow: none; padding: 7px 12px; font-size: 14px;
     display: inline-flex; align-items: center; gap: 6px; }
-  .opt.sel { border-color: var(--gold); box-shadow: 0 0 14px rgba(255,210,63,.6); background: rgba(255,210,63,.15); }
+  .opt.sel { border-color: var(--gold); box-shadow: 0 0 14px rgba(242,193,78,.6); background: rgba(242,193,78,.18); }
   .opt:disabled { opacity: .35; }
   .step { display: inline-flex; align-items: center; gap: 8px; font-size: 16px; }
   .step button { padding: 4px 12px; }
   .ttl { font-size: 17px; text-align: center; }
   .ttl b { color: var(--gold); }
+  .pp { border-top: 1px solid rgba(242,193,78,.4); padding-top: 10px; width: 100%; }
   .log { margin-top: 16px; background: var(--panel); border-radius: 14px; padding: 8px 14px; font-size: 13px; max-height: 150px; overflow-y: auto; border: 1px solid var(--line); }
   .log div { padding: 3px 0; border-bottom: 1px solid var(--line); }
   .log div:last-child { border: 0; }
 
   .modal { position: fixed; inset: 0; background: rgba(5,0,15,.72); display: flex; align-items: center; justify-content: center; z-index: 40; padding: 16px; backdrop-filter: blur(3px); }
-  .modal .box { background: linear-gradient(#1c0b3d, #120628); border-radius: 20px; padding: 22px; max-width: 620px; width: 100%; max-height: 88vh; overflow-y: auto; line-height: 1.5;
-    border: 1.5px solid rgba(255,59,212,.6); box-shadow: 0 0 40px rgba(255,59,212,.3); }
+  .modal .box { background: linear-gradient(#1a1326, #0e0a16); border-radius: 20px; padding: 22px; max-width: 640px; width: 100%; max-height: 88vh; overflow-y: auto; line-height: 1.5;
+    border: 1.5px solid rgba(242,193,78,.6); box-shadow: 0 0 40px rgba(242,193,78,.25); }
   .modal h3 { margin: 0 0 12px; font-size: 26px; }
   .pay { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
   .prow { --nc: #fff; display: grid; grid-template-columns: 150px 1fr; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 12px; border: 1.5px solid var(--nc);
     box-shadow: 0 0 8px var(--nc); background: rgba(0,0,0,.3); animation: reveal .5s ease both; }
+  @media (max-width: 560px) { .prow { grid-template-columns: 1fr; gap: 4px; } }
   @keyframes reveal { from { opacity: 0; transform: translateX(-20px); } }
-  .prow .cn { white-space: nowrap; font-family: "Bebas Neue", sans-serif; font-size: 19px; letter-spacing: 1px; text-shadow: 0 0 8px var(--nc); }
+  .prow .cn { white-space: nowrap; font-size: 19px; text-shadow: 0 0 8px var(--nc); }
+  .prow .cn.script { font-family: Yellowtail, cursive; font-size: 24px; }
   .prow .who { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 14px; }
   .prow .tie { text-decoration: line-through; opacity: .55; }
   .prow .win { color: var(--money); font-weight: 900; }
@@ -156,10 +181,10 @@
   @keyframes fly { from { transform: translateY(-14px) scale(1.4); opacity: 0; } }
   .rank { display: flex; flex-direction: column; gap: 8px; margin: 10px 0 18px; }
   .rank div { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 14px; background: rgba(255,255,255,.06); }
-  .rank div.win { background: linear-gradient(90deg, rgba(255,210,63,.3), rgba(255,59,212,.2)); border: 1.5px solid var(--gold); }
+  .rank div.win { background: linear-gradient(90deg, rgba(242,193,78,.3), rgba(255,59,212,.2)); border: 1.5px solid var(--gold); }
   .rank .amt { margin-left: auto; font-family: "Bebas Neue", sans-serif; font-size: 26px; color: var(--money); }
   .rules p { margin: 8px 0; }
-  .toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); background: #000; border: 1px solid var(--pink); color: #fff; padding: 10px 18px; border-radius: 12px; z-index: 50; }
+  .toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); background: #000; border: 1px solid var(--gold); color: #fff; padding: 10px 18px; border-radius: 12px; z-index: 50; }
 </style>
 </head>
 <body>
@@ -183,19 +208,26 @@
     <p><b>On your turn:</b> roll all your remaining dice. Pick one number and put <b>all</b> the dice showing it on that casino. The rest come back to you. Or pay <b>1 chip</b> to skip and keep all your dice. Players with no dice left sit out until the round ends.</p>
     <p><b>Payout:</b> when everyone has placed all their dice, each casino pays out. Players with the <b>same number of dice cancel each other</b> and win nothing there. Of the rest, the player with the most dice takes the bigger card and the second takes the other.</p>
     <p>You get <b>2 chips</b> at the start of every round. After <b>3 rounds</b>, each leftover chip is worth $10k and the most money wins. Your money is secret: others only see how many cards you have.</p>
-    <p class="muted">2 players: a grey neutral dealer throws 8 dice into the casinos each round. It can block you and cause ties.</p>
+    <p class="muted">2 players: a neutral dealer throws 8 dice into the casinos each round. It can block you and cause ties.</p>
     <h3 class="neon c" style="font-size:18px;margin-top:16px">ROYALE TILES</h3>
-    <p>In Royale mode, 3 random tiles sit next to casinos <b>1, 2 and 3</b> each round. Putting dice in one of those casinos <b>activates</b> its tile for you. Tile money comes from the bank.</p>
-    <p>💰 <b>Jackpot</b>: roll 2 black dice. A 7 or a double wins the jackpot ($30k, growing $10k each miss, up to $80k).<br>
+    <p>In Royale mode, 3 random tiles sit next to casinos <b>1, 2 and 3</b> each round. Putting dice in one of those casinos <b>activates</b> its tile for you. Tile money comes from the bank. The 8 tiles are double-sided like the real ones, so their two sides never appear in the same round.</p>
+    <p>👊 <b>Lucky Punch</b>: hide 1–3 tokens. If the player on your left guesses wrong you get 1 → 2 chips, 2 → $30k, 3 → $40k.<br>
+    💰 <b>Jackpot</b>: roll 2 black dice. A 7 or a double wins the jackpot ($30k, growing $10k each miss, up to $80k).<br>
     📺 <b>Prime Time</b>: before payout, whoever leads this casino rolls 2 black dice and may add them to the matching casinos.<br>
+    🔀 <b>Fifty Fifty</b>: roll 2 black dice, then take the prize or bet higher/lower to climb: $0 → 1 chip → $30k → $40k → $60k. Wrong or the same total: nothing.<br>
     🖐️ <b>High Five</b>: the first player with 5 dice here (Biggy = 2) takes a token worth $100k.<br>
     🐈‍⬛ <b>Bad Luck</b>: before payout, everyone with the fewest dice here (0 counts) pays $50k.<br>
     💵 <b>Pay Day</b>: $10k for every casino you're in ($10k/$20k come as chips).<br>
+    ⚡ <b>Power Play</b>: a clear majority here takes the token. Instead of rolling, you may turn one of your dice to any number and place it.<br>
+    ⛔ <b>No Entry!</b>: close another casino (no dice in or out) and take the next reward: 2 chips → $30k → nothing → 1 chip → nothing, round again.<br>
+    🥊 <b>Knockout?</b>: every opponent puts a remaining die in the bar (max 2 each). You take yours back. Bar dice don't count.<br>
     🧱 <b>Block It!</b>: you must move a cluster of grey dice into any casino. Grey dice play as a neutral player.<br>
+    ♿ <b>Handicap</b>: grey dice start in the casinos. Take one onto the tile: 2-space group → 1 chip, 3-space group → $30k, 4-space group → place a die as any number or take one back.<br>
+    🎁 <b>Black Box</b>: at payout, the player left of this casino's winner splits 6 hidden rewards into two piles; the winner picks one blind.<br>
     ✌️ <b>Double Down</b>: move your dice from this casino onto the tile. The tile pays $60k / $30k, ties cancel.<br>
-    🎯 <b>My Choice</b>: roll 2 black dice and pick one: <b>1</b> 1 chip, <b>2</b> 2 chips, <b>3</b> $30k, <b>4</b> activate another tile, <b>5</b> place one of your dice as any number (no tile) or take one back, <b>6</b> put one of your dice on the gold space ($60k at payout; it bumps any die already there).<br>
-    <i>The 8 tiles are double-sided, like the real ones, so their two sides never appear in the same round.</i></p>
-    <p class="muted">Hover or tap-and-hold a tile on the board to read it.</p>
+    🎲 <b>Nice Dice</b>: put a die you just rolled on its number space (1 → 1 chip, 2 → 2 chips, 3–6 → $30k–$60k at payout). It bumps any die already there.<br>
+    🎯 <b>My Choice</b>: roll 2 black dice and pick one: <b>1</b> 1 chip, <b>2</b> 2 chips, <b>3</b> $30k, <b>4</b> activate another tile, <b>5</b> place a die as any number (no tile) or take one back, <b>6</b> the gold space ($60k at payout).</p>
+    <p class="muted">Hover or tap-and-hold a tile on the board to read it. Black Box: one of its 6 token values isn't confirmed from the real game yet.</p>
     <div style="text-align:right"><button data-act="closeRules">Got it</button></div>
   </div>
 </div>
@@ -206,11 +238,14 @@
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const PIPS = { 1: [4], 2: [2, 6], 3: [2, 4, 6], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+const PIPS = { 0: [], 1: [4], 2: [2, 6], 3: [2, 4, 6], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+// The casinos from the real board, each with its neon colour
 const CASINOS = [
-  { name: 'Lucky Clover', c: '#3dff8b' }, { name: 'Desert Rose', c: '#ff5fa2' }, { name: 'Starlight', c: '#2ee6ff' },
-  { name: 'Neon Palms', c: '#ffd23f' }, { name: 'Golden Comet', c: '#ff9f1c' }, { name: 'Royal Crown', c: '#b56bff' },
+  { name: 'Miracle', c: '#ffe23d' }, { name: 'Kings', c: '#5cff4a' }, { name: 'Marina', c: '#3fa9ff' },
+  { name: 'Plaza', c: '#c36bff' }, { name: 'Cleopatra', c: '#ff4d3d' }, { name: 'Sunset', c: '#ff9b3d' },
 ];
+const COLORS = ['#ff4d5e', '#3d8bff', '#ffd23f', '#3ddc6a', '#a660ff'];
+const SKY = `<svg class="sky" viewBox="0 0 100 60" preserveAspectRatio="none"><path d="M0 60V40h8V28h6v12h6V18h4V10h3v8h4v42h6V32h8v28h5V22l7-8 7 8v38h5V36h9v24h6V26h5v34z" fill="currentColor"/></svg>`;
 const money = k => `$${k}k`;
 
 let pid = localStorage.getItem('hub_pid');
@@ -227,6 +262,7 @@ let tumbleUntil = 0;      // dice in the arena tumble until this time
 let payShown = null;      // payout round whose reveal has been opened
 let payClosed = null;     // payout round the player closed
 let pendKey = null, pendSel = {}; // the tile choice being made and what's selected so far
+let ppSel = {};           // Power Play selection
 
 function toast(m) { const t = $('toast'); t.textContent = m; t.classList.remove('hidden'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.add('hidden'), 2600); }
 function show(id) { ['nameScreen', 'lobby', 'game'].forEach(x => $(x).classList.toggle('hidden', x !== id)); }
@@ -264,26 +300,36 @@ function dieHTML(v, color, cls = '', style = '') {
   const on = PIPS[v] || [];
   return `<span class="die ${cls}" style="--dc:${color};${style}">${Array.from({ length: 9 }, (_, i) => `<i class="${on.includes(i) ? 'on' : ''}"></i>`).join('')}</span>`;
 }
-const faceIcon = n => dieHTML(n, '#fff', 'face');
+const faceIcon = n => dieHTML(n, '#f3dc8f', 'face');
 function setHTML(id, html) { const el = $(id); if (el && el._html !== html) { el.innerHTML = html; el._html = html; } }
 const colorOf = (g, id) => id === 'neutral' ? g.neutralColor : id === 'grey' ? g.greyColor : (g.players.find(p => p.id === id) || {}).color || '#888';
-const nameOf = (g, id) => id === 'neutral' ? 'Neutral' : id === 'grey' ? 'Grey (Block It!)' : esc((g.players.find(p => p.id === id) || {}).name || '?');
+const nameOf = (g, id) => id === 'neutral' ? 'Neutral' : id === 'grey' ? 'Grey dice' : esc((g.players.find(p => p.id === id) || {}).name || '?');
 const swatch = (g, id) => `<span class="swatch" style="background:${colorOf(g, id)};color:${colorOf(g, id)}"></span>`;
-const blackDice = (d, size = 'mini') => (d || []).map(v => dieHTML(v, '#1d1d22', `${size} bl`)).join(' ');
+const blackDice = (d, size = 'mini') => (d || []).map(v => dieHTML(v, '#1b1b20', `${size} bl`)).join(' ');
 const stacksOf = (g, dice, face) => Object.entries(dice || {}).filter(([, d]) => d.small + d.big > 0).map(([id, d]) => {
-  const col = colorOf(g, id), w = d.small + d.big * g.biggyWeight;
-  return `<span class="stack" title="${nameOf(g, id)}: ${w}">${d.big ? dieHTML(face, col, 'mini biggy') : ''}${Array.from({ length: Math.min(d.small, 8) }, () => dieHTML(face, col, 'mini')).join('')}<span class="cnt">${w}</span></span>`;
+  const col = colorOf(g, id), w = d.small + d.big * g.biggyWeight, f = id === 'grey' ? 0 : face; // grey dice are blank
+  return `<span class="stack" title="${nameOf(g, id)}: ${w}">${d.big ? dieHTML(f, col, 'mini biggy') : ''}${Array.from({ length: Math.min(d.small, 8) }, () => dieHTML(f, col, 'mini')).join('')}<span class="cnt">${w}</span></span>`;
 }).join('');
+const trackHTML = (items, on) => `<span class="track">${items.map((x, i) => `<span class="${i === on ? 'on' : ''}">${x}</span>`).join('')}</span>`;
 
-// The live part of a tile: jackpot size, who holds High Five, grey clusters left, dice on Double Down / the gold space
+// The live part of a tile on the board
 function tileState(g, t) {
+  const cf = g.config;
   switch (t.id) {
-    case 'jackpot': return `<span class="bill" style="font-size:14px">${money(t.pot)}</span>${t.last ? `last: ${blackDice(t.last.dice)} ${t.last.win ? '🎉' : '✗'}` : ''}`;
+    case 'luckyPunch': return t.last ? `last: hid ${t.last.hidden}, guessed ${t.last.guess}` : `1 → ${cf.lucky[0]} · 2 → ${cf.lucky[1]} · 3 → ${cf.lucky[2]}`;
+    case 'jackpot': return `<span class="bill">${money(t.pot)}</span>${t.last ? `last: ${blackDice(t.last.dice)} ${t.last.win ? '🎉' : '✗'}` : ''}`;
+    case 'fiftyFifty': return trackHTML(cf.fifty, -1);
     case 'highFive': return t.holder ? `${swatch(g, t.holder)} token: ${nameOf(g, t.holder)}` : 'Token still free';
+    case 'powerPlay': return t.holder ? `⚡ ${swatch(g, t.holder)} ${nameOf(g, t.holder)} holds the token` : 'Token on the tile';
+    case 'noEntry': return `${t.closed ? `closed: <b>${CASINOS[t.closed - 1].name}</b>` : 'token unused'} ${trackHTML(cf.noEntry.map(x => x === 'nothing' ? '–' : x), t.pos)}`;
+    case 'knockout': return stacksOf(g, t.bar, 0) ? `bar: ${stacksOf(g, t.bar, 0)}` : 'The bar is empty';
     case 'blockIt': return t.clusters.length ? t.clusters.map(n => `<span class="grey">${'<i></i>'.repeat(n)}</span>`).join('') : 'All grey dice used';
+    case 'handicap': return cf.handicap.map((h, i) => `<span class="grey">${Array.from({ length: h.size }, (_, k) => `<i class="${k < t.groups[i] ? '' : 'empty'}"></i>`).join('')}</span> ${h.text}`).join(' ');
+    case 'blackBox': return '6 hidden tokens for this casino\'s winner';
     case 'doubleDown': return stacksOf(g, t.dice, t.casino) || 'No dice on the tile';
+    case 'niceDice': return [1, 2, 3, 4, 5, 6].map(n => t.slots[n] ? dieHTML(n, colorOf(g, t.slots[n].id), 'mini' + (t.slots[n].big ? ' biggy' : '')) : `<span title="${cf.nice[n - 1]}">${dieHTML(n, 'rgba(0,0,0,.25)', 'mini')}</span>`).join('');
     case 'myChoice': return `${t.last ? `last: ${blackDice(t.last.dice)}` : ''}${t.gold ? ` gold space: ${swatch(g, t.gold.id)}` : ' gold space empty'}`;
-    default: return 'Acts before payout';
+    default: return 'Acts at payout';
   }
 }
 
@@ -297,7 +343,6 @@ function render() {
 function renderLobby() {
   show('lobby');
   const s = S, host = s.hostId === s.you;
-  const COLORS = ['#ff3b6b', '#2ec5ff', '#ffd23f', '#3dff8b', '#b56bff'];
   $('lobby').innerHTML = `
     <h1 class="logo neon" style="font-size:28px">LAS&nbsp;VEGAS<span class="neon c">ROYALE</span></h1>
     <div class="muted" style="margin-top:14px">ROOM CODE · click to copy invite link</div>
@@ -322,14 +367,15 @@ function renderGame() {
     <header id="hdr"></header>
     <div class="players" id="players"></div>
     <div class="board" id="board">
-      ${CASINOS.map((c, i) => `<div class="casino" id="cas${i + 1}" style="grid-area:c${i + 1};--nc:${c.c}"></div>`).join('')}
-      <div class="arena" id="arena"></div>
+      ${CASINOS.map((c, i) => `<div class="casino" id="cas${i + 1}" style="grid-area:c${i + 1};--nc:${c.c};color:${c.c}"></div>`).join('')}
+      <div class="arena"><div class="tray" id="arena"></div></div>
     </div>
     <div class="log" id="log"></div>`;
   const s = S, g = s.g;
   setHTML('hdr', `
     <a class="t neon" href="/" title="All games">LAS&nbsp;VEGAS<span class="neon c">ROYALE</span></a>
     <span class="pill">Round <b>${g.round}/${g.rounds}</b></span>
+    <span class="pill">${g.royale ? '👑 Royale' : '🎲 Basic'}</span>
     <span class="pill">Room <b style="cursor:pointer" data-act="copy">${s.code}</b></span>
     <span class="sp"></span>
     <button class="ghost small" data-act="rules">Rules</button>
@@ -340,23 +386,23 @@ function renderGame() {
     <div class="pl ${p.id === g.turn && ['roll', 'place'].includes(g.phase) ? 'now' : ''} ${p.connected ? '' : 'off'}" style="--pc:${p.color}">
       ${dieHTML(6, p.color, 'biggy')}
       <div style="min-width:0">
-        <div class="nm">${esc(p.name)}${p.id === s.you ? ' <span class="muted">(you)</span>' : ''}${p.connected ? '' : ' <span class="muted">offline</span>'}</div>
+        <div class="nm">${esc(p.name)}${p.id === s.you ? ' <span class="muted">(you)</span>' : ''}${p.connected ? '' : ' <span class="muted">offline</span>'}${p.powerPlay ? ' ⚡' : ''}</div>
         <div class="st"><span>🎲 <b>${p.small}</b>${p.big ? ' + Biggy' : ''}</span><span>🪙 <b>${p.chips}</b></span><span>💵 <b>${p.cards}</b> card${p.cards === 1 ? '' : 's'}</span>
           ${p.money !== null && g.phase !== 'over' ? `<span class="mine">${money(p.money)}</span>` : ''}</div>
       </div>
     </div>`).join(''));
 
-  // casinos: money cards + stacks of dice per player
+  // casinos: neon sign, money cards, stacks of dice per player, and the tile next to casinos 1-3
   g.casinos.forEach(c => {
     const info = CASINOS[c.num - 1];
     const cards = c.cards.slice().sort((a, b) => b - a);
-    const stacks = stacksOf(g, c.dice, c.num);
     const t = g.tiles.find(x => x.casino === c.num);
-    setHTML(`cas${c.num}`, `
+    $(`cas${c.num}`).classList.toggle('closed', !!c.closed);
+    setHTML(`cas${c.num}`, `${SKY}
       <div class="sign">${faceIcon(c.num)}<span class="nm">${info.name}</span></div>
       <div class="bills">${cards.length ? cards.map((v, i) => `<span class="bill ${i === 0 ? 'big' : ''}">${money(v)}</span>`).join('') : '<span class="muted">paid out</span>'}</div>
-      <div class="stacks">${stacks || '<span class="muted" style="font-size:12px">No dice yet</span>'}</div>
-      ${t ? `<div class="tile" title="${esc(t.full)}"><span class="ti">${t.icon}</span><div><b>${t.name}</b><span class="tx">${esc(t.short)}</span><span class="tv">${tileState(g, t)}</span></div></div>` : ''}`);
+      <div class="stacks">${stacksOf(g, c.dice, c.num) || '<span class="muted" style="font-size:12px">No dice yet</span>'}</div>
+      ${t ? `<div class="tile" title="${esc(t.full)}"><div class="tb"><span class="ti">${t.icon}</span><div><span class="tx">${esc(t.short)}</span><span class="tv">${tileState(g, t)}</span></div></div><div class="tn">${t.name}</div></div>` : ''}`);
   });
   setHTML('log', g.log.slice().reverse().map(l => `<div>${esc(l)}</div>`).join(''));
   renderArena();
@@ -369,10 +415,11 @@ function renderArena() {
   const cur = g.players.find(p => p.id === g.turn);
   const myTurn = cur && cur.id === s.you;
   const me = g.players.find(p => p.id === s.you);
+  const closed = n => g.casinos[n - 1].closed;
   let html = '';
   if (g.phase === 'roll') {
     html = myTurn
-      ? `<div class="msg">Your turn! You have <b>${cur.small}</b> dice${cur.big ? ' + the <b>Biggy</b>' : ''}.</div><button class="rollbtn" data-act="roll">ROLL</button>`
+      ? `<div class="msg">Your turn! You have <b>${cur.small}</b> dice${cur.big ? ' + the <b>Biggy</b>' : ''}.</div><button class="rollbtn" data-act="roll">ROLL</button>${me.powerPlay ? powerPlayHTML(g, me) : ''}`
       : `<div class="msg">Waiting for <b>${esc(cur.name)}</b> to roll…</div>`;
   } else if (g.phase === 'place' && g.roll) {
     const tumbling = Date.now() < tumbleUntil;
@@ -383,17 +430,18 @@ function renderArena() {
     } else {
       // group the roll by number; each group goes to its casino as a whole
       const nums = [...new Set([...g.roll.small, ...(g.roll.big ? [g.roll.big] : [])])].sort((a, b) => a - b);
+      const stuck = nums.every(closed);
       const grp = n => {
         const k = g.roll.small.filter(v => v === n).length, big = g.roll.big === n;
         const dice = `${big ? dieHTML(n, cur.color, 'lg biggy') : ''}${Array.from({ length: k }, () => dieHTML(n, cur.color, 'lg')).join('')}`;
-        const label = `<span class="to">→ ${CASINOS[n - 1].name} (${k + (big ? g.biggyWeight : 0)})</span>`;
+        const label = `<span class="to">${closed(n) ? '⛔ closed' : `→ ${CASINOS[n - 1].name} (${k + (big ? g.biggyWeight : 0)})`}</span>`;
         return myTurn
-          ? `<button class="grp" data-act="place" data-num="${n}" data-hot="${n}" style="--nc:${CASINOS[n - 1].c}"><span class="dd">${dice}</span>${label}</button>`
+          ? `<button class="grp" data-act="place" data-num="${n}" data-hot="${n}" style="--nc:${CASINOS[n - 1].c}" ${closed(n) ? 'disabled' : ''}><span class="dd">${dice}</span>${label}</button>`
           : `<div class="grp" data-hot="${n}" style="--nc:${CASINOS[n - 1].c}"><span class="dd">${dice}</span>${label}</div>`;
       };
-      html = `<div class="msg">${myTurn ? 'Pick a number: <b>all</b> dice showing it go to that casino.' : `<b>${esc(cur.name)}</b> is choosing a casino…`}</div>
+      html = `<div class="msg">${myTurn ? (stuck ? 'Every number you rolled is closed. You pass this turn for free.' : 'Pick a number: <b>all</b> dice showing it go to that casino.') : `<b>${esc(cur.name)}</b> is choosing a casino…`}</div>
         <div class="groups">${nums.map(grp).join('')}</div>
-        ${myTurn ? `<button class="ghost small" data-act="skip" ${me.chips < 1 ? 'disabled' : ''}>Skip turn (pay 1 chip · you have ${me.chips})</button>` : ''}`;
+        ${myTurn ? (stuck ? `<button class="goldbtn" data-act="skip">Pass</button>` : `<button class="ghost small" data-act="skip" ${me.chips < 1 ? 'disabled' : ''}>Skip turn (pay 1 chip · you have ${me.chips})</button>`) : ''}`;
     }
   } else if (g.phase === 'tile' && g.pending) {
     html = choiceHTML(s, g);
@@ -405,83 +453,185 @@ function renderArena() {
   setHTML('arena', html);
 }
 
+// Power Play: instead of rolling, turn one of your dice to any number and place it
+function powerPlayHTML(g, me) {
+  const sel = (k, v) => String(ppSel[k]) === String(v) ? 'sel' : '';
+  const opt = (k, v, label, dis) => `<button class="opt ${sel(k, v)}" data-act="pp" data-k="${k}" data-v="${v}" ${dis ? 'disabled' : ''}>${label}</button>`;
+  return `<div class="choice pp"><div class="ttl">⚡ <b>Power Play</b> instead of rolling?</div>
+    <div class="row">${me.small ? opt('die', 's', `${dieHTML(ppSel.num || 6, me.color)} small die`) : ''}${me.big ? opt('die', 'b', `${dieHTML(ppSel.num || 6, me.color, 'biggy')} Biggy`) : ''}</div>
+    <div class="row">${[1, 2, 3, 4, 5, 6].map(n => opt('num', n, `${faceIcon(n)} ${CASINOS[n - 1].name}`, g.casinos[n - 1].closed)).join('')}</div>
+    <button class="goldbtn" data-act="ppSend" ${ppSel.die && ppSel.num ? '' : 'disabled'}>Place it</button></div>`;
+}
+
+// "Place one of your dice as any number (no tile) or take one back": shared by My Choice 5 and Handicap
+function moveHTML(g, s, me, opt) {
+  const placed = g.casinos.filter(c => !c.closed && c.dice[s.you] && c.dice[s.you].small + c.dice[s.you].big > 0);
+  let html = `<div class="row">${(me.small || me.big) ? opt('mode', 'rotate', '🎲 Place a die as any number') : ''}${placed.length ? opt('mode', 'back', '↩️ Take a die back') : ''}</div>`;
+  let ready = false;
+  if (pendSel.mode === 'rotate') {
+    html += `<div class="row">${me.small ? opt('rbig', 's', `${dieHTML(pendSel.num || 6, me.color)} small die`) : ''}${me.big ? opt('rbig', 'b', `${dieHTML(pendSel.num || 6, me.color, 'biggy')} Biggy`) : ''}</div>
+      <div class="row">${[1, 2, 3, 4, 5, 6].map(n => opt('num', n, `${faceIcon(n)} ${CASINOS[n - 1].name}`, g.casinos[n - 1].closed)).join('')}</div>
+      <div class="muted">It goes on that casino without activating its tile.</div>`;
+    ready = !!pendSel.rbig && !!pendSel.num;
+  } else if (pendSel.mode === 'back') {
+    html += `<div class="row">${placed.map(c => {
+      const d = c.dice[s.you];
+      return `${d.small ? opt('back', `${c.num}s`, `${faceIcon(c.num)} die from ${CASINOS[c.num - 1].name}`) : ''}${d.big ? opt('back', `${c.num}b`, `${faceIcon(c.num)} Biggy from ${CASINOS[c.num - 1].name}`) : ''}`;
+    }).join('')}</div>`;
+    ready = !!pendSel.back;
+  }
+  return { html, ready, possible: placed.length > 0 || me.small > 0 || me.big > 0 };
+}
+function movePayload(sel) {
+  if (sel.mode === 'rotate') return { mode: 'rotate', big: sel.rbig === 'b', num: +sel.num };
+  if (sel.mode === 'back' && sel.back) return { mode: 'back', casino: +sel.back[0], big: sel.back[1] === 'b' };
+  return {};
+}
+
 // A tile is waiting on a choice: the chooser gets the options, everyone else sees who is choosing
 function choiceHTML(s, g) {
   const pend = g.pending, t = g.tiles[pend.tile];
-  const key = JSON.stringify([pend.kind, pend.tile, pend.dice, g.round, g.rollId]);
+  const key = JSON.stringify([pend.kind, pend.stage, pend.pid, pend.tile, pend.dice, pend.pos, g.round, g.rollId]);
   if (key !== pendKey) { pendKey = key; pendSel = {}; }
   const who = g.players.find(p => p.id === pend.pid);
   const head = `<div class="ttl">${t.icon} <b>${t.name}</b>${pend.dice ? ` · black dice ${blackDice(pend.dice, '')}` : ''}</div>`;
   if (pend.pid !== s.you) {
     const force = !pend.chooserOnline && s.hostId === s.you ? `<button class="ghost small" data-act="force">${esc(who.name)} is offline: choose for them</button>` : '';
-    return `${head}<div class="msg"><b>${esc(who.name)}</b> is choosing…</div>${force}`;
+    const doing = { luckyPunch: pend.stage === 'guess' ? 'is guessing' : 'is hiding tokens', bbSplit: 'is splitting the Black Box tokens', bbPick: 'is picking a pile' }[pend.kind] || 'is choosing';
+    const extra = pend.kind === 'fiftyFifty' ? `<div class="chooser">${trackHTML(g.config.fifty, pend.pos)}</div><div class="muted">Last total: ${pend.total}</div>` : '';
+    return `${head}${extra}<div class="msg"><b>${esc(who.name)}</b> ${doing}…</div>${force}`;
   }
   const sel = (k, v) => String(pendSel[k]) === String(v) ? 'sel' : '';
   const opt = (k, v, label, dis = false) => `<button class="opt ${sel(k, v)}" data-act="pc" data-k="${k}" data-v="${v}" ${dis ? 'disabled' : ''}>${label}</button>`;
-  const casinoOpt = (k, n) => opt(k, n, `${faceIcon(n)} ${CASINOS[n - 1].name}`);
+  const casinoOpt = (k, n, dis = false) => opt(k, n, `${faceIcon(n)} ${CASINOS[n - 1].name}`, dis || g.casinos[n - 1].closed);
   const me = g.players.find(p => p.id === s.you);
-  let body = '', ready = false, skip = '';
-  if (pend.kind === 'blockIt') {
-    body = `<div class="msg">Move one cluster of grey dice into any casino.</div>
-      <div class="row">${t.clusters.map((n, i) => opt('cluster', i, `<span class="grey">${'<i></i>'.repeat(n)}</span> ${n}`)).join('')}</div>
-      <div class="row">${[1, 2, 3, 4, 5, 6].map(n => casinoOpt('casino', n)).join('')}</div>`;
-    ready = pendSel.cluster !== undefined && pendSel.casino !== undefined;
-  } else if (pend.kind === 'doubleDown') {
-    const mine = g.casinos[t.casino - 1].dice[s.you] || { small: 0, big: 0 };
-    pendSel.small = Math.min(pendSel.small || 0, mine.small);
-    body = `<div class="msg">Move dice from ${CASINOS[t.casino - 1].name} onto the Double Down tile? It pays like a casino: $60k / $30k.</div>
-      <div class="row"><span class="step"><button class="ghost small" data-act="pc" data-k="small" data-v="${pendSel.small - 1}" ${pendSel.small <= 0 ? 'disabled' : ''}>−</button>
-        ${dieHTML(t.casino, me.color)} × ${pendSel.small} of ${mine.small}
-        <button class="ghost small" data-act="pc" data-k="small" data-v="${pendSel.small + 1}" ${pendSel.small >= mine.small ? 'disabled' : ''}>+</button></span>
-        ${mine.big ? opt('big', pendSel.big ? '' : '1', `${dieHTML(t.casino, me.color, 'biggy')} Biggy ${pendSel.big ? '✓' : ''}`) : ''}</div>`;
-    ready = pendSel.small > 0 || !!pendSel.big;
-    skip = `<button class="ghost small" data-act="pcSkip">Keep them in the casino</button>`;
-  } else if (pend.kind === 'primeTime') {
-    body = `<div class="msg">You lead this casino! Add the black dice to their casinos? They count as yours.</div>
-      <div class="row">${pend.dice.map((f, i) => opt('use' + i, pendSel['use' + i] ? '' : '1', `${dieHTML(f, '#1d1d22', 'bl')} → ${CASINOS[f - 1].name} ${pendSel['use' + i] ? '✓' : ''}`)).join('')}</div>`;
-    ready = true;
-  } else if (pend.kind === 'myChoice') {
-    body = `<div class="msg">Pick one result.</div>
-      <div class="row">${pend.dice.map((f, i) => opt('pick', i, `${dieHTML(f, '#1d1d22', 'bl')} ${pend.myChoiceText[f]}`, !pend.valid[i])).join('')}</div>`;
-    const face = pendSel.pick !== undefined ? pend.dice[pendSel.pick] : null;
-    if (face === 4) {
-      body += `<div class="row">${g.tiles.map((x, i) => i === pend.tile ? '' : opt('tile', i, `${x.icon} ${x.name}`)).join('')}</div>`;
-      ready = pendSel.tile !== undefined;
-    } else if (face === 5) {
-      // either turn one of your remaining dice to any number and place it, or take a placed die back
-      const placed = g.casinos.filter(c => c.dice[s.you] && c.dice[s.you].small + c.dice[s.you].big > 0);
-      body += `<div class="row">${(me.small || me.big) ? opt('mode', 'rotate', '🎲 Place a die as any number') : ''}${placed.length ? opt('mode', 'back', '↩️ Take a die back') : ''}</div>`;
-      if (pendSel.mode === 'rotate') {
-        body += `<div class="row">${me.small ? opt('rbig', 's', `${dieHTML(pendSel.num || 6, me.color)} small die`) : ''}${me.big ? opt('rbig', 'b', `${dieHTML(pendSel.num || 6, me.color, 'biggy')} Biggy`) : ''}</div>
-          <div class="row">${[1, 2, 3, 4, 5, 6].map(n => casinoOpt('num', n)).join('')}</div>
-          <div class="muted">It goes on that casino without activating its tile.</div>`;
-        ready = !!pendSel.rbig && !!pendSel.num;
-      } else if (pendSel.mode === 'back') {
-        body += `<div class="row">${placed.map(c => {
-          const d = c.dice[s.you];
-          return `${d.small ? opt('back', `${c.num}s`, `${faceIcon(c.num)} die from ${CASINOS[c.num - 1].name}`) : ''}${d.big ? opt('back', `${c.num}b`, `${faceIcon(c.num)} Biggy from ${CASINOS[c.num - 1].name}`) : ''}`;
-        }).join('')}</div>`;
-        ready = !!pendSel.back;
+  let body = '', ready = false, skip = '', confirm = 'Confirm';
+  switch (pend.kind) {
+    case 'luckyPunch': {
+      if (pend.stage === 'hide') {
+        body = `<div class="msg">How many tokens do you hide in your fist? If <b>${esc(g.players.find(p => p.id === g.players[(g.players.findIndex(x => x.id === s.you) + 1) % g.players.length].id).name)}</b> guesses wrong, you win.</div>
+          <div class="row">${[1, 2, 3].map(n => opt('count', n, `${'👊'.repeat(1)} ${n} → ${g.config.lucky[n - 1]}`)).join('')}</div>`;
+        confirm = 'Hide them';
+      } else {
+        const owner = g.players.find(p => p.id === pend.owner);
+        body = `<div class="msg">How many tokens is <b>${esc(owner.name)}</b> hiding? Guess right and they get nothing.</div>
+          <div class="row">${[1, 2, 3].map(n => opt('count', n, `${n}`)).join('')}</div>`;
+        confirm = 'Guess';
       }
-    } else if (face === 6) {
-      const gold = t.gold && g.players.find(p => p.id === t.gold.id);
-      body += `<div class="row">${me.small ? opt('gold', 's', `${dieHTML(6, me.color)} a small die`) : ''}${me.big ? opt('gold', 'b', `${dieHTML(6, me.color, 'biggy')} the Biggy`) : ''}</div>
-        ${gold ? `<div class="muted">${esc(gold.name)}'s die on the gold space goes back to them.</div>` : ''}`;
-      ready = !!pendSel.gold;
-    } else ready = face !== null;
+      ready = pendSel.count !== undefined;
+      break;
+    }
+    case 'fiftyFifty': {
+      const last = pend.pos >= g.config.fifty.length - 1;
+      body = `<div class="chooser">${trackHTML(g.config.fifty, pend.pos)}</div><div class="msg">Total so far: <b>${pend.total}</b></div>
+        <div class="row"><button class="goldbtn" data-act="pcRaw" data-v='{"take":true}'>Take ${g.config.fifty[pend.pos]}</button>
+        ${last ? '' : `<button class="opt" data-act="pcRaw" data-v='{"bet":"higher"}'>⬆️ Higher than ${pend.total}</button><button class="opt" data-act="pcRaw" data-v='{"bet":"lower"}'>⬇️ Lower than ${pend.total}</button>`}</div>
+        <div class="muted">Wrong, or the same total, and you get nothing.</div>`;
+      return `<div class="choice">${head}${body}</div>`;
+    }
+    case 'noEntry': {
+      const next = g.config.noEntry[(t.pos + 1) % g.config.noEntry.length];
+      body = `<div class="msg">Close another casino and take <b>${next}</b>.</div>
+        <div class="row">${[1, 2, 3, 4, 5, 6].map(n => opt('casino', n, `${faceIcon(n)} ${CASINOS[n - 1].name}`, n === t.casino || n === t.closed)).join('')}</div>`;
+      ready = pendSel.casino !== undefined;
+      if (t.closed) skip = `<button class="ghost small" data-act="pcRaw" data-v='{"keep":true}'>Leave ${CASINOS[t.closed - 1].name} closed (no reward)</button>`;
+      break;
+    }
+    case 'blockIt':
+      body = `<div class="msg">Move one cluster of grey dice into any casino.</div>
+        <div class="row">${t.clusters.map((n, i) => opt('cluster', i, `<span class="grey">${'<i></i>'.repeat(n)}</span> ${n}`)).join('')}</div>
+        <div class="row">${[1, 2, 3, 4, 5, 6].map(n => casinoOpt('casino', n)).join('')}</div>`;
+      ready = pendSel.cluster !== undefined && pendSel.casino !== undefined;
+      break;
+    case 'handicap': {
+      const sources = g.casinos.filter(c => !c.closed && c.dice.grey && c.dice.grey.small > 0);
+      body = `<div class="msg">Take a grey die from a casino…</div>
+        <div class="row">${sources.map(c => opt('casino', c.num, `${faceIcon(c.num)} ${CASINOS[c.num - 1].name} (${c.dice.grey.small})`)).join('')}</div>
+        <div class="msg">…and put it on the tile:</div>
+        <div class="row">${g.config.handicap.map((h, i) => opt('group', i, `<span class="grey">${Array.from({ length: h.size }, (_, k) => `<i class="${k < t.groups[i] ? '' : 'empty'}"></i>`).join('')}</span> ${h.text === 'move a die' ? 'place or take back a die' : h.text}`, t.groups[i] >= h.size)).join('')}</div>`;
+      ready = pendSel.casino !== undefined && pendSel.group !== undefined;
+      if (String(pendSel.group) === '2') {
+        const mv = moveHTML(g, s, me, opt);
+        if (mv.possible) { body += mv.html; ready = ready && mv.ready; }
+      }
+      break;
+    }
+    case 'doubleDown': {
+      const mine = g.casinos[t.casino - 1].dice[s.you] || { small: 0, big: 0 };
+      pendSel.small = Math.min(pendSel.small || 0, mine.small);
+      body = `<div class="msg">Move dice from ${CASINOS[t.casino - 1].name} onto the Double Down tile? It pays like a casino: $60k / $30k.</div>
+        <div class="row"><span class="step"><button class="ghost small" data-act="pc" data-k="small" data-v="${pendSel.small - 1}" ${pendSel.small <= 0 ? 'disabled' : ''}>−</button>
+          ${dieHTML(t.casino, me.color)} × ${pendSel.small} of ${mine.small}
+          <button class="ghost small" data-act="pc" data-k="small" data-v="${pendSel.small + 1}" ${pendSel.small >= mine.small ? 'disabled' : ''}>+</button></span>
+          ${mine.big ? opt('big', pendSel.big ? '' : '1', `${dieHTML(t.casino, me.color, 'biggy')} Biggy ${pendSel.big ? '✓' : ''}`) : ''}</div>`;
+      ready = pendSel.small > 0 || !!pendSel.big;
+      skip = `<button class="ghost small" data-act="pcSkip">Keep them in the casino</button>`;
+      break;
+    }
+    case 'niceDice':
+      body = `<div class="msg">Put one die from this roll on its Nice Dice space?</div>
+        <div class="row">${pend.options.map((o, i) => opt('opt', i, `${dieHTML(o.face, me.color, o.big ? 'biggy' : '')} ${o.placed ? `from ${CASINOS[o.face - 1].name}` : 'from your roll'} → ${g.config.nice[o.face - 1]}${t.slots[o.face] ? ' (bumps a die)' : ''}`)).join('')}</div>`;
+      ready = pendSel.opt !== undefined;
+      skip = `<button class="ghost small" data-act="pcSkip">No thanks</button>`;
+      break;
+    case 'primeTime':
+      body = `<div class="msg">You lead this casino! Add the black dice to their casinos? They count as yours.</div>
+        <div class="row">${pend.dice.map((f, i) => opt('use' + i, pendSel['use' + i] ? '' : '1', `${dieHTML(f, '#1b1b20', 'bl')} → ${CASINOS[f - 1].name} ${pendSel['use' + i] ? '✓' : ''}`, g.casinos[f - 1].closed)).join('')}</div>`;
+      ready = true;
+      break;
+    case 'bbSplit': {
+      pendSel.piles = pendSel.piles || pend.tokens.map((x, i) => (i < 3 ? 'A' : 'B'));
+      const a = pendSel.piles.filter(x => x === 'A').length, b = pendSel.piles.length - a;
+      const winner = g.players.find(p => p.id === pend.winner);
+      body = `<div class="msg">Only you can see these. Split them into two piles (3+3, 4+2 or 5+1); <b>${esc(winner.name)}</b> picks one without looking.</div>
+        <div class="row">${pend.tokens.map((x, i) => `<button class="opt ${pendSel.piles[i] === 'A' ? 'sel' : ''}" data-act="bbFlip" data-i="${i}">${pendSel.piles[i]} · ${x}</button>`).join('')}</div>
+        <div class="muted">Tap a token to move it. Pile A: ${a} · Pile B: ${b}</div>`;
+      ready = g.config.splits.some(([x, y]) => (a === x && b === y) || (a === y && b === x));
+      confirm = 'Done splitting';
+      break;
+    }
+    case 'bbPick':
+      body = `<div class="msg">You won this casino! Pick a Black Box pile without looking.</div>
+        <div class="row">${['A', 'B'].map(k => opt('pile', k, `🎁 Pile ${k} (${pend.pileSizes[k]} token${pend.pileSizes[k] === 1 ? '' : 's'})`)).join('')}</div>`;
+      ready = !!pendSel.pile;
+      break;
+    case 'myChoice': {
+      body = `<div class="msg">Pick one result.</div>
+        <div class="row">${pend.dice.map((f, i) => opt('pick', i, `${dieHTML(f, '#1b1b20', 'bl')} ${pend.myChoiceText[f]}`, !pend.valid[i])).join('')}</div>`;
+      const face = pendSel.pick !== undefined ? pend.dice[pendSel.pick] : null;
+      if (face === 4) {
+        body += `<div class="row">${g.tiles.map((x, i) => i === pend.tile ? '' : opt('tile', i, `${x.icon} ${x.name}`, g.casinos[x.casino - 1].closed)).join('')}</div>`;
+        ready = pendSel.tile !== undefined;
+      } else if (face === 5) {
+        const mv = moveHTML(g, s, me, opt);
+        body += mv.html; ready = mv.ready;
+      } else if (face === 6) {
+        const gold = t.gold && g.players.find(p => p.id === t.gold.id);
+        body += `<div class="row">${me.small ? opt('gold', 's', `${dieHTML(6, me.color)} a small die`) : ''}${me.big ? opt('gold', 'b', `${dieHTML(6, me.color, 'biggy')} the Biggy`) : ''}</div>
+          ${gold ? `<div class="muted">${esc(gold.name)}'s die on the gold space goes back to them.</div>` : ''}`;
+        ready = !!pendSel.gold;
+      } else ready = face !== null;
+      break;
+    }
   }
-  return `<div class="choice">${head}${body}<div class="row"><button data-act="pcSend" ${ready ? '' : 'disabled'}>Confirm</button>${skip}</div></div>`;
+  return `<div class="choice">${head}${body}<div class="row"><button data-act="pcSend" ${ready ? '' : 'disabled'}>${confirm}</button>${skip}</div></div>`;
 }
 
 function choicePayload(g) {
   const pend = g.pending, sel = pendSel;
-  if (pend.kind === 'blockIt') return { cluster: +sel.cluster, casino: +sel.casino };
-  if (pend.kind === 'doubleDown') return { small: sel.small || 0, big: !!sel.big };
-  if (pend.kind === 'primeTime') return { use: [!!sel.use0, !!sel.use1] };
-  const out = { pick: +sel.pick };
+  switch (pend.kind) {
+    case 'luckyPunch': return { count: +sel.count };
+    case 'noEntry': return { casino: +sel.casino };
+    case 'blockIt': return { cluster: +sel.cluster, casino: +sel.casino };
+    case 'handicap': return { casino: +sel.casino, group: +sel.group, move: movePayload(sel) };
+    case 'doubleDown': return { small: sel.small || 0, big: !!sel.big };
+    case 'niceDice': return { opt: +sel.opt };
+    case 'primeTime': return { use: [!!sel.use0, !!sel.use1] };
+    case 'bbSplit': return { piles: sel.piles };
+    case 'bbPick': return { pile: sel.pile };
+  }
+  const out = { pick: +sel.pick, ...movePayload(sel) };
   if (sel.tile !== undefined) out.tile = +sel.tile;
-  if (sel.mode === 'rotate') { out.mode = 'rotate'; out.big = sel.rbig === 'b'; out.num = +sel.num; }
-  if (sel.mode === 'back' && sel.back) { out.mode = 'back'; out.casino = +sel.back[0]; out.big = sel.back[1] === 'b'; }
   if (sel.gold) out.big = sel.gold === 'b';
   return out;
 }
@@ -500,11 +650,11 @@ function renderPayout() {
       const who = Object.entries(r.counts).sort((a, b) => b[1] - a[1]).map(([id, n]) => {
         const w = r.winners.find(x => x.id === id);
         const tie = r.cancelled.includes(id);
-        return `<span class="${tie ? 'tie' : ''} ${w ? 'win' : ''}"><span class="swatch" style="background:${colorOf(g, id)};color:${colorOf(g, id)}"></span>${nameOf(g, id)} ${n}${tie ? ' (tie)' : ''}${w ? `<span class="bill">${money(w.card)}</span>` : ''}</span>`;
+        return `<span class="${tie ? 'tie' : ''} ${w ? 'win' : ''}">${swatch(g, id)}${nameOf(g, id)} ${n}${tie ? ' (tie)' : ''}${w ? `<span class="bill">${money(w.card)}</span>` : ''}</span>`;
       }).join('');
-      return `<div class="prow" style="--nc:${info.c};animation-delay:${i * .9}s"><span class="cn">${r.num} · ${info.name}</span><span class="who">${who || '<span class="muted">No dice here</span>'}</span></div>`;
+      return `<div class="prow" style="--nc:${info.c};animation-delay:${i * .9}s"><span class="cn script">${r.num} · ${info.name}</span><span class="who">${who || '<span class="muted">No dice here</span>'}</span></div>`;
     }).join('');
-    const TN = { badLuck: '🐈‍⬛ Bad Luck', highFive: '🖐️ High Five', doubleDown: '✌️ Double Down', myChoice: '🎯 My Choice' };
+    const TN = { badLuck: '🐈‍⬛ Bad Luck', highFive: '🖐️ High Five', doubleDown: '✌️ Double Down', myChoice: '🎯 My Choice', niceDice: '🎲 Nice Dice', blackBox: '🎁 Black Box' };
     const tileRows = (g.payout.tiles || []).map((r, i) => `<div class="prow" style="--nc:var(--gold);animation-delay:${(6 + i) * .9}s"><span class="cn">${TN[r.tile]}</span>
       <span class="who">${r.lines.map(l => `<span class="${l.tie ? 'tie' : l.bad ? '' : 'win'}" ${l.bad ? 'style="color:#ff6b8a"' : ''}>${swatch(g, l.id)}${nameOf(g, l.id)} ${l.text}</span>`).join('')}</span></div>`).join('');
     const last = g.round >= g.rounds;
@@ -549,7 +699,7 @@ document.addEventListener('click', e => {
     case 'lobby': return socket.emit('backToLobby');
     case 'kick': return socket.emit('kick', { targetId: el.dataset.id });
     case 'leave': if (confirm('Leave the room?')) socket.emit('leave'); return;
-    case 'roll': return send('roll');
+    case 'roll': ppSel = {}; return send('roll');
     case 'place': return send('place', { num: +el.dataset.num });
     case 'skip': return send('skip');
     case 'continue': $('pay').classList.add('hidden'); return send('continue');
@@ -557,12 +707,16 @@ document.addEventListener('click', e => {
     case 'pc': {
       const v = el.dataset.v, k = el.dataset.k;
       pendSel[k] = k === 'small' ? +v : (v === '' ? undefined : v);
-      if (k === 'pick') { delete pendSel.mode; delete pendSel.tile; delete pendSel.back; delete pendSel.gold; delete pendSel.rbig; delete pendSel.num; }
+      if (k === 'pick' || k === 'group') { delete pendSel.mode; delete pendSel.tile; delete pendSel.back; delete pendSel.gold; delete pendSel.rbig; delete pendSel.num; }
       return renderArena();
     }
+    case 'bbFlip': { const i = +el.dataset.i; pendSel.piles[i] = pendSel.piles[i] === 'A' ? 'B' : 'A'; return renderArena(); }
+    case 'pcRaw': return send('tileChoice', JSON.parse(el.dataset.v));
     case 'pcSend': return send('tileChoice', choicePayload(S.g));
     case 'pcSkip': return send('tileChoice', { none: true, small: 0, big: false });
     case 'force': return send('forceResolve');
+    case 'pp': ppSel[el.dataset.k] = el.dataset.v; return renderArena();
+    case 'ppSend': { const d = { big: ppSel.die === 'b', num: +ppSel.num }; ppSel = {}; return send('powerPlay', d); }
   }
 });
 // Pointing at (or touching) a group of dice lights up its casino

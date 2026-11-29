@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const lv = require('../games/lasvegas');
 
 const { payoutCasino, CONFIG, DECK_SIZE, weight } = lv;
-const { makeTile, endRound, resolve, charge } = lv._internals;
+const { makeTile, endRound, resolve, charge, isClosed } = lv._internals;
 
 function mkRoom(n, royale = false) {
   const ids = 'abcde'.split('').slice(0, n);
@@ -128,7 +128,7 @@ test('2 players: the neutral dealer places 8 dice each round', () => {
   assert.equal(placed, 8);
 });
 
-test('Basic mode has no tiles; Royale deals 3 different tiles onto casinos 1-3', () => {
+test('Basic mode has no tiles; Royale deals 3 tiles onto casinos 1-3', () => {
   assert.equal(mkRoom(3, false).gs.tiles.length, 0);
   const t = mkRoom(3, true).gs.tiles;
   assert.deepEqual(t.map(x => x.casino), [1, 2, 3]);
@@ -331,26 +331,200 @@ test('the host can resolve a choice for a player who went offline', () => {
   assert.equal(gs.pending, null);
 });
 
+
+// ---------- phase 3 tiles (values from photos of the real tiles) ----------
+test('Lucky Punch: the left player guesses; a wrong guess pays by the number hidden', () => {
+  const room = tileRoom(['luckyPunch', 'payDay', 'jackpot']);
+  const gs = room.gs, t = gs.tiles[0];
+  const guesser = gs.order[(gs.order.indexOf('a') + 1) % gs.order.length];
+  lv.activate(room, 'a', t, 'turn'); gs.phase = 'tile';
+  assert.equal(lv.action(room, player(room, guesser), 'tileChoice', { count: 1 }), "It's not your choice.");
+  lv.action(room, player(room, 'a'), 'tileChoice', { count: 2 });
+  assert.equal(gs.pending.pid, guesser);
+  assert.equal(lv.view(room, guesser).pending.hidden, undefined); // the hidden number never reaches the guesser
+  lv.action(room, player(room, guesser), 'tileChoice', { count: 3 });
+  assert.equal(gs.ps.a.total, 30); // 2 hidden -> $30k
+  // right guess: nothing
+  gs.phase = 'tile'; gs.pending = { kind: 'luckyPunch', stage: 'guess', pid: guesser, owner: 'a', hidden: 1, tile: 0, after: 'turn' };
+  lv.action(room, player(room, guesser), 'tileChoice', { count: 1 });
+  assert.equal(gs.ps.a.chips, 0);
+  gs.phase = 'tile'; gs.pending = { kind: 'luckyPunch', stage: 'guess', pid: guesser, owner: 'a', hidden: 1, tile: 0, after: 'turn' };
+  lv.action(room, player(room, guesser), 'tileChoice', { count: 3 });
+  assert.equal(gs.ps.a.chips, 2); // 1 hidden -> 2 chips
+});
+
+test('Fifty Fifty: climb the track by guessing higher/lower; a wrong guess or the same total loses', () => {
+  const room = tileRoom(['fiftyFifty', 'payDay', 'jackpot']);
+  const gs = room.gs, t = gs.tiles[0];
+  withDice([3, 3], () => lv.activate(room, 'a', t, 'turn'));   // total 6, on the $0 space
+  assert.deepEqual([gs.pending.total, gs.pending.pos], [6, 0]);
+  withDice([5, 5], () => resolve(room, 'a', { bet: 'higher' }));  // 10 > 6: up to 1 chip
+  assert.equal(gs.pending.pos, 1);
+  withDice([2, 3], () => resolve(room, 'a', { bet: 'lower' }));   // 5 < 10: up to $30k
+  withDice([4, 4], () => resolve(room, 'a', { bet: 'higher' }));  // 8 > 5: up to $40k
+  resolve(room, 'a', { take: true });
+  assert.equal(gs.ps.a.total, 40);
+  // the same total loses
+  withDice([3, 3], () => lv.activate(room, 'b', t, 'turn'));
+  withDice([2, 4], () => resolve(room, 'b', { bet: 'higher' }));
+  assert.deepEqual([gs.pending, gs.ps.b.total, gs.ps.b.chips], [null, 0, 0]);
+});
+
+test('Power Play: a clear majority takes the token; it lets you place a die as any number instead of rolling', () => {
+  const room = tileRoom(['powerPlay', 'payDay', 'jackpot']);
+  const gs = room.gs, t = gs.tiles[0];
+  put(gs, 1, 'a', 2); put(gs, 1, 'b', 2);
+  lv.activate(room, 'a', t, 'turn');
+  assert.equal(t.holder, null); // tie at the top: no clear majority
+  put(gs, 1, 'a', 3);
+  lv.activate(room, 'a', t, 'turn');
+  assert.equal(t.holder, 'a');
+  // a uses it: the die lands on casino 2, which activates Pay Day (a is now in casinos 1 and 2 -> 2 chips)
+  gs.turn = gs.order.indexOf('a'); gs.phase = 'roll'; gs.ps.a.small = 2;
+  assert.equal(lv.action(room, player(room, 'a'), 'powerPlay', { big: false, num: 2 }), undefined);
+  assert.equal(gs.casinos[1].dice.a.small, 1);
+  assert.equal(gs.ps.a.chips, 2);
+  gs.turn = gs.order.indexOf('b'); gs.phase = 'roll';
+  assert.match(lv.action(room, player(room, 'b'), 'powerPlay', { num: 3 }), /don't hold/);
+});
+
+test('No Entry!: closes another casino (no adding or removing dice) and pays from the ring track', () => {
+  const room = tileRoom(['noEntry', 'payDay', 'jackpot']);
+  const gs = room.gs, t = gs.tiles[0];
+  lv.activate(room, 'a', t, 'turn');
+  assert.match(resolve(room, 'a', { casino: 1 }), /another casino/);  // not its own casino
+  resolve(room, 'a', { casino: 5 });
+  assert.equal(isClosed(gs, 5), true);
+  assert.equal(gs.ps.a.chips, 2); // first space: 2 chips
+  lv.activate(room, 'b', t, 'turn');
+  resolve(room, 'b', { casino: 4 });
+  assert.equal(gs.ps.b.total, 30); // second space: $30k
+  lv.activate(room, 'c', t, 'turn');
+  resolve(room, 'c', { keep: true });  // leaving it: no move, no reward
+  assert.deepEqual([t.closed, t.pos, gs.ps.c.chips, gs.ps.c.total], [4, 1, 0, 0]);
+  // placing on the closed casino is refused; if everything rolled is closed you pass for free
+  gs.turn = gs.order.indexOf('a'); gs.phase = 'place'; gs.roll = { small: [4, 4], big: null }; gs.ps.a.chips = 0;
+  assert.match(lv.action(room, player(room, 'a'), 'place', { num: 4 }), /closed/);
+  assert.equal(lv.action(room, player(room, 'a'), 'skip'), undefined);
+});
+
+test('Knockout?: every opponent sends a remaining die to the bar (max 2); you take yours back', () => {
+  const room = tileRoom(['knockout', 'payDay', 'jackpot']);
+  const gs = room.gs, t = gs.tiles[0];
+  Object.assign(gs.ps.b, { small: 3, big: 1 }); Object.assign(gs.ps.c, { small: 0, big: 1 });
+  lv.activate(room, 'a', t, 'turn');
+  assert.deepEqual([t.bar.b, t.bar.c], [{ small: 1, big: 0 }, { small: 0, big: 1 }]); // small first; c only had the Biggy
+  lv.activate(room, 'a', t, 'turn');
+  lv.activate(room, 'a', t, 'turn');
+  assert.equal(t.bar.b.small, 2); // never more than 2
+  lv.activate(room, 'b', t, 'turn');
+  assert.equal(t.bar.b, undefined);
+  assert.equal(gs.ps.b.small, 3); // b took both back
+});
+
+test('Handicap: grey dice start in the casinos; moving one onto a group pays that group', () => {
+  const room = mkRoom(3, true);
+  const gs = room.gs;
+  gs.tiles = [makeTile('handicap', 1), makeTile('payDay', 2), makeTile('jackpot', 3)];
+  gs.casinos.forEach(c => { c.dice = {}; });
+  lv.CONFIG.HANDICAP_SETUP.forEach((n, i) => { gs.casinos[i].dice.grey = { small: n, big: 0 }; });
+  Object.assign(gs.ps.a, { small: 2, big: 0, chips: 0, total: 0 });
+  const t = gs.tiles[0];
+  lv.activate(room, 'a', t, 'turn');
+  resolve(room, 'a', { casino: 6, group: 0 });
+  assert.deepEqual([gs.casinos[5].dice.grey.small, t.groups[0], gs.ps.a.chips], [1, 1, 1]);
+  lv.activate(room, 'a', t, 'turn');
+  resolve(room, 'a', { casino: 6, group: 1 });
+  assert.equal(gs.ps.a.total, 30);
+  lv.activate(room, 'a', t, 'turn');
+  resolve(room, 'a', { casino: 5, group: 2, move: { mode: 'rotate', big: false, num: 3 } });
+  assert.deepEqual([gs.casinos[2].dice.a, gs.ps.a.small], [{ small: 1, big: 0 }, 1]);
+  lv.activate(room, 'a', t, 'turn');
+  resolve(room, 'a', { casino: 4, group: 0 });
+  lv.activate(room, 'a', t, 'turn');
+  assert.match(resolve(room, 'a', { casino: 4, group: 0 }), /empty space/); // the 2-space group is full
+});
+
+test('Black Box: the left player splits the hidden tokens, the winner picks a pile blind', () => {
+  const room = tileRoom(['blackBox', 'payDay', 'jackpot']);
+  const gs = room.gs;
+  put(gs, 1, 'b', 3); put(gs, 1, 'c', 1);
+  for (const id of gs.order) gs.ps[id].small = 0;
+  endRound(room);
+  const splitter = gs.order[(gs.order.indexOf('b') + 1) % gs.order.length];
+  assert.deepEqual([gs.pending.kind, gs.pending.pid], ['bbSplit', splitter]);
+  assert.equal(lv.view(room, splitter).pending.tokens.length, 6);
+  assert.equal(lv.view(room, 'b').pending.tokens, undefined); // the winner can't see them
+  assert.match(lv.action(room, player(room, splitter), 'tileChoice', { piles: ['A', 'A', 'A', 'A', 'A', 'A'] }), /3\+3/);
+  lv.action(room, player(room, splitter), 'tileChoice', { piles: ['A', 'A', 'A', 'A', 'A', 'B'] });
+  assert.deepEqual(lv.view(room, 'b').pending.pileSizes, { A: 5, B: 1 });
+  const got = gs.pending.tokens[5];
+  const chipsBefore = gs.ps.b.chips;
+  lv.action(room, player(room, 'b'), 'tileChoice', { pile: 'B' });
+  assert.equal(gs.phase, 'payout');
+  assert.ok(gs.payout.tiles.some(r => r.tile === 'blackBox' && r.lines[0].id === 'b'));
+  assert.equal(gs.ps.b.chips, chipsBefore + (got.chips || 0));
+});
+
+test('Nice Dice: a just-rolled die goes on its number space, bumping any die there to its casino', () => {
+  const room = tileRoom(['niceDice', 'payDay', 'jackpot']);
+  const gs = room.gs, t = gs.tiles[0];
+  // a rolled 1,1,5 and placed the two 1s on casino 1
+  gs.ps.a.small = 1; put(gs, 1, 'a', 2);
+  gs.turnRoll = { pid: 'a', small: [1, 1, 5], big: null, placed: 1 };
+  lv.activate(room, 'a', t, 'turn');
+  assert.deepEqual(gs.pending.options.map(o => [o.face, o.placed]), [[1, true], [5, false]]);
+  resolve(room, 'a', { opt: 1 }); // the unplaced 5 goes on space 5
+  assert.deepEqual([t.slots[5], gs.ps.a.small], [{ id: 'a', big: 0 }, 0]);
+  // b bumps it: a's die goes to casino 5
+  gs.ps.b.small = 1; gs.turnRoll = { pid: 'b', small: [5], big: null, placed: 2 };
+  lv.activate(room, 'b', t, 'turn');
+  resolve(room, 'b', { opt: 0 });
+  assert.deepEqual([t.slots[5].id, gs.casinos[4].dice.a.small], ['b', 1]);
+  for (const id of gs.order) { gs.ps[id].small = 0; gs.ps[id].big = 0; }
+  endRound(room);
+  assert.equal(gs.payout.tiles.find(r => r.tile === 'niceDice').lines[0].id, 'b');
+});
+
 // ---------- full-game bot simulations ----------
 const cardsInPlay = gs => gs.deck.length + gs.casinos.reduce((n, c) => n + c.cards.length, 0) + Object.values(gs.ps).reduce((n, p) => n + p.won, 0);
 
+const shuffleArr = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+// A bot's "turn a die to any number and place it / take one back" answer
+function botMove(gs, pid) {
+  const p = gs.ps[pid], pick = a => a[Math.floor(Math.random() * a.length)];
+  const placed = gs.casinos.filter(x => !isClosed(gs, x.num) && weight(x.dice[pid]) > 0);
+  const open = [1, 2, 3, 4, 5, 6].filter(n => !isClosed(gs, n));
+  if (placed.length && (!(p.small || p.big) || Math.random() < .5)) {
+    const c = pick(placed), m = c.dice[pid];
+    return { mode: 'back', casino: c.num, big: m.small ? (m.big > 0 && Math.random() < .5) : true };
+  }
+  return { mode: 'rotate', big: p.small ? (p.big > 0 && Math.random() < .5) : true, num: pick(open) };
+}
 // A bot's random answer to whatever tile is waiting on it
 function botAnswer(gs) {
   const pend = gs.pending, t = gs.tiles[pend.tile], pid = pend.pid, p = gs.ps[pid];
   const pick = a => a[Math.floor(Math.random() * a.length)];
-  if (pend.kind === 'blockIt') return { cluster: Math.floor(Math.random() * t.clusters.length), casino: 1 + Math.floor(Math.random() * 6) };
+  const open = [1, 2, 3, 4, 5, 6].filter(n => !isClosed(gs, n));
+  switch (pend.kind) {
+    case 'luckyPunch': return { count: 1 + Math.floor(Math.random() * 3) };
+    case 'fiftyFifty': return Math.random() < .4 ? { take: true } : { bet: pend.total >= 7 ? 'lower' : 'higher' };
+    case 'noEntry': return t.closed && Math.random() < .3 ? { keep: true } : { casino: pick([1, 2, 3, 4, 5, 6].filter(n => n !== t.casino && n !== t.closed)) };
+    case 'handicap': {
+      const c = pick(gs.casinos.filter(x => !isClosed(gs, x.num) && x.dice.grey && x.dice.grey.small > 0));
+      const g = pick(t.groups.map((n, i) => i).filter(i => t.groups[i] < lv.CONFIG.HANDICAP_GROUPS[i].size));
+      return { casino: c.num, group: g, move: botMove(gs, pid) };
+    }
+    case 'niceDice': return Math.random() < .3 ? { none: true } : { opt: Math.floor(Math.random() * pend.options.length) };
+    case 'bbSplit': { const n = pick([3, 4, 5]); return { piles: shuffleArr(pend.tokens.map((x, i) => (i < n ? 'A' : 'B'))) }; }
+    case 'bbPick': return { pile: pick(['A', 'B']) };
+    case 'blockIt': return { cluster: Math.floor(Math.random() * t.clusters.length), casino: pick(open) };
+  }
   if (pend.kind === 'doubleDown') { const m = gs.casinos[t.casino - 1].dice[pid]; return { small: Math.floor(Math.random() * (m.small + 1)), big: m.big > 0 && Math.random() < .5 }; }
   if (pend.kind === 'primeTime') return { use: [Math.random() < .5, Math.random() < .5] };
   const k = pick([0, 1].filter(i => pend.valid[i])), face = pend.dice[k];
-  if (face === 4) return { pick: k, tile: pick(gs.tiles.map((x, i) => i).filter(i => i !== pend.tile)) };
-  if (face === 5) {
-    const placed = gs.casinos.filter(x => weight(x.dice[pid]) > 0);
-    if (placed.length && (!(p.small || p.big) || Math.random() < .5)) {
-      const c = pick(placed), m = c.dice[pid];
-      return { pick: k, mode: 'back', casino: c.num, big: m.small ? (m.big > 0 && Math.random() < .5) : true };
-    }
-    return { pick: k, mode: 'rotate', big: p.small ? (p.big > 0 && Math.random() < .5) : true, num: 1 + Math.floor(Math.random() * 6) };
-  }
+  if (face === 4) return { pick: k, tile: pick(gs.tiles.map((x, i) => i).filter(i => i !== pend.tile && !isClosed(gs, gs.tiles[i].casino))) };
+  if (face === 5) return { pick: k, ...botMove(gs, pid) };
   if (face === 6) return { pick: k, big: p.small ? (p.big > 0 && Math.random() < .5) : true };
   return { pick: k };
 }
@@ -370,12 +544,15 @@ function simulate(games, royale) {
       if (gs.phase === 'tile') { assert.equal(lv.action(room, player(room, gs.pending.pid), 'tileChoice', botAnswer(gs)), undefined, `game ${g}: bad tile answer`); continue; }
       const id = gs.order[gs.turn], me = player(room, id), p = gs.ps[id];
       assert.ok(p.small > 0 || p.big > 0, `game ${g}: turn given to a player with no dice`);
-      assert.equal(lv.action(room, me, 'roll'), undefined);
-      if (p.chips > 0 && Math.random() < .1) assert.equal(lv.action(room, me, 'skip'), undefined);
-      else {
-        const faces = [...gs.roll.small, ...(gs.roll.big ? [gs.roll.big] : [])];
-        assert.equal(lv.action(room, me, 'place', { num: faces[Math.floor(Math.random() * faces.length)] }), undefined);
+      const open = [1, 2, 3, 4, 5, 6].filter(n => !isClosed(gs, n));
+      if (gs.tiles.some(t => t.id === 'powerPlay' && t.holder === id) && Math.random() < .5) {
+        assert.equal(lv.action(room, me, 'powerPlay', { big: !p.small, num: open[Math.floor(Math.random() * open.length)] }), undefined);
+        continue;
       }
+      assert.equal(lv.action(room, me, 'roll'), undefined);
+      const faces = [...gs.roll.small, ...(gs.roll.big ? [gs.roll.big] : [])].filter(f => !isClosed(gs, f));
+      if (!faces.length || (p.chips > 0 && Math.random() < .1)) assert.equal(lv.action(room, me, 'skip'), undefined);
+      else assert.equal(lv.action(room, me, 'place', { num: faces[Math.floor(Math.random() * faces.length)] }), undefined);
     }
     assert.equal(cardsInPlay(gs), DECK_SIZE);
     assert.deepEqual([...rounds].sort(), [1, 2, 3]);
@@ -384,4 +561,4 @@ function simulate(games, royale) {
 }
 
 test('500 bot games, Basic (2–5 players): no stuck states, cards conserved, 3 rounds', () => simulate(500, false));
-test('500 bot games, Royale with all 8 tiles (2–5 players): no stuck states, cards conserved, 3 rounds', () => simulate(500, true));
+test('500 bot games, Royale with all 16 tile faces (2–5 players): no stuck states, cards conserved, 3 rounds', () => simulate(500, true));

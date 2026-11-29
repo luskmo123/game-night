@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Gang — Co-op Poker Heist</title>
+<style>
+  :root {
+    --felt: #0f3d2e; --felt2: #0b2e23; --ink: #f3efe4; --muted: #9fb8ad;
+    --gold: #e8b64c; --bad: #e05252; --good: #4fc57a; --panel: rgba(0,0,0,.28);
+    --c0: #f1ede2; --c1: #f2c94c; --c2: #f08a3c; --c3: #d64545;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--felt2); }
+  body { margin: 0; font-family: "Segoe UI", system-ui, sans-serif; color: var(--ink);
+    background: radial-gradient(ellipse at center, #155a43 0%, var(--felt) 45%, var(--felt2) 100%) fixed; min-height: 100vh; }
+  button { font: inherit; cursor: pointer; border: 0; border-radius: 10px; padding: 10px 18px; font-weight: 600;
+    background: var(--gold); color: #2a1f05; transition: transform .1s, filter .1s; }
+  button:hover { filter: brightness(1.08); } button:active { transform: scale(.97); }
+  button.ghost { background: transparent; color: var(--ink); border: 1px solid rgba(255,255,255,.25); }
+  button.small { padding: 5px 10px; font-size: 12px; }
+  button:disabled { opacity: .4; cursor: not-allowed; }
+  input { font: inherit; padding: 10px 14px; border-radius: 10px; border: 1px solid rgba(255,255,255,.2);
+    background: rgba(0,0,0,.3); color: var(--ink); outline: none; }
+  input:focus { border-color: var(--gold); }
+  .hidden { display: none !important; }
+
+  /* Home */
+  .home { max-width: 420px; margin: 8vh auto; padding: 32px; background: var(--panel); border-radius: 20px; text-align: center; }
+  .logo { font-size: 44px; font-weight: 900; letter-spacing: 2px; margin: 0; }
+  .logo span { color: var(--gold); }
+  .tag { color: var(--muted); margin: 4px 0 26px; }
+  .home .row { display: flex; gap: 8px; margin-top: 12px; }
+  .home .row input { flex: 1; min-width: 0; }
+  .divider { color: var(--muted); margin: 18px 0 6px; font-size: 13px; }
+
+  /* Lobby */
+  .lobby { max-width: 480px; margin: 6vh auto; padding: 28px; background: var(--panel); border-radius: 20px; }
+  .code { font-size: 40px; font-weight: 900; letter-spacing: 8px; color: var(--gold); cursor: pointer; }
+  .plist { list-style: none; padding: 0; margin: 16px 0; }
+  .plist li { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; background: rgba(0,0,0,.2); border-radius: 10px; margin-bottom: 6px; }
+
+  /* Game */
+  .game { max-width: 1100px; margin: 0 auto; padding: 12px; }
+  header { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding: 10px 14px; background: var(--panel); border-radius: 14px; }
+  header .title { font-weight: 900; font-size: 20px; } header .title span { color: var(--gold); }
+  .track { display: flex; gap: 4px; align-items: center; font-size: 13px; color: var(--muted); }
+  .pip { width: 18px; height: 18px; border-radius: 50%; border: 2px solid rgba(255,255,255,.25); }
+  .pip.vault.on { background: var(--good); border-color: var(--good); box-shadow: 0 0 8px var(--good); }
+  .pip.alarm.on { background: var(--bad); border-color: var(--bad); box-shadow: 0 0 8px var(--bad); }
+  .spacer { flex: 1; }
+
+  .table { margin: 14px 0; padding: 22px; border-radius: 120px; text-align: center;
+    background: radial-gradient(ellipse at center, #1b6b4f, #11503b); border: 10px solid #5a3a1e; box-shadow: inset 0 0 40px rgba(0,0,0,.5), 0 8px 30px rgba(0,0,0,.4); }
+  .round-label { font-weight: 700; color: var(--muted); margin-bottom: 12px; letter-spacing: 1px; text-transform: uppercase; font-size: 13px; }
+  .round-label b { color: var(--ink); }
+  .community { display: flex; justify-content: center; gap: 8px; min-height: 92px; }
+  .center-chips { display: flex; justify-content: center; gap: 10px; margin-top: 16px; min-height: 58px; align-items: center; }
+  .center-chips .empty { color: var(--muted); font-size: 13px; }
+
+  /* Cards */
+  .card { width: 62px; height: 88px; border-radius: 8px; background: #fffdf7; color: #1a1a1a; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; box-shadow: 0 3px 8px rgba(0,0,0,.4); font-weight: 800; position: relative; animation: deal .35s ease-out; }
+  .card .r { font-size: 24px; line-height: 1; } .card .s { font-size: 26px; line-height: 1; }
+  .card.red { color: #c62828; }
+  .card.slot { background: rgba(255,255,255,.06); border: 2px dashed rgba(255,255,255,.15); box-shadow: none; animation: none; }
+  .card.back { background: repeating-linear-gradient(45deg, #8b1e2d 0 6px, #a8293a 6px 12px); border: 3px solid #fff; }
+  .card.big { width: 78px; height: 110px; } .card.big .r { font-size: 30px; } .card.big .s { font-size: 32px; }
+  .card.sm { width: 44px; height: 62px; } .card.sm .r { font-size: 17px; } .card.sm .s { font-size: 18px; }
+  .card.hl { outline: 3px solid var(--gold); outline-offset: 1px; }
+  .card.dim { opacity: .45; }
+  @keyframes deal { from { transform: translateY(-14px) rotate(-4deg); opacity: 0; } to { transform: none; opacity: 1; } }
+
+  /* Chips */
+  .chip { width: 52px; height: 52px; border-radius: 50%; display: inline-flex; flex-direction: column; align-items: center; justify-content: center;
+    font-weight: 900; font-size: 20px; position: relative; box-shadow: 0 3px 6px rgba(0,0,0,.45), inset 0 0 0 4px rgba(255,255,255,.35), inset 0 0 0 7px rgba(0,0,0,.12);
+    user-select: none; flex-shrink: 0; }
+  .chip i { font-style: normal; font-size: 8px; letter-spacing: -1px; line-height: 1; margin-top: 1px; }
+  .chip.c0 { background: var(--c0); color: #333; } .chip.c1 { background: var(--c1); color: #3a2c00; }
+  .chip.c2 { background: var(--c2); color: #3a1800; } .chip.c3 { background: var(--c3); color: #fff; }
+  .chip.click { cursor: pointer; transition: transform .12s; } .chip.click:hover { transform: translateY(-4px) scale(1.06); }
+  .chip.sm { width: 30px; height: 30px; font-size: 13px; } .chip.sm i { display: none; }
+  .chip.none { background: transparent; box-shadow: inset 0 0 0 2px rgba(255,255,255,.15); color: transparent; }
+  .chip.pop { animation: pop .3s ease-out; }
+  @keyframes pop { 0% { transform: scale(.4); } 70% { transform: scale(1.15); } 100% { transform: scale(1); } }
+
+  /* Players */
+  .players { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
+  .pl { background: var(--panel); border-radius: 14px; padding: 12px; border: 2px solid transparent; }
+  .pl.ready { border-color: var(--good); }
+  .pl .nm { font-weight: 700; display: flex; align-items: center; gap: 6px; }
+  .pl .nm .off { color: var(--bad); font-size: 11px; font-weight: 600; }
+  .pl .row { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+  .hist { display: flex; gap: 4px; }
+  .status { font-size: 12px; color: var(--muted); margin-top: 8px; }
+  .status.ok { color: var(--good); }
+
+  /* Me */
+  .me { margin-top: 12px; background: rgba(0,0,0,.35); border-radius: 18px; padding: 16px; display: flex; gap: 20px; align-items: center; flex-wrap: wrap; border: 2px solid rgba(232,182,76,.35); }
+  .me .hole { display: flex; gap: 8px; }
+  .me .info { flex: 1; min-width: 200px; }
+  .me .hand { font-size: 18px; font-weight: 700; color: var(--gold); }
+  .me .hint { font-size: 13px; color: var(--muted); margin-top: 4px; }
+  .me .mychip { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+  .readybtn { min-width: 150px; padding: 14px 20px; font-size: 16px; }
+  .readybtn.on { background: var(--good); color: #062; }
+
+  .bottom { display: grid; grid-template-columns: 1fr 300px; gap: 12px; margin-top: 12px; }
+  .log { background: var(--panel); border-radius: 14px; padding: 12px; font-size: 13px; color: var(--muted); max-height: 220px; overflow-y: auto; }
+  .log div { padding: 3px 0; border-bottom: 1px solid rgba(255,255,255,.05); }
+  @media (max-width: 760px) { .bottom { grid-template-columns: 1fr; } .table { border-radius: 30px; padding: 14px; } .card { width: 50px; height: 72px; } }
+
+  /* Showdown */
+  .sd { background: rgba(0,0,0,.45); border-radius: 18px; padding: 18px; margin-top: 12px; }
+  .sd h2 { margin: 0 0 4px; font-size: 30px; text-align: center; }
+  .sd h2.good { color: var(--good); } .sd h2.bad { color: var(--bad); }
+  .sd .sub { text-align: center; color: var(--muted); margin-bottom: 14px; }
+  .rev { display: flex; align-items: center; gap: 14px; padding: 10px; border-radius: 12px; background: rgba(255,255,255,.04); margin-bottom: 8px;
+    opacity: 0; animation: reveal .45s ease-out forwards; }
+  .rev.wrong { background: rgba(224,82,82,.18); box-shadow: inset 0 0 0 2px var(--bad); }
+  .rev .who { width: 110px; font-weight: 700; } .rev .hn { flex: 1; font-weight: 600; }
+  .rev .mark { font-size: 22px; }
+  @keyframes reveal { from { opacity: 0; transform: translateX(-20px); } to { opacity: 1; transform: none; } }
+  .sd .actions { text-align: center; margin-top: 14px; display: flex; gap: 10px; justify-content: center; }
+  .over { font-size: 46px !important; }
+
+  /* Misc */
+  .toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); background: #222; color: #fff; padding: 10px 18px; border-radius: 10px;
+    box-shadow: 0 4px 20px rgba(0,0,0,.5); z-index: 50; transition: opacity .3s; }
+  .modal { position: fixed; inset: 0; background: rgba(0,0,0,.65); display: flex; align-items: center; justify-content: center; z-index: 40; padding: 16px; }
+  .modal .box { background: #10261e; border-radius: 16px; padding: 24px; max-width: 560px; max-height: 85vh; overflow-y: auto; line-height: 1.55; }
+  .modal h3 { margin-top: 0; color: var(--gold); }
+  .muted { color: var(--muted); font-size: 13px; }
+</style>
+</head>
+<body>
+
+<!-- NAME PROMPT -->
+<div id="home" class="home hidden">
+  <h1 class="logo">THE <span>GANG</span></h1>
+  <p class="tag">A co-op poker heist. No talking about your cards.</p>
+  <input id="nameIn" placeholder="Your name" maxlength="16" style="width:100%">
+  <div class="row"><button id="goBtn" style="flex:1">Continue</button></div>
+  <p style="margin-top:22px"><button class="ghost small" data-act="rules">How to play</button> <a href="/" style="color:var(--muted);font-size:13px;margin-left:8px">← All games</a></p>
+</div>
+
+<!-- LOBBY -->
+<div id="lobby" class="lobby hidden"></div>
+
+<!-- GAME -->
+<div id="game" class="game hidden"></div>
+
+<!-- RULES -->
+<div id="rules" class="modal hidden" data-act="closeRules">
+  <div class="box" onclick="event.stopPropagation()">
+    <h3>How to play The Gang</h3>
+    <p>You're all on the same team. Each robber gets 2 secret cards, and 5 shared cards come out over 4 rounds, just like Texas Hold'em.</p>
+    <p><b>Each round, everyone takes one numbered chip</b>: ⚪ Pre-flop, 🟡 Flop, 🟠 Turn, 🔴 River. The number is your <b>guess at how strong your hand is compared to the others</b>. 1 = weakest, highest number = strongest.</p>
+    <p>You can take a chip from <b>the middle</b> or <b>steal it from another player</b> (then they have to pick again). Click your own chip to put it back. When everyone has a chip, everyone presses <b>Ready</b> and the next cards come out. Moving any chip clears everyone's Ready.</p>
+    <p><b>Showdown:</b> hands are revealed from the lowest 🔴 red chip to the highest. If each hand is at least as strong as the one before it, you crack the vault 💰. If not, the alarm goes off 🚨.</p>
+    <p><b>Crack 3 vaults to win. Trigger 3 alarms and you lose.</b></p>
+    <p class="muted">The golden rule: never say what cards you have. The only way to talk is through the chips you take, and the ones you steal.</p>
+    <div style="text-align:right"><button data-act="closeRules">Got it</button></div>
+  </div>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+const SUITS = ['♠', '♥', '♦', '♣'];
+const RANKS = { 11: 'J', 12: 'Q', 13: 'K', 14: 'A' };
+const CHIP_ICON = ['⚪', '🟡', '🟠', '🔴'];
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+let pid = localStorage.getItem('hub_pid');
+if (!pid) { pid = (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now()); localStorage.setItem('hub_pid', pid); }
+$('nameIn').value = localStorage.getItem('hub_name') || '';
+const params = new URLSearchParams(location.search);
+let roomCode = (params.get('room') || '').toUpperCase();
+let wantCreate = params.has('create');
+
+const socket = io();
+let state = null;
+let lastSig = '';
+
+function toast(msg) {
+  const t = $('toast'); t.textContent = msg; t.classList.remove('hidden'); t.style.opacity = 1;
+  clearTimeout(toast._t); toast._t = setTimeout(() => { t.style.opacity = 0; setTimeout(() => t.classList.add('hidden'), 300); }, 2600);
+}
+function enter() {
+  const name = localStorage.getItem('hub_name');
+  if (!name) return show('home');
+  if (roomCode) socket.emit('join', { code: roomCode, name, playerId: pid });
+  else if (wantCreate) { wantCreate = false; socket.emit('create', { game: 'thegang', name, playerId: pid }); }
+  else location.href = '/';
+}
+$('goBtn').onclick = () => {
+  const n = $('nameIn').value.trim();
+  if (!n) return toast('Enter your name first');
+  localStorage.setItem('hub_name', n); enter();
+};
+$('nameIn').addEventListener('keydown', e => { if (e.key === 'Enter') $('goBtn').click(); });
+
+socket.on('connect', enter);
+socket.on('state', top => {
+  if (top.game !== 'thegang') { location.href = `/${top.game}.html?room=${top.code}`; return; }
+  roomCode = top.code;
+  if (!params.get('room')) history.replaceState(null, '', `?room=${top.code}`);
+  state = top.phase === 'lobby' ? top : Object.assign({}, top, top.g, { lobby: false });
+  render();
+});
+socket.on('errorMsg', toast);
+socket.on('noRoom', m => { alert(m); location.href = '/'; });
+socket.on('left', () => { location.href = '/'; });
+socket.on('kicked', () => { alert('You were removed from the room.'); location.href = '/'; });
+
+function show(id) { ['home', 'lobby', 'game'].forEach(x => $(x).classList.toggle('hidden', x !== id)); }
+
+// ---------- render helpers ----------
+function cardHTML(c, cls = '', best = null) {
+  if (!c) return `<div class="card slot ${cls}"></div>`;
+  const red = c.s === 1 || c.s === 2;
+  const hl = best && best.some(b => b.r === c.r && b.s === c.s) ? 'hl' : (best ? 'dim' : '');
+  return `<div class="card ${red ? 'red' : ''} ${cls} ${hl}"><span class="r">${RANKS[c.r] || c.r}</span><span class="s">${SUITS[c.s]}</span></div>`;
+}
+function chipHTML(num, round, extra = '', attrs = '') {
+  if (num == null) return `<div class="chip c${round} none ${extra}" ${attrs}>·</div>`;
+  return `<div class="chip c${round} ${extra}" ${attrs}><span>${num}</span><i>${'★'.repeat(round + 1)}</i></div>`;
+}
+
+function render() {
+  if (!state) return show('home');
+  if (state.phase === 'lobby') renderLobby(); else renderGame();
+}
+
+function renderLobby() {
+  show('lobby');
+  const s = state, host = s.hostId === s.you;
+  const link = `${location.origin}/thegang.html?room=${s.code}`;
+  $('lobby').innerHTML = `
+    <div style="text-align:center">
+      <div class="muted">ROOM CODE (click to copy invite link)</div>
+      <div class="code" data-act="copy" title="${esc(link)}">${s.code}</div>
+      <div class="muted">${s.players.length}/6 robbers · 2–6 players (3+ recommended)</div>
+    </div>
+    <ul class="plist">${s.players.map(p => `
+      <li><span>${p.id === s.hostId ? '👑 ' : ''}${esc(p.name)}${p.id === s.you ? ' <span class="muted">(you)</span>' : ''}</span>
+      ${host && p.id !== s.you ? `<button class="ghost small" data-act="kick" data-id="${p.id}">Remove</button>` : ''}</li>`).join('')}
+    </ul>
+    <div style="display:flex;gap:8px">
+      ${host ? `<button style="flex:1" data-act="start" ${s.players.length < 2 ? 'disabled' : ''}>Start the heist</button>` : `<div class="muted" style="flex:1;align-self:center">Waiting for the host to start…</div>`}
+      <button class="ghost" data-act="rules">Rules</button>
+      <button class="ghost" data-act="leave">Leave</button>
+    </div>`;
+}
+
+function renderGame() {
+  show('game');
+  const s = state, r = s.round, host = s.hostId === s.you;
+  const me = s.players.find(p => p.id === s.you);
+  const others = s.players.filter(p => p.id !== s.you);
+  const playing = s.phase === 'playing';
+  const sd = s.phase === 'showdown';
+
+  // Avoid replaying the card/reveal animations when nothing about the cards changed
+  const sig = `${s.heist}|${s.community.length}|${s.phase}`;
+  const fresh = sig !== lastSig; lastSig = sig;
+
+  const pips = (n, max, cls) => Array.from({ length: max }, (_, i) => `<div class="pip ${cls} ${i < n ? 'on' : ''}"></div>`).join('');
+  const waiting = s.players.filter(p => !(p.chips[r] != null && p.ready)).map(p => p.name);
+
+  const comm = Array.from({ length: 5 }, (_, i) => cardHTML(s.community[i], fresh ? '' : 'noanim')).join('');
+
+  const centerChips = playing
+    ? (s.center.length ? s.center.map(n => chipHTML(n, r, 'click pop', `data-act="take" data-num="${n}" title="Take ${n}"`)).join('') : `<div class="empty">All chips taken. Press Ready when you're happy.</div>`)
+    : '';
+
+  const playerPanel = p => {
+    const cur = p.chips[r];
+    const hist = [0, 1, 2, 3].map(i => i < r || (sd && i <= 3) ? chipHTML(p.chips[i], i, 'sm') : '').join('');
+    const canSteal = playing && cur != null;
+    return `<div class="pl ${playing && p.ready ? 'ready' : ''}">
+      <div class="nm">${p.id === s.hostId ? '👑' : ''} ${esc(p.name)} ${!p.connected ? '<span class="off">● offline</span>' : ''}
+        ${host && !p.connected ? `<button class="ghost small" data-act="kick" data-id="${p.id}" style="margin-left:auto">Remove</button>` : ''}</div>
+      <div class="row">
+        ${sd ? '' : `<div class="card sm back"></div><div class="card sm back" style="margin-left:-30px"></div>`}
+        ${playing ? chipHTML(cur, r, canSteal ? 'click' : '', canSteal ? `data-act="steal" data-id="${p.id}" title="Steal ${cur} from ${esc(p.name)}"` : '') : ''}
+        <div class="hist">${hist}</div>
+      </div>
+      ${playing ? `<div class="status ${p.ready ? 'ok' : ''}">${p.ready ? '✔ Ready' : cur == null ? 'Choosing a chip…' : 'Thinking…'}</div>` : ''}
+    </div>`;
+  };
+
+  const myCur = me ? me.chips[r] : null;
+  const myHist = me ? [0, 1, 2].filter(i => i < r).map(i => chipHTML(me.chips[i], i, 'sm')).join('') : '';
+  const mePanel = me ? `
+    <div class="me">
+      <div class="hole">${(me.hole || []).map(c => cardHTML(c, 'big' + (fresh ? '' : ' noanim'))).join('')}</div>
+      <div class="info">
+        <div class="muted">Your hand right now</div>
+        <div class="hand">${esc(s.myHand || '')}</div>
+        <div class="hint">${playing ? `Take a ${CHIP_ICON[r]} chip: <b>1</b> = weakest hand at the table, <b>${s.players.length}</b> = strongest.` : ''}</div>
+        ${myHist ? `<div class="hist" style="margin-top:8px">${myHist}</div>` : ''}
+      </div>
+      ${playing ? `
+      <div class="mychip">${chipHTML(myCur, r, myCur != null ? 'click pop' : '', myCur != null ? 'data-act="return" title="Put back"' : '')}<span>${myCur != null ? 'click to put back' : 'no chip'}</span></div>
+      <button class="readybtn ${me.ready ? 'on' : ''}" data-act="ready" ${myCur == null ? 'disabled' : ''}>${me.ready ? '✔ Ready' : 'Ready'}</button>` : ''}
+    </div>` : '';
+
+  let sdPanel = '';
+  if (sd && s.result) {
+    const res = s.result;
+    const rows = res.reveal.map((x, i) => `
+      <div class="rev ${x.wrong ? 'wrong' : ''}" style="animation-delay:${fresh ? i * 0.7 : 0}s">
+        ${chipHTML(x.chip, 3)}
+        <div class="who">${esc(x.name)}${x.id === s.you ? ' <span class="muted">(you)</span>' : ''}</div>
+        <div style="display:flex;gap:4px">${x.hole.map(c => cardHTML(c, 'sm noanim', x.best)).join('')}</div>
+        <div class="hn">${esc(x.handName)}</div>
+        <div class="mark">${x.wrong ? '❌' : '✅'}</div>
+      </div>`).join('');
+    const delay = fresh ? res.reveal.length * 0.7 : 0;
+    let title = res.success ? '<h2 class="good">💰 VAULT CRACKED!</h2>' : '<h2 class="bad">🚨 ALARM TRIGGERED!</h2>';
+    let sub = res.success ? 'Every hand was in the right order.' : 'The ❌ hands were out of order.';
+    if (s.gameOver === 'win') { title = '<h2 class="good over">🏆 THE BIG SCORE!</h2>'; sub = `You cracked ${s.winVaults} vaults. The Gang gets away clean.`; }
+    if (s.gameOver === 'lose') { title = '<h2 class="bad over">🚓 BUSTED!</h2>'; sub = `${s.loseAlarms} alarms. The Gang is going to jail.`; }
+    const actions = host
+      ? (s.gameOver ? `<button data-act="restart">Play again</button><button class="ghost" data-act="lobby">Back to lobby</button>` : `<button data-act="next">Next heist →</button>`)
+      : `<div class="muted">Waiting for the host…</div>`;
+    sdPanel = `<div class="sd">
+      <div style="opacity:0;animation:reveal .4s ${delay}s forwards">${title}<div class="sub">${sub}</div></div>
+      ${rows}
+      <div class="actions" style="opacity:0;animation:reveal .4s ${delay}s forwards">${actions}</div>
+    </div>`;
+  }
+
+  $('game').innerHTML = `
+    <header>
+      <a href="/" style="text-decoration:none;color:inherit" title="All games"><div class="title">THE <span>GANG</span></div></a>
+      <div class="muted">Room <b style="color:var(--ink);cursor:pointer" data-act="copy">${s.code}</b> · Heist #${s.heist}</div>
+      <div class="spacer"></div>
+      <div class="track">Vaults ${pips(s.vaults, s.winVaults, 'vault')}</div>
+      <div class="track">Alarms ${pips(s.alarms, s.loseAlarms, 'alarm')}</div>
+      <button class="ghost small" data-act="rules">Rules</button>
+      <button class="ghost small" data-act="leave">Leave</button>
+    </header>
+    <div class="table">
+      <div class="round-label">${playing ? `<b>${s.roundName}</b> · take a ${CHIP_ICON[r]} chip` : '<b>Showdown</b>'}</div>
+      <div class="community">${comm}</div>
+      <div class="center-chips">${centerChips}</div>
+      ${playing && waiting.length ? `<div class="muted" style="margin-top:8px">Waiting on: ${waiting.map(esc).join(', ')}</div>` : ''}
+    </div>
+    ${sdPanel}
+    <div class="bottom">
+      <div>
+        <div class="players">${others.map(playerPanel).join('')}</div>
+        ${sd ? '' : mePanel}
+      </div>
+      <div class="log">${s.log.slice().reverse().map(l => `<div>${esc(l)}</div>`).join('')}</div>
+    </div>`;
+  document.querySelectorAll('#game .noanim').forEach(e => e.style.animation = 'none');
+}
+
+// ---------- clicks ----------
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]'); if (!el) return;
+  const a = el.dataset.act;
+  if (a === 'rules') return $('rules').classList.remove('hidden');
+  if (a === 'closeRules') return $('rules').classList.add('hidden');
+  if (a === 'copy') {
+    const link = `${location.origin}/thegang.html?room=${state.code}`;
+    navigator.clipboard?.writeText(link).then(() => toast('Invite link copied!'), () => toast(link));
+    return;
+  }
+  if (a === 'start' || a === 'restart') return (a === 'restart' ? socket.emit('action', { type: 'restart' }) : socket.emit('start'));
+  if (a === 'take') return socket.emit('action', { type: 'takeCenter', num: +el.dataset.num });
+  if (a === 'steal') return socket.emit('action', { type: 'steal', targetId: el.dataset.id });
+  if (a === 'return') return socket.emit('action', { type: 'returnChip' });
+  if (a === 'ready') { const me = state.players.find(p => p.id === state.you); return socket.emit('action', { type: 'ready', value: !me.ready }); }
+  if (a === 'next') return socket.emit('action', { type: 'nextHeist' });
+  if (a === 'lobby') return socket.emit('backToLobby');
+  if (a === 'kick') return socket.emit('kick', { targetId: el.dataset.id });
+  if (a === 'leave') { if (confirm('Leave the room?')) socket.emit('leave'); return; }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coup — Bluff, steal, survive</title>
+<style>
+  :root {
+    --bg: #12070b; --velvet: #3d0d1a; --gold: #d9b46a; --gold2: #f3d89a; --ink: #f4ece0; --muted: #a8968a;
+    --panel: rgba(255,240,220,.05); --line: rgba(217,180,106,.25);
+    --Duke: #6b3fa0; --Assassin: #2a2a2e; --Captain: #2a6fb0; --Ambassador: #3c8d4f; --Contessa: #b23a48;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--bg); }
+  body { margin: 0; color: var(--ink); font-family: Georgia, "Times New Roman", serif; min-height: 100vh;
+    background: radial-gradient(ellipse at top, #4a1020 0%, var(--bg) 60%) fixed; }
+  button { font: inherit; cursor: pointer; border-radius: 8px; padding: 9px 16px; border: 1px solid var(--gold);
+    background: linear-gradient(#e6c47e, #b8913f); color: #2a1606; font-weight: 700; letter-spacing: .3px; }
+  button:hover { filter: brightness(1.1); }
+  button:disabled { opacity: .35; cursor: not-allowed; filter: none; }
+  button.ghost { background: transparent; color: var(--gold); }
+  button.danger { background: linear-gradient(#e0606e, #a3283a); color: #fff; border-color: #e0606e; }
+  button.small { padding: 4px 10px; font-size: 13px; }
+  input { font: inherit; padding: 10px 14px; border-radius: 8px; border: 1px solid var(--line); background: rgba(0,0,0,.4); color: var(--ink); outline: none; }
+  .hidden { display: none !important; }
+  .muted { color: var(--muted); font-size: 14px; }
+  h1.logo { font-size: 64px; letter-spacing: 14px; margin: 0; color: var(--gold); text-shadow: 0 2px 18px rgba(217,180,106,.35); font-weight: 400; }
+
+  .center-box { max-width: 460px; margin: 8vh auto; padding: 32px; border: 1px solid var(--line); border-radius: 14px; background: rgba(0,0,0,.35); text-align: center; }
+  .plist { list-style: none; padding: 0; margin: 18px 0; text-align: left; }
+  .plist li { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+  .code { font-size: 44px; letter-spacing: 10px; color: var(--gold2); cursor: pointer; }
+
+  .game { max-width: 1150px; margin: 0 auto; padding: 14px; }
+  header { display: flex; align-items: center; gap: 14px; padding: 8px 4px 14px; border-bottom: 1px solid var(--line); }
+  header .t { font-size: 26px; letter-spacing: 8px; color: var(--gold); text-decoration: none; }
+  .sp { flex: 1; }
+  .layout { display: grid; grid-template-columns: 1fr 280px; gap: 16px; margin-top: 16px; }
+  @media (max-width: 820px) { .layout { grid-template-columns: 1fr; } }
+
+  /* Seats */
+  .seats { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+  .seat { width: 170px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); text-align: center; position: relative; transition: transform .15s, box-shadow .15s; }
+  .seat.turn { box-shadow: 0 0 0 2px var(--gold), 0 0 22px rgba(217,180,106,.35); }
+  .seat.out { opacity: .4; }
+  .seat.pick { cursor: pointer; box-shadow: 0 0 0 2px #e0606e; animation: pulse 1s infinite; }
+  .seat.pick:hover { transform: translateY(-4px); }
+  @keyframes pulse { 50% { box-shadow: 0 0 0 4px rgba(224,96,110,.5); } }
+  .seat .n { font-size: 16px; margin-bottom: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .seat .cards { display: flex; gap: 6px; justify-content: center; margin: 6px 0; }
+  .coins { color: var(--gold2); font-size: 15px; }
+  .badge { position: absolute; top: -9px; left: 50%; transform: translateX(-50%); background: var(--gold); color: #2a1606; font-size: 11px; padding: 1px 8px; border-radius: 10px; font-family: system-ui; font-weight: 700; }
+  .off { color: #e0606e; font-size: 11px; font-family: system-ui; }
+
+  /* Character cards */
+  .cc { width: 52px; height: 74px; border-radius: 7px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    color: #fff; font-size: 10px; border: 2px solid rgba(255,255,255,.25); box-shadow: 0 3px 8px rgba(0,0,0,.5); position: relative; overflow: hidden; }
+  .cc .ic { font-size: 24px; line-height: 1.1; }
+  .cc.back { background: radial-gradient(circle, #5a1426 0%, #2b0710 100%); border-color: var(--gold); }
+  .cc.back::after { content: "♛"; color: var(--gold); font-size: 22px; opacity: .7; }
+  .cc.dead { filter: grayscale(1) brightness(.55); }
+  .cc.dead::before { content: ""; position: absolute; inset: 0; background: linear-gradient(to top right, transparent 47%, #e0606e 48% 52%, transparent 53%); }
+  .cc.big { width: 120px; height: 172px; border-radius: 12px; font-size: 13px; padding: 8px; }
+  .cc.big .ic { font-size: 54px; }
+  .cc.big .rn { font-size: 17px; margin: 4px 0 2px; letter-spacing: 1px; }
+  .cc.big .ab { font-size: 10.5px; text-align: center; opacity: .85; line-height: 1.3; font-family: system-ui; }
+  .cc.click { cursor: pointer; transition: transform .12s; } .cc.click:hover { transform: translateY(-6px); }
+  .cc.sel { box-shadow: 0 0 0 3px var(--gold2), 0 0 20px var(--gold); transform: translateY(-6px); }
+  .r-Duke { background: linear-gradient(160deg, #8a5cc4, var(--Duke)); }
+  .r-Assassin { background: linear-gradient(160deg, #4a4a52, var(--Assassin)); }
+  .r-Captain { background: linear-gradient(160deg, #4b8fd0, var(--Captain)); }
+  .r-Ambassador { background: linear-gradient(160deg, #5cae6e, var(--Ambassador)); }
+  .r-Contessa { background: linear-gradient(160deg, #d55a68, var(--Contessa)); }
+
+  /* Court (prompt) */
+  .court { margin: 18px 0; padding: 18px; border-radius: 14px; border: 1px solid var(--line); background: rgba(0,0,0,.35); text-align: center; min-height: 110px; }
+  .court .msg { font-size: 20px; margin-bottom: 12px; }
+  .court .msg b { color: var(--gold2); font-weight: 400; }
+  .court .btns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+  .court .wait { margin-top: 10px; }
+  .claim { display: inline-block; padding: 1px 8px; border-radius: 6px; color: #fff; font-size: 14px; }
+
+  /* Me */
+  .me { padding: 16px; border-radius: 14px; border: 1px solid var(--gold); background: linear-gradient(rgba(61,13,26,.6), rgba(0,0,0,.4)); }
+  .me .top { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
+  .me .hand { display: flex; gap: 12px; }
+  .me .bigcoins { font-size: 34px; color: var(--gold2); }
+  .acts { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin-top: 14px; }
+  .act { text-align: left; padding: 10px 12px; background: rgba(255,240,220,.06); color: var(--ink); border: 1px solid var(--line); }
+  .act:hover { border-color: var(--gold); filter: none; background: rgba(217,180,106,.12); }
+  .act b { display: block; font-size: 15px; color: var(--gold2); }
+  .act span { font-size: 12px; color: var(--muted); font-family: system-ui; }
+
+  .side { display: flex; flex-direction: column; gap: 14px; }
+  .log { border: 1px solid var(--line); border-radius: 12px; padding: 12px; font-size: 13px; font-family: system-ui; max-height: 360px; overflow-y: auto; background: rgba(0,0,0,.3); }
+  .log div { padding: 4px 0; border-bottom: 1px solid rgba(255,255,255,.05); color: #d8ccc0; }
+  .cheat { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font-size: 12.5px; font-family: system-ui; background: rgba(0,0,0,.3); }
+  .cheat div { padding: 4px 0; display: flex; gap: 8px; align-items: baseline; }
+  .cheat .rl { min-width: 88px; font-weight: 700; }
+
+  .banner { font-size: 40px; color: var(--gold2); letter-spacing: 4px; }
+  .modal { position: fixed; inset: 0; background: rgba(0,0,0,.7); display: flex; align-items: center; justify-content: center; z-index: 40; padding: 16px; }
+  .modal .box { background: #1e0a10; border: 1px solid var(--gold); border-radius: 14px; padding: 24px; max-width: 600px; max-height: 85vh; overflow-y: auto; line-height: 1.6; font-family: system-ui; font-size: 14.5px; }
+  .modal h3 { color: var(--gold); font-family: Georgia, serif; margin-top: 0; font-size: 24px; }
+  .toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); background: #000; border: 1px solid var(--gold); color: #fff; padding: 10px 18px; border-radius: 10px; z-index: 50; font-family: system-ui; }
+</style>
+</head>
+<body>
+
+<div id="nameScreen" class="center-box hidden">
+  <h1 class="logo">COUP</h1>
+  <p class="muted">Bluff. Steal. Survive.</p>
+  <input id="nameIn" placeholder="Your name" maxlength="16" style="width:100%;margin:14px 0">
+  <button id="goBtn" style="width:100%">Enter the court</button>
+  <p><a href="/" style="color:var(--muted)">← All games</a></p>
+</div>
+
+<div id="lobby" class="center-box hidden"></div>
+<div id="game" class="game hidden"></div>
+
+<div id="rules" class="modal hidden" data-act="closeRules">
+  <div class="box" onclick="event.stopPropagation()">
+    <h3>How to play Coup</h3>
+    <p>Everyone starts with <b>2 secret character cards</b> (your "influence") and coins. Lose both cards and you're out. <b>Last player standing wins.</b></p>
+    <p><b>On your turn, take one action.</b> You can claim <i>any</i> character's action, whether you have that card or not. That's the bluff.</p>
+    <p>• <b>Income</b>: take 1 coin. Can't be stopped.<br>
+       • <b>Foreign Aid</b>: take 2 coins. Anyone claiming Duke can block it.<br>
+       • <b>Coup</b>: pay 7, and a player of your choice loses a card. Can't be stopped. <b>With 10+ coins you must Coup.</b><br>
+       • <b>Tax</b> (Duke): take 3 coins.<br>
+       • <b>Assassinate</b> (Assassin): pay 3, and a player loses a card. The target can block with Contessa.<br>
+       • <b>Steal</b> (Captain): take 2 coins from a player. The target can block with Captain or Ambassador.<br>
+       • <b>Exchange</b> (Ambassador): draw 2 cards, keep the ones you want, return the rest.</p>
+    <p><b>Challenge:</b> any time someone claims a character (to act or to block), anyone can call "Challenge!".<br>
+       If they <b>do</b> have it, they show it and get a fresh card, and the challenger loses a card.<br>
+       If they <b>don't</b>, the bluffer loses a card and their action or block fails.</p>
+    <p class="muted">When you lose a card, you choose which one to flip face-up.</p>
+    <div style="text-align:right"><button data-act="closeRules">Got it</button></div>
+  </div>
+</div>
+<div id="toast" class="toast hidden"></div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const ROLE = {
+  Duke:       { ic: '👑', ab: 'Tax: take 3<br>Blocks Foreign Aid' },
+  Assassin:   { ic: '🗡️', ab: 'Pay 3: assassinate' },
+  Captain:    { ic: '⚓', ab: 'Steal 2 coins<br>Blocks stealing' },
+  Ambassador: { ic: '📜', ab: 'Exchange cards<br>Blocks stealing' },
+  Contessa:   { ic: '🌹', ab: 'Blocks assassination' },
+};
+const ACTS = [
+  { id: 'income', label: 'Income', desc: 'Take 1 coin' },
+  { id: 'foreignAid', label: 'Foreign Aid', desc: 'Take 2 · Duke blocks' },
+  { id: 'coup', label: 'Coup', desc: 'Pay 7 · kill a card', cost: 7, target: true },
+  { id: 'tax', label: 'Tax', desc: 'Duke · take 3', claim: 'Duke' },
+  { id: 'assassinate', label: 'Assassinate', desc: 'Assassin · pay 3', claim: 'Assassin', cost: 3, target: true },
+  { id: 'steal', label: 'Steal', desc: 'Captain · take 2', claim: 'Captain', target: true },
+  { id: 'exchange', label: 'Exchange', desc: 'Ambassador · swap cards', claim: 'Ambassador' },
+];
+const ACT_TEXT = { income: 'take Income', foreignAid: 'take Foreign Aid (+2)', coup: 'Coup', tax: 'collect Tax (+3)', assassinate: 'assassinate', steal: 'steal from', exchange: 'exchange cards' };
+
+let pid = localStorage.getItem('hub_pid');
+if (!pid) { pid = (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now()); localStorage.setItem('hub_pid', pid); }
+$('nameIn').value = localStorage.getItem('hub_name') || '';
+const params = new URLSearchParams(location.search);
+let roomCode = (params.get('room') || '').toUpperCase();
+let wantCreate = params.has('create');
+
+const socket = io();
+let S = null;          // full state from server
+let picking = null;      // action id waiting for a target
+let exSel = [];          // exchange selection (indices)
+
+function toast(m) { const t = $('toast'); t.textContent = m; t.classList.remove('hidden'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.add('hidden'), 2600); }
+function show(id) { ['nameScreen', 'lobby', 'game'].forEach(x => $(x).classList.toggle('hidden', x !== id)); }
+const send = (type, data = {}) => socket.emit('action', { type, ...data });
+
+function enter() {
+  const name = localStorage.getItem('hub_name');
+  if (!name) return show('nameScreen');
+  if (roomCode) socket.emit('join', { code: roomCode, name, playerId: pid });
+  else if (wantCreate) { wantCreate = false; socket.emit('create', { game: 'coup', name, playerId: pid }); }
+  else location.href = '/';
+}
+$('goBtn').onclick = () => { const n = $('nameIn').value.trim(); if (!n) return toast('Enter your name'); localStorage.setItem('hub_name', n); enter(); };
+$('nameIn').addEventListener('keydown', e => { if (e.key === 'Enter') $('goBtn').click(); });
+
+socket.on('connect', enter);
+socket.on('state', s => {
+  if (s.game !== 'coup') { location.href = `/${s.game}.html?room=${s.code}`; return; }
+  roomCode = s.code;
+  if (!params.get('room')) history.replaceState(null, '', `?room=${s.code}`);
+  const prevPhase = S && S.g ? S.g.phase : null;
+  S = s;
+  if (!s.g || s.g.phase !== 'action' || s.g.turn !== s.you) picking = null;
+  if (!s.g || s.g.phase !== 'exchange' || prevPhase !== 'exchange') exSel = [];
+  render();
+});
+socket.on('errorMsg', toast);
+socket.on('noRoom', m => { alert(m); location.href = '/'; });
+socket.on('left', () => { location.href = '/'; });
+socket.on('kicked', () => { alert('You were removed from the room.'); location.href = '/'; });
+
+// ---------- render ----------
+function card(c, cls = '', attrs = '') {
+  if (!c || c.hidden) return `<div class="cc back ${cls}" ${attrs}></div>`;
+  const r = ROLE[c.role];
+  const big = cls.includes('big');
+  return `<div class="cc r-${c.role} ${c.dead ? 'dead' : ''} ${cls}" ${attrs}><div class="ic">${r.ic}</div>${big ? `<div class="rn">${c.role}</div><div class="ab">${r.ab}</div>` : `<div>${c.role}</div>`}</div>`;
+}
+const claimTag = role => `<span class="claim r-${role}">${ROLE[role].ic} ${role}</span>`;
+
+function render() {
+  if (!S) return;
+  if (S.phase === 'lobby') return renderLobby();
+  renderGame();
+}
+
+function renderLobby() {
+  show('lobby');
+  const s = S, host = s.hostId === s.you;
+  $('lobby').innerHTML = `
+    <h1 class="logo" style="font-size:44px">COUP</h1>
+    <div class="muted" style="margin-top:14px">ROOM CODE · click to copy invite link</div>
+    <div class="code" data-act="copy">${s.code}</div>
+    <div class="muted">${s.players.length}/${s.max} players</div>
+    <ul class="plist">${s.players.map(p => `<li><span>${p.id === s.hostId ? '♛ ' : ''}${esc(p.name)}${p.id === s.you ? ' <span class="muted">(you)</span>' : ''}</span>
+      ${host && p.id !== s.you ? `<button class="ghost small" data-act="kick" data-id="${p.id}">Remove</button>` : ''}</li>`).join('')}</ul>
+    <div style="display:flex;gap:8px;justify-content:center">
+      ${host ? `<button data-act="start" ${s.players.length < s.min ? 'disabled' : ''}>Begin</button>` : '<span class="muted" style="align-self:center">Waiting for the host…</span>'}
+      <button class="ghost" data-act="rules">Rules</button>
+      <button class="ghost" data-act="leave">Leave</button>
+    </div>`;
+}
+
+function renderGame() {
+  show('game');
+  const s = S, g = s.g, me = g.order.find(p => p.id === s.you);
+  const name = id => { const p = g.order.find(x => x.id === id); return p ? esc(p.name) : '?'; };
+  const host = s.hostId === s.you;
+  const myTurn = g.phase === 'action' && g.turn === s.you;
+  const amWaiting = g.waiting.includes(s.you);
+  const others = g.order.filter(p => p.id !== s.you);
+
+  // --- seats ---
+  const seats = others.map(p => {
+    const pick = picking && p.alive;
+    return `<div class="seat ${g.turn === p.id && g.phase !== 'over' ? 'turn' : ''} ${p.alive ? '' : 'out'} ${pick ? 'pick' : ''}" ${pick ? `data-act="target" data-id="${p.id}"` : ''}>
+      ${g.turn === p.id && g.phase !== 'over' ? '<div class="badge">TURN</div>' : ''}
+      <div class="n">${esc(p.name)} ${!p.connected ? '<span class="off">● offline</span>' : ''}</div>
+      <div class="cards">${p.cards.map(c => card(c)).join('')}</div>
+      <div class="coins">🪙 ${p.coins}</div>
+      ${host && !p.connected ? `<button class="ghost small" data-act="kick" data-id="${p.id}" style="margin-top:6px">Remove</button>` : ''}
+    </div>`;
+  }).join('');
+
+  // --- court prompt ---
+  let msg = '', btns = '';
+  const a = g.act, meta = g.actMeta;
+  const actDesc = a ? `<b>${name(a.actor)}</b> ${meta.claim ? `claims ${claimTag(meta.claim)} to ` : 'wants to '}${ACT_TEXT[a.type]}${a.target && a.type !== 'coup' ? (a.type === 'steal' ? ' ' : ' ') + `<b>${name(a.target)}</b>` : ''}` : '';
+  const waitList = g.waiting.filter(id => id !== s.you).map(name).join(', ');
+
+  if (g.phase === 'over') {
+    msg = `<div class="banner">${g.winner === s.you ? '👑 YOU RULE THE COURT' : `👑 ${name(g.winner)} WINS`}</div>`;
+    btns = host ? `<button data-act="restart">Play again</button><button class="ghost" data-act="lobby">Back to lobby</button>` : '<span class="muted">Waiting for the host…</span>';
+  } else if (g.phase === 'action') {
+    if (myTurn) msg = picking ? `Choose a target to <b>${ACTS.find(x => x.id === picking).label}</b>` : 'Your turn. Choose an action below.';
+    else msg = `Waiting for <b>${name(g.turn)}</b> to act…`;
+    if (picking) btns = `<button class="ghost" data-act="cancelPick">Cancel</button>`;
+  } else if (g.phase === 'respond') {
+    msg = actDesc + '.';
+    if (amWaiting) {
+      btns = `<button class="ghost" data-act="pass">Allow</button>`;
+      if (meta.claim) btns += `<button class="danger" data-act="challenge">Challenge!</button>`;
+      if (meta.block.length && (meta.anyoneBlocks || a.target === s.you)) btns += meta.block.map(r => `<button data-act="block" data-role="${r}">Block with ${ROLE[r].ic} ${r}</button>`).join('');
+    }
+  } else if (g.phase === 'blockWindow') {
+    msg = `${actDesc}. The claim held up. ${a.target === s.you ? 'Do you want to block?' : `Will <b>${name(a.target)}</b> block?`}`;
+    if (amWaiting) btns = `<button class="ghost" data-act="pass">Don't block</button>` + meta.block.map(r => `<button data-act="block" data-role="${r}">Block with ${ROLE[r].ic} ${r}</button>`).join('');
+  } else if (g.phase === 'blockRespond') {
+    msg = `<b>${name(g.block.by)}</b> blocks ${name(a.actor)}'s ${meta.label}, claiming ${claimTag(g.block.role)}.`;
+    if (amWaiting) btns = `<button class="ghost" data-act="pass">Accept block</button><button class="danger" data-act="challenge">Challenge!</button>`;
+  } else if (g.phase === 'lose') {
+    msg = g.loser === s.you ? '💀 You must lose a card. Click the one to give up.' : `💀 <b>${name(g.loser)}</b> is choosing a card to lose…`;
+  } else if (g.phase === 'exchange') {
+    if (g.exchange && g.exchange.options) {
+      msg = `Keep <b>${g.exchange.keep}</b> card${g.exchange.keep > 1 ? 's' : ''}. The rest go back to the deck.`;
+      btns = `<div style="display:flex;gap:10px;justify-content:center;width:100%;margin-bottom:10px">${g.exchange.options.map((r, i) => card({ role: r }, 'big click' + (exSel.includes(i) ? ' sel' : ''), `data-act="exPick" data-i="${i}"`)).join('')}</div>
+        <button data-act="exDone" ${exSel.length !== g.exchange.keep ? 'disabled' : ''}>Keep selected</button>`;
+    } else msg = `🔄 <b>${name(g.exchange.pid)}</b> is exchanging cards…`;
+  }
+  const waitLine = ['respond', 'blockWindow', 'blockRespond'].includes(g.phase) && waitList ? `<div class="wait muted">Waiting on: ${waitList}</div>` : '';
+
+  // --- my area ---
+  const loseMe = g.phase === 'lose' && g.loser === s.you;
+  const myCards = me.cards.map((c, i) => card(c, 'big' + (loseMe && !c.dead ? ' click' : ''), loseMe && !c.dead ? `data-act="lose" data-i="${i}"` : '')).join('');
+  const must = me.coins >= 10;
+  const acts = myTurn && !picking ? `<div class="acts">${ACTS.map(x => {
+    const dis = (x.cost && me.coins < x.cost) || (must && x.id !== 'coup');
+    return `<button class="act" data-act="do" data-id="${x.id}" ${dis ? 'disabled' : ''}><b>${x.claim ? ROLE[x.claim].ic + ' ' : ''}${x.label}</b><span>${x.desc}</span></button>`;
+  }).join('')}</div>${must ? '<div class="muted" style="margin-top:8px">You have 10+ coins, so you must Coup.</div>' : ''}` : '';
+
+  $('game').innerHTML = `
+    <header>
+      <a class="t" href="/" title="All games">COUP</a>
+      <span class="muted">Room <b style="color:var(--gold2);cursor:pointer" data-act="copy">${s.code}</b> · Deck ${g.deckCount}</span>
+      <div class="sp"></div>
+      <button class="ghost small" data-act="rules">Rules</button>
+      <button class="ghost small" data-act="leave">Leave</button>
+    </header>
+    <div class="layout">
+      <div>
+        <div class="seats">${seats}</div>
+        <div class="court"><div class="msg">${msg}</div><div class="btns">${btns}</div>${waitLine}</div>
+        <div class="me" style="${g.turn === s.you && g.phase !== 'over' ? 'box-shadow:0 0 24px rgba(217,180,106,.35)' : ''}">
+          <div class="top">
+            <div class="hand">${myCards}</div>
+            <div>
+              <div class="muted">${esc(me.name)} (you)${me.alive ? '' : ' · eliminated'}</div>
+              <div class="bigcoins">🪙 ${me.coins}</div>
+            </div>
+          </div>
+          ${acts}
+        </div>
+      </div>
+      <div class="side">
+        <div class="cheat">${Object.entries(ROLE).map(([r, v]) => `<div><span class="rl"><span class="claim r-${r}" style="font-size:12px">${v.ic} ${r}</span></span><span>${v.ab.replace('<br>', ' · ')}</span></div>`).join('')}
+          <div class="muted" style="font-size:11.5px">3 copies of each character in the deck.</div></div>
+        <div class="log">${g.log.slice().reverse().map(l => `<div>${esc(l)}</div>`).join('')}</div>
+      </div>
+    </div>`;
+}
+
+// ---------- clicks ----------
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]'); if (!el) return;
+  const a = el.dataset.act;
+  switch (a) {
+    case 'rules': return $('rules').classList.remove('hidden');
+    case 'closeRules': return $('rules').classList.add('hidden');
+    case 'copy': {
+      const link = `${location.origin}/coup.html?room=${S.code}`;
+      navigator.clipboard?.writeText(link).then(() => toast('Invite link copied!'), () => toast(link)); return;
+    }
+    case 'start': return socket.emit('start');
+    case 'restart': return send('restart');
+    case 'lobby': return socket.emit('backToLobby');
+    case 'kick': return socket.emit('kick', { targetId: el.dataset.id });
+    case 'leave': if (confirm('Leave the room?')) socket.emit('leave'); return;
+    case 'do': {
+      const x = ACTS.find(q => q.id === el.dataset.id);
+      if (x.target) { picking = x.id; return render(); }
+      return send('declare', { action: x.id });
+    }
+    case 'cancelPick': picking = null; return render();
+    case 'target': { const act = picking; picking = null; return send('declare', { action: act, target: el.dataset.id }); }
+    case 'pass': return send('pass');
+    case 'challenge': return send('challenge');
+    case 'block': return send('block', { role: el.dataset.role });
+    case 'lose': return send('lose', { index: +el.dataset.i });
+    case 'exPick': {
+      const i = +el.dataset.i, k = S.g.exchange.keep;
+      if (exSel.includes(i)) exSel = exSel.filter(x => x !== i);
+      else { exSel.push(i); if (exSel.length > k) exSel.shift(); }
+      return render();
+    }
+    case 'exDone': return send('exchange', { keep: exSel });
+  }
+});
+</script>
+</body>
+</html>

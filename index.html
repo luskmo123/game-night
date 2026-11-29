@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Game Night — Play board games with friends</title>
+<style>
+  :root { --bg: #14121c; --card: #1f1c2b; --ink: #f2f0f7; --muted: #9c97ad; --accent: #8b7cf6; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", system-ui, sans-serif; background: var(--bg); color: var(--ink); min-height: 100vh;
+    background-image: radial-gradient(circle at 20% 0%, #2c2350 0%, transparent 45%), radial-gradient(circle at 90% 100%, #3a1c33 0%, transparent 40%); }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 40px 20px; }
+  h1 { font-size: 46px; margin: 0; font-weight: 900; letter-spacing: -1px; }
+  h1 span { background: linear-gradient(90deg, #8b7cf6, #f472b6); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .sub { color: var(--muted); margin: 6px 0 28px; }
+  .bar { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; background: var(--card); padding: 14px; border-radius: 16px; margin-bottom: 30px; }
+  .bar label { color: var(--muted); font-size: 13px; }
+  input { font: inherit; padding: 10px 14px; border-radius: 10px; border: 1px solid #3a3550; background: #15131e; color: var(--ink); outline: none; }
+  input:focus { border-color: var(--accent); }
+  button { font: inherit; font-weight: 700; border: 0; border-radius: 10px; padding: 10px 18px; cursor: pointer; background: var(--accent); color: #fff; }
+  button:hover { filter: brightness(1.1); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 18px; }
+  .game { border-radius: 18px; overflow: hidden; background: var(--card); display: flex; flex-direction: column; transition: transform .15s; }
+  .game:hover { transform: translateY(-4px); }
+  .cover { height: 150px; display: flex; align-items: center; justify-content: center; font-size: 34px; font-weight: 900; letter-spacing: 3px; position: relative; }
+  .cover small { position: absolute; bottom: 10px; right: 12px; font-size: 12px; letter-spacing: 0; font-weight: 600; opacity: .85; }
+  .gang { background: radial-gradient(ellipse, #1b6b4f, #0b2e23); color: #e8b64c; }
+  .coup { background: linear-gradient(135deg, #3d0d1a, #12060a); color: #d9b46a; font-family: Georgia, serif; }
+  .soon { background: repeating-linear-gradient(45deg, #24212f 0 10px, #1f1c2b 10px 20px); color: #555; }
+  .body { padding: 16px; flex: 1; display: flex; flex-direction: column; gap: 10px; }
+  .meta { color: var(--muted); font-size: 13px; }
+  .desc { font-size: 14px; line-height: 1.5; flex: 1; }
+  .toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); background: #000; color: #fff; padding: 10px 18px; border-radius: 10px; display: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Game <span>Night</span></h1>
+  <p class="sub">Pick a game, create a room, and send the code to your friends.</p>
+
+  <div class="bar">
+    <label>Your name</label>
+    <input id="name" maxlength="16" placeholder="Name" style="width:170px">
+    <div style="flex:1"></div>
+    <label>Have a code?</label>
+    <input id="code" maxlength="4" placeholder="CODE" style="width:100px;text-transform:uppercase;letter-spacing:3px;text-align:center">
+    <button id="join">Join</button>
+  </div>
+
+  <div class="grid">
+    <div class="game">
+      <div class="cover gang">THE GANG<small>🃏 co-op poker</small></div>
+      <div class="body">
+        <div class="meta">👥 2–6 players · ⏱ 20 min · 🤝 Co-op</div>
+        <div class="desc">Rob banks together by ranking your poker hands with chips, without ever saying what cards you hold.</div>
+        <button data-game="thegang">Create room</button>
+      </div>
+    </div>
+    <div class="game">
+      <div class="cover coup">COUP<small>🎭 bluffing</small></div>
+      <div class="body">
+        <div class="meta">👥 2–6 players · ⏱ 15 min · ⚔️ Last one standing</div>
+        <div class="desc">Claim any character, lie about the rest. Steal, assassinate and call out bluffs until only one remains.</div>
+        <button data-game="coup">Create room</button>
+      </div>
+    </div>
+    <div class="game">
+      <div class="cover soon">MORE SOON</div>
+      <div class="body">
+        <div class="meta">More games coming…</div>
+        <div class="desc">New games plug into the same room system.</div>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+$('name').value = localStorage.getItem('hub_name') || '';
+function toast(m) { const t = $('toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => t.style.display = 'none', 2500); }
+function needName() {
+  const n = $('name').value.trim();
+  if (!n) { toast('Enter your name first'); $('name').focus(); return false; }
+  localStorage.setItem('hub_name', n); return true;
+}
+const socket = io();
+document.querySelectorAll('[data-game]').forEach(b => b.onclick = () => {
+  if (needName()) location.href = `/${b.dataset.game}.html?create`;
+});
+$('join').onclick = () => {
+  if (!needName()) return;
+  const code = $('code').value.trim().toUpperCase();
+  if (code.length !== 4) return toast('Room codes are 4 letters');
+  socket.emit('lookup', { code });
+};
+$('code').addEventListener('keydown', e => { if (e.key === 'Enter') $('join').click(); });
+socket.on('lookupResult', r => {
+  if (r.error) return toast(r.error);
+  location.href = `/${r.game}.html?room=${r.code}`;
+});
+</script>
+</body>
+</html>

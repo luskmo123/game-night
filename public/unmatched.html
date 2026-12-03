@@ -48,11 +48,18 @@
   .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #000d; color: #fff; padding: 10px 18px; border-radius: 12px; z-index: 99; max-width: 90vw; text-align: center; }
 
   /* ---------- game layout ---------- */
-  .game { max-width: 1500px; margin: 0 auto; padding: 10px 12px 30px; }
+  .game { max-width: 1800px; margin: 0 auto; padding: 10px 12px 30px; }
   .topbar { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
   .topbar .title { font-size: 30px; flex: 1; text-shadow: 2px 2px 0 #a3171f; }
   .topbar .title small { font-family: Nunito, sans-serif; font-size: 13px; color: var(--muted); text-shadow: none; letter-spacing: 0; }
   .main { display: grid; grid-template-columns: minmax(0, 1fr) 290px; gap: 12px; align-items: start; }
+  @media (min-width: 1001px) {
+    .main.wide { grid-template-columns: minmax(0, 1fr); }
+    .main.wide .side { order: -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
+    .main.wide .logbox { max-height: 150px; margin-top: 10px; }
+    .main.wide .boardwrap { max-width: max(640px, calc((100vh - 250px) * 1450 / 940)); margin: 0 auto; }
+  }
+  @media (max-width: 1000px) { #wideBtn { display: none; } }
   .side { display: flex; flex-direction: column; gap: 8px; }
   .pl { background: var(--panel); border-radius: 14px; padding: 9px; border: 2px solid var(--line); display: grid; grid-template-columns: 54px 1fr; gap: 3px 9px; position: relative; }
   .pl.turn { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(255,207,63,.18); }
@@ -581,7 +588,7 @@ function roomArt() {
     <rect x="0" y="0" width="${BW}" height="22" fill="url(#books)"/><rect x="0" y="${BH - 22}" width="${BW}" height="22" fill="url(#books)"/>
     <text x="${BW - 40}" y="${BH - 34}" text-anchor="end" font-family="Bangers" font-size="30" fill="#f6e6d4" opacity=".75" letter-spacing="2">SANCTUM SORTA-SANCTORUM</text>`;
 }
-const START_OFF = [[72, 0], [-72, 0], [-72, 0], [-72, 0]];
+const START_OFF = [[64, 0], [-64, 0], [-64, 0], [-64, 0]];
 const ITEM_ICON = { scheme: ICON.scheme, combat: ICON.versatile };
 function buildBoard() {
   const g = S.g, port = isPort();
@@ -591,7 +598,7 @@ function buildBoard() {
   const edges = g.board.adj.flatMap((ns, i) => ns.filter(j => j > i).map(j => [g.board.spaces[i], g.board.spaces[j]]));
   $('boardSlot').innerHTML = `<svg id="board" viewBox="0 0 ${W} ${H}"><g transform="${outer}">${roomArt()}
     <g stroke="${INK}" stroke-width="9" stroke-linecap="round">${edges.map(([a, b]) => `<path d="M${a.x} ${a.y} L${b.x} ${b.y}"/>`).join('')}</g>
-    <g>${g.board.spaces.map(s => `<g class="sp" data-act="space" data-id="${s.id}" transform="translate(${s.x} ${s.y})">${spaceShape(s, 62)}<circle r="62" fill="url(#shine)"/><circle r="62" fill="none" stroke="${INK}" stroke-width="7"/></g>`).join('')}</g>
+    <g>${g.board.spaces.map(s => `<g class="sp" data-act="space" data-id="${s.id}" transform="translate(${s.x} ${s.y})">${spaceShape(s, 52)}<circle r="52" fill="url(#shine)"/><circle r="52" fill="none" stroke="${INK}" stroke-width="6"/></g>`).join('')}</g>
     <g>${g.board.starts.map((sid, i) => { const s = g.board.spaces[sid], [dx, dy] = START_OFF[i]; return `<g transform="translate(${s.x + dx} ${s.y + dy})"><path d="M0 -17 L17 0 L0 17 L-17 0Z" fill="${INK}" stroke="#f6e6d4" stroke-width="2"/><text y="7" text-anchor="middle" font-family="Bangers" font-size="21" fill="#fff" ${port ? 'transform="rotate(-90)"' : ''}>${i + 1}</text></g>`; }).join('')}</g>
     <g id="itemL"></g><g id="hlL"></g><g id="figL"></g></g></svg>`;
 }
@@ -602,23 +609,23 @@ function renderBoard(hl) {
   if (!$('board') || boardMode !== (isPort() ? 'port' : 'land')) buildBoard();
   const port = boardMode === 'port', counter = port ? 'rotate(-90)' : '';
   $('itemL').innerHTML = Object.entries(g.items).map(([sid, it]) => { const s = pos(+sid);
-    return `<g class="item" data-act="itemInfo" data-id="${sid}" transform="translate(${s.x + 58} ${s.y - 58})"><rect x="-30" y="-30" width="60" height="60" rx="10" fill="${it.kind === 'scheme' ? '#e8c890' : '#c8b8e8'}" stroke="${INK}" stroke-width="4"/>
-      <g transform="${counter} translate(-15 -15) scale(1.25)">${ITEM_ICON[it.kind].replace(/fill="#fff"/g, `fill="${it.kind === 'scheme' ? '#b46a10' : '#5a3a9a'}"`)}</g></g>`; }).join('');
-  $('hlL').innerHTML = [...hl.spaces].map(id => { const s = pos(id); return `<circle class="hlring" cx="${s.x}" cy="${s.y}" r="70"/>`; }).join('');
+    return `<g class="item" data-act="itemInfo" data-id="${sid}" transform="translate(${s.x + 50} ${s.y - 50})"><rect x="-24" y="-24" width="48" height="48" rx="9" fill="${it.kind === 'scheme' ? '#e8c890' : '#c8b8e8'}" stroke="${INK}" stroke-width="4"/>
+      <g transform="${counter} translate(-12 -12)">${ITEM_ICON[it.kind].replace(/fill="#fff"/g, `fill="${it.kind === 'scheme' ? '#b46a10' : '#5a3a9a'}"`)}</g></g>`; }).join('');
+  $('hlL').innerHTML = [...hl.spaces].map(id => { const s = pos(id); return `<circle class="hlring" cx="${s.x}" cy="${s.y}" r="60"/>`; }).join('');
   const layer = $('figL'), alive = new Set();
   for (const f of g.fighters) {
     if (f.hp <= 0) continue;
     alive.add(f.id);
     let el = layer.querySelector(`[data-fid="${CSS.escape(f.id)}"]`);
-    const R = f.hero ? 52 : 42, pk = fKey(f);
+    const R = f.hero ? 43 : 35, pk = fKey(f);
     if (el && el.dataset.pk !== pk) { el.remove(); el = null; }
     if (!el) {
       el = document.createElementNS('http://www.w3.org/2000/svg', 'g');
       el.setAttribute('class', 'fig'); el.dataset.fid = f.id; el.dataset.act = 'fighter'; el.dataset.id = f.id; el.dataset.pk = pk;
       const cid = 'cp' + f.id.replace(/\W/g, '') + pk.replace(/\W/g, '');
-      el.innerHTML = `<circle r="${R + 14}" class="ring2"/><circle r="${R + 8}" fill="${pColor(f.owner)}" stroke="${INK}" stroke-width="4"/><circle r="${R + 2}" fill="${f.color}" stroke="${INK}" stroke-width="3"/>
+      el.innerHTML = `<circle r="${R + 13}" class="ring2"/><circle r="${R + 7}" fill="${pColor(f.owner)}" stroke="${INK}" stroke-width="4"/><circle r="${R + 2}" fill="${f.color}" stroke="${INK}" stroke-width="3"/>
         <g transform="${counter}"><clipPath id="${cid}"><circle r="${R - 3}"/></clipPath><g clip-path="url(#${cid})"><g transform="translate(${-R} ${-R}) scale(${R / 50})">${PORTRAIT[pk] || ''}</g></g>
-        <g transform="translate(${R * .72} ${R * .72})"><circle r="21" fill="${INK}" stroke="#fff" stroke-width="3"/><text class="hpt" y="8" text-anchor="middle" font-family="Bangers" font-size="24" fill="#fff"></text></g></g>`;
+        <g transform="translate(${R * .72} ${R * .72})"><circle r="18" fill="${INK}" stroke="#fff" stroke-width="3"/><text class="hpt" y="7" text-anchor="middle" font-family="Bangers" font-size="21" fill="#fff"></text></g></g>`;
       layer.appendChild(el);
       const s = pos(f.space); el.style.transform = `translate(${s.x}px, ${s.y}px)`;
     }
@@ -735,12 +742,18 @@ function renderGame() {
   const g = G();
   if (!$('boardSlot')) {
     $('game').innerHTML = `<div class="topbar"><h1 class="title">UNMATCHED <small id="modeLbl"></small></h1>
-        <button class="ghost small" data-act="rules">Rules</button><button class="ghost small" data-act="leave">Leave</button></div>
-      <div class="main"><div><div class="boardwrap"><div id="boardSlot"></div><div id="clash" class="clash hidden"></div></div>
-        <div id="prompt" class="prompt"></div><div id="hand" class="hand"></div><div id="mate" class="mate"></div></div>
+        <button class="ghost small" data-act="wide" id="wideBtn"></button><button class="ghost small" data-act="rules">Rules</button><button class="ghost small" data-act="leave">Leave</button></div>
+      <div class="main" id="mainGrid"><div><div class="boardwrap"><div id="boardSlot"></div><div id="clash" class="clash hidden"></div></div>
+        <div id="prompt" class="prompt"></div><div id="hand" class="hand"></div><div id="mate" class="mate"></div><div id="logBelow"></div></div>
         <div class="side"><div id="pls" style="display:contents"></div><div id="log" class="logbox"></div></div></div>`;
     boardMode = null;
   }
+  const wide = (() => { try { return localStorage.getItem('um_wide') !== '0'; } catch (e) { return true; } })();
+  $('mainGrid').classList.toggle('wide', wide);
+  // big board: the log moves under your hand so the board sits right under the players
+  const logHome = wide && window.innerWidth > 1000 ? $('logBelow') : $('pls').parentNode;
+  if ($('log').parentNode !== logHome) logHome.appendChild($('log'));
+  $('wideBtn').textContent = wide ? '🗗 Side panel' : '⛶ Big board';
   $('modeLbl').textContent = `${{ duel: '1 vs 1', ffa: 'Free-for-all', teams: '2 vs 2' }[g.mode]} · room ${S.code}`;
   const hl = highlights();
   renderPlayers();
@@ -964,6 +977,7 @@ document.addEventListener('click', e => {
     case 'closeClash': clash.until = 0; return renderClash();
     case 'copy': { const link = `${location.origin}/unmatched.html?room=${S.code}`; navigator.clipboard?.writeText(link).then(() => toast('Invite link copied!'), () => toast(link)); return; }
     case 'mode': return socket.emit('setOption', { key: 'mode', value: el.dataset.v });
+    case 'wide': { try { localStorage.setItem('um_wide', $('mainGrid').classList.contains('wide') ? '0' : '1'); } catch (e) {} return render(); }
     case 'start': return socket.emit('start');
     case 'restart': overClosed = null; return send('restart');
     case 'lobby': return socket.emit('backToLobby');

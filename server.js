@@ -19,10 +19,14 @@ const PORT = process.env.PORT || 3000;
 
 // ---------- static files ----------
 const PUBLIC = path.join(__dirname, 'public');
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon',
+  '.webp': 'image/webp', '.jpg': 'image/jpeg', '.json': 'application/json' };
 const server = http.createServer((req, res) => {
   let p = decodeURIComponent(req.url.split('?')[0]);
   if (p === '/') p = '/index.html';
+  // folders with their own page (e.g. /cultivation/) serve their index.html
+  if (p.endsWith('/')) p += 'index.html';
+  else if (!path.extname(p) && fs.existsSync(path.join(PUBLIC, path.normalize(p), 'index.html'))) { res.writeHead(301, { Location: p + '/' }); return res.end(); }
   const file = path.join(PUBLIC, path.normalize(p));
   if (!file.startsWith(PUBLIC)) { res.writeHead(403); return res.end(); }
   fs.readFile(file, (err, data) => {

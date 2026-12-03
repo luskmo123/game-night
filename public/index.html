@@ -109,6 +109,14 @@
   .g-um:hover .h1 { transform: translateX(-10px) rotate(-6deg); }
   .g-um:hover .h2 { transform: translateX(10px) rotate(6deg); }
   .g-um:hover .bm { transform: scale(1.15) rotate(8deg); }
+  /* Withered Bones: single-player ink-wash cultivation */
+  .g-wb { --glow: rgba(201,167,90,.45); }
+  .g-wb .cover { background: radial-gradient(ellipse at 50% 120%, #2a2a2e, #0d0d10 70%); }
+  .g-wb .logo { font-family: Cinzel, Georgia, serif; font-size: 30px; color: #e8e1d2; top: 46px; letter-spacing: 4px; line-height: 1; text-shadow: 0 2px 12px #000; }
+  .g-wb .logo small { display: block; font-family: Nunito, sans-serif; font-size: 12.5px; color: #b9b2a3; letter-spacing: 1.5px; margin-top: 8px; font-style: italic; }
+  .g-wb .play { background: linear-gradient(#e2c27a, #b8913f); color: #1a1205; }
+  .g-wb:hover .mt1 { transform: translateY(-4px); }
+  .g-wb:hover .star { transform: scale(1.4); }
   .g-soon { cursor: default; --glow: rgba(139,124,246,.3); }
   .g-soon .cover { background: radial-gradient(ellipse at 50% 30%, #2d2840, #1a1726); }
   .g-soon .logo { font-family: Nunito, sans-serif; font-weight: 900; font-size: 28px; color: #8c86a3; letter-spacing: 3px; }
@@ -451,6 +459,27 @@
       </div>
     </div>
 
+    <div class="game g-wb" data-href="/cultivation/" tabindex="0" role="button" aria-label="Play Withered Bones">
+      <div class="cover">
+        <svg class="art" viewBox="0 0 400 210" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <defs><linearGradient id="wbSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a1a1f"/><stop offset="1" stop-color="#3a3a40"/></linearGradient>
+            <linearGradient id="wbMist" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d8d2c4" stop-opacity="0"/><stop offset="1" stop-color="#d8d2c4" stop-opacity=".22"/></linearGradient></defs>
+          <rect width="400" height="210" fill="url(#wbSky)"/>
+          <g class="mv star"><circle cx="300" cy="40" r="2.6" fill="#f2ead6"/><circle cx="300" cy="40" r="9" fill="#f2ead6" opacity=".12"/></g>
+          <g class="mv mt1"><path d="M0 170 L60 110 L95 140 L150 70 L205 135 L250 95 L300 150 L345 105 L400 150 V210 H0Z" fill="#26262b"/></g>
+          <path d="M0 185 L70 150 L120 172 L190 128 L260 175 L330 140 L400 178 V210 H0Z" fill="#111114"/>
+          <rect y="120" width="400" height="90" fill="url(#wbMist)"/>
+        </svg>
+        <div class="logo">WITHERED BONES<small>A cultivation story · single player</small></div>
+        <span class="tag">📜 Text adventure</span>
+      </div>
+      <div class="body">
+        <div class="chips"><span>👤 1 player</span><span>💾 10 save slots</span><span>☠ Harsh</span></div>
+        <div class="desc">You are a mortal child with poor roots in the weakest nation of a forgotten world. Grow up, take the root test, and try to cultivate before your lifespan runs out. Time is the real enemy.</div>
+        <button class="play" tabindex="-1">Play</button>
+      </div>
+    </div>
+
     <!-- COMING SOON -->
     <div class="game g-soon">
       <div class="cover">
@@ -489,6 +518,12 @@ function needName() {
 }
 const socket = io();
 // The whole card is the "Create room" button
+// single-player games open directly, no room or name needed
+document.querySelectorAll('.game[data-href]').forEach(card => {
+  const go = () => { location.href = card.dataset.href; };
+  card.addEventListener('click', go);
+  card.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+});
 document.querySelectorAll('.game[data-game]').forEach(card => {
   const go = () => { if (needName()) location.href = `/${card.dataset.game}.html?create`; };
   card.addEventListener('click', go);

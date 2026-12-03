@@ -1,0 +1,60 @@
+{
+  "style": "traditional Chinese ink wash painting (shui-mo), xianxia, set in ancient rural China with nothing modern, loose expressive brush strokes on aged rice paper, mostly black ink and grey washes, large empty misty areas, muted desaturated palette with only faint touches of jade green, dull gold and dried-blood red, cold, lonely, solemn atmosphere, sparse composition, no people in the foreground unless described",
+  "images": [
+    {
+      "id": "title",
+      "aspect": "16:9",
+      "prompt": "a vast withered mountain range under a pale sky, one tiny distant star that does not move hanging low over the peaks, dead pine trees, a narrow mountain path, overwhelming emptiness"
+    },
+    {
+      "id": "village",
+      "aspect": "16:9",
+      "prompt": "an ancient poor reed-thatched Chinese village beside a grey marsh at dawn, low mud-walled houses with thatched roofs, a raised earthen dike, endless reeds bending in the wind, thin smoke from a few chimneys, open empty horizon"
+    },
+    {
+      "id": "county",
+      "aspect": "16:9",
+      "prompt": "a small walled ancient Chinese county town with crowded grey tiled roofs and narrow back lanes in drizzle, a muddy road leading to a wooden town gate"
+    },
+    {
+      "id": "sky",
+      "aspect": "16:9",
+      "prompt": "night sky over a marsh, star trails turning in circles around one single bright star that stays still, a tiny child lying on a dike looking up"
+    },
+    {
+      "id": "flood",
+      "aspect": "16:9",
+      "prompt": "a broken earthen dike at night in an ancient Chinese reed village, dark flood water pouring between thatched mud huts, rooftops half submerged, torrential rain, only reeds, huts, water and rain"
+    },
+    {
+      "id": "wolf",
+      "aspect": "16:9",
+      "prompt": "a thin grey wolf standing on a misty hill path between pines, calm watchful eyes, cold dusk"
+    },
+    {
+      "id": "corpse",
+      "aspect": "16:9",
+      "prompt": "an ancient dried corpse in a faded fine robe kneeling under a rock overhang among dead leaves, facing east toward the horizon, eerie stillness"
+    },
+    {
+      "id": "notice",
+      "aspect": "16:9",
+      "prompt": "a red notice nailed to the door of an old village shrine, a bronze gong hanging nearby, villagers gathering in the rain"
+    },
+    {
+      "id": "test",
+      "aspect": "16:9",
+      "prompt": "a crowded ancient Chinese town square, a wooden platform where an old cultivator in grey robes sits with closed eyes beside a large black testing stone, rows of peasant children waiting, two young disciples in pale blue robes"
+    },
+    {
+      "id": "gate",
+      "aspect": "16:9",
+      "prompt": "seven grey mountain peaks rising out of a sea of clouds, black ink pines on every ridge, long stone stairs climbing into mist, a massive stone gate at the foot of the stairs"
+    },
+    {
+      "id": "crimson",
+      "aspect": "16:9",
+      "prompt": "an ancient Chinese alchemy sect built on mountain terraces, dozens of huge bronze alchemy cauldrons and pagoda-shaped clay kilns breathing thick red smoke into the clouds, curved temple rooftops, sulphur haze, only ancient wooden and stone buildings"
+    }
+  ]
+}

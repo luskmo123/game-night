@@ -23,7 +23,7 @@ defineScene({
       { id: 'plead', style: 'mercy', text: 'Kneel and put everything you carry on the ground', show: () => f.talk === 'plead', hint: 'Everything. Coins, stones, herbs, pills.', run: talk },
       { id: 'burn', style: 'special', text: s => `Stop holding ${cold(s)} back. Burn all of it at once`, show: s => layerOf(s) > 0 && !c.burning && s.char.health < s.char.maxHealth * 0.5,
         hint: 'You can feel that this would cost something that does not grow back.', run: burn },
-      ...Object.keys(TALISMANS).filter(id => (s.char.talismans?.[id] || 0) > 0).map(id => ({ id: `tal-${id}`, style: 'special' as const, text: `Tear the ${TALISMANS[id].name} (${s.char.talismans[id]} left)`, hint: TALISMANS[id].hint, run: (s: GameState) => useTalisman(s, id) })),
+      ...Object.keys(TALISMANS).filter(id => TALISMANS[id].kind !== 'message' && (s.char.talismans?.[id] || 0) > 0).map(id => ({ id: `tal-${id}`, style: 'special' as const, text: `Tear the ${TALISMANS[id].name} (${s.char.talismans[id]} left)`, hint: TALISMANS[id].hint, run: (s: GameState) => useTalisman(s, id) })),
       { id: 'flee', style: 'withdraw', text: 'Run', hint: c.round === 1 ? 'Now, before it starts, is the best time to run.' : undefined, run: flee },
     ];
   },

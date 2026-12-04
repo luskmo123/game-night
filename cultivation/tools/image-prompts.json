@@ -1036,6 +1036,12 @@
       "aspect": "1:1",
       "prompt": "a single small wrapped cloth keepsake tied with a red string",
       "kind": "item"
+    },
+    {
+      "id": "item-tal-sound",
+      "aspect": "1:1",
+      "kind": "item",
+      "prompt": "pale blue paper talisman with spiralling characters like sound waves, a faint ripple of light rising from it"
     }
   ],
   "portraitStyle": "traditional Chinese ink wash painting (shui-mo) character portrait, xianxia, the cold, grim, cinematic mood of a dark cultivation donghua, half-length figure against a plain misty rice-paper background, ancient Chinese clothing only, nothing modern, expressive black ink brush strokes with grey washes, muted desaturated palette with only faint touches of jade green, dull gold and dried-blood red, realistic proportions, hairstyles and clothing strictly of ancient China, no modern haircuts, no buttons or zips, no bags, serious adult face drawn with care, quiet and solemn, no text, no seal stamps over the face",

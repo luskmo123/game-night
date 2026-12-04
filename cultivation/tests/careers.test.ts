@@ -63,7 +63,7 @@ describe('careers', () => {
       const bad: string[] = []; let rose = 0;
       for (let seed = 1; seed <= 30; seed++) {
         let s = born(seed * 31 + id.length);
-        if (layer) { s.char.health = s.char.maxHealth = 120; s.char.realm = 'qi'; s.char.stage = layer; s.char.manual = 'pineBreath'; know(s, ['world.immortals', 'world.cultivators', 'cult.qi', 'item.spirit_stone']); s.char.stones = 30; }
+        if (layer) { s.char.health = s.char.maxHealth = 120; s.char.realm = 'qi'; s.char.stage = layer; s.char.manual = 'pineBreath'; know(s, ['world.immortals', 'world.cultivators', 'cult.qi', 'item.spirit_stone']); s.char.stones = 60; }
         startCareer(s, id); s.location = place; s.scene = { id: place };
         const p = emptyState(seed);
         for (let i = 0; i < 150 && !s.dead; i++) {

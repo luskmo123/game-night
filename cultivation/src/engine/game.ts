@@ -29,6 +29,7 @@ import '../data/scenes/heartdemons';
 import '../data/scenes/sea';
 import '../data/scenes/palace';
 import '../data/scenes/bag';
+import '../data/scenes/people';
 import '../data/scenes/fight';
 import '../data/scenes/endings';
 import { emptyState, emptyKnowledge, ageYears, dateText, clone, type GameState } from './state';

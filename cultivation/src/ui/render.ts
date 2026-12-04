@@ -1,6 +1,8 @@
 // Pure HTML renderers for the game screen (no DOM access here, so they can be tested).
 // Rule (KNOWLEDGE §7): the status panel starts with Name, Age, Health, Coins and Location only,
 // and grows as Confirmed knowledge unlocks labels. Unknown things are described, never named.
+import { canVisit, ways, atHub } from '../data/scenes/people';
+import { PLACE_NAMES } from '../engine/game';
 import { CAREERS } from '../data/careers';
 import { bagOf, slotsUsed, containerOf } from '../data/items';
 import { ageYears, npcAge, type GameState, type Npc } from '../engine/state';
@@ -71,6 +73,14 @@ function shortLight(s: GameState) {
 
 const ROLE: Record<string, string> = { sweetheart: "from the potter's house", bully: 'trouble', elder: 'the old man from the mountain', rival: 'Ouyang clan', master: 'your master', boxer: 'the boxer', friend: 'friend' };
 const feel = (n: Npc) => n.opinion >= 60 ? 'trusts you' : n.opinion >= 25 ? 'likes you' : n.opinion > -10 ? 'indifferent' : n.opinion > -40 ? 'dislikes you' : 'hates you';
+const HOW: Record<string, string> = { letter: 'Write a letter (5 copper)', sound: 'Use a sound talisman', sense: 'Reach them with your sense' };
+/** On each living person's card: go to them if they are here, or send word if you have a way to. */
+function personActions(s: GameState, n: Npc) {
+  if (n.place === s.location) return canVisit(s, n) ? `<div class="pact"><button data-visit="${esc(n.id)}">Go to ${esc(n.name)}</button></div>` : '';
+  const where = `<div class="pwhere">Last you knew: ${esc(PLACE_NAMES[n.place] || 'somewhere you do not know')}</div>`;
+  const w = atHub(s) ? ways(s, n) : [];
+  return where + (w.length ? `<div class="pact">${w.map(h => `<button data-word="${esc(n.id)}" data-how="${h}">${HOW[h]}</button>`).join('')}</div>` : '');
+}
 export function peoplePanel(s: GameState) {
   const people = Object.values(s.npcs).filter(n => n.met);
   const climb = (n: Npc) => {
@@ -78,7 +88,7 @@ export function peoplePanel(s: GameState) {
     if (n.layer >= 16) return knowsTerm(s, 'Foundation') ? ' · Foundation' : ' · walks on air now';
     return knowsTerm(s, 'Qi Refining') ? ` · Qi Refining, about layer ${Math.floor(n.layer)}` : n.layer >= 9 ? ' · far above you' : '';
   };
-  return people.map(n => `<div class="person ${n.alive ? '' : 'dead'}">${n.face ? `<img class="face" src="img/${n.alive ? faceOf(s, n) : (n.seenFace || n.face)}.webp" alt="" loading="lazy" onerror="this.remove()">` : ''}<b>${esc(n.name)}</b> <span class="r">· ${esc(ROLE[n.role] || n.role)} · ${n.alive ? `about ${npcAge(s, n)}` : `died at ${Math.floor((n.deathT! - n.bornT) / 12)}`}${esc(climb(n))}</span><br><span class="muted">${n.alive ? feel(n) : esc(n.deathCause || '')}</span></div>`).join('') || '<p class="muted">No one.</p>';
+  return people.map(n => `<div class="person ${n.alive ? '' : 'dead'}">${n.face ? `<img class="face" src="img/${n.alive ? faceOf(s, n) : (n.seenFace || n.face)}.webp" alt="" loading="lazy" onerror="this.remove()">` : ''}<b>${esc(n.name)}</b> <span class="r">· ${esc(ROLE[n.role] || n.role)} · ${n.alive ? `about ${npcAge(s, n)}` : `died at ${Math.floor((n.deathT! - n.bornT) / 12)}`}${esc(climb(n))}</span><br><span class="muted">${n.alive ? feel(n) : esc(n.deathCause || '')}</span>${n.alive ? personActions(s, n) : ''}</div>`).join('') || '<p class="muted">No one.</p>';
 }
 export function belongingsPanel(s: GameState) {
   const c = s.char, box = containerOf(s), bag = bagOf(s), used = slotsUsed(s);

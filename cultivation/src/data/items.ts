@@ -42,7 +42,7 @@ const ITEM_INFO: { re: RegExp; img: string; desc: string; mark?: boolean }[] = [
 const info = (text: string) => ITEM_INFO.find(i => i.re.test(text));
 const stacks = (n: number, per: number) => Math.ceil(n / per);
 const PILL_IMG: Record<string, string> = { vein: 'item-pill-vein', foundation: 'item-pill-foundation', purge: 'item-pill-purge' };
-const TAL_IMG: Record<string, string> = { fire: 'item-tal-fire', shield: 'item-tal-shield', bell: 'item-tal-bell', escape: 'item-tal-escape' };
+const TAL_IMG: Record<string, string> = { fire: 'item-tal-fire', shield: 'item-tal-shield', bell: 'item-tal-bell', escape: 'item-tal-escape', sound: 'item-tal-sound' };
 
 /** Everything in the bag, in a stable order. */
 export function bagOf(s: GameState): BagEntry[] {

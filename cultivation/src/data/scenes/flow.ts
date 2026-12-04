@@ -1,4 +1,5 @@
 // Where a life goes after an action that spends time. Kept apart from the scenes so any scene file can use it.
+import { companionFollows, mailDue } from './people';
 import { bagCheck } from './bag';
 import { noticeHome } from './home';
 import { goto } from '../../engine/core';
@@ -22,6 +23,9 @@ export function after(s: GameState, pool?: string, p = 0.3) {
   noticeHome(s);
   // home after years away: who waited, and who grew up without you
   if (s.flags.homecoming && !s.combat) { goto(s, 'fam.home'); return; }
+  // a companion keeps up with you; letters on the road arrive
+  companionFollows(s);
+  if (!s.combat && mailDue(s)) return;
   // too much to carry (or the grey pouch finally opens)
   if (bagCheck(s)) return;
   if (s.flags.raidPending === 'present' && (s.location === 'village' || s.location === 'county')) { delete s.flags.raidPending; goto(s, 'ev.raid'); return; }

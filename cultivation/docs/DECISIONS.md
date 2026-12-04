@@ -257,3 +257,12 @@ Schema 7: `npc.face`, `npc.heard`, `npc.layer`, `npc.growth`.
 - combat.mercy: killing or robbing a cultivator gives a 35% chance to take their pouch, if yours is smaller and you have qi.
 - Portraits used as scene pictures (`npc-*`) render with the `.scene-img.tall` class (3:4, max 300px) instead of being squashed into 16:9.
 - Image generator: a new `itemStyle` for `kind: 'item'` (close-up still life, no landscape).
+
+## Update 19: going to people
+
+- data/scenes/people.ts. `goToPerson(state, id)` and `sendWord(state, id, how)` are UI-callable actions (they clone the state, log a choice, count an action, and run inside `withAction`). The UI's `meta()` gives them the same persist and undo as `choose()`. Both are allowed only `atHub` (the current scene is a HUB value) and when no fight is on.
+- `REGION` groups places into countries for the talisman and for spiritual sense. Letters can be sent from village, county, riverfork, capital, heng, sunfall, moling and wuya: 15% are lost, and they arrive in 1–4 months via `flags.mail`, delivered by `mailDue` in flow.after (`p.mail`).
+- Once-a-month limits per NPC (`<what>T:<id>`) on chat, gift, path talk and teaching. Gift value is weighed against the NPC's station (cultivator 200, mortal 40); more than 15× station brings suspicion (fear), or `covets:<id>` for greedy mortals.
+- Companion: `flags.companion` / `companionT` / `companionHome`. The companion follows you (not into sects) and goes home after 12 months or if their opinion falls below 30.
+- `p.visit` events in 8 hub pools: a friend in the same region with opinion ≥ 55 comes to you.
+- New talisman `sound` (kind 'message'; hidden in fights; 3 stones at Black Marsh). `flags.heart:<id>` counts tender words, for 020.

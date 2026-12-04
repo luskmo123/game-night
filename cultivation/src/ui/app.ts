@@ -1,4 +1,5 @@
 // The UI only reads state and sends choices (CLAUDE.md §0.3). All rules live in src/engine.
+import { goToPerson, sendWord } from '../data/scenes/people';
 import { newGame, act, choicesOf, SCENES } from '../engine/game';
 import { STYLE_ICON } from '../engine/core';
 import { dateText, type GameState } from '../engine/state';
@@ -224,6 +225,9 @@ function game() {
 async function onGameClick(e: MouseEvent) {
   const t = e.target as HTMLElement;
   const c = t.closest('[data-c]'); if (c) return choose(c.getAttribute('data-c')!);
+  // the People tab: going to someone, or sending word, is an action like a choice
+  const pv = t.closest('[data-visit]'); if (pv) return meta(st => goToPerson(st, pv.getAttribute('data-visit')!));
+  const pw = t.closest('[data-word]'); if (pw) return meta(st => sendWord(st, pw.getAttribute('data-word')!, pw.getAttribute('data-how')!));
   const chipEl = t.closest('[data-jf]'); if (chipEl) { jf.status = chipEl.getAttribute('data-jf') as JournalFilter['status']; document.querySelectorAll('[data-jf]').forEach(b => b.classList.toggle('on', b === chipEl)); redrawJournalList(); return; }
   const secEl = t.closest('[data-jsec]'); if (secEl) {
     const title = secEl.getAttribute('data-jsec')!;
@@ -249,6 +253,12 @@ async function onGameClick(e: MouseEvent) {
   if (a === 'panel') { document.getElementById('right')!.classList.toggle('open'); document.getElementById('left')!.classList.toggle('open'); }
 }
 
+/** Run an action that is not one of the scene's choices (from the People tab), with the same saving and undo. */
+async function meta(fn: (s: GameState) => GameState) {
+  if (!run) return;
+  try { const before = run.state; run.state = fn(run.state); run.prev = before; } catch (err) { return toast((err as Error).message); }
+  await persist(); game(); void narrateLater(run.prev ?? run.state, run.state);
+}
 async function choose(id: string) {
   if (!run) return;
   if (id === 'ui:title') { await persist(); return title(); }

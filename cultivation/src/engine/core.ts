@@ -4,7 +4,7 @@ import { clone, say, chronicle, ageYears, type GameState, type Npc, type Sex, ty
 import { rand, pick } from './rng';
 import { withAction } from './knowledge';
 import { SURNAMES, MALE, FEMALE } from '../data/names';
-import { faceFor, CLIMBERS } from '../data/portraits';
+import { faceFor, faceOf, CLIMBERS } from '../data/portraits';
 import { ROLES } from '../data/roles';
 import { inTick } from './knowledge';
 
@@ -62,7 +62,15 @@ export function act(state: GameState, choiceId: string, input?: string): GameSta
   const metBefore = new Set(Object.values(s.npcs).filter(n => n.met).map(n => n.id));
   withAction(`${s.scene.id}:${c.id}#${s.actions}`, () => c.run(s, input));
   // first meetings: the face of anyone who has a portrait
-  for (const n of Object.values(s.npcs)) if (n.met && !metBefore.has(n.id) && n.face) say(s, n.name, 'portrait', n.face);
+  // first meetings: their face. Meeting someone again after their face has changed: the new face.
+  const written = s.log.filter(l => l.a === s.actions).map(l => l.t).join(' ');
+  for (const n of Object.values(s.npcs)) {
+    if (!n.met || !n.alive || !n.face) continue;
+    const now = faceOf(s, n)!;
+    if (!metBefore.has(n.id)) { say(s, n.name, 'portrait', now); n.seenFace = now; }
+    else if (!n.seenFace) n.seenFace = now;
+    else if (now !== n.seenFace && written.includes(n.name)) { say(s, `${n.name}, changed`, 'portrait', now); n.seenFace = now; }
+  }
   return s;
 }
 
@@ -83,9 +91,13 @@ export function hurt(s: GameState, n: number, cause: string): boolean {
 export function coins(s: GameState, n: number) { s.char.coins = Math.max(0, s.char.coins + n); }
 
 // ---------- people ----------
+const PLACE_LIKE = ['Mo Ling', 'Great Heng', 'Qing Li', 'Jiang Yue'];
 export function makeName(s: GameState, sex: Sex, surname?: string) {
   const sur = surname || pick(s, SURNAMES);
-  return `${sur} ${pick(s, sex === 'male' ? MALE : FEMALE)}${rand(s) < 0.35 ? pick(s, sex === 'male' ? MALE : FEMALE).toLowerCase() : ''}`;
+  const given = () => `${pick(s, sex === 'male' ? MALE : FEMALE)}${rand(s) < 0.35 ? pick(s, sex === 'male' ? MALE : FEMALE).toLowerCase() : ''}`;
+  let name = `${sur} ${given()}`;
+  for (let i = 0; i < 5 && PLACE_LIKE.includes(name); i++) name = `${sur} ${given()}`;   // a person should not share a name with a country
+  return name;
 }
 export function addNpc(s: GameState, role: string, sex: Sex, ageYearsNow: number, trait: string, family: boolean, name?: string, id?: string, place?: string): Npc {
   const n: Npc = {
@@ -150,6 +162,7 @@ export function die(s: GameState, cause: string, line?: string) {
   s.char.health = 0;
   say(s, line || `You die. ${cause}.`, 'death');
   chronicle(s, `Died at ${ageYears(s)}. ${cause}.`);
+  if (s.flags.bodyPromised) { say(s, 'Three days later, a cheerful woman with stitches across her throat comes for the body, as promised. It walks home with her.', 'death'); chronicle(s, 'The Corpse Court of Mo Ling collected the body, as promised.'); }
   s.epitaph = epitaphFor(s, cause);
   s.scene = { id: 'death' };
 }

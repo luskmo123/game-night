@@ -7,6 +7,7 @@ import { realmText } from '../data/realms';
 import { ROOT_INFO } from '../data/roots';
 import { qiNeed, atWall, atPeak, inFoundation, inCore, FOUNDATION_NEED, CORE_NEED } from '../engine/cultivation';
 import { ARTS } from '../data/arts';
+import { faceOf } from '../data/portraits';
 import { PILLS } from '../data/pills';
 import { rootLight } from '../data/scenes/recruit';
 
@@ -18,6 +19,8 @@ const PLACE: Record<string, [string, string]> = {
   hollowbell: ['sect.hollowbell', 'the temple in the mist'], blacksilk: ['sect.blacksilk', 'the trading house'],
   blackmarsh: ['place.black_marsh', 'the market in the marsh'],
   capital: ['place.capital', 'the capital'],
+  sunfall: ['place.sunfall', 'the country over the passes'], moling: ['place.moling', 'the black city'], heng: ['world.great_heng', 'the country in the east'],
+  sunhall: ['sect.sunhall', 'the army camp'], corpsecourt: ['sect.corpsecourt', 'the court of the dead'], hengcourt: ['sect.hengcourt', 'the sword court'],
 };
 export const placeName = (s: GameState, id = s.location) => { const p = PLACE[id]; return p ? displayName(s, p[0], p[1]) : id; };
 const ORD = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth', 'eleventh', 'twelfth', 'thirteenth', 'fourteenth', 'fifteenth'];
@@ -71,7 +74,7 @@ export function peoplePanel(s: GameState) {
     if (n.layer >= 16) return knowsTerm(s, 'Foundation') ? ' · Foundation' : ' · walks on air now';
     return knowsTerm(s, 'Qi Refining') ? ` · Qi Refining, about layer ${Math.floor(n.layer)}` : n.layer >= 9 ? ' · far above you' : '';
   };
-  return people.map(n => `<div class="person ${n.alive ? '' : 'dead'}">${n.face ? `<img class="face" src="img/${n.face}.webp" alt="" loading="lazy" onerror="this.remove()">` : ''}<b>${esc(n.name)}</b> <span class="r">· ${esc(ROLE[n.role] || n.role)} · ${n.alive ? `about ${npcAge(s, n)}` : `died at ${Math.floor((n.deathT! - n.bornT) / 12)}`}${esc(climb(n))}</span><br><span class="muted">${n.alive ? feel(n) : esc(n.deathCause || '')}</span></div>`).join('') || '<p class="muted">No one.</p>';
+  return people.map(n => `<div class="person ${n.alive ? '' : 'dead'}">${n.face ? `<img class="face" src="img/${n.alive ? faceOf(s, n) : (n.seenFace || n.face)}.webp" alt="" loading="lazy" onerror="this.remove()">` : ''}<b>${esc(n.name)}</b> <span class="r">· ${esc(ROLE[n.role] || n.role)} · ${n.alive ? `about ${npcAge(s, n)}` : `died at ${Math.floor((n.deathT! - n.bornT) / 12)}`}${esc(climb(n))}</span><br><span class="muted">${n.alive ? feel(n) : esc(n.deathCause || '')}</span></div>`).join('') || '<p class="muted">No one.</p>';
 }
 export function belongingsPanel(s: GameState) {
   const c = s.char;

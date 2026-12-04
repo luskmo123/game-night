@@ -92,9 +92,9 @@ defineScene({
 
 defineScene({
   id: 'hb.lower',
-  enter: s => say(s, 'The stair goes down into the rock, cold enough to see your breath. At the second door a monk takes the rice from you and waits for you to leave. Behind him, through the crack, there is a room with a bell as tall as three men hanging over a stone table with straps.'),
+  enter: s => say(s, 'The stair goes down into the rock, cold enough to see your breath. At the second door a monk takes the rice from you and waits for you to leave. Behind him, through the crack, there is a room with a bell as tall as three men hanging over a stone table with straps.', 'narr', 'lowerhall'),
   choices: () => [
-    { id: 'leave', text: 'Leave the rice and go back up', style: 'withdraw', run: s => { say(s, 'You go back up. The cold follows you halfway.', 'narr', 'lowerhall'); back(s, 0.1); } },
+    { id: 'leave', text: 'Leave the rice and go back up', style: 'withdraw', run: s => { say(s, 'You go back up. The cold follows you halfway.'); back(s, 0.1); } },
     { id: 'peek', text: 'Find a reason to linger and watch', style: 'observe', hint: 'If they see you, they will be gentle about it.', run: s => {
       if (check(s, stat(s, 'sense') + stat(s, 'luck') / 2, 62)) {
         say(s, `They bring in a man in chains, a bandit, they say, who burned a village. ${nameOf(s, 'wu', 'Sister Wu')} puts her hand on his head and speaks softly. The great bell rings without anyone touching it. The man stops struggling. His eyes stay open. They do not bury him. They hang a small new bell in the corridor, and it begins, faintly, to ring.`);
@@ -113,7 +113,7 @@ defineScene({
 defineEvent({ id: 'hbShu', scene: 'hb.shu', pool: 'sect:hollowbell', weight: 2, once: true, cond: s => !!s.npcs.shu?.alive && s.t - (s.sect?.joinedT || 0) > 10 });
 defineScene({
   id: 'hb.shu',
-  enter: s => { const sh = s.npcs.shu; say(s, `${sh.name} is gone. Her mat is folded. The monks say she has been "called to the lower hall for her gift". She heard things too, like you. Two days later, in the corridor of small bells, there is a new one. When you walk past, it rings five notes.`); },
+  enter: s => { const sh = s.npcs.shu; say(s, `${sh.name} is gone. Her mat is folded. The monks say she has been "called to the lower hall for her gift". She heard things too, like you. Two days later, in the corridor of small bells, there is a new one. When you walk past, it rings five notes.`, 'narr', 'newbell'); },
   choices: () => [
     { id: 'kong', text: s => `Ask ${nameOf(s, 'kong', 'Brother Kong')}`, style: 'observe', show: s => !!s.npcs.kong?.alive, run: s => {
       say(s, `${s.npcs.kong.name} stops sweeping. He looks at you for a long time. "Sweep toward the gorge," he says. "Not toward the lower hall. Did you never wonder why?" He holds up his hand with three fingers. "I wondered. Once."`);
@@ -172,7 +172,7 @@ defineScene({
 defineEvent({ id: 'hbFall', scene: 'hb.fall', pool: 'sect:hollowbell', weight: s => (happened(s, 'hollowBellFell') ? 50 : 0), once: true });
 defineScene({
   id: 'hb.fall',
-  enter: s => say(s, 'Fire in the night. People in black silk come down the cliff on threads too thin to see. They do not fight like soldiers. Monks fall in the corridors without a mark on them. The great bell rings and rings and then, for the first time, stops.', 'death'),
+  enter: s => say(s, 'Fire in the night. People in black silk come down the cliff on threads too thin to see. They do not fight like soldiers. Monks fall in the corridors without a mark on them. The great bell rings and rings and then, for the first time, stops.', 'death', 'templefire'),
   choices: () => [
     { id: 'run', text: 'Run for the gorge path', style: 'withdraw', run: s => { if (check(s, stat(s, 'sense') + stat(s, 'luck') / 2, 50)) { say(s, 'You get out. Behind you the temple burns all night. In the morning a thousand small bells lie in the ash, cracked, silent.'); chronicle(s, `Escaped when ${temple(s)} burned.`); s.sect = null; s.location = 'riverfork'; pass(s, 1); if (s.dead) return; goto(s, 'riverfork'); } else { say(s, 'A thread catches your throat in the dark.'); hurt(s, 999, `Killed when ${temple(s)} burned`); } } },
     { id: 'kong', text: s => `Go back for ${nameOf(s, 'kong', 'Brother Kong')}`, style: 'mercy', show: s => !!s.npcs.kong?.alive, run: s => { say(s, `${s.npcs.kong.name} is in the courtyard, sweeping, as the roof burns. "Toward the gorge," he says, and pushes you that way with his three-fingered hand.`, 'warm'); npcDies(s, s.npcs.kong, 'Died sweeping as the temple burned'); s.sect = null; s.location = 'riverfork'; pass(s, 1); if (s.dead) return; goto(s, 'riverfork'); } },

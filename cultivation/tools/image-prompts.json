@@ -396,6 +396,256 @@
       "id": "hermit",
       "aspect": "16:9",
       "prompt": "an old ragged beggar sitting cross-legged under a bare willow tree beside an earthen dike and reed marsh, thin and coughing, but his eyes sharp and watchful, a single empty bowl in front of him, grey dusk"
+    },
+    {
+      "id": "auction",
+      "aspect": "16:9",
+      "prompt": "a lawless night market on stilts over a grey marsh, a crowd of hard cultivators packed around a lantern-lit platform, an auctioneer lifting a cloth from a small jade box, every face in the crowd turned toward it, hungry"
+    },
+    {
+      "id": "hermitback",
+      "aspect": "16:9",
+      "prompt": "a dim peasant room at night, an old man with sharp terrible eyes sitting very straight on a straw bed waiting, no longer coughing, a single candle, menace"
+    },
+    {
+      "id": "sweetmeet",
+      "aspect": "16:9",
+      "prompt": "two teenagers sitting on an earthen dike above a reed marsh at dusk, one breaking a burned sweet potato in half to share, quiet and shy, warm last light"
+    },
+    {
+      "id": "beggar",
+      "aspect": "16:9",
+      "prompt": "a dying old beggar slumped against a village shrine wall, milky blind eyes, his thin hands clutched around something wrapped in rags against his chest, rain"
+    },
+    {
+      "id": "fox",
+      "aspect": "16:9",
+      "prompt": "a small white fox caught in an old rope snare among dead leaves, the tip of one ear burned black, not struggling, looking straight at the viewer with intelligent eyes"
+    },
+    {
+      "id": "warning",
+      "aspect": "16:9",
+      "prompt": "a plain wooden door of a peasant house at dawn with a single fresh deep cut carved into it at eye level, like the first stroke of a written name, footprints in the mud leading away"
+    },
+    {
+      "id": "greynails",
+      "aspect": "16:9",
+      "prompt": "close view of two thin hands resting on knees, every fingernail the grey colour of old ash, faint grey threads moving under the skin of the fingers, a meditation mat"
+    },
+    {
+      "id": "greyeyes",
+      "aspect": "16:9",
+      "prompt": "a face reflected in a wooden water bucket, the eyes catching the light wrong, glinting grey like a cat's at night, unsettling"
+    },
+    {
+      "id": "riverbank",
+      "aspect": "16:9",
+      "prompt": "dawn on a misty riverbank of reeds, a toothless old man with long black fingernails kneeling to wash an inkstone in the water, a young figure watching him from the reeds behind"
+    },
+    {
+      "id": "newbell",
+      "aspect": "16:9",
+      "prompt": "a long dark temple corridor lined with small bronze bells hanging from the ceiling, one small new bell at the end, brighter than the others, swaying slightly although there is no wind"
+    },
+    {
+      "id": "templefire",
+      "aspect": "16:9",
+      "prompt": "a Buddhist temple built into a cliff burning at night, figures in black silk descending the cliff on threads too thin to see, monks in grey fleeing across a rope bridge, bells falling into the gorge"
+    },
+    {
+      "id": "pinesnow",
+      "aspect": "16:9",
+      "prompt": "black pine branches bent low under heavy snow on a mountain ledge, one branch tipping so the snow slides off and springing back, a lone figure sitting in the snow watching, morning light"
+    },
+    {
+      "id": "spiderweb",
+      "aspect": "16:9",
+      "prompt": "a dark cellar doorway with a large intricate spider web stretched across it, lit by one lamp, a single spider rebuilding a broken strand, hanging bolts of black silk behind"
+    },
+    {
+      "id": "riverice",
+      "aspect": "16:9",
+      "prompt": "a grey river breaking up in early spring, huge slabs of ice the size of houses grinding and tilting in dark water, mist, a lone figure on the bank"
+    },
+    {
+      "id": "whitehair",
+      "aspect": "16:9",
+      "prompt": "close view of an open palm holding two white hairs, an old hand, a single oil lamp, the rest in darkness, quiet and heavy"
+    },
+    {
+      "id": "npc-rival-grown",
+      "aspect": "3:4",
+      "kind": "portrait",
+      "prompt": "a proud handsome young man of about twenty-five in rich cultivation-clan silk robes, a red jade pendant, cold amused confidence"
+    },
+    {
+      "id": "npc-rival-foundation",
+      "aspect": "3:4",
+      "kind": "portrait",
+      "prompt": "a proud young man in rich silk robes standing on empty air above a mountain path, a faint pale aura shimmering around him, cold eyes looking down"
+    },
+    {
+      "id": "npc-tielan-grown",
+      "aspect": "3:4",
+      "kind": "portrait",
+      "prompt": "a proud woman of about twenty-five in a fine red alchemist's robe with burn scars on her hands, sharp chin raised, the confidence of a furnace master"
+    },
+    {
+      "id": "npc-tielan-foundation",
+      "aspect": "3:4",
+      "kind": "portrait",
+      "prompt": "a proud woman alchemist in a red robe with a faint heat-shimmer aura around her, a bronze furnace glowing behind her, eyes like embers"
+    },
+    {
+      "id": "npc-linque-grown",
+      "aspect": "3:4",
+      "kind": "portrait",
+      "prompt": "a lean expressionless man of about thirty in plain dark robes, a small scar at the corner of his mouth, holding a tea cup with his thumb over the rim, flat honest eyes"
+    },
+    {
+      "id": "npc-linque-foundation",
+      "aspect": "3:4",
+      "kind": "portrait",
+      "prompt": "a lean expressionless man in plain dark robes with an almost invisible cold aura, silk threads drifting around him in still air, flat eyes"
+    },
+    {
+      "id": "npc-ding-grown",
+      "aspect": "3:4",
+      "kind": "portrait",
+      "prompt": "a thin man of about twenty-five with a pockmarked face and a nervous sly grin, in a grey servant's robe of a mountain sect, older and harder than he was"
+    },
+    {
+      "id": "npc-flea-grown",
+      "aspect": "3:4",
+      "kind": "portrait",
+      "prompt": "a sharp-eyed young woman of about twenty with cropped hair and a knife at her belt, standing in a Riverfork alley with three street boys behind her, a leader"
+    },
+    {
+      "id": "npc-lu-free",
+      "aspect": "3:4",
+      "kind": "portrait",
+      "prompt": "a man who looks younger than before, standing straight on a mountain ledge, a faint calm aura around him, grey disciple robe, eyes clear and kind, the weight gone from his shoulders"
+    },
+    {
+      "id": "npc-lu-mine",
+      "aspect": "3:4",
+      "kind": "portrait",
+      "prompt": "a gaunt hard man with mine dust in the lines of his face and black hands, a grey sect robe in rags, the kindness gone from his eyes, staring"
+    },
+    {
+      "id": "npc-boxer-old",
+      "aspect": "3:4",
+      "kind": "portrait",
+      "prompt": "a very old martial artist with a shaved scalp and huge scarred forearms gone thin, sitting on a wooden stool in a market, still fierce, a sandbag behind him"
+    },
+    {
+      "id": "sunfall",
+      "aspect": "16:9",
+      "prompt": "a harsh city of red baked brick under a low swollen red sun, banners showing a falling sun on every roof, columns of marching soldiers and marching children in the streets, dust"
+    },
+    {
+      "id": "bonewind",
+      "aspect": "16:9",
+      "prompt": "night in a desert made of bones: dunes of pale crushed bone and skulls, ribs and huge ancient skeletons half buried in the sand, a small caravan of carts with lanterns, white bone dust blowing in the wind, a skeletal figure walking just at the edge of the lantern light"
+    },
+    {
+      "id": "moling",
+      "aspect": "16:9",
+      "prompt": "a city of black stone lit by green lanterns, porters with grey dead faces carrying loads through the streets, their well-dressed living masters walking behind them, cold mist"
+    },
+    {
+      "id": "heng-city",
+      "aspect": "16:9",
+      "prompt": "a vast rich cultivation city with walls and towers floating in the air, flying carriages and figures on swords crossing the sky, a crowded border gate below where poor travellers wait to be weighed"
+    },
+    {
+      "id": "hengcourt",
+      "aspect": "16:9",
+      "prompt": "the towering jade gate of a great sword sect, young disciples flying in and out on swords, a lone poor traveller standing small at the foot of the steps looking up"
+    },
+    {
+      "id": "corpsemaster",
+      "aspect": "16:9",
+      "prompt": "a cheerful round woman with a line of stitches across her throat working at a stone table in a cold workshop, a dead man sitting up under her hands, green lantern light, hooks and threads on the walls"
+    },
+    {
+      "id": "npc-chiyang",
+      "aspect": "3:4",
+      "kind": "portrait",
+      "prompt": "a scarred middle-aged army captain in red lacquered armour, a sun symbol burned into the back of each hand, cold steady eyes, standing before a drill field with banners"
+    },
+    {
+      "id": "npc-pang",
+      "aspect": "3:4",
+      "kind": "portrait",
+      "prompt": "a barrel-chested old drill sergeant with a shaved head and a thick neck, eating from a dented iron bowl, red army tunic, shouting"
+    },
+    {
+      "id": "npc-shiwu",
+      "aspect": "3:4",
+      "kind": "portrait",
+      "prompt": "a thin homesick young soldier of nineteen with a fresh sun brand on his hand, oversized red tunic, frightened quiet eyes, campfire light"
+    },
+    {
+      "id": "npc-he",
+      "aspect": "3:4",
+      "kind": "portrait",
+      "prompt": "a cheerful round middle-aged woman in a dark leather apron with neat stitches across her throat, warm smile, holding a bone needle, green lantern light in a stone workshop"
+    },
+    {
+      "id": "npc-kulou",
+      "aspect": "3:4",
+      "kind": "portrait",
+      "prompt": "close portrait of a very old man in black robes whose left half of the face is a bare white skull with an empty eye socket and the right half is wrinkled skin with a calm amused eye, white topknot, dark rock hall with green lanterns"
+    },
+    {
+      "id": "npc-shuang",
+      "aspect": "3:4",
+      "kind": "portrait",
+      "prompt": "a bright-eyed girl of sixteen with ink-stained fingers and pale bone dust in her hair, plain grey apron, smiling eagerly over a work table, green lanterns"
+    },
+    {
+      "id": "npc-wei",
+      "aspect": "3:4",
+      "kind": "portrait",
+      "prompt": "a thin elegant steward in grey silk robes holding a jade tablet, looking past the viewer with cold contempt, floating pavilions behind him"
+    },
+    {
+      "id": "npc-qingxue",
+      "aspect": "3:4",
+      "kind": "portrait",
+      "prompt": "a young female sword disciple in flowing white robes with a long sword on her back, three faint flames reflected in her eyes, polite distant expression, clouds and floating terraces"
+    },
+    {
+      "id": "npc-liu",
+      "aspect": "3:4",
+      "kind": "portrait",
+      "prompt": "an old tired servant in faded grey clothes holding a broom, gentle defeated eyes, sitting on steps below grand white terraces"
+    },
+    {
+      "id": "suncamp",
+      "aspect": "16:9",
+      "prompt": "a vast army camp on a red plain under a low red sun, thousands of tents and red banners with a falling sun emblem, rows of soldiers drilling with spears, war drums, dust"
+    },
+    {
+      "id": "decimation",
+      "aspect": "16:9",
+      "prompt": "a long line of soldiers standing on a drill field under a red sun, an officer walking along the line counting, a whole army watching in silence, grim"
+    },
+    {
+      "id": "corpsewake",
+      "aspect": "16:9",
+      "prompt": "a pale silent figure with stitched grey skin standing very still at the foot of a sleeping mat in a dark rock dormitory, green lantern light, its face sad as if remembering someone, eerie and melancholy"
+    },
+    {
+      "id": "ninesquarter",
+      "aspect": "16:9",
+      "prompt": "looking up from a cramped grey slum of tiny huts and washing lines at the foot of a cliff toward enormous white palaces floating in the sky above on islands of rock, sword-riders flying between them, the slum in shadow, the palaces in sunlight"
+    },
+    {
+      "id": "ninestrial",
+      "aspect": "16:9",
+      "prompt": "two ragged servants fighting on an old stone terrace while young disciples in white and blue watch from above and place bets, floating mountains in the background"
     }
   ],
   "portraitStyle": "traditional Chinese ink wash painting (shui-mo) character portrait, xianxia, the cold, grim, cinematic mood of a dark cultivation donghua, half-length figure against a plain misty rice-paper background, ancient Chinese clothing only, nothing modern, expressive black ink brush strokes with grey washes, muted desaturated palette with only faint touches of jade green, dull gold and dried-blood red, realistic proportions, hairstyles and clothing strictly of ancient China, no modern haircuts, no buttons or zips, no bags, serious adult face drawn with care, quiet and solemn, no text, no seal stamps over the face"

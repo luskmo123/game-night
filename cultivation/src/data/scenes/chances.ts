@@ -96,7 +96,7 @@ for (const p of ['village', 'riverfork', 'blackmarsh', 'sect:coldpine', 'sect:cr
 }
 defineScene({
   id: 'ch.hermitBack',
-  enter: s => { s.flags.hermitBackDone = true; say(s, 'The old man from under the willow is sitting on your bed when you come in. He is not coughing now. "Layer three," he says, pleased, as a farmer is pleased with a pig. "Good. I was afraid you would be too slow. This body of mine will not last the winter, you see. Yours will last a long time."', 'death'); },
+  enter: s => { s.flags.hermitBackDone = true; say(s, 'The old man from under the willow is sitting on your bed when you come in. He is not coughing now. "Layer three," he says, pleased, as a farmer is pleased with a pig. "Good. I was afraid you would be too slow. This body of mine will not last the winter, you see. Yours will last a long time."', 'death', 'hermitback'); },
   choices: () => [
     { id: 'fight', style: 'force', text: 'Fight him', hint: 'He is far stronger than you. He is also dying.', run: s => startFight(s, 'hermit', { power: 120, hp: 70, speed: 70, layer: 12 }) },
     { id: 'will', style: 'mercy', text: 'Sit, close your eyes, and hold on to yourself', hint: 'He will come in through the eyes. Everything you are will have to hold.', run: s => {

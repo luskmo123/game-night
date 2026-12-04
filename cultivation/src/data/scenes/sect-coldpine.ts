@@ -142,11 +142,11 @@ defineScene({
 // ---------- the furnace hall ----------
 defineScene({
   id: 'cp.firewood',
-  enter: s => say(s, `A small room behind the alchemy hall, warm and quiet. Six servants sit on a bench. A disciple with a brush and ledger hands each of you a pill, a different colour each. "Swallow. Sit. Tell me what you feel. Do not lie, it wastes the pill." ${nameOf(s, 'elder', 'Elder Qiu')} watches from the doorway with his arms folded.`),
+  enter: s => say(s, `A small room behind the alchemy hall, warm and quiet. Six servants sit on a bench. A disciple with a brush and ledger hands each of you a pill, a different colour each. "Swallow. Sit. Tell me what you feel. Do not lie, it wastes the pill." ${nameOf(s, 'elder', 'Elder Qiu')} watches from the doorway with his arms folded.`, 'narr', 'firewood'),
   choices: () => [
     { id: 'swallow', text: 'Swallow it', run: s => firewood(s, false) },
     { id: 'cheek', text: 'Hold it in your cheek and pretend', style: 'deceive', run: s => {
-      if (check(s, stat(s, 'sense') + stat(s, 'luck') / 2, 70)) { say(s, 'You spit it into your sleeve while the boy next to you starts screaming and everyone looks at him. You report a warmth in the belly. The disciple writes it down.', 'narr', 'firewood'); s.sect!.contribution += 10; learnHere(s, 'sect.firewood', 'observation'); pass(s, 1); back(s); }
+      if (check(s, stat(s, 'sense') + stat(s, 'luck') / 2, 70)) { say(s, 'You spit it into your sleeve while the boy next to you starts screaming and everyone looks at him. You report a warmth in the belly. The disciple writes it down.'); s.sect!.contribution += 10; learnHere(s, 'sect.firewood', 'observation'); pass(s, 1); back(s); }
       else { say(s, `${nameOf(s, 'elder', 'Elder Qiu')} is beside you before you see him move. He puts two fingers under your jaw and your mouth opens by itself. "Again," he says, and hands you two.`); firewood(s, true); }
     } },
     { id: 'refuse', text: 'Stand up and say you have changed your mind', style: 'withdraw', run: s => { say(s, `${nameOf(s, 'elder', 'Elder Qiu')} does not look at you. "Then the next one will have two." The servant beside you looks at you with pure hatred. You leave. Your name is written down anyway.`); remember(s, s.npcs.elder, 'refused the pill', -10); pass(s, 1); back(s); } },
@@ -253,9 +253,9 @@ defineScene({
 defineEvent({ id: 'cpSword', scene: 'cp.sword', pool: 'sect:coldpine', weight: 1.5, cooldown: 30 });
 defineScene({
   id: 'cp.sword',
-  enter: s => say(s, 'A sword passes over the stairs at the height of a man\'s head, so fast it sings. Nobody is holding it. The wind of it lifts every servant on the stairs off their feet.'),
+  enter: s => say(s, 'A sword passes over the stairs at the height of a man\'s head, so fast it sings. Nobody is holding it. The wind of it lifts every servant on the stairs off their feet.', 'narr', 'sword'),
   choices: () => [
-    { id: 'flat', text: 'Throw yourself flat', style: 'withdraw', run: s => { say(s, 'You eat stone. The sword is already a glint on the far peak. Somebody\'s bucket rolls all the way down, nine hundred steps.', 'narr', 'sword'); learnHere(s, 'danger.cultivators', 'experience'); back(s, 0); } },
+    { id: 'flat', text: 'Throw yourself flat', style: 'withdraw', run: s => { say(s, 'You eat stone. The sword is already a glint on the far peak. Somebody\'s bucket rolls all the way down, nine hundred steps.'); learnHere(s, 'danger.cultivators', 'experience'); back(s, 0); } },
     { id: 'stand', text: 'Hold on to your buckets', style: 'force', run: s => { say(s, 'The wind takes you down eleven steps. You keep the buckets. You lose a tooth.'); learnHere(s, 'danger.cultivators', 'experience'); if (hurt(s, 10, 'Thrown down the stairs by a passing sword')) return; s.sect!.contribution += 1; back(s, 0); } },
     { id: 'watch', text: 'Watch where it goes', style: 'observe', run: s => { say(s, 'It lands in the hand of a man on the far peak. He does not look back at the stairs. He did not know they were there.'); learnHere(s, 'world.cultivators', 'observation'); bump(s, 'sense', 1); back(s, 0); } },
   ],

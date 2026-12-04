@@ -76,10 +76,10 @@ defineScene({
 defineEvent({ id: 'crash', scene: 'ev.crash', pool: 'hills', weight: 0.7, once: true, cond: s => ageYears(s) >= 13 });
 defineScene({
   id: 'ev.crash',
-  enter: s => say(s, 'In a ravine of broken pines lies a young man in a torn blue robe, bleeding from the mouth. His left arm is gone at the elbow, the stump black, as if burned. A small pouch hangs at his waist. He sees you and tries to lift his remaining hand, and cannot.', 'narr', 'corpse'),
+  enter: s => say(s, 'In a ravine of broken pines lies a young man in a torn blue robe, bleeding from the mouth. His left arm is gone at the elbow, the stump black, as if burned. A small pouch hangs at his waist. He sees you and tries to lift his remaining hand, and cannot.', 'narr', 'stranger'),
   choices: () => [
     { id: 'help', text: 'Give him water and bind the stump', style: 'mercy', run: s => {
-      say(s, 'He drinks. "Kind," he says, in an accent you have never heard. "Stupid, but kind." He presses something into your hand: a small white stone, warm. "Run," he says. "They are following me." In the morning there are two sets of new footprints at the ravine, and he is gone.', 'narr', 'stranger');
+      say(s, 'He drinks. "Kind," he says, in an accent you have never heard. "Stupid, but kind." He presses something into your hand: a small white stone, warm. "Run," he says. "They are following me." In the morning there are two sets of new footprints at the ravine, and he is gone.');
       s.char.stones += 1; learnHere(s, 'world.immortals', 'observation'); learnHere(s, 'item.white_stone', 'observation');
       chronicle(s, 'Gave water to a wounded stranger who fell out of the sky. He gave a warm white stone.'); bump(s, 'daoHeart', 2); done(s); } },
     { id: 'pouch', text: 'Take the pouch while he can\'t stop you', style: 'ruthless', run: s => {
@@ -192,7 +192,7 @@ defineScene({
 defineEvent({ id: 'sweetMeet', scene: 'ev.sweetMeet', pool: 'village', weight: 6, once: true, cond: s => !!s.npcs.sweetheart?.alive && !s.npcs.sweetheart.met && s.npcs.sweetheart.place === s.location });
 defineScene({
   id: 'ev.sweetMeet',
-  enter: s => { const n = meet(s.npcs.sweetheart)!; say(s, `${n.name} from the potter's house is sitting on the dike with a burned sweet potato, trying to break it in half with ${his(n)} hands. ${he(n)} sees you looking.`); },
+  enter: s => { const n = meet(s.npcs.sweetheart)!; say(s, `${n.name} from the potter's house is sitting on the dike with a burned sweet potato, trying to break it in half with ${his(n)} hands. ${he(n)} sees you looking.`, 'narr', 'sweetmeet'); },
   choices: s => {
     const n = s.npcs.sweetheart;
     return [
@@ -223,7 +223,7 @@ defineScene({
 defineEvent({ id: 'beggar', scene: 'ev.beggar', pool: 'village', weight: 1.5, once: true });
 defineScene({
   id: 'ev.beggar',
-  enter: s => say(s, 'An old beggar lies against the shrine wall, breathing badly. His hands are clamped around something wrapped in rags. His eyes are milky, but they follow you.'),
+  enter: s => say(s, 'An old beggar lies against the shrine wall, breathing badly. His hands are clamped around something wrapped in rags. His eyes are milky, but they follow you.', 'narr', 'beggar'),
   choices: () => [
     { id: 'water', text: 'Give him water', style: 'mercy', run: s => { say(s, 'He drinks. "Kind," he says. "Kind is expensive. Remember that." He dies in the night. In his hands: a flat grey stone carved with half a character you cannot read.'); s.char.items.push('Grey stone with half a character'); learnHere(s, 'mystery.grey_stone', 'observation'); chronicle(s, 'Gave water to a dying beggar. He left a carved grey stone.'); done(s); } },
     { id: 'take', text: 'Take what he is holding', style: 'ruthless', run: s => { s.char.karma += 2; say(s, 'His grip is iron, then nothing. In the rags: a flat grey stone carved with half a character. His eyes stay open, on you.'); s.char.items.push('Grey stone with half a character'); learnHere(s, 'mystery.grey_stone', 'observation'); chronicle(s, 'Took a carved stone from a dying beggar\'s hands.'); done(s); } },
@@ -304,7 +304,7 @@ defineScene({
 defineEvent({ id: 'fox', scene: 'ev.fox', pool: 'hills', weight: s => (s.char.background === 'hunter' ? 2 : 0.6), once: true });
 defineScene({
   id: 'ev.fox',
-  enter: s => say(s, 'A white fox is caught in an old snare, its left ear burned black at the tip. It does not struggle. It watches you the way a person would.'),
+  enter: s => say(s, 'A white fox is caught in an old snare, its left ear burned black at the tip. It does not struggle. It watches you the way a person would.', 'narr', 'fox'),
   choices: () => [
     { id: 'free', text: 'Free it', style: 'mercy', run: s => { say(s, 'It limps three steps, looks back at you once, and is gone. For a moment you could swear it nodded.'); s.flags.foxFreed = true; chronicle(s, 'Freed a white fox with a burned ear from a snare.'); done(s); } },
     { id: 'pelt', text: 'Kill it for the pelt', style: 'ruthless', run: s => { s.char.karma += 1; coins(s, 25); say(s, 'A white pelt sells for twenty-five copper in Qingli. The furrier asks where you found it, then pays more than you asked.'); s.flags.foxKilled = true; done(s); } },

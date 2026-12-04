@@ -93,7 +93,7 @@ const greyIn = (min: number) => (s: GameState) => s.char.taint >= min;
 defineEvent({ id: 'tnNails', scene: 'tn.nails', pool: 'taint', weight: 5, once: true, cond: greyIn(25) });
 defineScene({
   id: 'tn.nails',
-  enter: s => say(s, 'You notice your fingernails one morning. They have gone the colour of old ash, all ten of them, from the root out. They do not hurt. When you breathe in deeply, something faintly grey moves under them.'),
+  enter: s => say(s, 'You notice your fingernails one morning. They have gone the colour of old ash, all ten of them, from the root out. They do not hurt. When you breathe in deeply, something faintly grey moves under them.', 'narr', 'greynails'),
   choices: () => [
     { id: 'look', style: 'observe', text: 'Sit and follow the grey back to where it comes from', run: s => {
       say(s, 'It comes from the qi. All of it. Every breath you have ever taken in has had a little of it in it, the way river water has a little silt. It has been settling in you for years. It is not leaving.');
@@ -108,7 +108,7 @@ defineScene({
   enter: s => {
     const n = living(s, x => x.met && x.place === s.location && !x.family)[0] || living(s, x => x.family)[0];
     s.scene.data = { who: n?.id };
-    say(s, `${n ? n.name : 'Someone'} stops in the middle of a sentence and looks at your eyes. In the water bucket, later, you see why. In certain light they reflect wrong, the way a cat's do at night, but grey.`);
+    say(s, `${n ? n.name : 'Someone'} stops in the middle of a sentence and looks at your eyes. In the water bucket, later, you see why. In certain light they reflect wrong, the way a cat's do at night, but grey.`, 'narr', 'greyeyes');
   },
   choices: () => [
     { id: 'ok', text: 'Laugh it off', style: 'deceive', run: s => { const n = s.npcs[s.scene.data?.who]; if (n) { n.fear += 15; remember(s, n, 'saw the grey in my eyes', -5); } say(s, 'They laugh too. Afterwards they find reasons not to sit near you.'); after(s, poolOf(s), 0); } },

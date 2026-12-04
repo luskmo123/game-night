@@ -140,11 +140,11 @@ defineScene({
 
 defineScene({
   id: 'ru.altar',
-  enter: s => say(s, 'The deepest hall. An altar of black stone with three jade boxes on it, the lids carved with the same character. Around the altar, on the floor, eleven bodies, still warm. Two disciples are still standing, circling each other, both bleeding. Neither of them has noticed you.'),
+  enter: s => say(s, 'The deepest hall. An altar of black stone with three jade boxes on it, the lids carved with the same character. Around the altar, on the floor, eleven bodies, still warm. Two disciples are still standing, circling each other, both bleeding. Neither of them has noticed you.', 'narr', 'altar'),
   choices: () => [
     { id: 'wait', style: 'observe', text: 'Wait in the dark for one of them to win', hint: 'The winner will be tired. So will you, from waiting.', run: s => {
       if (check(s, stat(s, 'luck') + stat(s, 'sense') / 2, 55)) {
-        say(s, 'One of them dies. The other sits down by the altar to catch his breath, and does not get up again. You walk to the altar past both of them.', 'narr', 'altar');
+        say(s, 'One of them dies. The other sits down by the altar to catch his breath, and does not get up again. You walk to the altar past both of them.');
         const r = run(s); r.pill += chance(s, 0.6) ? 1 : 0; r.stones += randInt(s, 5, 12);
         say(s, r.pill ? 'Two of the boxes are empty. The third is not.' : 'All three boxes are empty. Someone came before all of them.', r.pill ? 'warm' : 'narr');
         onward(s);

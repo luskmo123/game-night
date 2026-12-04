@@ -11,6 +11,7 @@ import { startFight, defineFoe, cultivatorStats, foundationStats, art } from '..
 import { due, layerNow, yearsSince } from '../../engine/enemies';
 import { after, home } from './flow';
 import { HERBS } from '../herbs';
+import { faceOf } from '../portraits';
 
 const pool = (s: GameState) => (s.sect ? `sect:${s.sect.id}` : s.location === 'county' ? 'village' : s.location);
 const done = (s: GameState) => after(s, pool(s), 0);
@@ -94,7 +95,7 @@ defineScene({
       `A pedlar tells you, as if it were nothing: a stranger has been asking about you in three towns. Someone who says ${e.why}.`,
       `An old woman at the well says a hard-faced traveller asked her your name and where you sleep. "${e.name}," the traveller called themselves.`,
       `You find a mark cut into your door in the night: a single stroke, like the first stroke of a name. You know which name.`,
-    ]));
+    ]), 'narr', 'warning');
   },
   choices: () => [
     { id: 'ready', style: 'observe', text: 'Sleep lightly from now on', run: s => { say(s, 'You sleep with your back to the wall. It may be months. It may be years. You know now.'); done(s); } },
@@ -111,6 +112,8 @@ defineScene({
   enter: s => {
     const e = due(s, true, 4, true)!; s.scene.data = { id: e.id };
     const years = yearsSince(s, e);
+    const who = s.npcs[e.id];
+    if (who?.face) { const f = faceOf(s, who)!; say(s, `${who.name}`, 'portrait', f); who.seenFace = f; }
     say(s, `${e.name} is standing in the road ahead of you. ${years > 1 ? `${years} years. ` : ''}They do not hurry. "You don't remember me," ${e.name} says. "${cap(e.why)}. I remember."`, 'narr', 'revenge');
   },
   choices: () => [

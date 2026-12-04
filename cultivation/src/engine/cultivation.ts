@@ -15,7 +15,7 @@ import { learnHere, isConfirmed, knowsTerm, knows } from './knowledge';
 export const WALLS = [3, 6, 9, 12];
 export const PEAK = 15;                                                          // the last layer of the first step
 export const qiNeed = (layer: number) => Math.round(60 * Math.pow(layer, 1.2));   // qi to fill layer `layer`
-export const DENSITY: Record<string, number> = { village: 0.25, county: 0.2, riverfork: 0.15, coldpine: 1.0, crimson: 0.9, hollowbell: 0.8, blacksilk: 0.5, blackmarsh: 0.35, capital: 0.12, road: 0.25 };
+export const DENSITY: Record<string, number> = { village: 0.25, county: 0.2, riverfork: 0.15, coldpine: 1.0, crimson: 0.9, hollowbell: 0.8, blacksilk: 0.5, blackmarsh: 0.35, capital: 0.12, sunfall: 0.3, moling: 0.45, heng: 0.7, sunhall: 0.6, corpsecourt: 0.9, hengcourt: 1.2, road: 0.25 };
 const ORD = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth', 'eleventh', 'twelfth', 'thirteenth', 'fourteenth', 'fifteenth'];
 
 export const inFoundation = (s: GameState) => s.char.realm === 'foundation';
@@ -54,7 +54,7 @@ export function cultivate(s: GameState, months: number, extra = 0) {
   pass(s, months);
   if (s.dead) return;
   // the qi of this world carries the Skywarden's grey; the richer the air, the more of it (WORLD_BIBLE §3.7)
-  addTaint(s, months * (DENSITY[s.location] ?? 0.25) * 0.035 * (inCore(s) ? 4 : inFoundation(s) ? 2.5 : 1));
+  addTaint(s, months * (DENSITY[s.location] ?? 0.25) * 0.035 * (inCore(s) ? 4 : inFoundation(s) ? 2.5 : 1) * (MANUALS[c.manual!]?.taint ?? 1));
   if (inCore(s)) { sitCore(s, gain * months + extra); return; }
   if (inFoundation(s)) { sitFoundation(s, gain * months + extra); return; }
   const first = !isConfirmed(s, 'cult.qi');

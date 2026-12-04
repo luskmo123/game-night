@@ -178,11 +178,11 @@ export { chronicle };
 defineEvent({ id: 'cfPit', scene: 'cf.pit', pool: 'sect:crimson', weight: 2, cooldown: 12, cond: s => layerOf(s) >= 1 || s.char.martial >= 25 });
 defineScene({
   id: 'cf.pit',
-  enter: s => say(s, `${s.npcs.mao?.name || 'The ledger keeper'} finds you at the furnace. "The pit, tonight," he says. "Win, and I take thirty taels off your page. Lose, and I add ten for the sand they have to rake." He is already writing something down.`),
+  enter: s => say(s, `${s.npcs.mao?.name || 'The ledger keeper'} finds you at the furnace. "The pit, tonight," he says. "Win, and I take thirty taels off your page. Lose, and I add ten for the sand they have to rake." He is already writing something down.`, 'narr', 'pit'),
   choices: () => [
     { id: 'fight', style: 'force', text: 'Go down to the pit', hint: 'Apprentices have died in the sand. It is written as an accident.', run: s => {
       const t = s.npcs.tielan, vsTie = !!t?.alive && chance(s, 0.4);
-      if (vsTie) say(s, `Your opponent steps into the ring. It is ${t.name}. She does not look surprised. She looks like she asked for this.`, 'narr', 'pit');
+      if (vsTie) say(s, `Your opponent steps into the ring. It is ${t.name}. She does not look surprised. She looks like she asked for this.`);
       startFight(s, 'pitApprentice', { ...cultivatorStats(Math.max(1, layerOf(s) + randInt(s, -1, 1))), name: vsTie ? t.name : 'a bought apprentice from the east hall', npcId: vsTie ? 'tielan' : undefined });
     } },
     { id: 'no', style: 'withdraw', text: 'Refuse', run: s => { addDebt(s, 5); say(s, `"Five taels," ${nameOf(s, 'mao', 'Old Mao')} says, "for the trouble of finding someone else." He writes it down.`); back(s, 0); } },

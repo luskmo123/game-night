@@ -28,6 +28,7 @@ export const RUMORS: Record<'teashed' | 'riverfork', Rumor[]> = {
     { who: 'a monk passing through', speaker: 'monk', text: '"Hollow Bell is ash," the grey monk says, very calm. "The merchants did it. Merchants." He walks on before anyone can ask.', teaches: 'sect.blacksilk_devils', when: s => happened(s, 'hollowBellFell') && knows(s, 'sect.blacksilk') },
   ],
   riverfork: [
+    { who: 'a caravan man with white dust in his beard', speaker: 'moling', text: '"Mo Ling," he says. "Across the Bone Wind. The porters there don\'t breathe, and the pay is good, if you don\'t mind who you work beside."', teaches: 'place.moling' },
     { who: 'a docker', speaker: 'buyers', text: '"The Furnace buyers come through every few years," he says. "One copper to touch the stone. My cousin touched it at thirty. They bought him."' },
     { who: 'an old pawnbroker\'s boy', speaker: 'pawn', text: '"We had a real immortal\'s page once," he says. "Grandfather sold it for forty copper. He still talks about it."' },
     { who: 'a boatman from upriver', speaker: 'ruinsboat', text: '"The valley in the west opened again," he says. "Every sect sent its young down. My cousin\'s boy went. Thirty years ago my cousin went."', teaches: 'place.sunken_ruins', when: s => s.t < (s.world.ruinsUntil || 0) + 12 && (s.flags.ruinsOpenings || 0) > 0, weight: 3 },

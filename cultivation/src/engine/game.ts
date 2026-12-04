@@ -19,6 +19,10 @@ import '../data/scenes/core';
 import '../data/scenes/divisions';
 import '../data/scenes/aftermath';
 import '../data/scenes/chances';
+import '../data/scenes/abroad';
+import '../data/scenes/sect-sunhall';
+import '../data/scenes/sect-corpsecourt';
+import '../data/scenes/sect-hengcourt';
 import '../data/scenes/fight';
 import '../data/scenes/endings';
 import { emptyState, emptyKnowledge, ageYears, dateText, clone, type GameState } from './state';
@@ -49,7 +53,7 @@ export function reincarnate(prev: GameState, seed: number, remnantId?: string): 
   return s;
 }
 
-export const PLACE_NAMES: Record<string, string> = { village: 'Ashen Reed Village', county: 'Qingli County', riverfork: 'Riverfork City', coldpine: 'Cold Pine Sect', crimson: 'Crimson Furnace Sect', hollowbell: 'Hollow Bell Temple', blacksilk: 'Black Silk Gate', blackmarsh: 'Black Marsh Market', capital: 'Jiangyue' };
+export const PLACE_NAMES: Record<string, string> = { village: 'Ashen Reed Village', county: 'Qingli County', riverfork: 'Riverfork City', coldpine: 'Cold Pine Sect', crimson: 'Crimson Furnace Sect', hollowbell: 'Hollow Bell Temple', blacksilk: 'Black Silk Gate', blackmarsh: 'Black Marsh Market', capital: 'Jiangyue', sunfall: 'Sunfall', moling: 'Mo Ling', heng: 'Great Heng', sunhall: 'Burning Sun Hall', corpsecourt: 'Corpse Court', hengcourt: 'Heng Sword Court' };
 
 /** What the save list shows about a life (outside the game, for the player, so real names are fine). */
 export function summary(s: GameState) {

@@ -9,7 +9,8 @@ import { pendingPost, pendingDeath } from './aftermath';
 export const eyeHere = (s: GameState) => { const r = s.world.eye?.region; return !!r && (r === 'hills' ? ['village', 'county'].includes(s.location) : r === s.location); };
 
 export const HUB: Record<string, string> = { village: 'village', county: 'village', riverfork: 'riverfork',
-  coldpine: 'sect.coldpine', crimson: 'sect.crimson', hollowbell: 'sect.hollowbell', blacksilk: 'sect.blacksilk', blackmarsh: 'blackmarsh', capital: 'capital' };
+  coldpine: 'sect.coldpine', crimson: 'sect.crimson', hollowbell: 'sect.hollowbell', blacksilk: 'sect.blacksilk', blackmarsh: 'blackmarsh', capital: 'capital', sunfall: 'sunfall', moling: 'moling', heng: 'heng',
+  sunhall: 'sect.sunhall', corpsecourt: 'sect.corpsecourt', hengcourt: 'sect.hengcourt' };
 export const home = (s: GameState) => goto(s, HUB[s.location] || 'village');
 
 /** After an action that spends time: world things that reached you first, then maybe a situational event, else back to where you are. */

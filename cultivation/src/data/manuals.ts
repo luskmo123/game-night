@@ -1,6 +1,6 @@
 // Breathing methods (the first pages of a cultivation manual). Each sect teaches its own.
 import type { Element } from '../engine/state';
-export interface Manual { id: string; name: string; desc: string; grade: number; element?: Element; sect?: string }
+export interface Manual { id: string; name: string; desc: string; grade: number; element?: Element; sect?: string; taint?: number }   // taint: how much grey it pulls in (1 = normal)
 export const MANUALS: Record<string, Manual> = {
   pineBreath: { id: 'pineBreath', name: 'Cold Pine Breathing, first three layers', desc: 'Six pages of thin paper, the corners soft from a hundred thumbs. Breathe like a pine in winter: slowly, and never all the way.', grade: 1, element: 'wood', sect: 'coldpine' },
   furnaceBreath: { id: 'furnaceBreath', name: 'Furnace Breath', desc: 'A copper plate engraved with nine breaths. Each breath is meant to be taken beside a fire.', grade: 1.15, element: 'fire', sect: 'crimson' },
@@ -10,5 +10,8 @@ export const MANUALS: Record<string, Manual> = {
   graveBreath: { id: 'graveBreath', name: 'Grave-Earth Breathing', desc: 'A jade slip from a grave. The words smell of wet earth. Breathe the way roots drink.', grade: 0.9, element: 'earth' },
   clanBreath: { id: 'clanBreath', name: 'Ouyang Family Breathing, first page', desc: 'One page, copied by a servant\'s hand, with the family seal at the bottom like a warning.', grade: 0.9, element: 'water' },
   marshBreath: { id: 'marshBreath', name: 'A marsh-stall breathing page', desc: 'Grey paper, cheap ink, a drawing of a sitting man with arrows. The stall-keeper swears it works. It mostly does.', grade: 0.7 },
+  sunBreath: { id: 'sunBreath', name: 'Burning Sun Breathing', desc: 'Soldiers\' breathing: short, hot, in time with marching feet. It is built for fighting, not for living long.', grade: 1.1, element: 'fire' },
+  corpseBreath: { id: 'corpseBreath', name: 'Corpse-Qi Breathing', desc: 'You breathe as the dead would, slow and cold, and something old and grey comes in with it. It is fast. It is very fast.', grade: 1.5, element: 'water', taint: 3 },
+  hengBreath: { id: 'hengBreath', name: 'Heng Sword Court outer method', desc: 'Every Heng outer disciple learns this at twelve. In Qianyu it would found a sect.', grade: 1.5, element: 'metal' },
   tornPage: { id: 'tornPage', name: 'A torn page', desc: 'Half a page from a dead man\'s pouch. Breathing, positions, and then the tear.', grade: 0.5 },
 };

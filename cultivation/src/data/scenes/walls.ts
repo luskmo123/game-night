@@ -142,7 +142,7 @@ function contemplate(s: GameState, ok: string, fail: string, hard = 55, k: 'comp
 defineEvent({ id: 'insPine', scene: 'ins.pine', pool: 'insight', weight: 3, cooldown: 18, cond: atWallIn('coldpine') });
 defineScene({
   id: 'ins.pine',
-  enter: s => say(s, 'Snow all night. In the morning the black pines below the ledge are bent under it. You watch one branch bend lower, and lower, until you are sure it will break. It does not break. It tips, and the snow slides off, and it springs back.'),
+  enter: s => say(s, 'Snow all night. In the morning the black pines below the ledge are bent under it. You watch one branch bend lower, and lower, until you are sure it will break. It does not break. It tips, and the snow slides off, and it springs back.', 'narr', 'pinesnow'),
   choices: () => [
     { id: 'watch', style: 'observe', text: 'Sit in the snow and watch the pines until dark', hint: 'Cold. A whole day.', run: s => { pass(s, 1); if (s.dead) return; contemplate(s, 'Somewhere around dusk you understand that the branch never fought the snow. Something in the wall inside you shifts, very slightly, the way snow shifts before it slides.', 'By dark you are only cold. The branch was only a branch.'); sit(s); } },
     { id: 'work', text: 'Go back to work', run: s => { say(s, 'The stairs do not sweep themselves.'); sit(s); } },
@@ -215,7 +215,7 @@ defineScene({
 defineEvent({ id: 'insSpider', scene: 'ins.spider', pool: 'insight', weight: 3, cooldown: 18, cond: atWallIn('blacksilk') });
 defineScene({
   id: 'ins.spider',
-  enter: s => say(s, `A spider in the corner of the cellar has built its web across the door ${nameOf(s, 'nine', 'Uncle Nine')} uses. He walks through it every morning. Every night it builds it again, the same, thread for thread. You have counted seven nights.`),
+  enter: s => say(s, `A spider in the corner of the cellar has built its web across the door ${nameOf(s, 'nine', 'Uncle Nine')} uses. He walks through it every morning. Every night it builds it again, the same, thread for thread. You have counted seven nights.`, 'narr', 'spiderweb'),
   choices: () => [
     { id: 'watch', style: 'observe', text: 'Watch it build, all night', run: s => { pass(s, 1); if (s.dead) return; contemplate(s, 'It never builds the web the same way twice. It only looks the same. Around dawn you understand that you have been pushing at your wall in the same place every time.', `It builds. You watch. In the morning, ${nameOf(s, 'nine', 'Uncle Nine')} walks through it.`); sit(s); } },
     { id: 'kill', style: 'ruthless', text: 'Kill it', run: s => { say(s, 'One less thing in the house that watches you.'); sit(s); } },
@@ -225,7 +225,7 @@ defineScene({
 defineEvent({ id: 'insRiver', scene: 'ins.river', pool: 'insight', weight: 3, cooldown: 18, cond: atWallIn('village', 'county', 'riverfork') });
 defineScene({
   id: 'ins.river',
-  enter: s => say(s, 'The river ice breaks in the night. You hear it from your bed: not a crack but a long groan, then a sound like the whole world shrugging. In the morning the river is running again, carrying the ice away in pieces bigger than houses.'),
+  enter: s => say(s, 'The river ice breaks in the night. You hear it from your bed: not a crack but a long groan, then a sound like the whole world shrugging. In the morning the river is running again, carrying the ice away in pieces bigger than houses.', 'narr', 'riverice'),
   choices: () => [
     { id: 'walk', style: 'observe', text: 'Walk the bank and watch it go', run: s => { pass(s, 1); if (s.dead) return; contemplate(s, 'The ice did not break where it was thinnest. It broke where the water pushed longest. You go home and sit, and push in one place only.', 'Ice, water, mud. It is only spring.'); sit(s); } },
     { id: 'work', text: 'There is work to do', run: s => { say(s, 'Spring is work.'); sit(s); } },
@@ -250,7 +250,7 @@ defineScene({
 defineEvent({ id: 'insOld', scene: 'ins.old', pool: 'insight', weight: 4, once: true, cond: s => atWall(s) && s.char.ageMonths / 12 >= s.char.lifespan * 0.6 });
 defineScene({
   id: 'ins.old',
-  enter: s => say(s, 'You find a white hair. Then another. You sit with the two hairs on your palm for a long time, doing sums you do not like the answers to.'),
+  enter: s => say(s, 'You find a white hair. Then another. You sit with the two hairs on your palm for a long time, doing sums you do not like the answers to.', 'narr', 'whitehair'),
   choices: () => [
     { id: 'face', style: 'observe', text: 'Do the sums properly, all of them', run: s => { contemplate(s, 'Years left, layers left, walls left. The numbers do not work. Something in you goes very cold and very calm, and the wall cracks under the weight of it.', 'The numbers do not work. You put the hairs in the fire.', 45, 'daoHeart'); sit(s); } },
     { id: 'no', style: 'withdraw', text: 'Throw them in the fire', run: s => { say(s, 'They burn with a small stink. You do not think about it again until you do.'); sit(s); } },

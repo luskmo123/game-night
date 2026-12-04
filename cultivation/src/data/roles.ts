@@ -30,6 +30,16 @@ export const ROLES: Record<string, RoleDef> = {
   boxer: { title: 'the boxing teacher', original: 'Iron Arm Gao', successors: [
     { name: 'Hu Shan', sex: 'male', age: 30, trait: 'blunt', note: 'Iron Arm Gao\'s best student. He teaches the same forms in the same market, and charges the same five copper.' },
     { name: 'Second Hu', sex: 'male', age: 22, trait: 'blunt', note: 'Hu Shan\'s younger brother. He is not as good, and knows it.' }] },
+  chiyang: { title: 'the brander', original: 'Captain Chi Yang', successors: [
+    { name: 'Captain Ma Rong', sex: 'male', age: 45, trait: 'cruel', note: 'He brands deeper, and smiles while he does it.' }] },
+  pang: { title: 'the drill sergeant', original: 'Sergeant Pang', successors: [
+    { name: 'Sergeant Xu', sex: 'female', age: 38, trait: 'blunt', note: 'Sergeant Pang\'s best student. She uses his iron bowl.' }] },
+  he: { title: 'the refiner', original: 'Refiner He', successors: [
+    { name: 'Refiner Mei', sex: 'female', age: 50, trait: 'smiling', note: 'Refiner He refined herself, at the end, and Refiner Mei finished the work. Refiner He still sweeps the workshop.' }] },
+  kulou: { title: 'the master of the Court', original: 'Old Kulou', successors: [
+    { name: 'Master Bai Gu', sex: 'male', age: 300, trait: 'cold', note: 'Nobody saw him arrive. He has Old Kulou\'s chair, and Old Kulou standing behind it.' }] },
+  wei: { title: 'the steward of the Nines', original: 'Steward Wei', successors: [
+    { name: 'Steward Rong', sex: 'female', age: 60, trait: 'cold', note: 'She never learns any Nine\'s name. She says it saves time.' }] },
   teacher: { title: 'the village teacher', original: 'Teacher Cen', successors: [
     { name: 'Teacher Ji', sex: 'male', age: 28, trait: 'strict', note: 'Young, from the county, strict. He does not drink, and nobody likes him for it.' },
     { name: 'Teacher Ning', sex: 'female', age: 50, trait: 'patient', note: 'A widow who reads. The headman pays her half what he paid the men.' }] },

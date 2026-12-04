@@ -50,6 +50,7 @@ export interface Npc {
   place: string;                                 // where they usually are
   knows: Record<string, KnowledgeStatus>;        // what THEY know (never merged into the player's store)
   face?: string;                                 // portrait key, if this person has one (successors don't)
+  seenFace?: string;                             // the face the player last saw (to show it again when it changes)
   heard?: boolean;                               // the player knows they are dead
   layer?: number;                                // for cultivators: how far they have climbed (16+ = Foundation)
   growth?: number;                               // layers a year, off-screen

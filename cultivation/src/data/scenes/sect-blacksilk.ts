@@ -151,9 +151,9 @@ defineScene({
 defineEvent({ id: 'bsCellar', scene: 'bs.cellar', pool: 'sect:blacksilk', weight: 1.5, once: true });
 defineScene({
   id: 'bs.cellar',
-  enter: s => say(s, 'Deeper than the cellar there is another cellar. You are sent down with a lamp to fetch a jar. Rows of people stand along the walls, very still, in fine clothes, with their eyes open. One of them is the merchant from Willow Street.'),
+  enter: s => say(s, 'Deeper than the cellar there is another cellar. You are sent down with a lamp to fetch a jar. Rows of people stand along the walls, very still, in fine clothes, with their eyes open. One of them is the merchant from Willow Street.', 'narr', 'cellar'),
   choices: () => [
-    { id: 'jar', text: 'Fetch the jar and don\'t look again', style: 'withdraw', run: s => { say(s, 'You fetch the jar. Your hands don\'t shake until you are back upstairs.', 'narr', 'cellar'); seeTheTruth(s); back(s, 0); } },
+    { id: 'jar', text: 'Fetch the jar and don\'t look again', style: 'withdraw', run: s => { say(s, 'You fetch the jar. Your hands don\'t shake until you are back upstairs.'); seeTheTruth(s); back(s, 0); } },
     { id: 'touch', text: 'Touch the merchant\'s hand', style: 'observe', run: s => { say(s, 'It is cool and soft and there are threads under the skin, thin as hair, running up the arm to somewhere you cannot see. The fingers close, very slowly, around yours. Then open again.'); seeTheTruth(s); bump(s, 'sense', 2); bump(s, 'daoHeart', 2); back(s, 0); } },
     { id: 'ask', text: s => `Ask ${nameOf(s, 'nine', 'Uncle Nine')} who they were`, style: 'observe', run: s => { say(s, `"Customers," ${s.npcs.nine.name} says. It is the first word he has ever said to you.`); remember(s, s.npcs.nine, 'asked me', 5); seeTheTruth(s); back(s, 0); } },
   ],
@@ -231,7 +231,7 @@ defineFoe({
 defineEvent({ id: 'bsBigPrice', scene: 'bs.bigprice', pool: 'sect:blacksilk', weight: 8, once: true, cond: s => s.flags.guBigFavour === 'owed' && s.char.realm === 'foundation' && !!s.npcs.gu?.alive });
 defineScene({
   id: 'bs.bigprice',
-  enter: s => say(s, `${s.npcs.gu.name} sends for you on the first night after your fires catch. "Congratulations," she says, and means it. "Now. The Crimson Furnace keeps a ledger-keeper called ${s.npcs.mao?.name || 'Old Mao'}. He knows too much about the house's debts. He walks to the river every morning to wash his inkstone. He is old, and he has no guards, and he is in Foundation, like you. That is the price."`),
+  enter: s => say(s, `${s.npcs.gu.name} sends for you on the first night after your fires catch. "Congratulations," she says, and means it. "Now. The Crimson Furnace keeps a ledger-keeper called ${s.npcs.mao?.name || 'Old Mao'}. He knows too much about the house's debts. He walks to the river every morning to wash his inkstone. He is old, and he has no guards, and he is in Foundation, like you. That is the price."`, 'narr', 'riverbank'),
   choices: () => [
     { id: 'do', style: 'ruthless', text: 'Go to the river', hint: 'He is old. He is also not a fool.', run: s => { s.flags.guBigFavour = 'paying'; startFight(s, 'ledgerKeeper', { ...foundationStats(1, 2), npcId: 'mao' }); } },
     { id: 'refuse', style: 'mercy', text: '"No."', hint: 'Every price is paid.', run: s => {

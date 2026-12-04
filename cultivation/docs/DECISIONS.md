@@ -179,3 +179,28 @@ Schema 6: `world.eye`, `enemies`, `sect.peak`, `char.talismans`, `char.beast`, `
 - **Test `dead.test.ts`:** 300 lives; named people killed between scenes; no later choice or line may name a dead person as if alive (memory words and living successors whose names contain the dead one's are allowed).
 
 Schema 7: `npc.face`, `npc.heard`, `npc.layer`, `npc.growth`.
+
+## Update 10: changing faces, more event pictures
+
+- `FACES` in data/portraits.ts: per person, ordered rules → variant picture (age, `npc.layer`, a grudge record). `faceOf(s, n)` gives the face of now; `npc.seenFace` is what the player last saw. In `act()`, if someone's face has changed and their name appears in this action's lines, a `portrait` line "<name>, changed" is added.
+- Variants exist only for changes the simulation can produce; "god / demon / monster / sick" faces will come with the systems that cause them.
+- Fixed 9 pictures from update 6 that had been attached to a later line (or a choice) when the opening `say` ended in `),`; they are now on the scenes' openings.
+
+## Update 11: neighbour nations
+
+- New locations `sunfall` (density 0.3), `moling` (0.45), `heng` (0.7); code in data/scenes/abroad.ts. Roads: west from the capital (`world.sunfall`), east from the capital (`world.great_heng` plus a writ of 30 stones or 300 copper, free past Qi Refining), the desert from Riverfork (`place.moling`).
+- New methods: `sunBreath` (grade 1.1, Sunfall army), `corpseBreath` (grade 1.5, `taint: 3`, Mo Ling), `hengBreath` (grade 1.5, 200 stones; switching keeps 70% of qi). `Manual.taint` multiplies the grey taken in while breathing.
+- A Heng cave sets `flags.rentedVein` (the core condensing check accepts it at a density ≥ 0.8 place, so Heng counts).
+- `flags.bodyPromised` (Mo Ling): at death, the Corpse Court collects the body (line + chronicle).
+- `world.planet_grades` (tier 4) is the first rumour of the planet layer.
+- `makeName` re-rolls the given name if a person's name would equal a place ("Mo Ling").
+
+## Update 12: foreign sects
+
+- Three new sect ids live in their own files: `sunhall` (sect-sunhall.ts), `corpsecourt` (sect-corpsecourt.ts) and `hengcourt` (sect-hengcourt.ts). Each has an arrival scene, a hub, a division in `sect.peak` (fronts / workshops / duties), events, a Foundation Pill price and `desertAction`.
+- `SECT_NAME` and `OUTSIDE` in sect-common.ts: deserting a foreign sect leaves you in its own city.
+- Joining: Sunfall's `ab.enlist` → `sh.arrive`; Mo Ling's `apprentice()` → `cc.arrive`; the Heng hub's `hengGate` → `hc.arrive`. A genius root (heavenly, mutated, or dual at ≤ 20) joins Heng as an outer disciple; anyone else ≤ 35 joins as a Nine servant.
+- The old loose Sunfall `campaign` hub action was removed (campaigns now happen inside the Hall).
+- Abroad fight endings (`enemyOfficer`, `boneWalker`) keep sect members in their sect.
+- New arts: sunFist, boneHide, skinMask, hengSword. Corpse ranks come from `flags.corpsesRefined`; bodies from `flags.bodies`. `flags.soulPromised` is set if you sign twice (nothing reads it yet).
+- Five new posts with successors: chiyang, pang, he, kulou, wei.

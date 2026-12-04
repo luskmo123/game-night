@@ -8,10 +8,16 @@ import { learnHere, knowsTerm } from '../../engine/knowledge';
 import { MANUALS } from '../manuals';
 import { after } from './flow';
 
+/** Every sect's proper name, and the town you end up in if you leave it. */
+export const SECT_NAME: Record<string, string> = {
+  coldpine: 'Cold Pine Sect', crimson: 'Crimson Furnace Sect', hollowbell: 'Hollow Bell Temple', blacksilk: 'Black Silk Gate',
+  sunhall: 'Burning Sun Hall', corpsecourt: 'Corpse Court', hengcourt: 'Heng Sword Court',
+};
+const OUTSIDE: Record<string, string> = { blacksilk: 'riverfork', sunhall: 'sunfall', corpsecourt: 'moling', hengcourt: 'heng' };
 export function joinSect(s: GameState, id: string, rank: string, debt = 0) {
   s.sect = { id, rank, contribution: 0, joinedT: s.t, debt };
   s.location = id;
-  chronicle(s, `Entered the ${({ coldpine: 'Cold Pine Sect', crimson: 'Crimson Furnace Sect', hollowbell: 'Hollow Bell Temple', blacksilk: 'Black Silk Trading House' } as Record<string, string>)[id]} as a ${rank}.`);
+  chronicle(s, `Entered the ${SECT_NAME[id]} as a ${rank}.`);
 }
 /** Create a sect person (once), at that sect. */
 export function person(s: GameState, id: string, name: string, sex: Sex, age: number, role: string, trait: string, lifespan: number, sect: string) {
@@ -45,10 +51,10 @@ export function desertAction(id: string, text: string): ChoiceDef {
       }
       say(s, 'You go at night, carrying nothing that is theirs. Nobody stops you. That frightens you more than being stopped.');
       learnHere(s, 'danger.deserters', 'conversation', { npcId: 'deserter-rumour' });
-      chronicle(s, `Ran away from the ${({ coldpine: 'Cold Pine Sect', crimson: 'Crimson Furnace Sect', hollowbell: 'Hollow Bell Temple', blacksilk: 'Black Silk Gate' } as Record<string, string>)[id]}.`);
+      chronicle(s, `Ran away from the ${SECT_NAME[id]}.`);
       s.sect!.deserted = true; s.flags.deserter = id; s.sect = null;
-      s.location = id === 'blacksilk' ? 'riverfork' : (s.char.birthplace === 'Qingli County' ? 'county' : 'village');
-      if (s.world.villageBurned && s.location !== 'riverfork') s.location = 'riverfork';
+      s.location = OUTSIDE[id] || (s.char.birthplace === 'Qingli County' ? 'county' : 'village');
+      if (s.world.villageBurned && (s.location === 'village' || s.location === 'county')) s.location = 'riverfork';
       after(s, s.location === 'county' ? 'village' : s.location, 0.1);
     },
   };

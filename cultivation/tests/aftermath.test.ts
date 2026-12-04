@@ -90,3 +90,23 @@ describe('roads from mortal to cultivation', () => {
     expect([...got].sort()).toEqual(['clanBreath', 'graveBreath', 'marshBreath', 'tornPage']);
   });
 });
+
+describe('faces change with a life', () => {
+  it('a boy in silk grows up, then gains an aura; Lu Heng breaks his wall; the People tab shows the face of now', async () => {
+    const { faceOf } = await import('../src/data/portraits');
+    const s = born(21);
+    const r = { ...s.npcs.teacher, id: 'rival', name: 'Ouyang Zhen', face: 'npc-rival', layer: 5, growth: 0.6, alive: true, family: false, met: true, bornT: s.t - 14 * 12, lifespan: 150 };
+    s.npcs.rival = r;
+    expect(faceOf(s, r)).toBe('npc-rival');
+    r.bornT = s.t - 25 * 12;
+    expect(faceOf(s, r)).toBe('npc-rival-grown');
+    r.layer = 16;
+    expect(faceOf(s, r)).toBe('npc-rival-foundation');
+    expect(peoplePanel(s)).toContain('npc-rival-foundation');
+    const lu = { ...r, id: 'lu', name: 'Lu Heng', face: 'npc-lu', layer: 9 };
+    expect(faceOf(s, lu)).toBe('npc-lu');
+    lu.layer = 10; expect(faceOf(s, lu)).toBe('npc-lu-free');
+    s.enemies.push({ id: 'lu', name: 'Lu Heng', why: 'x', grudge: true, since: s.t, layer: 9, growth: 0.5, warned: false, done: false });
+    expect(faceOf(s, lu)).toBe('npc-lu-mine');
+  });
+});

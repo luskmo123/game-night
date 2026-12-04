@@ -152,14 +152,14 @@ describe('every sect can be lived in', () => {
   const terms = [...new Set(KNOWLEDGE.filter(d => d.tier >= 1).flatMap(d => d.revealsTerms || []))];
   const pattern = (t: string) => new RegExp(`\\b${t.replace(/[-]/g, '\\-')}\\b`, /^[a-z]/.test(t) && t !== 'qi' ? 'i' : '');
   const strip = (x: string) => x.replace(/"[^"]*"/g, '');
-  for (const [sect, arrive, rank] of [['coldpine', 'cp.arrive', 'servant'], ['coldpine', 'cp.arrive', 'medicine servant'], ['coldpine', 'cp.arrive', 'outer disciple'], ['crimson', 'cf.arrive', 'bought apprentice'], ['hollowbell', 'hb.arrive', 'novice'], ['blacksilk', 'bs.arrive', 'apprentice']] as const) {
+  for (const [sect, arrive, rank] of [['coldpine', 'cp.arrive', 'servant'], ['coldpine', 'cp.arrive', 'medicine servant'], ['coldpine', 'cp.arrive', 'outer disciple'], ['crimson', 'cf.arrive', 'bought apprentice'], ['hollowbell', 'hb.arrive', 'novice'], ['blacksilk', 'bs.arrive', 'apprentice'], ['sunhall', 'sh.arrive', 'recruit'], ['corpsecourt', 'cc.arrive', 'apprentice'], ['hengcourt', 'hc.arrive', 'Nine servant'], ['hengcourt', 'hc.arrive', 'outer disciple']] as const) {
     it(`${sect} (${rank}): years of life with no crash, no dead end, no unknown words`, () => {
       const bad: string[] = []; const seenScenes = new Set<string>();
       for (let seed = 1; seed <= 40; seed++) {
         let s = newGame(seed * 7717 + rank.length);
         s = act(s, 'ok', 'Gu An'); s = act(s, 'female'); s = act(s, 'reed'); s = act(s, seed % 2 ? 'farmer' : 'orphan'); s = act(s, 'mortal');
         if (seed % 3) s.char.roots = { kind: 'four', purity: { wood: 20, fire: 15, water: 10, earth: 12 } };
-        s.flags.chosenSect = sect; s.flags.chosenRank = rank; s.char.ageMonths = 14 * 12 + 3;
+        s.flags.chosenSect = sect; s.flags.chosenRank = rank; s.flags.hengRank = rank; s.char.ageMonths = 14 * 12 + 3;
         // enter through the sect's own arrival scene, as a real player would
         withAction('test:arrive', () => { (SCENES as any)[arrive].enter?.(s); }); s.scene = { id: arrive };
         const p = emptyState(seed);

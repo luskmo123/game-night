@@ -9,6 +9,7 @@ import { breathActions } from './walls';
 import { remembered } from '../../engine/enemies';
 import { capitalTravel } from './capital';
 import { pawnPage } from './chances';
+import { desertRoad } from './abroad';
 import { marshTravel } from './blackmarsh';
 import { learnHere, knows } from '../../engine/knowledge';
 import { pickRumor } from '../rumors';
@@ -49,6 +50,7 @@ defineScene({
     } },
     marshTravel,
     pawnPage,
+    desertRoad,
     capitalTravel,
     { id: 'home', text: 'Go back up the river, home', style: 'withdraw', show: s => !s.world.villageBurned, run: s => { say(s, 'Seven days against the current on a reed barge.'); pass(s, 1); if (s.dead) return; s.location = s.char.birthplace === 'Qingli County' ? 'county' : 'village'; after(s, 'village', 0.2); } },
     { id: 'year', text: 'Live a year in the city', style: 'withdraw', show: s => ageYears(s) >= 15, run: s => { coins(s, randInt(s, 20, 45)); pass(s, 12, { quiet: true }); if (s.dead) return; say(s, pick(s, ['A year of docks and noodle stalls. The city does not notice it has kept you.', 'You learn which alleys flood and which landlords lie. That is a year.'])); if (ageYears(s) % 10 === 0) chronicle(s, `Turned ${ageYears(s)} in Riverfork.`); back(s, 0.4); } },
@@ -60,9 +62,9 @@ defineScene({
 defineEvent({ id: 'rfPress', scene: 'rf.press', pool: 'riverfork', weight: 2, cooldown: 24, cond: s => ageYears(s) >= 16 && s.world.events.includes('sunfall') });
 defineScene({
   id: 'rf.press',
-  enter: s => say(s, 'Soldiers block both ends of the alley. An officer with a list reads names that are not names, only ages. "Sixteen and up. The western passes need you."'),
+  enter: s => say(s, 'Soldiers block both ends of the alley. An officer with a list reads names that are not names, only ages. "Sixteen and up. The western passes need you."', 'narr', 'press'),
   choices: () => [
-    { id: 'go', text: 'Go with them', style: 'plain', run: s => { say(s, 'A year at the passes. You see what a war looks like when people who stand on air join it on both sides. You come back with a scar and without most of the boys you went with.', 'narr', 'press'); pass(s, 12); if (s.dead) return; learnHere(s, 'world.sunfall', 'observation'); learnHere(s, 'danger.cultivators', 'experience'); if (hurt(s, randInt(s, 5, 30), 'Killed at the western passes')) return; s.char.martial += 8; chronicle(s, 'Served a year at the western passes against Sunfall.'); if (!s.char.manual && chance(s, 0.35)) { say(s, 'On the last day you rob a dead man who fell out of the sky into the mud. In his pouch, under the coins, a page of drawings: a sitting man, arrows for breath.'); if (s.char.roots.kind !== 'none') { s.char.manual = 'tornPage'; say(s, 'Back in the barracks you try it. Something cold follows your breath in.', 'warm'); chronicle(s, 'Took a breathing page from a dead man at the passes.'); } } back(s, 0); } },
+    { id: 'go', text: 'Go with them', style: 'plain', run: s => { say(s, 'A year at the passes. You see what a war looks like when people who stand on air join it on both sides. You come back with a scar and without most of the boys you went with.'); pass(s, 12); if (s.dead) return; learnHere(s, 'world.sunfall', 'observation'); learnHere(s, 'danger.cultivators', 'experience'); if (hurt(s, randInt(s, 5, 30), 'Killed at the western passes')) return; s.char.martial += 8; chronicle(s, 'Served a year at the western passes against Sunfall.'); if (!s.char.manual && chance(s, 0.35)) { say(s, 'On the last day you rob a dead man who fell out of the sky into the mud. In his pouch, under the coins, a page of drawings: a sitting man, arrows for breath.'); if (s.char.roots.kind !== 'none') { s.char.manual = 'tornPage'; say(s, 'Back in the barracks you try it. Something cold follows your breath in.', 'warm'); chronicle(s, 'Took a breathing page from a dead man at the passes.'); } } back(s, 0); } },
     { id: 'bribe', text: 'Bribe the officer (30 copper)', style: 'bargain', req: s => s.char.coins < 30 ? 'Requires: 30 copper' : null, run: s => { coins(s, -30); say(s, 'The officer finds he has miscounted your age.'); back(s, 0); } },
     { id: 'run', text: 'Go over the rooftops', style: 'withdraw', run: s => { if (check(s, stat(s, 'sense') + s.char.martial / 2, 55)) say(s, 'You know these roofs. They don\'t.'); else { say(s, 'A tile breaks. So does your ankle.'); if (hurt(s, 12, 'Fell from a Riverfork rooftop')) return; } back(s, 0); } },
   ],
@@ -89,9 +91,9 @@ defineScene({
 defineEvent({ id: 'rfTaken', scene: 'rf.taken', pool: 'riverfork', weight: 1, once: true, cond: s => ageYears(s) < 17 && !s.sect && !s.flags.deserter });
 defineScene({
   id: 'rf.taken',
-  enter: s => say(s, 'A woman in black silk stops in front of you in the fish market. She takes your chin in her fingers and turns your face to the light. "This one," she says to nobody. Two men you had not noticed are already standing on either side of you.'),
+  enter: s => say(s, 'A woman in black silk stops in front of you in the fish market. She takes your chin in her fingers and turns your face to the light. "This one," she says to nobody. Two men you had not noticed are already standing on either side of you.', 'narr', 'taken'),
   choices: () => [
-    { id: 'go', text: 'Go quietly', style: 'withdraw', run: s => { say(s, 'Nobody in the market looks up. That is the most frightening part.', 'narr', 'taken'); goto(s, 'bs.arrive'); } },
+    { id: 'go', text: 'Go quietly', style: 'withdraw', run: s => { say(s, 'Nobody in the market looks up. That is the most frightening part.'); goto(s, 'bs.arrive'); } },
     { id: 'fight', text: 'Fight', style: 'force', run: s => { if (check(s, s.char.martial + stat(s, 'luck') / 2, 75)) { say(s, 'You get an elbow into one throat and run. You leave Riverfork that night with the clothes on your back.'); s.location = s.char.birthplace === 'Qingli County' ? 'county' : 'village'; if (s.world.villageBurned) s.location = 'riverfork'; pass(s, 1); if (s.dead) return; after(s, s.location === 'riverfork' ? 'riverfork' : 'village', 0); } else { say(s, 'Something thin goes around your wrists and pulls tight. You can\'t see it. You can only feel it.'); if (hurt(s, 8, 'Taken in the fish market')) return; goto(s, 'bs.arrive'); } } },
     { id: 'scream', text: 'Scream for the watch', style: 'plain', run: s => { say(s, 'The watchman at the end of the market sees the woman in black silk, and turns, and walks away down another street.'); goto(s, 'bs.arrive'); } },
   ],

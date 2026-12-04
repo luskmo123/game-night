@@ -223,7 +223,7 @@ defineScene({
 defineEvent({ id: 'bmAuction', scene: 'bm.auction', pool: 'blackmarsh', weight: 2, cooldown: 36, cond: s => s.char.realm === 'qi' && layerOf(s) >= 9 });
 defineScene({
   id: 'bm.auction',
-  enter: s => say(s, 'A bell on the main platform. An auction, the first in three years. The last lot is brought out under a cloth, and when the cloth comes off, the whole crowd breathes in at once. A jade box. "Foundation," the auctioneer says. "One. Bidding starts at a hundred."'),
+  enter: s => say(s, 'A bell on the main platform. An auction, the first in three years. The last lot is brought out under a cloth, and when the cloth comes off, the whole crowd breathes in at once. A jade box. "Foundation," the auctioneer says. "One. Bidding starts at a hundred."', 'narr', 'auction'),
   choices: () => [
     bid(110, 0.2), bid(160, 0.5), bid(230, 0.85),
     { id: 'watch', style: 'observe', text: 'Watch who wins it, and who follows them out', run: s => {

@@ -204,3 +204,12 @@ Schema 7: `npc.face`, `npc.heard`, `npc.layer`, `npc.growth`.
 - Abroad fight endings (`enemyOfficer`, `boneWalker`) keep sect members in their sect.
 - New arts: sunFist, boneHide, skinMask, hengSword. Corpse ranks come from `flags.corpsesRefined`; bodies from `flags.bodies`. `flags.soulPromised` is set if you sign twice (nothing reads it yet).
 - Five new posts with successors: chiyang, pang, he, kulou, wei.
+
+## Update 13: the review
+
+- data/scenes/review.ts. The world clock (world.ts) sets `flags.reviewT` = greatHeng + 36 months. At that time Qianyu's fate (`flags.qianyuFate`: absorbed / spared / kept / risen) is decided from flags: `reviewChampion` or `reviewHope` while in Golden Core → `assemblyPending` (flow.after routes to `rv.assembly`); `reviewMisled` and not `reviewGuided` → spared; `reviewBribed` → 50% `reviewDelayed` (+1200 months), else absorbed. Absorption pushes `qianyuAbsorbed` to world.events.
+- Assembly score = core·8 + stage·5 + daoHeart/2 (+25 if burning 60 years of lifespan) − karma·2. Kept on check(score, 60); risen needs core ≥ 7 and check(score, 105). Failing costs 50% health, 12 months of injury and −8 dao heart.
+- Kneeling first → absorbed, plus `governor` (the tribute event gives stones and karma).
+- Consequences are once-only events: `rv.governed` (capital), `rv.children` (village), `rv.branch` (each Qianyu sect: −30% stones; stay, go east as a Nine, or leave) and `rv.kept` (sets `qianyuAncestor`). `rv.tribute` repeats every 12 months.
+- Sold soul: `die()` collects it. A deserter with `soulPromised` gets `cc.thread` (pool 'thread', checked in flow.after, ≥ 24 months apart).
+- New knowledge entry `world.grading` (tier 3, requires nation_tiers).

@@ -646,6 +646,26 @@
       "id": "ninestrial",
       "aspect": "16:9",
       "prompt": "two ragged servants fighting on an old stone terrace while young disciples in white and blue watch from above and place bets, floating mountains in the background"
+    },
+    {
+      "id": "longbreath",
+      "aspect": "16:9",
+      "prompt": "a dim ancient palace hall with tall pillars, a row of old sect leaders sitting on bare mats with nothing before them, a few cultivators standing in the cold light from a high window, empty medicine carts by the door, somber"
+    },
+    {
+      "id": "assembly",
+      "aspect": "16:9",
+      "prompt": "a vast white hall with no roof and no walls, only tall pillars and open sky, a tiny old woman holding a parasol in the centre, a lone figure standing before her while a kneeling crowd of envoys from many small nations watches from the edges"
+    },
+    {
+      "id": "province",
+      "aspect": "16:9",
+      "prompt": "an ancient Chinese city avenue with new white banners hanging from every gate, a pile of burned sect banners smoking in the square, officials in long grey hanfu robes and topknots holding bamboo ledgers, townspeople in plain robes with lowered eyes"
+    },
+    {
+      "id": "collectors",
+      "aspect": "16:9",
+      "prompt": "a covered black cart on a muddy road through grey reed marshes, children's faces at its small window, mothers standing in a line by the roadside watching it go, foreign officials in grey riding beside it"
     }
   ],
   "portraitStyle": "traditional Chinese ink wash painting (shui-mo) character portrait, xianxia, the cold, grim, cinematic mood of a dark cultivation donghua, half-length figure against a plain misty rice-paper background, ancient Chinese clothing only, nothing modern, expressive black ink brush strokes with grey washes, muted desaturated palette with only faint touches of jade green, dull gold and dried-blood red, realistic proportions, hairstyles and clothing strictly of ancient China, no modern haircuts, no buttons or zips, no bags, serious adult face drawn with care, quiet and solemn, no text, no seal stamps over the face"

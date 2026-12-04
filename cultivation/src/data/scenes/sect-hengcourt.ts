@@ -146,9 +146,9 @@ defineScene({
   id: 'hc.qianyu',
   enter: s => say(s, `${nameOf(s, 'wei', 'Steward Wei')} sends for you. "The Court is reviewing Tier Nine Qianyu," he says. "We need a Nine who knows the roads, the sects, which elders are worth keeping. You will guide the reviewers. You will be paid."`),
   choices: () => [
-    { id: 'guide', style: 'ruthless', text: 'Guide them', hint: 'Home will be "reviewed". You will be the one who showed them where.', run: s => { say(s, 'You walk the reviewers through Qianyu. They are polite. They take notes. Six months later three of the four sects no longer exist, and the fourth pays tribute to Heng.', 'death'); s.char.stones += 60; s.char.karma += 2; s.sect!.contribution += 60; chronicle(s, 'Guided Great Heng\'s reviewers through Qianyu.'); back(s, 0); } },
+    { id: 'guide', style: 'ruthless', text: 'Guide them', hint: 'Home will be "reviewed". You will be the one who showed them where.', run: s => { say(s, 'You walk the reviewers through Qianyu. They are polite. They take notes. Six months later three of the four sects no longer exist, and the fourth pays tribute to Heng.', 'death'); s.char.stones += 60; s.char.karma += 2; s.sect!.contribution += 60; s.flags.reviewGuided = true; chronicle(s, 'Guided Great Heng\'s reviewers through Qianyu.'); back(s, 0); } },
     { id: 'lie', style: 'deceive', text: 'Guide them, badly, on purpose', hint: 'Heng is not stupid.', run: s => {
-      if (check(s, s.char.learning + stat(s, 'luck') / 2, 65)) { say(s, 'You take them up the wrong valleys and through the poorest towns. Their report says Qianyu is not worth absorbing. You have never been so proud of being poor.', 'warm'); bump(s, 'daoHeart', 5); }
+      if (check(s, s.char.learning + stat(s, 'luck') / 2, 65)) { say(s, 'You take them up the wrong valleys and through the poorest towns. Their report says Qianyu is not worth absorbing. You have never been so proud of being poor.', 'warm'); bump(s, 'daoHeart', 5); s.flags.reviewMisled = true; }
       else { say(s, 'On the fourth day the senior reviewer stops and looks at you. "Nines," he says, tiredly, and writes something down. You are a Nine servant again, at the bottom, for good.'); s.sect!.rank = 'Nine servant'; s.sect!.contribution = 0; }
       back(s, 0);
     } },

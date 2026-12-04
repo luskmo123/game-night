@@ -23,6 +23,7 @@ import '../data/scenes/abroad';
 import '../data/scenes/sect-sunhall';
 import '../data/scenes/sect-corpsecourt';
 import '../data/scenes/sect-hengcourt';
+import '../data/scenes/review';
 import '../data/scenes/fight';
 import '../data/scenes/endings';
 import { emptyState, emptyKnowledge, ageYears, dateText, clone, type GameState } from './state';

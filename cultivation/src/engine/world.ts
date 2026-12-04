@@ -50,6 +50,17 @@ export function worldYear(s: GameState) {
   maybe('sunfall', 8);
   maybe('hollowBellFell', 10, 'sectWar');
   maybe('greatHeng', 10);
+  // the review (data/scenes/review.ts): three years after the envoys, Qianyu is weighed
+  if (happened(s, 'greatHeng') && !s.flags.qianyuFate) {
+    s.flags.reviewT ??= s.t + 36;
+    if (s.t >= s.flags.reviewT && !s.flags.assemblyPending) {
+      if ((s.flags.reviewChampion || s.flags.reviewHope) && s.char.realm === 'core' && !s.dead) s.flags.assemblyPending = true;
+      else if (s.flags.reviewMisled && !s.flags.reviewGuided) s.flags.qianyuFate = 'spared';
+      else if (s.flags.reviewBribed && !s.flags.reviewDelayed && rand(s) < 0.5) { s.flags.reviewDelayed = true; s.flags.reviewT += 1200; }
+      else s.flags.qianyuFate = 'absorbed';
+      if (s.flags.qianyuFate === 'absorbed') s.world.events.push('qianyuAbsorbed');
+    }
+  }
   // the Eye (WORLD_BIBLE §7.4): somewhere, once in a long while, the sky opens and looks
   if (!s.world.eye) {
     const when = (s.flags.eyeAge ??= 28 + Math.floor(rand(s) * 30));

@@ -163,6 +163,7 @@ export function die(s: GameState, cause: string, line?: string) {
   say(s, line || `You die. ${cause}.`, 'death');
   chronicle(s, `Died at ${ageYears(s)}. ${cause}.`);
   if (s.flags.bodyPromised) { say(s, 'Three days later, a cheerful woman with stitches across her throat comes for the body, as promised. It walks home with her.', 'death'); chronicle(s, 'The Corpse Court of Mo Ling collected the body, as promised.'); }
+  if (s.flags.soulPromised) { say(s, 'Your soul does not get far. Something tied to the back of it pulls, gently, west, and down into the rock under Mo Ling. Somebody there is pleased.', 'death'); chronicle(s, 'The Corpse Court collected the soul, as signed.'); }
   s.epitaph = epitaphFor(s, cause);
   s.scene = { id: 'death' };
 }

@@ -12,6 +12,7 @@ import { after } from './flow';
 import { breathActions } from './walls';
 import { ouyangService } from './chances';
 import { westPass, hengRoad } from './abroad';
+import { REVIEW_ACTIONS } from './review';
 
 const back = (s: GameState, p = 0.3) => after(s, 'capital', p);
 
@@ -55,7 +56,7 @@ defineScene({
       pass(s, 1); back(s, 0.2);
     } },
     ouyangService,
-    westPass, hengRoad,
+    westPass, hengRoad, ...REVIEW_ACTIONS,
     ...breathActions(['The air in the capital is thin and full of incense. You breathe anyway, in a rented room over a tea house.'], 'The air in a city is thin. Three months.'),
     { id: 'rest', text: 'Rest', show: s => s.char.health < s.char.maxHealth * 0.7, run: s => { say(s, 'An inn with clean sheets. It costs a week of wages.'); coins(s, -3); s.char.health = Math.min(s.char.maxHealth, s.char.health + 6); pass(s, 1); back(s, 0.1); } },
     { id: 'leave', style: 'withdraw', text: 'Take a boat back west to Riverfork', run: s => { pass(s, 1); if (s.dead) return; s.location = 'riverfork'; after(s, 'riverfork', 0.2); } },

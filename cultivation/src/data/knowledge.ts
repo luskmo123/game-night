@@ -78,6 +78,8 @@ export const KNOWLEDGE: KnowledgeDef[] = [
     text: { rumor: 'Mo Ling is ruled by something called the Corpse Court. Devil cultivators, people say, and they do not deny it.', believed: 'The Corpse Court refines the dead into servants. They are cheerful about it, and they never lie.', confirmed: 'I have stood in the workshops of the Corpse Court.' } },
   { id: 'sect.hengcourt', tier: 3, section: 'places', name: 'Heng Sword Court', isTrue: true,
     text: { rumor: 'In Great Heng there is a sword sect whose outer disciples would be elders anywhere else.', believed: 'The Heng Sword Court takes people from lower nations only as servants. "Nines", they call us.', confirmed: 'I have lived in the Nines\' quarter of the Heng Sword Court.' } },
+  { id: 'world.grading', tier: 3, section: 'world', name: 'the Grading Assembly', isTrue: true, requires: ['world.nation_tiers'],
+    text: { rumor: 'They say a nation is graded by the strongest person in it, and nothing else.', believed: 'A nation is what its strongest person is. When the strongest dies, the nation can be taken.', confirmed: 'I have seen the Grading Assembly. Nations are weighed there like rice, one person at a time.' } },
   { id: 'world.planet_grades', tier: 4, section: 'world', isTrue: true, requires: ['world.nation_tiers'],
     text: { rumor: 'Someone said that even the whole land, the whole world we stand on, is graded. Grade Three, they said. By whom?', believed: 'Our world is graded the way nations are. Somewhere there are others.', confirmed: 'Our world is one of many, and not a good one.' } },
   { id: 'world.great_heng', tier: 3, section: 'world', name: 'Great Heng', isTrue: true, requires: ['world.nation_tiers'],

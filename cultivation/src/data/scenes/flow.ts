@@ -22,6 +22,10 @@ export function after(s: GameState, pool?: string, p = 0.3) {
   if (s.flags.eyePending === 'present') { delete s.flags.eyePending; goto(s, 'eye.rain'); return; }
   if (s.flags.eyePending === 'away' && eyeHere(s)) { delete s.flags.eyePending; goto(s, 'eye.after'); return; }
   // you are back where someone you knew lived: you find out they are gone, and who holds their post now
+  // the Grading Assembly: you said you would stand for Qianyu, and the day has come
+  if (s.flags.assemblyPending && !s.flags.qianyuFate && !s.combat) { goto(s, 'rv.assembly'); return; }
+  // the soul you sold to the Corpse Court: the thread is tested now and then
+  if (p > 0 && s.flags.soulPromised && s.flags.deserter === 'corpsecourt' && !s.sect && s.t - (s.flags.threadT || 0) >= 24 && rollEvent(s, 'thread', 0.2)) return;
   if (pendingPost(s)) { goto(s, 'news.post'); return; }
   if (pendingDeath(s)) { goto(s, 'news.death'); return; }
   // people who remember you: the rumour first, then the knock on the door, or the gift

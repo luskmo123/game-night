@@ -104,6 +104,8 @@ function begin(s: GameState) {
     scholar: () => { learnHere(s, 'world.immortals', 'book', { itemId: 'old-almanac' }); learnHere(s, 'world.immortals_take', 'book', { itemId: 'county-annals' }); },
     hunter: () => learnHere(s, 'danger.wolves', 'experience'),
   } as Record<string, () => void>)[b.id]?.();
+  // remember which entries came from childhood (and how sure), so the Journal can say so
+  s.flags.childhood = Object.fromEntries(Object.values(s.knowledge.records).map(r => [r.id, r.status]));
   // what a child already knows goes into the Journal quietly, not into the story
   s.log = s.log.filter(l => l.k !== 'journal');
   for (const r of Object.values(s.knowledge.records)) r.seen = true;

@@ -726,6 +726,31 @@
       "id": "corpsemountains",
       "aspect": "16:9",
       "prompt": "endless grey hills made of ancient grave mounds and tombstones, dead trees growing from graves, open stone tomb doors, a lone figure with a lantern walking among them, no birds, oppressive mist"
+    },
+    {
+      "id": "homecoming",
+      "aspect": "16:9",
+      "prompt": "a traveller in a worn robe standing at the gate of a reed-thatched farmhouse in a marsh village after many years, a grey-haired figure in the doorway holding a broom, a big old willow, children peeking from behind a wall"
+    },
+    {
+      "id": "festival",
+      "aspect": "16:9",
+      "prompt": "a lantern festival on a river dike in a poor reed village at night, paper lanterns floating over the marsh, a rope wrestling ring with villagers, an opera stage of planks, warm glowing light"
+    },
+    {
+      "id": "feud",
+      "aspect": "16:9",
+      "prompt": "a small earthen dam blocking an irrigation channel between rice fields in the dry season, an old farmer and his three sons sitting on it eating melon, one field green and the other yellow"
+    },
+    {
+      "id": "bandits",
+      "aspect": "16:9",
+      "prompt": "twelve mounted bandits with a red-sashed leader waiting at the end of a dike outside a reed village at dusk, villagers with hoes gathered at the gate, tense"
+    },
+    {
+      "id": "kneel",
+      "aspect": "16:9",
+      "prompt": "village elders in their best robes kneeling in the mud outside a simple farmhouse door, offering bowls and a chicken, a figure standing in the doorway in shadow, reverent and afraid"
     }
   ],
   "portraitStyle": "traditional Chinese ink wash painting (shui-mo) character portrait, xianxia, the cold, grim, cinematic mood of a dark cultivation donghua, half-length figure against a plain misty rice-paper background, ancient Chinese clothing only, nothing modern, expressive black ink brush strokes with grey washes, muted desaturated palette with only faint touches of jade green, dull gold and dried-blood red, realistic proportions, hairstyles and clothing strictly of ancient China, no modern haircuts, no buttons or zips, no bags, serious adult face drawn with care, quiet and solemn, no text, no seal stamps over the face"

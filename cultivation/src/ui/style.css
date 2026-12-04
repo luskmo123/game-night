@@ -127,6 +127,7 @@ h1, h2, h3 { font-family: var(--head); font-weight: 600; letter-spacing: .04em; 
 .jentry.believed .jst { color: var(--gold); }
 .jentry.rumor .jt { color: var(--bone2); }
 .jentry.false .jt { text-decoration: line-through; color: var(--muted); }
+.jentry .jkid { font-size: 11px; font-style: italic; color: var(--muted); margin-left: 4px; }
 .jentry .jnew { font-size: 11px; color: #000; background: var(--gold); border-radius: 8px; padding: 0 6px; }
 .jentry .jnote { color: var(--warm); font-size: 14px; margin-top: 3px; }
 .jentry .jbtn { position: absolute; right: 0; top: 4px; padding: 1px 6px; font-size: 12px; opacity: 0; }

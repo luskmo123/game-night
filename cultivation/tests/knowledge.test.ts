@@ -180,6 +180,18 @@ describe('every sect can be lived in', () => {
   }
 });
 
+describe('the journal says what you grew up with', () => {
+  it('childhood entries are tagged, and the tag goes when the entry changes', async () => {
+    const { journalList } = await import('../src/ui/render');
+    let s = newGame(11); s = act(s, 'ok', 'Gu An'); s = act(s, 'female'); s = act(s, 'reed'); s = act(s, 'farmer'); s = act(s, 'mortal');
+    const html = journalList(s);
+    expect(html).toContain('grew up hearing'); expect(html).toContain('grew up knowing');
+    withAction('t', () => learnIn(s, 'place.capital', { type: 'experience', actionId: 't' }));
+    const capital = journalList(s).split('data-k="').find(x => x.startsWith('place.capital'))!;
+    expect(capital).not.toContain('grew up');
+  });
+});
+
 describe('the journal can be searched', () => {
   it('search, status filter and folded sections', async () => {
     const { journalList, emptyFilter } = await import('../src/ui/render');

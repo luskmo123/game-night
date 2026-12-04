@@ -1,4 +1,5 @@
 // Where a life goes after an action that spends time. Kept apart from the scenes so any scene file can use it.
+import { noticeHome } from './home';
 import { goto } from '../../engine/core';
 import type { GameState } from '../../engine/state';
 import { rollEvent } from '../../engine/events';
@@ -16,6 +17,9 @@ export const home = (s: GameState) => goto(s, HUB[s.location] || 'village');
 /** After an action that spends time: world things that reached you first, then maybe a situational event, else back to where you are. */
 export function after(s: GameState, pool?: string, p = 0.3) {
   if (s.dead) return;
+  noticeHome(s);
+  // home after years away: who waited, and who grew up without you
+  if (s.flags.homecoming && !s.combat) { goto(s, 'fam.home'); return; }
   if (s.flags.raidPending === 'present' && (s.location === 'village' || s.location === 'county')) { delete s.flags.raidPending; goto(s, 'ev.raid'); return; }
   if (s.flags.raidPending === 'away' && (s.location === 'village' || s.location === 'county')) { delete s.flags.raidPending; goto(s, 'ev.ashes'); return; }
   // the Eye opened over where you are, or over home while you were away

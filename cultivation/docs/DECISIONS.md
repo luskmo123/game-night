@@ -222,3 +222,12 @@ Schema 7: `npc.face`, `npc.heard`, `npc.layer`, `npc.growth`.
 - Rogue roads to a Foundation Pill: master alchemist (three herbs of 60+ years, 30 stones, a year; 20% furnace explosion; check vs 95), trading house (3000 copper at Black Marsh), minister (steal the court's box).
 - The old capital `office` action was removed; the official career's "Serve the court" replaces it.
 - `bountyMark` flees at 12% hp; `foeFled` pays half. Targets are your layer −2 to +1 (+2 once feared).
+
+## Update 15: a home that lives
+
+- data/scenes/home.ts. `noticeHome` (called at the start of flow.after) records `flags.lastHomeT`. Returning after ≥ 96 months with a spouse or children sets `flags.homecoming` and adds to `flags.awayYears`; flow then routes straight to `fam.home` (forced, not a roll). Waiting depends on the spouse's opinion ≥ 40; otherwise their role becomes 'remarried'.
+- Per-child flags live in `flags['kid:<id>:<thing>']` (tested, wed, grand, resent, touched, climbed). A child with roots gets npc.layer and growth, so the yearly npcsClimb moves them on; the sect sets place 'coldpine'.
+- Root chance at the test: 0.2, +0.15 if you have roots, +0.2 if you saved them with qi.
+- `fam.last` triggers once the spouse's age ≥ max(58, lifespan − 3). Staying gives +6 dao heart; leaving gives −6 and `flags.regretSpouse` (for later heart demons).
+- Village events: vil.festival, vil.feud and vil.zhao (`flags.zhaoFeud`), vil.bandits (`flags.villageGuardian`), vil.headman and vil.headyear (`flags.headman`), vil.immortal (Foundation+, `flags.villageImmortal`; a taken disciple becomes an NPC with a layer).
+- Childhood knowledge: creation stores `flags.childhood` = {id: status}. The journal tags an entry 'grew up hearing' or 'grew up knowing' while its status still matches.

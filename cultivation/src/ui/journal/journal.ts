@@ -5,6 +5,8 @@ import { journalView } from '../../engine/knowledge';
 import { esc } from '../render';
 
 const STATUS_WORD: Record<string, string> = { rumor: 'They say', believed: 'I believe', confirmed: 'I know', false: 'I was wrong' };
+/** Entries the character grew up with, still exactly as they were learned in childhood. */
+const childhood = (s: GameState, id: string, status: string) => s.flags.childhood?.[id] === status;
 export interface JournalFilter { q: string; status: '' | 'rumor' | 'believed' | 'confirmed' | 'false'; folded: string[] }
 export const emptyFilter = (): JournalFilter => ({ q: '', status: '', folded: [] });
 
@@ -28,7 +30,7 @@ export function journalList(s: GameState, f: JournalFilter = emptyFilter()) {
     shown += entries.length;
     const open = words.length > 0 || !f.folded.includes(g.title);
     return `<div class="jsec"><button class="label jhead" data-jsec="${esc(g.title)}">${open ? '▾' : '▸'} ${esc(g.title)} <span class="jcount">${entries.length}</span></button>${open ? entries.map(e =>
-      `<div class="jentry ${e.status}${e.isNew ? ' new' : ''}" data-k="${esc(e.id)}"><span class="jst">${STATUS_WORD[e.status]}</span>${e.isNew ? '<span class="jnew">new</span>' : ''}
+      `<div class="jentry ${e.status}${e.isNew ? ' new' : ''}" data-k="${esc(e.id)}"><span class="jst">${STATUS_WORD[e.status]}</span>${e.isNew ? '<span class="jnew">new</span>' : ''}${childhood(s, e.id, e.status) ? `<span class="jkid">${e.status === 'confirmed' ? 'grew up knowing' : 'grew up hearing'}</span>` : ''}
         <div class="jt">${highlight(e.text, words)}</div>${e.note ? `<div class="jnote">✎ ${highlight(e.note, words)}</div>` : ''}<button class="jbtn" data-note="${esc(e.id)}">✎ note</button></div>`).join('') : ''}</div>`;
   }).join('');
   return shown ? html : '<p class="muted">Nothing in the journal matches that.</p>';

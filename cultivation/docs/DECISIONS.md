@@ -45,3 +45,35 @@ Newest at the bottom of each phase.
 **Pictures**
 - Illustrations are generated **once**, offline, with Replicate (`npm run images`), and shipped as `.webp` files in `public/img/`. Nothing is generated while people play.
 - The shared ink-wash style text lives in `tools/image-prompts.json`. The game works without any pictures; a missing picture simply doesn't show.
+
+## Update 2 — No main story, knowledge earned by action, four sects
+
+**No story progress anywhere**
+- Removed the "end of the written road" scene. No chapter or act flags exist. The test in Qingli is a world event with its own date (`world.testT`, about 14 years 1–4 months after birth). It happens whether or not the player goes, and the "go to the test" choice only appears to someone who has heard about it (tea shed, family) and only in its month.
+- A small yearly world simulation (`engine/world.ts`) moves the default timeline: the old one in the capital dies (about year 25 ± 3), the sects go to war, Sunfall crosses the passes (about 30 ± 4), Hollow Bell is destroyed (about 45 ± 5). Each date drifts per world. Raids on the village get likelier once there is war. The simulation never teaches anything; the player hears of events only by acting.
+
+**Knowledge**
+- Built `engine/knowledge.ts` exactly as specified in KNOWLEDGE §12. Two engine guards: every choice runs inside `withAction(actionId)`, and `time.pass` runs inside `asTick()`, where `learn()` throws. A unit test proves that 100 years of time adds nothing.
+- "Independent" word sources are counted by speaker: the same gossip from the same person twice counts once.
+- Tier 4+ needs two independent strong sources, at least one of them observation or experience (KNOWLEDGE §4: "2–3 independent confirmations").
+- Terms only unlock on Confirmed, as the spec says. The narrator may still quote someone saying a word the character doesn't know yet; quoted speech is how the character first hears words. The render test strips quotes before checking.
+- Plant "roots" are ordinary words; only "spiritual root" is a restricted term. Proper names are case-sensitive ("black silk" cloth is fine, "Black Silk" the house is not).
+- The People tab lists NPCs the player has met (`npc.met`). Facts *about* people go in the knowledge store.
+- At birth, what a child already knows is learned silently during the creation action (Journal only, no story lines), so the opening isn't flooded.
+- The status panel shows only Name, Age, Health, Coins and Where. Later lines unlock through knowledge: white stones → "spirit stones", the stone's colours → the root's name, the cold inside → Qi Refining layers, pill poison, sect and merit. The lifespan is never shown to a mortal.
+
+**Openings and lives**
+- Each background has its own first scene, and three of them can change the whole direction of a life: the orphan can go with the monk (Hollow Bell) or down the river (Riverfork), the merchant child can go to the trading house (Black Silk), and the hunter's child can follow the light (the wounded stranger).
+- Riverfork City is a second mortal home. Lives reach it by running away, deserting, the village burning, or choice.
+- A torn page taken from the wounded stranger lets someone with a root cultivate alone, at half speed, in thin air.
+
+**Sects (each in its own file, each with its own tone)**
+- Cold Pine: servants, medicine servants and outer disciples; merit; extortion by seniors; "firewood" pill tests; Lu Heng's arc (gentle senior brother archetype).
+- Crimson Furnace: everything is debt in taels with 20% interest every new year; alchemy skill; buyers inspect apprentices; debtors are sold to mines.
+- Hollow Bell: no shouting, no beatings; soul harvesting in the lower hall; novices "called" and turned into bells; the temple burns if the world timeline reaches it.
+- Black Silk: a merchant front; poison tasting builds resistance; deliveries that kill; "a finger or a friend" price; corpse puppets in the deep cellar.
+- Desertion is always possible. A hidden check decides whether they catch you; if they don't, you're marked as a deserter.
+
+**Cultivation (first slice)**
+- Monthly gain = 10 × root speed × manual grade × element fit × place density × poison × injury × comprehension. Walls at layers 3, 6, 9 and 12 can't be broken by sitting alone (insight events come later), so for now every life stops at layer 3. Pills add qi and poison; poison fades by 0.5 a month.
+- The realm name "Qi Refining" appears only after the character has heard it *and* broken a layer.

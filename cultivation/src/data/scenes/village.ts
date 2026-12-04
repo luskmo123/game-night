@@ -1,27 +1,38 @@
-// Mortal life in the village: the standing actions (6–12 per location, NPCS_AND_CHOICES B3).
-import { defineScene, goto, check, bump, hurt, coins, living, remember, type ChoiceDef } from '../../engine/core';
-import { say, ageYears, type GameState } from '../../engine/state';
+// Mortal life at home (village or the county back lanes). Standing actions, 6–12 per place.
+// Events are chosen by situation (place, age, season, family, what you know), never by story progress.
+import { defineScene, goto, check, bump, hurt, coins, living, remember, meet, type ChoiceDef } from '../../engine/core';
+import { say, ageYears, chronicle, type GameState } from '../../engine/state';
 import { pick, randInt, chance } from '../../engine/rng';
 import { pass } from '../../engine/time';
 import { rollEvent } from '../../engine/events';
+import { cultivate } from '../../engine/cultivation';
+import { learnHere, knows, hasUnlock } from '../../engine/knowledge';
 import { bgById } from '../backgrounds';
 import { HERBS } from '../herbs';
-import { rumorFor } from '../rumors';
+import { pickRumor } from '../rumors';
 
-/** After any action that spends time: fixed timeline events first, then maybe a random event, else back home. */
-export function after(s: GameState, pool: 'village' | 'hills' = 'village', p = 0.3) {
+export const HUB: Record<string, string> = { village: 'village', county: 'village', riverfork: 'riverfork',
+  coldpine: 'sect.coldpine', crimson: 'sect.crimson', hollowbell: 'sect.hollowbell', blacksilk: 'sect.blacksilk' };
+export const home = (s: GameState) => goto(s, HUB[s.location] || 'village');
+
+/** After an action that spends time: world things that reached you first, then maybe a situational event, else back to where you are. */
+export function after(s: GameState, pool?: string, p = 0.3) {
   if (s.dead) return;
-  if (!s.flags.recruitDone && s.char.ageMonths >= 14 * 12 + 2) { s.flags.recruitDone = true; goto(s, 'rec.notice'); return; }
-  if (rollEvent(s, pool, p)) return;
-  goto(s, 'village');
+  if (s.flags.raidPending === 'present' && (s.location === 'village' || s.location === 'county')) { delete s.flags.raidPending; goto(s, 'ev.raid'); return; }
+  if (s.flags.raidPending === 'away' && (s.location === 'village' || s.location === 'county')) { delete s.flags.raidPending; goto(s, 'ev.ashes'); return; }
+  if (rollEvent(s, pool || (s.location === 'county' ? 'village' : s.location), p)) return;
+  home(s);
 }
 
 const adult = (s: GameState) => ageYears(s) >= 16;
-const famLiving = (s: GameState) => living(s, n => n.family);
+const famLiving = (s: GameState) => living(s, n => n.family && n.place !== 'gone');
 const sweet = (s: GameState) => s.npcs.sweetheart;
+export const placeWord = (s: GameState) => (s.location === 'county' ? 'the back lanes' : 'the village');
+const testWindow = (s: GameState) => s.t >= s.world.testT - 1 && s.t <= s.world.testT && !s.flags.wentToTest;
 
-export const VILLAGE_ACTIONS: ChoiceDef[] = [
+export const HOME_ACTIONS: ChoiceDef[] = [
   { id: 'work', text: s => bgById(s.char.background).work.label + (adult(s) && s.char.background !== 'orphan' ? ' (a full share now)' : ''),
+    show: s => !s.flags.familyGone,
     run: s => {
       const w = bgById(s.char.background).work;
       say(s, pick(s, w.text));
@@ -33,23 +44,35 @@ export const VILLAGE_ACTIONS: ChoiceDef[] = [
       if (w.stat && chance(s, 0.12)) bump(s, w.stat, 1);
       pass(s, 1); after(s);
     } },
+  { id: 'labour', text: 'Hire yourself out for day labour', show: s => !!s.flags.familyGone,
+    run: s => { say(s, pick(s, ['You carry other people\'s rice for other people\'s coin.', 'You dig a ditch for the headman. He pays late and short.'])); coins(s, randInt(s, 2, 5)); pass(s, 1); after(s); } },
   { id: 'train', text: 'Train your body on the dike path', hint: 'Stones on your back, until you cannot stand.',
     run: s => {
       say(s, pick(s, ['You run the dike with a sack of river stones. Twice you fall into the mud. The third time you do not.',
-        'You punch the old willow until your knuckles bleed, the way the travelling boxer did last spring.',
-        'You hold a horse stance until your legs stop feeling like legs.']));
+        'You punch the old willow until your knuckles bleed.', 'You hold a horse stance until your legs stop feeling like legs.']));
       s.char.martial = Math.min(100, s.char.martial + 2);
       if (chance(s, 0.15)) bump(s, 'constitution', 1);
-      if (chance(s, 0.08)) { say(s, 'Something in your shoulder tears with a wet sound.'); hurt(s, 8, 'Torn by training'); }
+      if (chance(s, 0.08)) { say(s, 'Something in your shoulder tears with a wet sound.'); if (hurt(s, 8, 'Torn by training')) return; }
       pass(s, 1); after(s);
     } },
-  { id: 'study', text: s => s.char.background === 'scholar' ? 'Study with your father' : 'Sit at the back of Teacher Cen\'s class (2 copper)',
-    show: s => s.npcs.teacher?.alive || s.char.background === 'scholar',
-    req: s => s.char.background !== 'scholar' && s.char.coins < 2 ? 'Requires: 2 copper' : null,
+  { id: 'boxer', text: 'Train under Iron Arm Gao in the Qingli market (5 copper)', style: 'force',
+    show: s => knows(s, 'people.boxer'), req: s => s.char.coins < 5 ? 'Requires: 5 copper' : null,
     run: s => {
-      if (s.char.background !== 'scholar') coins(s, -2);
+      coins(s, -5);
+      const g = meet(s.npcs.boxer) || addBoxer(s);
+      say(s, pick(s, [`${g.name} makes you hit a sandbag until your wrists swell. "Again," he says. "Again."`, `${g.name} throws you twenty times. The twenty-first time you land on your feet. He nods once.`, `"Fists are for the weak," ${g.name} says. "The strong use whatever is in reach." He hits you with a stool.`]));
+      s.char.martial = Math.min(100, s.char.martial + 4); remember(s, g, 'trained', 3);
+      learnHere(s, 'people.boxer', 'experience'); learnHere(s, 'place.qingli', 'observation');
+      if (chance(s, 0.1)) { say(s, 'He hits too hard once. You hear a rib.'); if (hurt(s, 9, 'Killed in training')) return; }
+      pass(s, 1); after(s);
+    } },
+  { id: 'study', text: s => s.char.background === 'scholar' && s.npcs.father?.alive ? 'Study with your father' : 'Sit at the back of Teacher Cen\'s class (2 copper)',
+    show: s => !!(s.npcs.teacher?.alive || (s.char.background === 'scholar' && s.npcs.father?.alive)),
+    req: s => !(s.char.background === 'scholar' && s.npcs.father?.alive) && s.char.coins < 2 ? 'Requires: 2 copper' : null,
+    run: s => {
+      if (!(s.char.background === 'scholar' && s.npcs.father?.alive)) { coins(s, -2); meet(s.npcs.teacher); }
       say(s, pick(s, ['Characters on a slate. Teacher Cen hits the boy next to you for sleeping. Then he hits you for watching.',
-        'You learn the names of the Nine Graded Nations. Qianyu is last on the list. Teacher Cen does not pretend otherwise.',
+        'You learn the names of the provinces. Ours is last on the list. Teacher Cen does not pretend otherwise.',
         'A text about the duties of children to parents. You copy it twice. Something stays.']));
       s.char.learning = Math.min(100, s.char.learning + 2);
       if (chance(s, 0.15)) bump(s, 'comprehension', 1);
@@ -65,12 +88,14 @@ export const VILLAGE_ACTIONS: ChoiceDef[] = [
           `${n.name} is ill for a week. You carry water and cook badly. ${n.sex === 'female' ? 'She' : 'He'} eats it anyway.`,
           `You walk to the market with ${n.name}. Nothing is bought. Something is shared.`]), 'warm');
         for (const f of fam) remember(s, f, 'spent a month at home', 4);
+        // family talk is how a child hears about the world
+        if (s.t >= s.world.testT - 6 && s.t <= s.world.testT && chance(s, 0.6)) { say(s, `${n.name} says, not looking at you: "The mountain people are coming to Qingli to look at the children. Before the new moon."`); learnHere(s, 'event.recruitment', 'conversation', { npcId: n.id, trusted: true }); }
       }
       if (chance(s, 0.2)) bump(s, 'daoHeart', 1);
       pass(s, 1); after(s);
     } },
   { id: 'sweet', text: s => `Find ${sweet(s).name} by the river`,
-    show: s => sweet(s)?.alive && s.flags.metSweet && !s.flags.married,
+    show: s => !!(sweet(s)?.alive && sweet(s).met && !s.flags.married && sweet(s).place === s.location),
     run: s => {
       const n = sweet(s);
       say(s, pick(s, [`${n.name} is washing clothes at the flat stones. You help. You are bad at it. ${n.sex === 'female' ? 'She' : 'He'} laughs at you once, quietly.`,
@@ -82,8 +107,7 @@ export const VILLAGE_ACTIONS: ChoiceDef[] = [
   { id: 'hills', text: 'Gather herbs in the low hills', hint: 'Wolves come down in the cold months.',
     run: s => {
       say(s, pick(s, ['You climb into the low hills with a basket and a knife.', 'Mist on the hill path. You go anyway.']));
-      const found = check(s, s.char.stats.sense + s.char.stats.luck / 4, 55);
-      if (found) {
+      if (check(s, s.char.stats.sense + s.char.stats.luck / 4, 55)) {
         const h = pick(s, HERBS);
         const years = h.rare && chance(s, 0.15) ? randInt(s, 50, 120) : randInt(s, 3, 20);
         s.char.herbs.push({ name: h.name, years, value: Math.round(h.value * (1 + years / 20)) });
@@ -92,26 +116,61 @@ export const VILLAGE_ACTIONS: ChoiceDef[] = [
       pass(s, 1);
       after(s, 'hills', 0.28);
     } },
-  { id: 'sell', text: s => `Carry ${s.char.herbs.length} herb${s.char.herbs.length === 1 ? '' : 's'} to the Qingli County market`,
+  { id: 'sell', text: s => `Carry ${s.char.herbs.length} herb${s.char.herbs.length === 1 ? '' : 's'} to the Qingli herb shop`,
     show: s => s.char.herbs.length > 0,
     run: s => {
       const total = s.char.herbs.reduce((n, h) => n + h.value, 0);
       const cut = check(s, s.char.learning + s.char.stats.luck / 2, 50) ? 1 : 0.7;
       const got = Math.round(total * cut);
-      say(s, cut === 1 ? `The herb shop in Qingli gives you ${got} copper. You count it twice on the road home.` : `The herb shop keeper sniffs your roots and offers ${got} copper. You know it is less than they are worth. You take it.`);
-      if (s.char.herbs.some(h => h.years >= 50)) say(s, 'The keeper looks at the old root for a long time, then at your face. You leave quickly.', 'sys');
+      learnHere(s, 'place.qingli', 'observation');
+      say(s, cut === 1 ? `The herb shop gives you ${got} copper. You count it twice on the road home.` : `The keeper sniffs your roots and offers ${got} copper. You know it is less than they are worth. You take it.`);
+      if (s.char.herbs.some(h => h.years >= 50)) {
+        say(s, 'The keeper looks at the old root for a long time, then at your face.');
+        learnHere(s, 'item.old_herbs', 'observation');
+        if (!hasUnlock(s, { kind: 'choice', choiceTag: 'hide_wealth' }) && chance(s, 0.5)) {
+          say(s, 'Two men from the shop follow you out of town. On the empty stretch of road past the ferry, they stop following and start running.');
+          coins(s, -Math.floor(got * 0.8)); if (hurt(s, 8, 'Robbed on the county road')) return;
+          learnHere(s, 'danger.greed', 'experience');
+        }
+      }
       s.char.herbs = []; coins(s, got);
       pass(s, 1); after(s);
     } },
-  { id: 'tea', text: 'Listen to the talk at the tea shed',
-    run: s => { say(s, rumorFor(s)); if (chance(s, 0.1)) bump(s, 'sense', 1); pass(s, 1); after(s, 'village', 0.35); } },
-  { id: 'sky', text: 'Look up at the night sky',
-    show: s => (s.cooldowns.sky || 0) <= s.t,
+  { id: 'tea', text: s => s.location === 'county' ? 'Listen to the talk in the teahouse' : 'Listen to the talk at the tea shed',
+    run: s => {
+      const r = pickRumor(s, 'teashed');
+      say(s, `${r.who[0].toUpperCase()}${r.who.slice(1)}: ${r.text}`);
+      if (r.teaches) learnHere(s, r.teaches, 'rumor', { npcId: `talk:${r.speaker}` });
+      if (chance(s, 0.1)) bump(s, 'sense', 1);
+      pass(s, 1); after(s, undefined, 0.35);
+    } },
+  { id: 'sky', text: 'Look up at the night sky', show: s => (s.cooldowns.sky || 0) <= s.t,
     run: s => { s.cooldowns.sky = s.t + 12; goto(s, 'ev.nightSky'); } },
+  { id: 'test', text: 'Walk to Qingli County with the other children, for the test', style: 'plain',
+    show: s => knows(s, 'event.recruitment') && testWindow(s),
+    hint: 'The mountain people look at children and take some away.',
+    run: s => { s.flags.wentToTest = true; goto(s, 'rec.square'); } },
+  { id: 'riverfork', text: 'Leave home for Riverfork City', style: 'withdraw', hint: 'A week on a reed barge. Nobody there knows you.',
+    show: s => knows(s, 'place.riverfork') && ageYears(s) >= 13,
+    run: s => {
+      for (const n of famLiving(s)) remember(s, n, 'left for Riverfork', -5, 2);
+      say(s, 'You go down the river on a reed barge, carrying its cargo for your passage. Seven days. Then roofs, more than you can count, and the smell of a thousand cooking fires.');
+      pass(s, 1); if (s.dead) return;
+      s.location = 'riverfork'; learnHere(s, 'place.riverfork', 'observation'); chronicle(s, 'Left home for Riverfork City.');
+      after(s, 'riverfork', 0.2);
+    } },
+  { id: 'page', text: 'Try to follow the drawings on the torn page', style: 'special', show: s => !!s.flags.tornPage && !s.char.manual,
+    run: s => {
+      if (s.char.roots.kind === 'none') { say(s, 'You sit the way the drawing sits. You breathe the way the arrows go. Nothing happens. Nothing will ever happen. You understand that, finally, in the middle of a month of trying.'); bump(s, 'daoHeart', 2); }
+      else { s.char.manual = 'tornPage'; say(s, 'You sit the way the drawing sits. You breathe the way the arrows go. On the ninth night, something cold follows your breath in.'); learnHere(s, 'world.cultivators', 'book', { itemId: 'torn-page' }); }
+      pass(s, 1); after(s, undefined, 0.2);
+    } },
+  { id: 'cultivate', text: 'Sit somewhere nobody looks and breathe the way the page shows (a season)', show: s => !!s.char.manual && s.char.roots.kind !== 'none', hint: 'Alone. Slow. The air here is thin.',
+    run: s => { cultivate(s, 3); if (s.dead) return; after(s, undefined, 0.3); } },
   { id: 'rest', text: 'Rest and let the wound close', show: s => s.char.health < s.char.maxHealth * 0.7,
-    run: s => { say(s, 'You lie on the straw and listen to the rain.'); s.char.health = Math.min(s.char.maxHealth, s.char.health + 6); pass(s, 1); after(s, 'village', 0.15); } },
+    run: s => { say(s, 'You lie on the straw and listen to the rain.'); s.char.health = Math.min(s.char.maxHealth, s.char.health + 6); pass(s, 1); after(s, undefined, 0.15); } },
   { id: 'marry', text: s => `Ask ${sweet(s).name} to marry you`, style: 'mercy',
-    show: s => !!(sweet(s)?.alive && s.flags.metSweet && !s.flags.married && !s.flags.joinedSect && ageYears(s) >= 17),
+    show: s => !!(sweet(s)?.alive && sweet(s).met && !s.flags.married && sweet(s).place === s.location && ageYears(s) >= 17),
     req: s => sweet(s).opinion < 55 ? `Requires: ${sweet(s).name} to trust you more` : null,
     run: s => goto(s, 'ev.marriage') },
   { id: 'year', text: 'Live quietly for a year', style: 'withdraw', hint: 'Time moves. The world does not wait for you.',
@@ -119,7 +178,12 @@ export const VILLAGE_ACTIONS: ChoiceDef[] = [
     run: s => quietYear(s) },
 ];
 
-defineScene({ id: 'village', choices: () => VILLAGE_ACTIONS });
+defineScene({ id: 'village', choices: () => HOME_ACTIONS });
+
+function addBoxer(s: GameState) {
+  s.npcs.boxer = { id: 'boxer', name: 'Iron Arm Gao', sex: 'male', role: 'boxer', bornT: s.t - 46 * 12, lifespan: 66, alive: true, opinion: 0, fear: 0, memories: [], trait: 'blunt', family: false, met: true, place: 'county', knows: {} };
+  return s.npcs.boxer;
+}
 
 function quietYear(s: GameState) {
   const before = new Set(living(s, () => true).map(n => n.id));
@@ -130,8 +194,12 @@ function quietYear(s: GameState) {
   say(s, pick(s, ['A year goes by the way water goes through reeds.', 'Planting, harvest, tax, winter. The year closes like a door.', 'Nothing happens that anyone will remember. That is a kind of luck.']));
   say(s, `You earn ${earned} copper over the year.`, 'sys');
   const gone = [...before].filter(id => !s.npcs[id].alive);
+  for (const id of gone) if (s.npcs[id].family || s.npcs[id].met) say(s, `${s.npcs[id].name} is dead. ${s.npcs[id].deathCause}.`, 'death');
   if (!gone.length && famLiving(s).length) say(s, 'Everyone you love is still alive. You do not think to be grateful.', 'warm');
   for (const n of famLiving(s)) remember(s, n, 'a year at home', 2);
-  if (s.flags.married) { const kids = living(s, n => n.role === 'child'); if (chance(s, kids.length ? 0.15 : 0.35) && kids.length < 4) goto(s, 'ev.child'); else after(s, 'village', 0.4); return; }
-  after(s, 'village', 0.4);
+  if (s.flags.married) { const kids = living(s, n => n.role === 'child'); if (chance(s, kids.length ? 0.15 : 0.35) && kids.length < 4) { goto(s, 'ev.child'); return; } }
+  if (s.world.testHeld && !s.flags.wentToTest && !s.flags.heardTestOver) { s.flags.heardTestOver = true; say(s, 'Somewhere in that year, the mountain people came to Qingli and went away again. You hear about it afterwards, the way you hear about weather in another county.'); }
+  chronicleYear(s);
+  after(s, undefined, 0.4);
 }
+const chronicleYear = (s: GameState) => { if (ageYears(s) % 10 === 0) chronicle(s, `Turned ${ageYears(s)} at home.`); };

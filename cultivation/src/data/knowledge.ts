@@ -1,0 +1,155 @@
+// Every learnable fact (docs/KNOWLEDGE_AND_DISCOVERY.md §12.2). Static content only.
+// Journal text is in the character's own voice and changes with the status.
+export type KnowledgeTier = 0 | 1 | 2 | 3 | 4 | 5;
+export type JournalSection = 'people' | 'places' | 'cultivation' | 'dangers' | 'mysteries' | 'items' | 'world';
+export type Unlock =
+  | { kind: 'ui_label'; target: string }
+  | { kind: 'choice'; choiceTag: string }
+  | { kind: 'recipe'; recipeId: string }
+  | { kind: 'travel'; locationId: string }
+  | { kind: 'price_insight'; itemId: string }
+  | { kind: 'npc_insight'; npcId: string }
+  | { kind: 'breakthrough_bonus'; realm: string; amount: number };
+
+export interface KnowledgeDef {
+  id: string;
+  tier: KnowledgeTier;
+  section: JournalSection;
+  name?: string;                    // the real name, shown by displayName() once confirmed
+  text: { rumor: string; believed: string; confirmed: string; false?: string };
+  isTrue: boolean;
+  unlocks?: Unlock[];
+  requires?: string[];
+  revealsTerms?: string[];
+  experienceOnly?: boolean;
+  mystery?: boolean;                // opens a "Things I Don't Understand" hook when first learned
+}
+
+const same = (t: string) => ({ rumor: t, believed: t, confirmed: t });
+
+export const KNOWLEDGE: KnowledgeDef[] = [
+  // ---------- places ----------
+  { id: 'place.village', tier: 0, section: 'places', name: 'Ashen Reed Village', isTrue: true, revealsTerms: ['Ashen Reed Village'], unlocks: [{ kind: 'travel', locationId: 'village' }],
+    text: same('Ashen Reed Village. Eighty households, a dike, the grey marsh. Where I was born.') },
+  { id: 'place.qingli', tier: 0, section: 'places', name: 'Qingli County', isTrue: true, revealsTerms: ['Qingli County'], unlocks: [{ kind: 'travel', locationId: 'county' }],
+    text: { rumor: 'Qingli County town. Two days on the road. People say it has a wall and a magistrate.', believed: 'Qingli County town, two days away. There is a market, a herb shop, a magistrate.', confirmed: 'Qingli County. I have walked its lanes. Everything there costs money, even water.' } },
+  { id: 'place.riverfork', tier: 0, section: 'places', name: 'Riverfork City', isTrue: true, revealsTerms: ['Riverfork City'], unlocks: [{ kind: 'travel', locationId: 'riverfork' }],
+    text: { rumor: 'Riverfork City, down the river. A real city, they say. More people than you can count.', believed: 'Riverfork City, a week downriver. Docks, warehouses, thieves.', confirmed: 'Riverfork City. I have slept in its alleys. Nobody there remembers a face for long.' } },
+  { id: 'place.capital', tier: 0, section: 'places', name: 'Jiangyue', isTrue: true,
+    text: { rumor: 'The capital, Jiangyue, where the emperor lives. Nobody I know has seen it.', believed: 'Jiangyue, the capital. Far to the east.', confirmed: 'Jiangyue. I have seen its walls.' } },
+  { id: 'place.north', tier: 0, section: 'places', isTrue: true,
+    text: { rumor: 'The mountains in the north. Nobody goes there. Nobody says why.', believed: 'The northern mountains. The immortals live there, people say.', confirmed: 'The northern mountains. I have been there.' } },
+  { id: 'place.black_marsh', tier: 2, section: 'places', name: 'Black Marsh Market', isTrue: true,
+    text: { rumor: '"Black Marsh Market." The disciples say it like a dirty word. Somewhere people like them buy and sell without a sect watching.', believed: 'Black Marsh Market: a town for those without a sect. Cheap goods. Bodies outside the gate.', confirmed: 'Black Marsh Market. I have been. I did not stay long.' } },
+
+  // ---------- the world ----------
+  { id: 'world.dynasty', tier: 0, section: 'world', name: 'Qianyu', isTrue: true, revealsTerms: ['Qianyu'],
+    text: same('We live in the Qianyu Dynasty. The emperor is far away. The magistrate is close.') },
+  { id: 'world.immortals', tier: 1, section: 'world', isTrue: true, mystery: true,
+    text: { rumor: 'They say immortals live in the mountains, drink dew, fly on swords, and never die.', believed: 'Immortals are real. Too many people say the same thing.', confirmed: 'They are real. I have seen one with my own eyes. A man stood on the air.' } },
+  { id: 'world.immortals_take', tier: 1, section: 'world', isTrue: true,
+    text: { rumor: 'They say the immortals come down sometimes and take children away.', believed: 'The immortals take children. Families light lamps for them, not knowing whether to be proud or to grieve.', confirmed: 'They take children. They took me, or they took the ones beside me.' } },
+  { id: 'world.cultivators', tier: 2, section: 'world', name: 'cultivator', isTrue: true, revealsTerms: ['cultivator', 'cultivation'], requires: ['world.immortals'],
+    text: { rumor: 'They do not call themselves immortals. The word is "cultivators".', believed: 'Cultivators. That is their word. They are not immortal. They only live long.', confirmed: 'Cultivators. They are not immortal. I have seen one die.' } },
+  { id: 'world.four_sects', tier: 2, section: 'world', isTrue: true,
+    text: { rumor: '"Four Sects," the disciple said, as if everyone knew. Four sects own this whole country.', believed: 'Four sects divide the country between them: Cold Pine, Crimson Furnace, Hollow Bell, Black Silk.', confirmed: 'Four sects. I have stood inside one and seen how they hate the others.' } },
+  { id: 'world.ancestor', tier: 2, section: 'world', isTrue: true,
+    text: { rumor: 'They say the strongest immortal in the land is four hundred and eighty years old and dying, and cities are taxed to keep him breathing.', believed: 'An old one at the top of everything is dying. When he dies, they say, the sects will go to war.', confirmed: 'The old one is dead. I saw what came after.' } },
+  { id: 'world.ancestor_dead', tier: 2, section: 'world', isTrue: true, requires: ['world.ancestor'],
+    text: { rumor: 'Bells rang in the capital for nine days. They say the old one is dead.', believed: 'The old one is dead. Everyone is waiting to see who strikes first.', confirmed: 'The old one is dead. I have seen the sects at each other\'s throats.' } },
+  { id: 'world.sunfall', tier: 2, section: 'world', name: 'Sunfall', isTrue: true,
+    text: { rumor: 'There is a country called Sunfall beyond the western passes. They say it wants us.', believed: 'Sunfall is coming. Soldiers say it, refugees say it.', confirmed: 'Sunfall came. I saw it with my own eyes.' } },
+  { id: 'world.nation_tiers', tier: 3, section: 'world', isTrue: true, requires: ['world.cultivators'],
+    text: { rumor: 'I heard an elder say "Tier Nine" about our country, the way you would say "beggar".', believed: 'Countries are graded, like grain. Ours is at the bottom.', confirmed: 'I have seen what a higher country is. We are nothing.' } },
+  { id: 'world.qi_thinning', tier: 3, section: 'world', isTrue: true, requires: ['cult.qi'],
+    text: { rumor: 'An old disciple says the air held more of the cold stuff when his master was young. Everyone says that about everything.', believed: 'The cold in the air is thinning, year by year. The old ones all say it.', confirmed: 'It is thinning. I can feel it.' } },
+
+  { id: 'event.recruitment', tier: 1, section: 'world', isTrue: true,
+    text: { rumor: 'They say the people from the mountain are coming to Qingli to look at the children again.', believed: 'The mountain people are coming to Qingli County to test the children. Soon.', confirmed: 'I have seen the test with my own eyes: the platform, the black stone, the children in rows.' } },
+  { id: 'people.boxer', tier: 0, section: 'people', isTrue: true,
+    text: { rumor: 'A travelling boxer called Iron Arm Gao teaches in the Qingli market for coin. He breaks bricks with his forearm.', believed: 'Iron Arm Gao teaches fighting in Qingli, if you can pay.', confirmed: 'Iron Arm Gao. I have trained under him. His forearm is real.' } },
+
+  // ---------- the sects (each learned by going near them) ----------
+  { id: 'sect.coldpine', tier: 1, section: 'places', name: 'Cold Pine Sect', isTrue: true, revealsTerms: ['Cold Pine Sect', 'Cold Pine'],
+    text: { rumor: 'People talk about "the Cold Pine". Immortals on seven grey peaks to the north.', believed: 'The Cold Pine Sect. They are the ones who come to test the children.', confirmed: 'The Cold Pine Sect. Seven peaks, black pines, long stairs. I have stood at the gate.' } },
+  { id: 'sect.crimson', tier: 1, section: 'places', name: 'Crimson Furnace Sect', isTrue: true, revealsTerms: ['Crimson Furnace Sect', 'Crimson Furnace'],
+    text: { rumor: 'Somewhere there is a mountain of chimneys where the immortals make medicine. "Crimson Furnace", the pedlars call it.', believed: 'The Crimson Furnace Sect. Rich. They buy children who have something inside them.', confirmed: 'The Crimson Furnace. A hundred chimneys and a ledger for every breath.' } },
+  { id: 'sect.hollowbell', tier: 1, section: 'places', name: 'Hollow Bell Temple', isTrue: true, revealsTerms: ['Hollow Bell Temple', 'Hollow Bell'],
+    text: { rumor: 'Monks in grey from "Hollow Bell" walk the roads begging. They say they pray for the dead.', believed: 'Hollow Bell Temple. Monks who take orphans and the sick.', confirmed: 'Hollow Bell Temple. I have heard its bell from inside. It does not sound like other bells.' } },
+  { id: 'sect.blacksilk', tier: 1, section: 'places', name: 'Black Silk Gate', isTrue: true, revealsTerms: ['Black Silk Gate', 'Black Silk'],
+    text: { rumor: 'The Black Silk Trading House in Riverfork sells silk, tea and medicine. They take apprentices.', believed: 'Black Silk. Merchants with too much money and very quiet servants.', confirmed: 'The Black Silk Gate. I have seen the cellar.' } },
+  { id: 'sect.blacksilk_merchants', tier: 1, section: 'world', isTrue: false,
+    text: { rumor: 'The Black Silk people are only merchants. Rich, careful merchants.', believed: 'Black Silk is a merchant house, nothing more.', confirmed: 'Black Silk is a merchant house.', false: 'Black Silk are only merchants. I believed that once.' } },
+  { id: 'sect.blacksilk_devils', tier: 3, section: 'dangers', isTrue: true, requires: ['sect.blacksilk'],
+    text: { rumor: 'A drunk at the docks swore the Black Silk people poison those who owe them. Then he stopped talking and left.', believed: 'Black Silk kills for money and calls it trade.', confirmed: 'Black Silk is no merchant house. I have carried their gifts. I have seen who died of them.' } },
+  { id: 'sect.hollowbell_souls', tier: 3, section: 'dangers', isTrue: true, requires: ['sect.hollowbell'],
+    text: { rumor: 'A novice whispered that the criminals brought to the lower hall are never buried.', believed: 'Something happens to the evil ones they "release". The bell rings wrong afterwards.', confirmed: 'They do not release the souls. They keep them. I have seen it.' } },
+  { id: 'sect.firewood', tier: 2, section: 'dangers', isTrue: true, requires: ['sect.coldpine'],
+    text: { rumor: '"Firewood for the furnace," the elder said about us. Nobody will explain it.', believed: 'The weak-rooted servants are given new pills to test. Some do not wake.', confirmed: 'Firewood. I know what it means now. I have swallowed it.' } },
+  { id: 'sect.crimson_debt', tier: 2, section: 'dangers', isTrue: true, requires: ['sect.crimson'],
+    text: { rumor: 'They say the Crimson Furnace never gives anything. They lend.', believed: 'Every pill, every meal, every night under their roof is written in a ledger with my name.', confirmed: 'The debt only grows. I have watched them sell an apprentice who could not pay.' } },
+
+  // ---------- cultivation ----------
+  { id: 'cult.root', tier: 1, section: 'cultivation', name: 'spiritual root', isTrue: true, revealsTerms: ['spiritual root'],
+    text: { rumor: 'They test children with a stone. They are looking for something inside us. They call it a "root".', believed: 'There is something inside some people that the immortals want. A "root". The stone shows it.', confirmed: 'A spiritual root. I have watched the stone light up for some and stay dark for others.' } },
+  { id: 'cult.my_root', tier: 1, section: 'cultivation', isTrue: true, experienceOnly: true, requires: ['cult.root'],
+    text: same('I put my hand on the stone. I know what it showed.') },
+  { id: 'cult.root_grades', tier: 2, section: 'cultivation', isTrue: true, requires: ['cult.root'], revealsTerms: ['pseudo root', 'heavenly root'],
+    text: { rumor: '"Five elements is fodder. One element is heaven-sent." The disciples rank people by the colours in the stone.', believed: 'Roots have grades. The fewer the colours, the faster you climb. The more, the slower.', confirmed: 'Roots have grades, and the grade decides almost everything. I have seen it.' } },
+  { id: 'cult.qi', tier: 2, section: 'cultivation', name: 'qi', isTrue: true, experienceOnly: true, revealsTerms: ['qi'],
+    text: same('If I breathe the way the page says, something cold gathers below my navel. They call it qi.') },
+  { id: 'cult.qi_refining', tier: 2, section: 'cultivation', name: 'Qi Refining', isTrue: true, requires: ['cult.qi'], revealsTerms: ['Qi Refining'], unlocks: [{ kind: 'ui_label', target: 'realm' }],
+    text: { rumor: '"Layer three of Qi Refining, he\'s nothing." The first step has layers.', believed: 'The first step is called Qi Refining. It has many layers. Most people never climb many.', confirmed: 'Qi Refining. I broke a layer myself. It felt like a dam giving way.' } },
+  { id: 'cult.foundation', tier: 2, section: 'cultivation', name: 'Foundation Establishment', isTrue: true, requires: ['cult.qi_refining'], revealsTerms: ['Foundation Establishment', 'Foundation'],
+    text: { rumor: '"Foundation." The disciples bow lower to someone who has it. Above Qi Refining, they say.', believed: 'Foundation Establishment comes after Qi Refining. Those who reach it do not walk on the ground.', confirmed: 'Foundation Establishment. I have seen one walk on nothing, and every disciple on the peak kneel.' } },
+  { id: 'cult.golden_core', tier: 3, section: 'cultivation', name: 'Golden Core', isTrue: true, requires: ['cult.foundation'],
+    text: { rumor: 'Above Foundation, someone said, is a "core". Only the old one in the capital has one.', believed: 'There is something above Foundation. A golden core. It might as well be the moon.', confirmed: 'A Golden Core. I have felt one.' } },
+  { id: 'cult.pill_poison', tier: 2, section: 'cultivation', isTrue: true, requires: ['cult.qi'], unlocks: [{ kind: 'ui_label', target: 'toxicity' }],
+    text: { rumor: 'The old servants say pills leave something behind. "The furnace leaves ash in you."', believed: 'Pills help, then they poison. Too many and the body turns grey.', confirmed: 'Pills leave poison in the body. I can feel mine, heavy under the ribs.' } },
+  { id: 'cult.bottleneck', tier: 2, section: 'cultivation', isTrue: true, experienceOnly: true, requires: ['cult.qi'],
+    text: same('There are walls. You can fill yourself to bursting and the next layer will not come. Time alone does not break them.') },
+
+  // ---------- items ----------
+  { id: 'item.white_stone', tier: 1, section: 'mysteries', isTrue: true, mystery: true,
+    text: same('The immortal held a small white stone as if it were warm. What was it?') },
+  { id: 'item.spirit_stone', tier: 2, section: 'items', name: 'spirit stone', isTrue: true, revealsTerms: ['spirit stone', 'spirit stones'], unlocks: [{ kind: 'ui_label', target: 'stones' }],
+    text: { rumor: 'The white stones are "spirit stones". Cultivators pay with them instead of silver.', believed: 'Spirit stones are their money. A single one is worth more than a farm, people say.', confirmed: 'Spirit stones. I have held one. It is warm, and the cold inside me drinks from it.' } },
+  { id: 'item.old_herbs', tier: 1, section: 'items', isTrue: true,
+    text: { rumor: 'They say an old root is worth more than a young one, the way old wine is.', believed: 'Herb age matters. A hundred-year root is not ten ten-year roots.', confirmed: 'Old roots are worth a great deal. I have seen a shopkeeper\'s face change.' } },
+  { id: 'item.thousand_ginseng', tier: 0, section: 'items', isTrue: false,
+    text: { rumor: 'A thousand-year ginseng can raise the dead. Everyone knows the story.', believed: 'There are thousand-year roots, somewhere.', confirmed: 'There are thousand-year roots.', false: 'Pedlars sell "thousand-year ginseng". It is a carrot and tea dye.' } },
+
+  // ---------- dangers ----------
+  { id: 'danger.wolves', tier: 0, section: 'dangers', isTrue: true,
+    text: { rumor: 'Wolves come down from the hills in the cold months.', believed: 'The north slope has wolves. Everyone knows someone who was bitten.', confirmed: 'I have met a wolf in the hills. I know how calm their eyes are.' } },
+  { id: 'danger.cultivators', tier: 1, section: 'dangers', isTrue: true, requires: ['world.immortals'],
+    text: { rumor: 'People say you must kneel when the immortals pass, or they kill you without looking.', believed: 'Do not stand in front of those who fly. Everyone says the same.', confirmed: 'They do not even look. I was in the way, and that was enough.' } },
+  { id: 'danger.greed', tier: 1, section: 'dangers', isTrue: true,
+    text: { rumor: 'Never show what you have. Even in the village they say it.', believed: 'Showing something valuable makes people follow you.', confirmed: 'Showing what you have makes people follow you home. I learned it the hard way.' }, unlocks: [{ kind: 'choice', choiceTag: 'hide_wealth' }] },
+  { id: 'danger.pedlars', tier: 0, section: 'dangers', isTrue: true,
+    text: { rumor: 'Pedlars lie. Everyone says it, and everyone buys from them.', believed: 'Pedlars lie.', confirmed: 'Pedlars lie. I paid to learn it.' } },
+  { id: 'danger.poison', tier: 2, section: 'dangers', isTrue: true, experienceOnly: true,
+    text: same('Some tea tastes faintly of almonds. Some does not, and is worse. My tongue has learned the difference.') },
+  { id: 'danger.seniors', tier: 1, section: 'dangers', isTrue: true,
+    text: { rumor: 'The servants whisper that seniors take what they want from juniors.', believed: 'Juniors pay. That is how the peak works.', confirmed: 'Seniors take. I have paid, and I know their faces.' } },
+  { id: 'danger.deserters', tier: 2, section: 'dangers', isTrue: true,
+    text: { rumor: 'They say servants who run from a sect are hunted down.', believed: 'Nobody leaves a sect without permission. Those who do are brought back, or not brought back.', confirmed: 'They hunt those who leave. I know. I left.' } },
+
+  // ---------- mysteries ----------
+  { id: 'mystery.sky_saying', tier: 0, section: 'mysteries', isTrue: true, mystery: true,
+    text: same('"Don\'t look up too long. The sky looks back." The old people say it. Nobody can tell me why.') },
+  { id: 'mystery.still_star', tier: 1, section: 'mysteries', isTrue: true, mystery: true,
+    text: same('All the stars turn through the night except one, low in the north. It does not move. Why does a star not move?') },
+  { id: 'mystery.kneeling_dead', tier: 1, section: 'mysteries', isTrue: true, mystery: true,
+    text: same('I found a dried corpse kneeling, facing east. When I turned it, its face stayed turned east, as if its neck refused.') },
+  { id: 'mystery.looked_back', tier: 1, section: 'mysteries', isTrue: true, mystery: true, experienceOnly: true,
+    text: same('When the light crossed the sky, I did not kneel. For a moment I felt it look back at me, the way a man looks at an ant he has decided not to step on.') },
+  { id: 'mystery.grey_stone', tier: 1, section: 'mysteries', isTrue: true, mystery: true,
+    text: same('The dying beggar held a flat grey stone carved with half a character. Half of what?') },
+];
+
+export const KNOW: Record<string, KnowledgeDef> = Object.fromEntries(KNOWLEDGE.map(k => [k.id, k]));
+export const SECTION_TITLE: Record<JournalSection, string> = {
+  people: 'People I Know', places: "Places I've Heard Of", cultivation: 'Cultivation', dangers: 'Things That Can Kill Me',
+  mysteries: "Things I Don't Understand", items: 'Things I Carry and Covet', world: 'The World, As I Understand It',
+};

@@ -117,3 +117,18 @@ h1, h2, h3 { font-family: var(--head); font-weight: 600; letter-spacing: .04em; 
   .scene-img { height: 170px; }
 }
 .topbar { gap: 6px; justify-content: flex-end; padding: 10px 0 0; }
+
+/* ---------- journal ---------- */
+.line.journal { color: #a9c7b7; font-size: 15.5px; font-style: italic; border-left: 2px solid var(--jade); padding-left: 10px; }
+.jsec { margin-bottom: 10px; }
+.jentry { padding: 7px 0 7px; border-bottom: 1px dotted var(--line); font-size: 15px; position: relative; }
+.jentry .jst { font-size: 11px; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); margin-right: 6px; }
+.jentry.confirmed .jst { color: var(--jade); }
+.jentry.believed .jst { color: var(--gold); }
+.jentry.rumor .jt { color: var(--bone2); }
+.jentry.false .jt { text-decoration: line-through; color: var(--muted); }
+.jentry .jnew { font-size: 11px; color: #000; background: var(--gold); border-radius: 8px; padding: 0 6px; }
+.jentry .jnote { color: var(--warm); font-size: 14px; margin-top: 3px; }
+.jentry .jbtn { position: absolute; right: 0; top: 4px; padding: 1px 6px; font-size: 12px; opacity: 0; }
+.jentry:hover .jbtn { opacity: .8; }
+@media (hover: none) { .jentry .jbtn { opacity: .6; } }

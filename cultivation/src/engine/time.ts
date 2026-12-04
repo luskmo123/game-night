@@ -2,14 +2,20 @@
 import { say, ageYears, npcAge, type GameState } from './state';
 import { rand, chance, pick } from './rng';
 import { die, npcDies, living } from './core';
+import { asTick } from './knowledge';
+import { worldYear } from './world';
 
 /** Advance time month by month. Stops early if the player dies. Returns months actually passed. */
 export function pass(s: GameState, months: number, opts: { quiet?: boolean } = {}): number {
   let done = 0;
-  for (let i = 0; i < months && !s.dead; i++) {
-    s.t += 1; s.char.ageMonths += 1; s.playMonths += 1; done++;
-    monthTick(s, opts.quiet === true);
-  }
+  // pure time passage: the knowledge engine refuses to learn anything inside a tick
+  asTick(() => {
+    for (let i = 0; i < months && !s.dead; i++) {
+      s.t += 1; s.char.ageMonths += 1; s.playMonths += 1; done++;
+      monthTick(s, opts.quiet === true);
+      if (s.t % 12 === 0) worldYear(s);
+    }
+  });
   return done;
 }
 
@@ -19,6 +25,9 @@ function monthTick(s: GameState, quiet: boolean) {
   if (c.injuredMonths > 0) c.injuredMonths -= 1;
   const healRate = c.injuredMonths > 0 ? 1 : 3 + Math.floor(c.stats.constitution / 25);
   c.health = Math.min(c.maxHealth, c.health + healRate);
+  // pill poison fades slowly on its own
+  if (c.toxicity > 0) c.toxicity = Math.max(0, c.toxicity - 0.5);
+  if (c.toxicity >= 80 && chance(s, 0.05)) { c.health = Math.max(1, c.health - 5); if (!quiet) say(s, 'Your skin has a grey sheen. In the mornings you cough something dark.'); }
   // winter is hard on the poor
   if ((s.t % 12) === 11 && c.coins < 3 && c.background === 'orphan' && chance(s, 0.25)) {
     c.health = Math.max(1, c.health - 8);

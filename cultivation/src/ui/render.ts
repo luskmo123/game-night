@@ -1,0 +1,71 @@
+// Pure HTML renderers for the game screen (no DOM access here, so they can be tested).
+// Rule (KNOWLEDGE §7): the status panel starts with Name, Age, Health, Coins and Location only,
+// and grows as Confirmed knowledge unlocks labels. Unknown things are described, never named.
+import { ageYears, npcAge, type GameState, type Npc } from '../engine/state';
+import { isConfirmed, hasUnlock, displayName, knowsTerm } from '../engine/knowledge';
+import { realmText } from '../data/realms';
+import { ROOT_INFO } from '../data/roots';
+import { qiNeed } from '../engine/cultivation';
+import { rootLight } from '../data/scenes/recruit';
+
+export const esc = (s: unknown) => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
+
+const PLACE: Record<string, [string, string]> = {
+  village: ['place.village', 'the village'], county: ['place.qingli', 'the county town'], riverfork: ['place.riverfork', 'the city downriver'],
+  coldpine: ['sect.coldpine', 'the seven grey peaks'], crimson: ['sect.crimson', 'the mountain of chimneys'],
+  hollowbell: ['sect.hollowbell', 'the temple in the mist'], blacksilk: ['sect.blacksilk', 'the trading house'],
+};
+export const placeName = (s: GameState, id = s.location) => { const p = PLACE[id]; return p ? displayName(s, p[0], p[1]) : id; };
+const ORD = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth', 'eleventh', 'twelfth', 'thirteenth', 'fourteenth', 'fifteenth'];
+
+/** The left panel. Every line beyond the first five is gated by Confirmed knowledge. */
+export function statusPanel(s: GameState) {
+  const c = s.char, age = ageYears(s);
+  if (!c.background) return `<h2>${esc(c.name || '…')}</h2><div class="muted">Not yet born</div>`;
+  const rows: string[] = [];
+  const row = (k: string, v: string) => rows.push(`<div class="row"><span>${esc(k)}</span><b>${esc(v)}</b></div>`);
+  // --- the five basics
+  let html = `<h2>${esc(c.name)}</h2>${s.mode === 'seeker' ? '<span class="badge seeker">Dao Seeker</span>' : ''}
+    <div class="label">Age</div><div>${age}</div>
+    <div class="label">Health</div><div>${c.health} / ${c.maxHealth}${c.injuredMonths ? ' <span class="muted">· hurt</span>' : ''}</div>
+    <div class="bar hp"><i style="width:${100 * c.health / c.maxHealth}%"></i></div>`;
+  row('Coins', `${c.coins} copper`);
+  row('Where', placeName(s));
+  // --- grows with knowledge
+  if (c.stones > 0) row(hasUnlock(s, { kind: 'ui_label', target: 'stones' }) ? 'Spirit stones' : 'Warm white stones', String(c.stones));
+  if (s.sect) row(displayName(s, PLACE[s.sect.id][0], PLACE[s.sect.id][1]), s.sect.id === 'crimson' && isConfirmed(s, 'sect.crimson_debt') ? `${s.sect.rank} · owes ${s.sect.debt} taels` : s.sect.rank);
+  if (s.sect && s.sect.contribution) row('Merit', String(s.sect.contribution));
+  if (c.rootTested && isConfirmed(s, 'cult.my_root')) row('The stone', isConfirmed(s, 'cult.root_grades') ? ROOT_INFO[c.roots.kind].name : shortLight(s));
+  if (isConfirmed(s, 'cult.qi')) {
+    const layer = c.realm === 'mortal' ? 0 : c.stage + 1;
+    const label = hasUnlock(s, { kind: 'ui_label', target: 'realm' }) && layer > 0 ? realmText(c.realm, c.stage) : layer > 0 ? `the ${ORD[layer - 1]} wall broken` : 'something cold below the navel';
+    html += `<div class="label">${knowsTerm(s, 'qi') ? 'Qi' : 'The cold inside'}</div><div>${esc(label)}</div><div class="bar"><i style="width:${Math.min(100, 100 * c.qi / qiNeed(layer + 1))}%"></i></div>`;
+  }
+  if (c.toxicity >= 1 && hasUnlock(s, { kind: 'ui_label', target: 'toxicity' })) row('Pill poison', c.toxicity >= 60 ? 'heavy' : c.toxicity >= 25 ? 'noticeable' : 'faint');
+  return `${html}<div class="more">${rows.join('')}</div>`;
+}
+function shortLight(s: GameState) {
+  const k = s.char.roots.kind;
+  return k === 'none' ? 'stayed dark' : k === 'five' ? 'five faint colours' : k === 'four' ? 'four dim colours' : k === 'three' ? 'three steady colours' : k === 'dual' ? 'two strong colours' : k === 'heavenly' ? 'one blinding colour' : 'it cracked';
+}
+
+const ROLE: Record<string, string> = { sweetheart: "from the potter's house", bully: 'trouble', elder: 'the old man from the mountain', rival: 'Ouyang clan', master: 'your master', boxer: 'the boxer', friend: 'friend' };
+const feel = (n: Npc) => n.opinion >= 60 ? 'trusts you' : n.opinion >= 25 ? 'likes you' : n.opinion > -10 ? 'indifferent' : n.opinion > -40 ? 'dislikes you' : 'hates you';
+export function peoplePanel(s: GameState) {
+  const people = Object.values(s.npcs).filter(n => n.met);
+  return people.map(n => `<div class="person ${n.alive ? '' : 'dead'}"><b>${esc(n.name)}</b> <span class="r">· ${esc(ROLE[n.role] || n.role)} · ${n.alive ? `about ${npcAge(s, n)}` : `died at ${Math.floor((n.deathT! - n.bornT) / 12)}`}</span><br><span class="muted">${n.alive ? feel(n) : esc(n.deathCause || '')}</span></div>`).join('') || '<p class="muted">No one.</p>';
+}
+export function belongingsPanel(s: GameState) {
+  const c = s.char;
+  const stones = c.stones ? `<div class="row"><span>${hasUnlock(s, { kind: 'ui_label', target: 'stones' }) ? 'Spirit stones' : 'Small white stones, warm to the touch'}</span><b>${c.stones}</b></div>` : '';
+  return `<div class="row"><span>Copper coins</span><b>${c.coins}</b></div>${stones}
+    ${c.herbs.map(h => `<div class="row"><span>${esc(h.name)}</span><b>${h.years} yrs</b></div>`).join('')}
+    ${c.items.map(i => `<div class="row"><span>${esc(i)}</span><b></b></div>`).join('')}
+    ${c.manual ? `<div class="row"><span>${c.manual === 'tornPage' ? 'A torn page of drawings' : 'The pages you were given'}</span><b></b></div>` : ''}
+    ${!c.herbs.length && !c.items.length && !c.stones ? '<p class="muted">Empty hands.</p>' : ''}`;
+}
+export function chroniclePanel(s: GameState) {
+  return s.chronicle.slice().reverse().map(e => `<div class="chron"><span>Age ${e.age}</span> · ${esc(e.text)}</div>`).join('') || '<p class="muted">Nothing worth writing down. Yet.</p>';
+}
+export { rootLight };
+export { journalPanel } from './journal/journal';

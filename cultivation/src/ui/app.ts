@@ -1,10 +1,9 @@
 // The UI only reads state and sends choices (CLAUDE.md §0.3). All rules live in src/engine.
-import { newGame, act, choicesOf, summary, SCENES } from '../engine/game';
+import { newGame, act, choicesOf, SCENES } from '../engine/game';
 import { STYLE_ICON } from '../engine/core';
-import { ageYears, dateText, npcAge, type GameState, type Npc } from '../engine/state';
-import { realmText } from '../data/realms';
-import { ROOT_INFO } from '../data/roots';
-import { bgById } from '../data/backgrounds';
+import { dateText, type GameState } from '../engine/state';
+import { setPlayerNote, markSeen, journalView } from '../engine/knowledge';
+import { statusPanel, peoplePanel, belongingsPanel, chroniclePanel, journalPanel } from './render';
 import { listSlots, loadSlot, saveSlot, deleteSlot, lastSlot, exportText, importText, graveyard, bury, SLOTS, type SlotData } from '../save/slots';
 
 const app = document.getElementById('app')!;
@@ -13,7 +12,7 @@ const img = (key: string) => `img/${key}.webp`;
 
 interface Run { slot: number; state: GameState; prev?: GameState; playSeconds: number; since: number }
 let run: Run | null = null;
-let tab: 'people' | 'chronicle' | 'items' = 'people';
+let tab: 'journal' | 'people' | 'chronicle' | 'items' = 'journal';
 
 function toast(msg: string) {
   const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t);
@@ -72,7 +71,7 @@ async function slotsScreen(mode: 'new' | 'load') {
       if (x.corrupt) return `<div class="slot"><div><div class="nm">Slot ${x.slot + 1}</div><div class="meta">Unreadable: ${esc(x.corrupt)}</div></div><div class="acts"><button class="danger" data-a="del" data-s="${x.slot}">Delete</button></div></div>`;
       const i = x.info!;
       return `<div class="slot ${i.dead ? 'dead' : ''}"><div><div class="nm">${esc(i.name)}${i.mode === 'seeker' ? '<span class="badge seeker">Dao Seeker</span>' : ''}</div>
-        <div class="meta">${esc(i.realm)} · age ${i.age} / ~${i.lifespan} · ${esc(i.location)}<br>${esc(i.date)} · ${esc(i.roots)} · played ${fmtPlay(x.playSeconds)} · saved ${new Date(x.savedAt!).toLocaleString()}</div></div>
+        <div class="meta">${esc(i.realm)} · age ${i.age} / ~${i.lifespan} · ${esc(i.location)}<br>${esc(i.date)} · ${i.learned} things learned · played ${fmtPlay(x.playSeconds)} · saved ${new Date(x.savedAt!).toLocaleString()}</div></div>
         <div class="acts">${mode === 'new' ? `<button class="danger" data-a="begin" data-s="${x.slot}">Overwrite</button>` : `<button class="primary" data-a="open" data-s="${x.slot}">${i.dead ? 'Visit the tomb' : 'Load'}</button>`}
           <button data-a="export" data-s="${x.slot}">Export</button><button class="danger" data-a="del" data-s="${x.slot}">Delete</button></div></div>`;
     }).join('')}</div>
@@ -121,50 +120,23 @@ function tomb(s: GameState) {
     <div class="stone">${esc(s.epitaph || '')}</div>
     <div class="label">Chronicle</div>
     <div class="chronicle">${s.chronicle.map(e => `<div class="chron"><span>Age ${e.age}</span> · ${esc(e.text)}</div>`).join('')}</div>
+    <div class="label">What they learned in life</div>
+    <div class="chronicle">${journalView(s).flatMap(g => g.entries.filter(e => e.status === 'confirmed').map(e => `<div class="chron">${esc(e.text)}</div>`)).join('') || '<div class="chron muted">Nothing beyond the village.</div>'}</div>
     <button class="back" data-a="back">← Return</button></div>`;
   app.onclick = e => { if ((e.target as HTMLElement).closest('[data-a="back"]')) title(); };
 }
 
 // ---------- the game screen ----------
-const word = (v: number, words: string[]) => words[Math.min(words.length - 1, Math.floor(v / (100 / words.length)))];
 function sidePanel(s: GameState) {
-  const c = s.char, age = ageYears(s);
-  const started = !!c.background;
-  return `<h2>${esc(c.name || '…')}</h2>
-    <div class="muted">${started ? esc(bgById(c.background).name) : 'Not yet born'}${s.mode === 'seeker' ? '<span class="badge seeker">Dao Seeker</span>' : ''}</div>
-    ${started ? `
-    <div class="label">Realm</div><div>${esc(realmText(c.realm, c.stage))}</div>
-    <div class="label">Age</div><div>${age} <span class="muted">of about ${c.lifespan} years</span></div>
-    <div class="bar age"><i style="width:${Math.min(100, 100 * age / c.lifespan)}%"></i></div>
-    <div class="label">Health</div><div>${c.health} / ${c.maxHealth}${c.injuredMonths ? ' <span class="muted">· injured</span>' : ''}</div>
-    <div class="bar hp"><i style="width:${100 * c.health / c.maxHealth}%"></i></div>
-    <div class="more">
-    <div class="row"><span>Coin</span><b>${c.coins} copper</b></div>
-    <div class="row"><span>Root</span><b>${c.rootsKnown ? esc(ROOT_INFO[c.roots.kind].name) : 'Untested'}</b></div>
-    <div class="row"><span>Body</span><b>${word(c.stats.constitution, ['frail', 'thin', 'ordinary', 'sturdy', 'hard as wood'])}</b></div>
-    <div class="row"><span>Mind</span><b>${word(c.stats.comprehension, ['dull', 'slow', 'ordinary', 'quick', 'piercing'])}</b></div>
-    <div class="row"><span>Senses</span><b>${word(c.stats.sense, ['clouded', 'dim', 'ordinary', 'sharp', 'uncanny'])}</b></div>
-    <div class="row"><span>Fists</span><b>${word(c.martial, ['untrained', 'scrappy', 'trained', 'hard', 'dangerous'])}</b></div>
-    <div class="row"><span>Letters</span><b>${word(c.learning, ['illiterate', 'a few characters', 'can read', 'well read', 'learned'])}</b></div>
-    <div class="label">Where</div><div>${esc(summary(s).location)}</div>
-    <div class="muted" style="font-size:15px">${esc(dateText(s.t))}</div>
-    </div>` : ''}
+  return `${statusPanel(s)}
     <div class="label">&nbsp;</div>
     <div style="display:flex;gap:6px;flex-wrap:wrap"><button data-a="save">Save</button><button data-a="export">Export</button><button data-a="title">Title</button></div>`;
 }
 function rightPanel(s: GameState) {
-  const people = Object.values(s.npcs).filter(n => n.family || n.memories.length || ['sweetheart', 'teacher', 'bully', 'master', 'elder', 'rival'].includes(n.role));
-  const metSweet = (n: Npc) => n.role !== 'sweetheart' || s.flags.metSweet;
-  const feel = (n: Npc) => n.opinion >= 60 ? 'trusts you' : n.opinion >= 25 ? 'likes you' : n.opinion > -10 ? 'indifferent' : n.opinion > -40 ? 'dislikes you' : 'hates you';
-  const role = (r: string) => ({ sweetheart: 'from the potter\'s house', bully: 'trouble', elder: 'Cold Pine elder', rival: 'Ouyang clan', master: 'your master' } as Record<string, string>)[r] || r;
-  let body = '';
-  if (tab === 'people') body = people.filter(metSweet).map(n => `<div class="person ${n.alive ? '' : 'dead'}"><b>${esc(n.name)}</b> <span class="r">· ${esc(role(n.role))} · ${n.alive ? `age ${npcAge(s, n)}` : `died ${Math.floor((n.deathT! - n.bornT) / 12)}`}</span><br><span class="muted">${n.alive ? feel(n) : esc(n.deathCause || '')}</span></div>`).join('') || '<p class="muted">No one.</p>';
-  if (tab === 'chronicle') body = s.chronicle.slice().reverse().map(e => `<div class="chron"><span>Age ${e.age}</span> · ${esc(e.text)}</div>`).join('') || '<p class="muted">Nothing worth writing down. Yet.</p>';
-  if (tab === 'items') body = `<div class="row"><span>Coin</span><b>${s.char.coins} copper</b></div>
-    ${s.char.herbs.map(h => `<div class="row"><span>${esc(h.name)}</span><b>${h.years} yrs</b></div>`).join('')}
-    ${s.char.items.map(i => `<div class="row"><span>${esc(i)}</span><b></b></div>`).join('')}
-    ${!s.char.herbs.length && !s.char.items.length ? '<p class="muted">Empty hands.</p>' : ''}`;
-  return `<div class="tabs">${(['people', 'chronicle', 'items'] as const).map(t => `<button data-tab="${t}" class="${tab === t ? 'on' : ''}">${{ people: 'People', chronicle: 'Chronicle', items: 'Belongings' }[t]}</button>`).join('')}</div>${body}`;
+  const unseen = Object.values(s.knowledge.records).filter(r => !r.seen).length;
+  const body = tab === 'journal' ? journalPanel(s) : tab === 'people' ? peoplePanel(s) : tab === 'chronicle' ? chroniclePanel(s) : belongingsPanel(s);
+  const names = { journal: `Journal${unseen ? ` (${unseen})` : ''}`, people: 'People', chronicle: 'Chronicle', items: 'Belongings' };
+  return `<div class="tabs">${(['journal', 'people', 'chronicle', 'items'] as const).map(t => `<button data-tab="${t}" class="${tab === t ? 'on' : ''}">${names[t]}</button>`).join('')}</div>${body}`;
 }
 
 function game() {
@@ -172,7 +144,7 @@ function game() {
   const s = run.state;
   if (!document.getElementById('log')) {
     app.innerHTML = `<div class="game"><aside class="side left" id="left"></aside>
-      <main class="main"><div class="topbar"><button data-a="panel">☰ People &amp; Chronicle</button></div><div class="log" id="log"></div><div class="choices" id="choices"></div></main>
+      <main class="main"><div class="topbar"><button data-a="panel">☰ Journal &amp; People</button></div><div class="log" id="log"></div><div class="choices" id="choices"></div></main>
       <aside class="side right" id="right"></aside></div>`;
     app.onclick = onGameClick;
   }
@@ -200,7 +172,18 @@ function game() {
 async function onGameClick(e: MouseEvent) {
   const t = e.target as HTMLElement;
   const c = t.closest('[data-c]'); if (c) return choose(c.getAttribute('data-c')!);
-  const tb = t.closest('[data-tab]'); if (tb) { tab = tb.getAttribute('data-tab') as typeof tab; return game(); }
+  const tb = t.closest('[data-tab]'); if (tb) {
+    tab = tb.getAttribute('data-tab') as typeof tab;
+    game();
+    // opening the Journal marks its entries as read (after drawing, so the "new" markers show once)
+    if (tab === 'journal' && run) { for (const id of Object.keys(run.state.knowledge.records)) if (!run.state.knowledge.records[id].seen) run.state = markSeen(run.state, id); await persist(); }
+    return;
+  }
+  const nb = t.closest('[data-note]'); if (nb && run) {
+    const id = nb.getAttribute('data-note')!, cur = run.state.knowledge.records[id]?.playerNote || '';
+    const text = prompt('Your note:', cur); if (text === null) return;
+    run.state = setPlayerNote(run.state, id, text); await persist(); return game();
+  }
   const a = t.closest('[data-a]')?.getAttribute('data-a');
   if (a === 'save') { await persist(); toast('Saved.'); }
   if (a === 'export' && run) download({ state: run.state, prev: run.prev, savedAt: Date.now(), playSeconds: secondsNow() });

@@ -1,0 +1,139 @@
+// THE BLACK SILK GATE — a trading house in Riverfork with very quiet servants and a very deep cellar.
+// Tone: polite commerce on top, honest cruelty underneath. Nobody here pretends to be good, which makes
+// it the only place where promises are kept. Poison, puppets, "gifts" delivered to people who owe.
+import { defineScene, goto, check, bump, hurt, coins, remember, npcDies, stat, living } from '../../engine/core';
+import { say, chronicle, type GameState } from '../../engine/state';
+import { pick, randInt } from '../../engine/rng';
+import { pass } from '../../engine/time';
+import { defineEvent } from '../../engine/events';
+import { learnHere, disproveHere, knows, knowsTerm, isConfirmed } from '../../engine/knowledge';
+import { joinSect, person, cultivateAction, giveManual, desertAction } from './sect-common';
+import { after } from './village';
+import { pickRumor } from '../rumors';
+
+const back = (s: GameState, p = 0.3) => after(s, 'sect:blacksilk', p);
+const house = (s: GameState) => (knowsTerm(s, 'Black Silk') ? 'the Black Silk house' : 'the trading house');
+const resist = (s: GameState) => s.flags.poisonResist || 0;
+function seeTheTruth(s: GameState) {
+  if (!isConfirmed(s, 'sect.blacksilk_devils')) { learnHere(s, 'sect.blacksilk_devils', 'observation'); if (knows(s, 'sect.blacksilk_merchants')) disproveHere(s, 'sect.blacksilk_merchants', 'observation'); }
+}
+
+defineScene({
+  id: 'bs.arrive',
+  enter: s => {
+    say(s, 'THE TRADING HOUSE', 'head', 'county');
+    say(s, 'A tall house of black wood on the best street in Riverfork. Bolts of silk in the windows. Clerks who bow very low and never smile. You are taken through the shop, through the warehouse, and down a stair you would not have noticed, into a cellar that is much larger than the house above it.');
+    s.location = 'blacksilk';
+    learnHere(s, 'sect.blacksilk', 'observation'); learnHere(s, 'place.riverfork', 'observation');
+    joinSect(s, 'blacksilk', 'apprentice');
+    person(s, 'gu', 'Madam Gu', 'female', 95, 'house mistress', 'smiling', 200, 'blacksilk');
+    person(s, 'nine', 'Uncle Nine', 'male', 130, 'puppet maker', 'silent', 220, 'blacksilk');
+    person(s, 'linque', 'Lin Que', 'male', 17, 'apprentice', 'honest', 90, 'blacksilk');
+    say(s, `A woman in black silk looks you over the way you would look at a new knife. "${s.npcs.gu.name}," she says. "Here is the only rule of this house: everything has a price, and every price is paid. If you keep that rule, you will be safer here than anywhere in the world. If you break it, you will be a lesson for the others."`);
+    if (s.char.roots.kind !== 'none') giveManual(s, 'silkThread', 'In the second month she gives you a strip of black silk with characters woven into it.');
+    else say(s, '"Nothing inside you," she says, touching your wrist. "Good. You will be a taster. Tasters with nothing inside them live longer. Usually."');
+  },
+  choices: () => [{ id: 'begin', text: 'Bow to Madam Gu', run: s => { pass(s, 1); if (s.dead) return; goto(s, 'sect.blacksilk'); } }],
+});
+
+defineScene({
+  id: 'sect.blacksilk',
+  choices: () => [
+    { id: 'errand', text: 'Run errands across Riverfork for the house', run: s => {
+      say(s, pick(s, ['A sealed box to a magistrate\'s back door. A bolt of silk to a widow. A jar of tea to a man who owes. You are told never to ask which is which.', 'You carry a letter to a ship\'s captain. He reads it and goes white, and pays you a silver piece to say you never found him.']));
+      coins(s, randInt(s, 3, 8)); s.sect!.contribution += 2; pass(s, 1); back(s);
+    } },
+    { id: 'taste', text: 'Sit at the tasting table', style: 'force', hint: 'Every cup is a lesson. Some lessons are fatal.', run: s => {
+      const roll = randInt(s, 0, 20) + resist(s) + (stat(s, 'constitution') - 50) / 10;
+      if (roll < 4) { say(s, 'The third cup tastes of nothing at all. You wake on the floor four hours later, in your own vomit. Lin Que is holding your head. "Nothing is the worst taste," he says. "Remember nothing."'); if (hurt(s, 18, 'Poisoned at the tasting table')) return; }
+      else if (roll < 12) { say(s, 'Bitter almond. Grave moss. A sweetness that makes your tongue go numb. You name them all, slowly. Your gums bleed for a week.'); if (hurt(s, 6, 'Poisoned at the tasting table')) return; }
+      else say(s, 'You name every cup before it reaches your lips. Madam Gu nods once. That is all the praise anyone ever gets.');
+      s.flags.poisonResist = resist(s) + 1; s.sect!.contribution += 4;
+      learnHere(s, 'danger.poison', 'experience'); pass(s, 1); back(s, 0.3);
+    } },
+    cultivateAction('blacksilk', ['You breathe in thin threads in the dark of the cellar, the way the silk says, like a spider pulling silk.', 'You cultivate in a room full of hanging silk. Every thread moves when you breathe.']),
+    { id: 'ledgers', text: 'Copy the house ledgers', style: 'observe', show: s => s.char.learning >= 10, run: s => {
+      say(s, pick(s, ['Names, debts, dates. Beside some names, a small black thread is sewn into the page. You notice that the black-thread names never appear again.', 'A whole page for a county magistrate: every bribe, every mistress, every son. The house doesn\'t want his money. It wants him.']));
+      s.char.learning += 2; s.sect!.contribution += 3; seeTheTruth(s); pass(s, 1); back(s, 0.25);
+    } },
+    { id: 'nine', text: 'Watch Uncle Nine work in his room', style: 'observe', hint: 'He doesn\'t mind you watching. That is what is frightening.', run: s => {
+      say(s, pick(s, [`${s.npcs.nine.name} is sewing a face. It is a very good face. It was somebody's.`, `${s.npcs.nine.name} pulls one thread and a figure in the corner stands up, walks three steps, and pours tea. Its eyes are glass. Its hands are not.`]));
+      remember(s, s.npcs.nine, 'watched', 3); seeTheTruth(s); bump(s, 'sense', 1); pass(s, 1); back(s, 0.25);
+    } },
+    { id: 'lin', text: s => `Share a meal with ${s.npcs.linque?.name}`, show: s => !!s.npcs.linque?.alive, run: s => {
+      const l = s.npcs.linque;
+      say(s, pick(s, [`${l.name} has killed four people for the house. He tells you so the way you would mention the weather. "I don't lie," he says. "Lying costs more than killing."`, `${l.name} teaches you to hold a cup so nobody sees your thumb go over the rim. "If anyone gives you something to drink," he says, "they've already decided."`]));
+      remember(s, l, 'ate together', 8); pass(s, 1); back(s, 0.25);
+    } },
+    { id: 'street', text: 'Spend your free day in the dockside tea houses', style: 'observe', run: s => {
+      const r = pickRumor(s, 'riverfork');
+      say(s, 'The city looks different now. You count the doors you have delivered to.');
+      say(s, `${r.who[0].toUpperCase()}${r.who.slice(1)}: ${r.text}`);
+      if (r.teaches) learnHere(s, r.teaches, 'rumor', { npcId: `riverfork:${r.speaker}` });
+      pass(s, 1); if (s.dead) return; back(s, 0.2);
+    } },
+    { id: 'rest', text: 'Rest', show: s => s.char.health < s.char.maxHealth * 0.7, run: s => { say(s, 'A servant brings broth. You smell it for a long time before you drink it.'); s.char.health = Math.min(s.char.maxHealth, s.char.health + 6); pass(s, 1); back(s, 0.1); } },
+    desertAction('blacksilk', 'Leave the house and never come back'),
+  ],
+});
+
+// ---------- events in the cellar ----------
+defineEvent({ id: 'bsGift', scene: 'bs.gift', pool: 'sect:blacksilk', weight: 3, cooldown: 14 });
+defineScene({
+  id: 'bs.gift',
+  enter: s => say(s, `${s.npcs.gu.name} hands you a lacquered box of tea, tied with black thread. "A gift for a merchant on Willow Street. He owes us patience, and we have run out of it. Wait while he drinks the first cup. Bring back the cup."`),
+  choices: () => [
+    { id: 'deliver', text: 'Deliver it, and wait', style: 'ruthless', run: s => {
+      say(s, 'He is fat and kind and pours a cup for you too. You hold it the way Lin Que showed you. He drinks. He talks about his granddaughter for a while, and then he stops talking. You bring back the cup.');
+      s.char.karma += 4; s.sect!.contribution += 15; coins(s, 20); seeTheTruth(s); chronicle(s, 'Delivered a box of tea to a merchant on Willow Street, and waited until he finished the cup.'); back(s, 0);
+    } },
+    { id: 'warn', text: 'Deliver it, but knock the cup out of his hand', style: 'mercy', hint: 'Every price is paid.', run: s => {
+      say(s, 'The cup shatters. The merchant stares at you. You run. Two days later he is found in the river anyway, and Madam Gu is waiting for you at the top of the cellar stair.');
+      seeTheTruth(s); goto(s, 'bs.price');
+    } },
+    { id: 'spill', text: '"Trip" on the way and lose the tea in the river', style: 'deceive', run: s => {
+      if (check(s, s.char.learning / 2 + stat(s, 'luck'), 65)) { say(s, `${s.npcs.gu.name} listens to your story and looks at you for a long moment. "Clumsy," she says. "Clumsiness has a price too." It is a month without pay. The merchant dies the following week anyway, of something else.`); s.sect!.contribution = Math.max(0, s.sect!.contribution - 15); }
+      else { say(s, 'She already knows. She always already knows.'); goto(s, 'bs.price'); return; }
+      seeTheTruth(s); back(s, 0);
+    } },
+  ],
+});
+defineScene({
+  id: 'bs.price',
+  enter: s => say(s, `"You broke the only rule," ${s.npcs.gu.name} says kindly. "So you will pay. The price is a finger, or a friend. Choose." Lin Que is standing behind her, very still.`),
+  choices: () => [
+    { id: 'finger', text: 'Hold out your hand', style: 'force', run: s => { say(s, 'Uncle Nine does it, quickly, cleanly, and gives you something for the pain. Madam Gu nods. "Paid," she says, and means it. Nobody mentions it again, ever.'); if (hurt(s, 10, 'The price of the Black Silk house')) return; s.char.items.push('A missing little finger'); chronicle(s, 'Paid a finger to the Black Silk house.'); remember(s, s.npcs.gu, 'paid the price', 10); back(s, 0); } },
+    { id: 'friend', text: 'Look at Lin Que', style: 'ruthless', run: s => { say(s, 'Lin Que looks back at you. He does not run. He holds out his own hand. Uncle Nine takes two fingers from it, because a friend\'s price is double. Lin Que never speaks to you again. He also never lies about why.'); remember(s, s.npcs.linque, 'gave me up', -70, 6); chronicle(s, 'Let Lin Que pay the Black Silk price.'); back(s, 0); } },
+    { id: 'run', text: 'Run for the stair', style: 'withdraw', run: s => { say(s, 'There are threads across the stair. You don\'t see them until they are around your ankles.'); if (hurt(s, 30, 'Caught on the Black Silk threads')) return; s.char.items.push('A missing little finger'); say(s, 'They take the finger anyway, and one more for running.'); back(s, 0); } },
+  ],
+});
+
+defineEvent({ id: 'bsTest', scene: 'bs.test', pool: 'sect:blacksilk', weight: 2, once: true, cond: s => !!s.npcs.linque?.alive && s.t - (s.sect?.joinedT || 0) > 12 });
+defineScene({
+  id: 'bs.test',
+  enter: s => say(s, `${s.npcs.gu.name} calls you into her room. "Lin Que has been selling our tea to the Cold Pine," she says. "Perhaps. Perhaps not. Bring me proof either way within the month. Or bring me his cup." She smiles. "There is a price for the truth, too."`),
+  choices: () => [
+    { id: 'truth', text: 'Watch Lin Que for a month and find the truth', style: 'observe', run: s => {
+      pass(s, 1); if (s.dead) return;
+      if (check(s, stat(s, 'sense') + s.char.learning / 3, 55)) { say(s, 'He is not selling tea. He is sending money to a sister in a fishing village, against the rules. You tell Madam Gu exactly that. "Truth," she says. "Good." Lin Que pays a small price. He knows who told the truth. He thanks you for it.'); remember(s, s.npcs.linque, 'told the truth about me', 40, 5); }
+      else { say(s, 'You find nothing. Madam Gu takes "nothing" as an answer and charges you for the month.'); s.sect!.contribution = Math.max(0, s.sect!.contribution - 10); }
+      back(s, 0);
+    } },
+    { id: 'cup', text: 'Bring her his cup', style: 'ruthless', run: s => { say(s, 'He drinks. He looks at you over the rim. "I see," he says, and finishes it anyway, because the price is already paid. Madam Gu gives you his room.'); npcDies(s, s.npcs.linque, 'Poisoned in the Black Silk house'); s.char.karma += 6; s.sect!.contribution += 40; chronicle(s, 'Poisoned Lin Que for Madam Gu.'); back(s, 0); } },
+    { id: 'warn', text: 'Warn Lin Que', style: 'mercy', run: s => { say(s, `Lin Que listens. "You know she'll know you told me," he says. "Yes," you say. He nods. Then he goes to ${s.npcs.gu.name} himself, tells her everything, and pays his own price. Afterwards he would die for you, and says so, plainly, once.`); remember(s, s.npcs.linque, 'warned me', 60, 6); remember(s, s.npcs.gu, 'warned him', -10); back(s, 0); } },
+  ],
+});
+
+defineEvent({ id: 'bsCellar', scene: 'bs.cellar', pool: 'sect:blacksilk', weight: 1.5, once: true });
+defineScene({
+  id: 'bs.cellar',
+  enter: s => say(s, 'Deeper than the cellar there is another cellar. You are sent down with a lamp to fetch a jar. Rows of people stand along the walls, very still, in fine clothes, with their eyes open. One of them is the merchant from Willow Street.'),
+  choices: () => [
+    { id: 'jar', text: 'Fetch the jar and don\'t look again', style: 'withdraw', run: s => { say(s, 'You fetch the jar. Your hands don\'t shake until you are back upstairs.'); seeTheTruth(s); back(s, 0); } },
+    { id: 'touch', text: 'Touch the merchant\'s hand', style: 'observe', run: s => { say(s, 'It is cool and soft and there are threads under the skin, thin as hair, running up the arm to somewhere you cannot see. The fingers close, very slowly, around yours. Then open again.'); seeTheTruth(s); bump(s, 'sense', 2); bump(s, 'daoHeart', 2); back(s, 0); } },
+    { id: 'ask', text: 'Ask Uncle Nine who they were', style: 'observe', run: s => { say(s, `"Customers," ${s.npcs.nine.name} says. It is the first word he has ever said to you.`); remember(s, s.npcs.nine, 'asked me', 5); seeTheTruth(s); back(s, 0); } },
+  ],
+});
+
+export const tasterLevel = (s: GameState) => resist(s);
+export { living, house };

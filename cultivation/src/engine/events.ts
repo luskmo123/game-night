@@ -6,7 +6,7 @@ import { goto } from './core';
 export interface EventDef {
   id: string;
   scene: string;                     // the scene that plays the event
-  pool: 'village' | 'hills';
+  pool: string;               // where it can happen: a location id, 'hills', or 'sect:<id>'
   weight: number | ((s: GameState) => number);
   cond?: (s: GameState) => boolean;
   cooldown?: number;                 // months before it may happen again
@@ -15,11 +15,11 @@ export interface EventDef {
 export const EVENTS: EventDef[] = [];
 export function defineEvent(e: EventDef) { EVENTS.push(e); return e; }
 
-export function eligible(s: GameState, pool: EventDef['pool']) {
+export function eligible(s: GameState, pool: string) {
   return EVENTS.filter(e => e.pool === pool && (!e.once || !s.flags[`ev:${e.id}`]) && (s.cooldowns[e.id] || 0) <= s.t && (!e.cond || e.cond(s)));
 }
 /** With probability p, start a random eligible event from the pool. Returns true if one started. */
-export function rollEvent(s: GameState, pool: EventDef['pool'], p: number): boolean {
+export function rollEvent(s: GameState, pool: string, p: number): boolean {
   if (!chance(s, p)) return false;
   const list = eligible(s, pool).map(e => ({ e, w: typeof e.weight === 'function' ? e.weight(s) : e.weight })).filter(x => x.w > 0);
   if (!list.length) return false;

@@ -2,6 +2,7 @@
 // act(state, choiceId) → new state. Pure: it clones, never touches the DOM.
 import { clone, say, chronicle, ageYears, type GameState, type Npc, type Sex, type StatKey } from './state';
 import { rand, pick } from './rng';
+import { withAction } from './knowledge';
 import { SURNAMES, MALE, FEMALE } from '../data/names';
 
 export type Style = 'force' | 'ruthless' | 'mercy' | 'deceive' | 'bargain' | 'observe' | 'withdraw' | 'special' | 'plain';
@@ -54,7 +55,8 @@ export function act(state: GameState, choiceId: string, input?: string): GameSta
   const label = typeof c.text === 'function' ? c.text(s) : c.text;
   if (!sc.input) say(s, label, 'choice');
   s.actions += 1;
-  c.run(s, input);
+  // every choice is a player action: knowledge learned inside it records this action id
+  withAction(`${s.scene.id}:${c.id}#${s.actions}`, () => c.run(s, input));
   return s;
 }
 
@@ -79,18 +81,22 @@ export function makeName(s: GameState, sex: Sex, surname?: string) {
   const sur = surname || pick(s, SURNAMES);
   return `${sur} ${pick(s, sex === 'male' ? MALE : FEMALE)}${rand(s) < 0.35 ? pick(s, sex === 'male' ? MALE : FEMALE).toLowerCase() : ''}`;
 }
-export function addNpc(s: GameState, role: string, sex: Sex, ageYearsNow: number, trait: string, family: boolean, name?: string, id?: string): Npc {
+export function addNpc(s: GameState, role: string, sex: Sex, ageYearsNow: number, trait: string, family: boolean, name?: string, id?: string, place?: string): Npc {
   const n: Npc = {
     id: id || `${role}-${Object.keys(s.npcs).length}`, name: name || makeName(s, sex), sex, role,
     bornT: s.t - ageYearsNow * 12 - Math.floor(rand(s) * 12), lifespan: 55 + Math.floor(rand(s) * 20), alive: true,
     opinion: family ? 40 : 0, fear: 0, memories: [], trait, family,
+    met: family, place: place || s.location, knows: {},
   };
   s.npcs[n.id] = n;
   return n;
 }
 export const npc = (s: GameState, id: string) => s.npcs[id];
 export const living = (s: GameState, pred: (n: Npc) => boolean) => Object.values(s.npcs).filter(n => n.alive && pred(n));
-export function remember(s: GameState, n: Npc, text: string, opinion = 0, weight = 1) {
+export function meet(n: Npc | undefined) { if (n) n.met = true; return n; }
+export function remember(s: GameState, n: Npc | undefined, text: string, opinion = 0, weight = 1) {
+  if (!n) return;                      // someone this life never met
+  n.met = true;
   n.memories.push({ t: s.t, text, weight });
   n.opinion = Math.max(-100, Math.min(100, n.opinion + opinion));
 }
@@ -114,7 +120,7 @@ export function die(s: GameState, cause: string, line?: string) {
 function epitaphFor(s: GameState, cause: string) {
   const a = ageYears(s), c = s.char;
   const parts = [`${c.name}, of ${c.birthplace}.`, `Lived ${a} years.`];
-  if (c.rootsKnown) parts.push(c.roots.kind === 'none' ? 'No spiritual root.' : 'Had a spiritual root.');
+  if (c.realm !== 'mortal') parts.push('Something cold had gathered below the navel.');
   parts.push(`${cause}.`);
   if (!s.chronicle.some(e => /married|child/i.test(e.text))) parts.push('No one burned incense.');
   return parts.join(' ');

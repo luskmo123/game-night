@@ -1,8 +1,8 @@
 // GameState: everything about one life, in one plain JSON-safe object.
 // Engine functions take a clone and change it; the UI only reads it.
 
-export const SCHEMA = 1;
-export const EPOCH_YEAR = 4819;           // the Withered Era year when the player is born
+export const SCHEMA = 2;                 // 2: knowledge store, npc.knows, world, sect
+export const EPOCH_YEAR = 4819;           // the year (by the dynasty calendar) the player is born
 
 export type Sex = 'male' | 'female';
 export type Element = 'metal' | 'wood' | 'water' | 'fire' | 'earth' | 'thunder' | 'wind' | 'ice';
@@ -11,49 +11,89 @@ export type Mode = 'mortal' | 'seeker' | 'reincarnation';
 export type StatKey = 'comprehension' | 'constitution' | 'daoHeart' | 'luck' | 'sense';
 
 export interface Roots { kind: RootKind; purity: Partial<Record<Element, number>> }
-
 export interface Herb { name: string; years: number; value: number }
 
 export interface Char {
   name: string; sex: Sex; birthplace: string; background: string;
-  ageMonths: number; lifespan: number;           // lifespan in years
+  ageMonths: number; lifespan: number;           // lifespan in years (hidden from the player)
   health: number; maxHealth: number; injuredMonths: number;
-  realm: string; stage: number; qi: number;
-  coins: number; herbs: Herb[]; items: string[];
+  realm: string; stage: number; qi: number;      // realm 'mortal' until the first layer
+  toxicity: number;                              // pill poison in the body, 0..100
+  coins: number; stones: number;                 // copper coins; spirit stones (named only once known)
+  herbs: Herb[]; items: string[];
+  manual: string | null;                         // breathing method the character can use
   stats: Record<StatKey, number>;                // hidden 1..100
   martial: number; learning: number;             // trained mortal skills 0..100
-  roots: Roots; rootsKnown: boolean;
+  roots: Roots; rootTested: boolean;
   karma: number;
 }
 
 export interface Memory { t: number; text: string; weight: number }
+export type KnowledgeStatus = 'rumor' | 'believed' | 'confirmed' | 'false';
 export interface Npc {
-  id: string; name: string; sex: Sex; role: string;   // mother, father, sibling, friend, bully, teacher, master, spouse, child…
+  id: string; name: string; sex: Sex; role: string;
   bornT: number; lifespan: number; alive: boolean; deathT?: number; deathCause?: string;
   opinion: number; fear: number; memories: Memory[];
   trait: string; family: boolean;
+  met: boolean;                                  // the player has met them (People I Know)
+  place: string;                                 // where they usually are
+  knows: Record<string, KnowledgeStatus>;        // what THEY know (never merged into the player's store)
 }
 
-export type LineKind = 'narr' | 'sys' | 'head' | 'death' | 'warm' | 'choice';
+// ---------- knowledge (docs/KNOWLEDGE_AND_DISCOVERY.md §12.3) ----------
+export type SourceType = 'overheard' | 'rumor' | 'conversation' | 'trade' | 'book'
+  | 'observation' | 'experience' | 'interrogation' | 'remnant_soul' | 'inheritance' | 'dao_insight';
+export interface KnowledgeSource {
+  type: SourceType; actionId: string;
+  npcId?: string; itemId?: string; locationId?: string;
+  year: number; month: number; trusted?: boolean;
+}
+export interface KnowledgeRecord {
+  id: string; status: KnowledgeStatus; sources: KnowledgeSource[];
+  firstLearned: { year: number; month: number }; lastUpdated: { year: number; month: number };
+  playerNote?: string; seen: boolean;
+}
+export interface KnowledgeStore {
+  records: Record<string, KnowledgeRecord>;
+  knownTerms: string[];
+  mysteries: string[];
+  log: { id: string; from: KnowledgeStatus | null; to: KnowledgeStatus; year: number; month: number }[];
+}
+export const emptyKnowledge = (): KnowledgeStore => ({ records: {}, knownTerms: [], mysteries: [], log: [] });
+
+// ---------- the world's own state (a default simulation, not a script) ----------
+export interface World {
+  testT: number;                                 // month the Cold Pine test is held in Qingli County
+  testHeld: boolean;
+  villageBurned: boolean;
+  events: string[];                              // world events that have happened (for rumours)
+}
+
+export interface SectState { id: string; rank: string; contribution: number; joinedT: number; debt: number; deserted?: boolean }
+
+export type LineKind = 'narr' | 'sys' | 'head' | 'death' | 'warm' | 'choice' | 'journal';
 export interface Line { k: LineKind; t: string; img?: string }
 export interface ChronicleEntry { t: number; age: number; text: string }
 
 export interface GameState {
   schema: number;
-  id: string;                    // unique per life
+  id: string;
   seed: number; rng: number;
   mode: Mode;
-  t: number;                     // months since year 0 of the Withered Era
+  t: number;                     // months since year 0 of the dynasty calendar
   char: Char;
   npcs: Record<string, Npc>;
   location: string;
   scene: { id: string; data?: Record<string, any> };
   log: Line[];
   chronicle: ChronicleEntry[];
-  flags: Record<string, any>;
-  cooldowns: Record<string, number>;   // event id → month it may fire again
+  flags: Record<string, any>;    // world/story state ONLY — never knowledge (that lives in `knowledge`)
+  cooldowns: Record<string, number>;
+  knowledge: KnowledgeStore;
+  world: World;
+  sect: SectState | null;
   dead: boolean; epitaph?: string;
-  playMonths: number;            // in-game months lived this run
+  playMonths: number;
   actions: number;
 }
 
@@ -62,7 +102,10 @@ export const yearOf = (t: number) => Math.floor(t / 12);
 export const monthOf = (t: number) => (t % 12) + 1;
 export const ageYears = (s: GameState) => Math.floor(s.char.ageMonths / 12);
 export const npcAge = (s: GameState, n: Npc) => Math.floor((s.t - n.bornT) / 12);
-export function dateText(t: number) { return `Year ${yearOf(t)} of the Withered Era, Month ${monthOf(t)}`; }
+const SEASON = ['deep winter', 'late winter', 'early spring', 'spring', 'late spring', 'early summer', 'summer', 'late summer', 'early autumn', 'autumn', 'late autumn', 'early winter'];
+export const seasonOf = (t: number) => SEASON[t % 12];
+/** The date as a villager would say it. */
+export function dateText(t: number) { return `Year ${yearOf(t)} of the dynasty, ${seasonOf(t)}`; }
 
 export function emptyState(seed: number): GameState {
   return {
@@ -70,11 +113,14 @@ export function emptyState(seed: number): GameState {
     char: {
       name: '', sex: 'male', birthplace: 'Ashen Reed Village', background: '',
       ageMonths: 0, lifespan: 65, health: 40, maxHealth: 40, injuredMonths: 0,
-      realm: 'mortal', stage: 0, qi: 0, coins: 0, herbs: [], items: [],
+      realm: 'mortal', stage: 0, qi: 0, toxicity: 0, coins: 0, stones: 0, herbs: [], items: [], manual: null,
       stats: { comprehension: 50, constitution: 50, daoHeart: 50, luck: 50, sense: 50 },
-      martial: 0, learning: 0, roots: { kind: 'none', purity: {} }, rootsKnown: false, karma: 0,
+      martial: 0, learning: 0, roots: { kind: 'none', purity: {} }, rootTested: false, karma: 0,
     },
     npcs: {}, location: 'village', scene: { id: 'create.name' }, log: [], chronicle: [], flags: {}, cooldowns: {},
+    knowledge: emptyKnowledge(),
+    world: { testT: 0, testHeld: false, villageBurned: false, events: [] },
+    sect: null,
     dead: false, playMonths: 0, actions: 0,
   };
 }

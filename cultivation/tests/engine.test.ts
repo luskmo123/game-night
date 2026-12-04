@@ -26,6 +26,13 @@ function create(seed: number, bg = 'farmer', mode: 'mortal' | 'seeker' = 'mortal
   s = act(s, 'ok', 'Shen Mu'); s = act(s, 'male'); s = act(s, 'reed'); s = act(s, bg); s = act(s, mode);
   return s;
 }
+/** Create, then take the quiet option of the family's opening scene to reach the village. */
+function home(seed: number, bg = 'farmer', mode: 'mortal' | 'seeker' = 'mortal'): GameState {
+  let s = create(seed, bg, mode);
+  const quiet: Record<string, string> = { farmer: 'silent', smith: 'ask', orphan: 'steal', merchant: 'quiet', scholar: 'sell', hunter: 'mark' };
+  if (s.scene.id.startsWith('open.')) s = act(s, quiet[bg]);
+  return s;
+}
 
 describe('rng', () => {
   it('is deterministic per seed', () => {
@@ -37,11 +44,13 @@ describe('rng', () => {
 
 describe('character creation', () => {
   it('creates a 12-year-old in the village with family, hidden stats and an unknown root', () => {
-    const s = create(7);
+    const s0 = create(7);
+    expect(s0.scene.id).toBe('open.farmer');          // every background has its own opening
+    const s = home(7);
     expect(s.scene.id).toBe('village');
     expect(ageYears(s)).toBe(12);
     expect(s.char.name).toBe('Shen Mu');
-    expect(s.char.rootsKnown).toBe(false);
+    expect(s.char.rootTested).toBe(false);
     expect(Object.values(s.npcs).filter(n => n.family).length).toBe(3); // father, mother, brother
     for (const v of Object.values(s.char.stats)) { expect(v).toBeGreaterThanOrEqual(1); expect(v).toBeLessThanOrEqual(100); }
     expect(s.char.lifespan).toBeGreaterThanOrEqual(50);
@@ -63,13 +72,16 @@ describe('character creation', () => {
 });
 
 describe('time', () => {
-  it('the sect recruitment comes at fourteen', () => {
-    let s = create(11);
-    for (let i = 0; i < 40 && s.scene.id !== 'rec.notice' && !s.dead; i++) {
-      const c = choicesOf(s).find(c => c.id === 'work') || choicesOf(s).find(c => !c.locked && !c.id.startsWith('ui:'))!;
-      s = act(s, c.id);
-    }
-    if (!s.dead) { expect(s.scene.id).toBe('rec.notice'); expect(ageYears(s)).toBe(14); }
+  it('the test is a world event: only someone who heard of it can choose to go', () => {
+    let s = home(11);
+    expect(choicesOf(s).some(c => c.id === 'test')).toBe(false);
+    expect(s.world.testT - s.flags.birthT).toBeGreaterThanOrEqual(14 * 12);
+    // live at home until the test month, never asking anyone: no "go to the test" choice appears
+    s.t = s.world.testT - 1; s.char.ageMonths = s.t - s.flags.birthT;
+    expect(choicesOf(s).some(c => c.id === 'test')).toBe(false);
+    // listening at the tea shed until someone mentions it
+    for (let i = 0; i < 30 && !s.knowledge.records['event.recruitment']; i++) { s.scene = { id: 'village' }; s.t = s.world.testT - 1; s = act(s, 'tea'); }
+    if (s.knowledge.records['event.recruitment']) { s.scene = { id: 'village' }; s.t = s.world.testT; expect(choicesOf(s).some(c => c.id === 'test')).toBe(true); }
   });
   it('a mortal dies of old age when the lifespan runs out', () => {
     const s = create(5);
@@ -96,7 +108,7 @@ describe('whole lives', () => {
       const { s } = play(i * 104729, 600);
       seen.add(s.scene.id);
       if (s.dead) deaths++;
-      if (s.flags.joinedSect) sect++;
+      if (s.sect || s.flags.chosenSect) sect++;
       expect(s.log.length).toBeGreaterThan(0);
       expect(s.char.health).toBeGreaterThanOrEqual(0);
     }

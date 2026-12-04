@@ -1,10 +1,24 @@
 // Every save carries a schema version; old saves are upgraded here, never silently broken (CLAUDE.md §3).
-import { SCHEMA, type GameState } from '../engine/state';
+import { SCHEMA, emptyKnowledge, type GameState } from '../engine/state';
 
 type Migration = (s: any) => any;
 // MIGRATIONS[n] upgrades a save from schema n to n + 1.
 const MIGRATIONS: Record<number, Migration> = {
-  // 1: s => { ...; s.schema = 2; return s; },
+  // 1 → 2: the knowledge store, NPC knowledge, the world state and sect membership.
+  1: s => {
+    s.knowledge = s.knowledge && typeof s.knowledge === 'object' ? { records: {}, knownTerms: [], mysteries: [], log: [], ...s.knowledge } : emptyKnowledge();
+    for (const n of Object.values(s.npcs || {}) as any[]) { n.knows = n.knows || {}; n.met = n.met ?? true; n.place = n.place || s.location || 'village'; }
+    s.world = s.world || { testT: s.t, testHeld: true, villageBurned: false, events: [] };
+    s.sect = s.sect ?? (s.flags?.joinedSect ? { id: s.flags.joinedSect, rank: s.flags.rank || 'servant', contribution: 0, joinedT: s.t, debt: 0 } : null);
+    s.flags = s.flags || {};
+    s.flags.birthT = s.flags.birthT ?? s.t - (s.char?.ageMonths || 0);
+    if (s.char) { s.char.toxicity ??= 0; s.char.stones ??= 0; s.char.manual ??= null; s.char.rootTested ??= !!s.char.rootsKnown; delete s.char.rootsKnown; }
+    // the old Phase-1 "end of the written road" stop no longer exists: put the life back where it stands
+    if (s.scene?.id === 'chapter.end') s.scene = { id: s.sect ? `sect.${s.sect.id}` : 'village' };
+    if (s.sect && !s.location?.match(/coldpine|crimson|hollowbell|blacksilk/)) s.location = s.sect.id;
+    s.schema = 2;
+    return s;
+  },
 };
 
 export function migrate(raw: any): GameState {

@@ -106,6 +106,7 @@ describe('Golden Core', () => {
       s.char.maxHealth = 166; s.char.health = 166; s.char.stones = seed % 3 ? 40 : 0; s.char.karma = seed % 4;
       s.scene = { id: 'sect.coldpine' }; knowAll(s, ['cult.foundation']);
       s = act(s, 'condense'); expect(s.scene.id).toBe('gc.ready'); s = act(s, 'go');
+      for (let i = 0; i < 4 && s.scene.id === 'hd.trial'; i++) s = act(s, 'face');
       for (let i = 0; i < 12 && s.scene.id === 'gc.wave' && !s.dead; i++) s = act(s, choicesOf(s).find(c => c.id === 'stones') ? 'stones' : 'endure');
       if (inCore(s)) { formed++; expect(s.char.core).toBeGreaterThanOrEqual(1); expect(s.sect?.rank).toBe('elder'); s.char.injuredMonths = 0; expect(playerPower(s)).toBeGreaterThan(600); }
       if (s.dead) died++;

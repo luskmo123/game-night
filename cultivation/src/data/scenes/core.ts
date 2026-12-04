@@ -5,6 +5,7 @@ import { say, chronicle, type GameState } from '../../engine/state';
 import { condense, canCondense, coreSite, tribulationWaves, wave, formCore, type WaveChoice } from '../../engine/cultivation';
 import { learnHere, knowsTerm } from '../../engine/knowledge';
 import { after, home } from './flow';
+import { startTrial, TRIAL_DONE } from './heartdemons';
 import { stonesWord } from './foundation';
 
 const poolOf = (s: GameState) => (s.sect ? `sect:${s.sect.id}` : s.location);
@@ -25,8 +26,7 @@ defineScene({
     { id: 'go', style: 'force', text: 'Begin', run: s => {
       say(s, 'You close the door.');
       if (!condense(s)) { if (s.dead) return; after(s, poolOf(s), 0.1); return; }
-      s.flags.trib = { n: 1, waves: tribulationWaves(s) };
-      goto(s, 'gc.wave');
+      startTrial(s, 'core');
     } },
     { id: 'wait', style: 'withdraw', text: 'Not yet', run: s => { say(s, 'You open the door again. The sky is ordinary. For now.'); home(s); } },
   ],
@@ -50,6 +50,14 @@ defineScene({
     { id: 'formation', style: 'special', text: 'Wake the peak\'s formation', show: s => s.sect?.peak === 'formation' && s.location === 'coldpine' && !s.flags.formationUsed, hint: 'Once.', run: s => strike(s, 'formation') },
   ],
 });
+// after the heart demons: a clear heart makes the sky's work harder; a crowded one calls more lightning
+TRIAL_DONE.core = (s, mod) => {
+  const extra = mod <= -0.2 ? 2 : mod < 0 ? 1 : 0;
+  s.flags.trib = { n: 1, waves: tribulationWaves(s) + extra };
+  if (extra) say(s, 'What you could not face goes up with you, and the sky sees it. The clouds keep gathering.', 'death');
+  if (mod >= 0.1) { s.char.health = Math.min(s.char.maxHealth, s.char.health + Math.floor(s.char.maxHealth * 0.2)); say(s, 'Your heart is clear. Whatever comes down, it will find nothing in you to hold on to.', 'warm'); }
+  goto(s, 'gc.wave');
+};
 function strike(s: GameState, how: WaveChoice) {
   const t = s.flags.trib;
   say(s, pick3(s, [

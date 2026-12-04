@@ -192,7 +192,7 @@ describe('new places can be lived in', () => {
       let s = atLayer(seed * 7, 14); s.sect = { id: 'coldpine', rank: 'outer disciple', contribution: 0, joinedT: s.t, debt: 0 }; s.scene = { id: 'sect.coldpine' };
       s.char.pills.foundation = 1;
       s = act(s, 'establish'); if (s.scene.id === 'fd.ready') s = act(s, 'go');
-      if (s.scene.id === 'wall.demon') s = act(s, 'face');
+      while (s.scene.id === 'hd.trial' && !s.dead) s = act(s, 'face');
       if (inFoundation(s)) { made++; expect(s.sect?.rank).toBe('inner disciple'); }
     }
     expect(made).toBeGreaterThan(5);

@@ -1,7 +1,7 @@
 // THE WALLS. Sitting fills you to a wall. Only a push breaks it, and a push only works if something
 // has cracked the wall first: a fight you barely lived through, a death, a thing you finally understood.
 // Insight events (pool 'insight') happen only while you stand at a wall, and each place has its own.
-import { defineScene, goto, check, bump, remember, stat, living, type ChoiceDef, nameOf } from '../../engine/core';
+import { defineScene, goto, check, bump, remember, stat, type ChoiceDef, nameOf } from '../../engine/core';
 import { say, chronicle, type GameState } from '../../engine/state';
 import { pick } from '../../engine/rng';
 import { pass } from '../../engine/time';
@@ -10,6 +10,7 @@ import { cultivate, seclude, atWall, atPeak, crack, push, breakChance, feel, fee
 import { extraBreath } from './foundation';
 import { learnHere, isConfirmed, knowsTerm } from '../../engine/knowledge';
 import { PILLS } from '../pills';
+import { startTrial, TRIAL_DONE } from './heartdemons';
 import { after, home } from './flow';
 
 const cold = (s: GameState) => (knowsTerm(s, 'qi') ? 'qi' : 'the cold');
@@ -46,11 +47,7 @@ defineScene({
   ],
 });
 const canEstablishHint = 'Another layer would mean another fire. If you live long enough to fill it.';
-function beginFoundation(s: GameState) {
-  const r = regret(s);
-  if (r && !s.flags[`demon:found:${r.key}`]) { goto(s, 'wall.demon', { found: true, key: r.key }); return; }
-  finishFoundation(s, 0);
-}
+function beginFoundation(s: GameState) { startTrial(s, 'found'); }
 function finishFoundation(s: GameState, demon: number) {
   if (!canEstablish(s)) { home(s); return; }
   const res = establish(s, demon);
@@ -82,21 +79,8 @@ defineScene({
   ],
 });
 
-/** What a heart demon can be made of: the things this life did and did not do. */
-export function regret(s: GameState): { text: string; key: string } | null {
-  const away = s.sect?.joinedT ?? Infinity;
-  const lost = Object.values(s.npcs).find(n => n.family && !n.alive && (n.deathT || 0) > away);
-  if (lost) return { key: `lost:${lost.id}`, text: `${lost.name} is sitting in front of the wall. ${lost.sex === 'female' ? 'She' : 'He'} looks the way ${lost.sex === 'female' ? 'she' : 'he'} looked the morning you left. "You said you would come back," ${lost.sex === 'female' ? 'she' : 'he'} says. "Where were you?"` };
-  const betrayed = s.chronicle.find(e => /Betrayed|Gave up .* name/.test(e.text));
-  if (betrayed) return { key: 'betrayal', text: 'Someone is sitting in front of the wall with their back to you. You know the back. When they turn around, they have your face, and they say his name.' };
-  if (s.char.karma >= 2) return { key: 'blood', text: 'In front of the wall, in rows, kneeling, are the ones you have killed or let die. None of them speak. All of them are looking at you.' };
-  const left = living(s, n => n.family && n.place !== s.location && n.opinion < 20);
-  if (left.length) return { key: 'left', text: `${left[0].name} is sitting in front of the wall, older than you remember. ${left[0].sex === 'female' ? 'She' : 'He'} does not say anything. ${left[0].sex === 'female' ? 'She' : 'He'} does not need to.` };
-  return null;
-}
 function begin(s: GameState, pill: boolean) {
-  const r = layerOf(s) >= 6 ? regret(s) : null;
-  if (r && !s.flags[`demon:${layerOf(s)}:${r.key}`]) { goto(s, 'wall.demon', { pill, key: r.key }); return; }
+  if (layerOf(s) >= 6) { startTrial(s, 'wall', { pill, layer: layerOf(s) }); return; }
   finishPush(s, pill, 0);
 }
 function finishPush(s: GameState, pill: boolean, demon: number) {
@@ -105,31 +89,12 @@ function finishPush(s: GameState, pill: boolean, demon: number) {
   if (res === 'broke') bump(s, 'daoHeart', 1);
   after(s, poolOf(s), 0.15);
 }
-
-const resolve = (s: GameState, d: Record<string, any>, demon: number) => (d.found ? finishFoundation(s, demon) : finishPush(s, !!d.pill, demon));
-defineScene({
-  id: 'wall.demon',
-  enter: s => {
-    const r = regret(s);
-    say(s, s.scene.data?.found ? 'You reach for the door, and something is standing in front of it.' : 'You push, and the wall is not where it should be. Something is standing in front of it.', 'head', 'demon');
-    say(s, r ? r.text : 'A shape you almost know. It waits.');
-    learnHere(s, 'cult.heart_demon', 'experience');
-  },
-  choices: () => [
-    { id: 'face', style: 'mercy', text: 'Look at it. Do not look away.', hint: 'If you cannot bear it, it will stay.', run: s => {
-      const d = s.scene.data || {};
-      s.flags[`demon:${layerOf(s)}:${d.key}`] = true;
-      if (d.found) s.flags[`demon:found:${d.key}`] = true;
-      if (check(s, stat(s, 'daoHeart'), 55)) { say(s, 'You look. It hurts the way pressing a bruise hurts. After a long time it is only a memory again, and you can carry it. The way is right behind it.', 'warm'); bump(s, 'daoHeart', 3); resolve(s, d, 0.1); }
-      else { say(s, 'You look, and it looks back, and you are the one who looks away. It follows you in.'); bump(s, 'daoHeart', -2); resolve(s, d, -0.15); }
-    } },
-    { id: 'through', style: 'force', text: 'Push straight through it', hint: 'It is only in your head. Probably.', run: s => {
-      const d = s.scene.data || {};
-      say(s, 'You push through it as if it were smoke. It is not smoke.'); bump(s, 'daoHeart', -1); resolve(s, d, -0.06);
-    } },
-    { id: 'stop', style: 'withdraw', text: 'Open your eyes and stop', run: s => { say(s, 'You open your eyes. Your face is wet. The wall will wait. So will it.'); pass(s, 1); if (s.dead) return; home(s); } },
-  ],
-});
+TRIAL_DONE.wall = (s, mod, d) => finishPush(s, !!d.pill, mod);
+TRIAL_DONE.found = (s, mod) => {
+  // a heart that would not hold: the qi goes the wrong way before the door even opens
+  if (mod <= -0.3) { say(s, 'Your heart will not hold still. The heat of the pill goes the wrong way for a moment, into the channels it should not touch.', 'death'); s.char.meridians = (s.char.meridians || 0) + 1; s.char.injuredMonths = Math.max(s.char.injuredMonths, 3); }
+  finishFoundation(s, mod);
+};
 
 // ---------- insight: what cracks a wall ----------
 const sit = (s: GameState) => after(s, poolOf(s), 0);

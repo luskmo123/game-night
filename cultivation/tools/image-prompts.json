@@ -751,6 +751,21 @@
       "id": "kneel",
       "aspect": "16:9",
       "prompt": "village elders in their best robes kneeling in the mud outside a simple farmhouse door, offering bowls and a chicken, a figure standing in the doorway in shadow, reverent and afraid"
+    },
+    {
+      "id": "hd-lost",
+      "aspect": "16:9",
+      "prompt": "two figures facing each other on a misty floor: on the left a young cultivator kneeling, on the right a frail translucent grey-haired old woman sitting very still with her hands folded, looking at him with quiet sorrow, ink wash, ghostly, empty void"
+    },
+    {
+      "id": "hd-blood",
+      "aspect": "16:9",
+      "prompt": "a dark inner void, a meditating figure facing endless rows of pale kneeling ghostly people stretching into the mist before a cracked stone wall, all silently looking at the viewer, red ink accents"
+    },
+    {
+      "id": "hd-self",
+      "aspect": "16:9",
+      "prompt": "two identical men sitting cross-legged facing each other like a mirror, the left one in plain grey robes, the right one in rich gold silk holding a jade box and smiling coldly, black ink mist swirling around them, ink wash painting"
     }
   ],
   "portraitStyle": "traditional Chinese ink wash painting (shui-mo) character portrait, xianxia, the cold, grim, cinematic mood of a dark cultivation donghua, half-length figure against a plain misty rice-paper background, ancient Chinese clothing only, nothing modern, expressive black ink brush strokes with grey washes, muted desaturated palette with only faint touches of jade green, dull gold and dried-blood red, realistic proportions, hairstyles and clothing strictly of ancient China, no modern haircuts, no buttons or zips, no bags, serious adult face drawn with care, quiet and solemn, no text, no seal stamps over the face"

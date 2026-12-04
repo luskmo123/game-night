@@ -25,6 +25,7 @@ import '../data/scenes/sect-corpsecourt';
 import '../data/scenes/sect-hengcourt';
 import '../data/scenes/review';
 import '../data/scenes/home';
+import '../data/scenes/heartdemons';
 import '../data/scenes/fight';
 import '../data/scenes/endings';
 import { emptyState, emptyKnowledge, ageYears, dateText, clone, type GameState } from './state';

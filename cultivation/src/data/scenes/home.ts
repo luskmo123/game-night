@@ -26,7 +26,7 @@ const theKid = (s: GameState) => s.npcs[s.scene.data!.kid];
 // ---------- the long absence: coming home after years away ----------
 /** Called from flow.after when you are home. Notices how long you were gone. */
 export function noticeHome(s: GameState) {
-  if (!atHome(s)) return;
+  if (!atHome(s)) { if (s.flags.firstAwayT === undefined && s.t > 0) s.flags.firstAwayT = s.t; return; }
   const last = s.flags.lastHomeT;
   if (last !== undefined && s.t - last >= 96 && (spouse(s) || kids(s).length)) { s.flags.homecoming = Math.floor((s.t - last) / 12); s.flags.awayYears = (s.flags.awayYears || 0) + s.flags.homecoming; }
   s.flags.lastHomeT = s.t;

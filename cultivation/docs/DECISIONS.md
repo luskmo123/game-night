@@ -231,3 +231,12 @@ Schema 7: `npc.face`, `npc.heard`, `npc.layer`, `npc.growth`.
 - `fam.last` triggers once the spouse's age ≥ max(58, lifespan − 3). Staying gives +6 dao heart; leaving gives −6 and `flags.regretSpouse` (for later heart demons).
 - Village events: vil.festival, vil.feud and vil.zhao (`flags.zhaoFeud`), vil.bandits (`flags.villageGuardian`), vil.headman and vil.headyear (`flags.headman`), vil.immortal (Foundation+, `flags.villageImmortal`; a taken disciple becomes an NPC with a layer).
 - Childhood knowledge: creation stores `flags.childhood` = {id: status}. The journal tags an entry 'grew up hearing' or 'grew up knowing' while its status still matches.
+
+## Update 16: heart demons
+
+- data/demons.ts (`DEMONS`: key, strength, find, appear, atone) and scenes/heartdemons.ts (`startTrial`, `hd.trial`, `hd.grave`, `TRIAL_DONE` registered by walls.ts and core.ts). This replaces the old `regret()` and `wall.demon`.
+- Rounds: 1 at a wall (layer ≥ 6, never 'empty'); 2 at Foundation, or 3 if karma ≥ 6; 3 before the tribulation. The strongest unsettled demons go first, by strength + 10 × times grown.
+- Face: check(daoHeart, 45 + strength [+10 at core]). Success gives +0.08 and `hd:settled:<key>`; failure gives −0.12 and `hd:grow`. Push through: −0.05 and grows. The total is clamped to [−0.4, 0.25].
+- Foundation: the total goes into establish(); ≤ −0.3 also adds +1 meridian damage. Core: < 0 adds 1 wave, ≤ −0.2 adds 2; ≥ 0.1 heals 20% before the first wave. You cannot stop a core trial.
+- Promises (spouse, lost, left) set `hd:owe:<key>` = npc id and are settled by `hd.grave` in the village (weight 40). "Not today" makes the demon grow.
+- `flags.firstAwayT` (set in noticeHome) marks when you first left home, for the "lost" demon.

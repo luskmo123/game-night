@@ -1,0 +1,198 @@
+{
+  "style": "",
+  "outfitStyle": "xianxia donghua character concept art, one full-length figure from head to feet, whole body visible, the clothing is the subject, painted in Chinese ink and mineral colours with cinematic light, clothing based on ancient Chinese hanfu, nothing modern, no text, no letters, no seal stamps, no weapons",
+  "images": [
+    {
+      "id": "realm-00-mortal",
+      "aspect": "2:3",
+      "kind": "outfit",
+      "prompt": "a thin village youth in a patched faded hemp tunic and leg wraps, straw sandals, hair tied with a cloth strip, standing in a grey misty reed marsh"
+    },
+    {
+      "id": "realm-01-qi",
+      "aspect": "2:3",
+      "kind": "outfit",
+      "prompt": "a young outer disciple in a plain grey sect robe with a narrow grey sash and cloth shoes, simple topknot, a faint thin white mist curling around the hands, standing on worn stone steps of a mountain sect"
+    },
+    {
+      "id": "realm-02-foundation",
+      "aspect": "2:3",
+      "kind": "outfit",
+      "prompt": "a young woman inner disciple in a blue-grey daopao with wide sleeves and pale cloud embroidery on the hem, jade hairpin, three small pale flames floating in a slow circle before her chest, standing on a cliff path among pines"
+    },
+    {
+      "id": "realm-03-core",
+      "aspect": "2:3",
+      "kind": "outfit",
+      "prompt": "a sect elder in a layered deep green and gold brocade robe with a white jade belt, the robe and chest drawn semi-transparent to show inside him a ring of small glowing golden palace halls, and in each palace something different is kept: a tiny sword, a small flame, a coiled beast, a faint face of a dead woman, floating a hand above a mountain peak"
+    },
+    {
+      "id": "realm-04-nascent",
+      "aspect": "2:3",
+      "kind": "outfit",
+      "prompt": "an ancestor of a sect in layered white and gold robes with long trailing sleeves and a tall jade crown with ribbons, behind him a small luminous child-shaped soul made of light sitting cross-legged in the air, clouds below his feet"
+    },
+    {
+      "id": "realm-05-soulforge",
+      "aspect": "2:3",
+      "kind": "outfit",
+      "prompt": "a cultivator in a dark lacquered armour-robe over crimson silk, behind her an identical second body made of pale blue light, and around both of them five glowing sealed doors of light floating in a circle, each door with a different law inside it: lightning, frost, a moon, poison mist, a starry world"
+    },
+    {
+      "id": "realm-06-soultrans",
+      "aspect": "2:3",
+      "kind": "outfit",
+      "prompt": "a cultivator stepping out of his own old mortal body like a cicada leaving its shell, the cracked grey husk of his former body still standing behind him, his new body smooth as white jade under a simple deep blue robe that is whole and unmarked, the ground around his feet split by his weight, a faint single line of golden insight glowing at his brow"
+    },
+    {
+      "id": "realm-07-ascendant",
+      "aspect": "2:3",
+      "kind": "outfit",
+      "prompt": "a tall woman in a long robe of white and pale gold whose train flows away behind her like a river of light into the sky, a crown of thin jade spires, a small white origin flame floating above her open palm, stars faint in a twilight sky"
+    },
+    {
+      "id": "realm-08-hollowyin",
+      "aspect": "2:3",
+      "kind": "outfit",
+      "prompt": "a cultivator whose body is half real and half illusion, the left side solid, the right side a translucent outline, wearing a black and silver robe; pale immortal light is draining out of him like smoke from his sleeves while small cold dark-blue motes of yin origin are being drawn into his chest from the night around him, replacing it"
+    },
+    {
+      "id": "realm-09-solidyang",
+      "aspect": "2:3",
+      "kind": "outfit",
+      "prompt": "a cultivator whose robe is two halves sewn together, one half deep black and cold, the other half white-gold and warm, joined down the middle by a seam of light; in his hand a small burning orb of yang origin torn out of another cultivator, whose empty grey husk kneels lifeless behind him; his body solid and heavy"
+    },
+    {
+      "id": "realm-10-daoglimpse",
+      "aspect": "2:3",
+      "kind": "outfit",
+      "prompt": "a calm woman in a simple pale grey robe embroidered with fine glowing lines that continue off the cloth into the air around her as luminous threads of law, geometric patterns of light hanging in the space around her like a spider web of rules"
+    },
+    {
+      "id": "realm-11-daocleanse",
+      "aspect": "2:3",
+      "kind": "outfit",
+      "prompt": "an austere cultivator in a plain pure white robe with no ornament at all, barefoot, grey ash and burning threads of memory drifting away from his body into the wind, behind him faded ghostly images of faces dissolving"
+    },
+    {
+      "id": "realm-12-daoshatter",
+      "aspect": "2:3",
+      "kind": "outfit",
+      "prompt": "a cultivator standing calmly while his whole body and robe are broken into floating porcelain-like shards with blinding white light pouring out between them, like a shattered statue held together in mid-air, pieces of the deep green robe drifting apart around him, dark sky"
+    },
+    {
+      "id": "realm-13-spiritvoid",
+      "aspect": "2:3",
+      "kind": "outfit",
+      "prompt": "a cultivator in a plain dark robe standing in heavy rain that does not touch him, the raindrops bending around him, his shadow falling the wrong way, glowing chains of heavenly law sliding off his body and falling to the ground, a vast grey eye in the clouds above searching and failing to see him"
+    },
+    {
+      "id": "realm-14-profoundvoid",
+      "aspect": "2:3",
+      "kind": "outfit",
+      "prompt": "a cultivator in a robe embroidered with a map of a great enclosed world, standing at the very edge of the sky with one palm pressed against a vast transparent curved wall, faint cracks of light where her hand touches it, beyond the wall a vague glimpse of other distant worlds, she is listening to the wall"
+    },
+    {
+      "id": "realm-15-voidtrib",
+      "aspect": "2:3",
+      "kind": "outfit",
+      "prompt": "a battle-scarred cultivator in a torn black and violet armoured robe, purple heavenly lightning coiling around his arms and body, the sky behind him cracked open like glass with an enormous eye of lightning looking through"
+    },
+    {
+      "id": "realm-16-heaventread",
+      "aspect": "2:3",
+      "kind": "outfit",
+      "prompt": "a lone figure in a long ash-white robe seen from the side stepping onto the third of nine huge separate floating stone slabs that rise in a line into a black starless void, golden threads tied to his robe snapping and trailing behind him, vast emptiness"
+    },
+    {
+      "id": "beyond-17-ringimmortal",
+      "aspect": "2:3",
+      "kind": "outfit",
+      "prompt": "an immortal from a ring of heaven where immortals killed their gods, her elegant silver and deep blue robe trimmed with plates of golden god-bone and stitched with stolen divine runes, a small glowing ascension token hanging from her belt with old blood on its cord, behind her the shattered statue of a god, a vast ring-shaped world curving across the sky"
+    },
+    {
+      "id": "beyond-18-godslayer",
+      "aspect": "2:3",
+      "kind": "outfit",
+      "prompt": "a god-slayer wearing a mantle made from the shed golden skin and divine runes of a dead god, a broken golden god-crown worn askew as a trophy, black robe beneath, the corpse of a colossal golden god lying in the cosmic darkness behind"
+    },
+    {
+      "id": "beyond-19-source",
+      "aspect": "2:3",
+      "kind": "outfit",
+      "prompt": "an almost formless being in a robe of pure white light and flowing time, clock-like concentric rings of glowing script turning around them, standing at the edge of a black abyssal sea that every universe flows out of"
+    },
+    {
+      "id": "pass-12b-fivedecays",
+      "aspect": "2:3",
+      "kind": "outfit",
+      "prompt": "a young powerful cultivator in a splendid white and gold robe, and five strange marks of decay on him at once: his left hand and forearm withered to grey bone-thin skin, his right shoulder fading transparent like a ghost, a streak of his black hair turned snow white, the gold embroidery of his robe unravelling into loose threads that drift away, and heavy black chains of debt wrapped around his ankles pulling him down into dark water, he endures it with clenched teeth"
+    },
+    {
+      "id": "peak-15b-venerable",
+      "aspect": "2:3",
+      "kind": "outfit",
+      "prompt": "a single stone throne at the summit of a black void, the new holder sitting on it in a heavy black and dark gold robe with a black jade crown, the body of the previous holder in the same robe and crown lying broken on the steps below the throne, his crown rolled away, blood on the steps, thousands of tiny figures kneeling far below"
+    },
+    {
+      "id": "dark-wardenhand",
+      "aspect": "2:3",
+      "kind": "outfit",
+      "prompt": "a cultivator who accepted a broken god's authority, a beautiful and wrong figure in a pale grey robe embroidered with dozens of grey eyes that all look in different directions, grey veins spreading across the skin, half the face hidden by a cracked porcelain mask like a broken face, the grass at the feet grey and dead"
+    },
+    {
+      "id": "beyond-im-epochlord",
+      "aspect": "2:3",
+      "kind": "outfit",
+      "prompt": "a ruler of an entire epoch of immortals, enthroned in the sky, wearing a vast robe whose embroidery is a calendar of years and dynasties in gold thread, twelve pale suns arranged in a ring behind the throne, an imperial crown of white jade"
+    },
+    {
+      "id": "beyond-im-paragon",
+      "aspect": "2:3",
+      "kind": "outfit",
+      "prompt": "the only one at the peak of the immortal path, a plain-looking person in a simple undyed grey robe sitting alone in meditation on top of vast ring-shaped universes that circle far beneath, no crown, no ornament, utterly calm, the whole cosmos below"
+    },
+    {
+      "id": "beyond-god-godfire",
+      "aspect": "2:3",
+      "kind": "outfit",
+      "prompt": "a born god kindling its divine fire, a tall beautiful inhuman being with too-smooth skin, wearing robes of living golden flame, a small divine fire burning above its brow, the grass and trees around it withering grey and the people nearby collapsing, its presence itself is poison"
+    },
+    {
+      "id": "beyond-god-truegod",
+      "aspect": "2:3",
+      "kind": "outfit",
+      "prompt": "a true god that owns the law of the moon, wearing a full silver moon as a crown and a robe of silver tides that pull at everything around it, the sea below rising toward it, mountains bending, tiny cultivators kneeling and turning to silver dust"
+    },
+    {
+      "id": "beyond-god-livinggod",
+      "aspect": "2:3",
+      "kind": "outfit",
+      "prompt": "in deep space a small blue planet floats in the foreground, and behind it, far larger than the planet, a colossal serene god in robes woven from galaxies and nebulae fills the whole sky, its open hand larger than the planet, a ring of suns behind its head, golden script circling it"
+    },
+    {
+      "id": "beyond-im-threshold",
+      "aspect": "2:3",
+      "kind": "outfit",
+      "prompt": "a cultivator in a pale grey robe breaking through a vast cracked glass dome that encloses a whole world, the sky itself turning against her, lightning and falling stars and the dome's shards all striking at her as she pushes upward, her eyes beginning to turn silver"
+    },
+    {
+      "id": "beyond-god-platform",
+      "aspect": "2:3",
+      "kind": "outfit",
+      "prompt": "a god seated on a floating divine platform of white stone carved with runes, robes of pale gold that never move in the wind, a small divine fire on its brow, a ring of grey dead land below the platform where everything has withered"
+    },
+    {
+      "id": "beyond-god-lord",
+      "aspect": "2:3",
+      "kind": "outfit",
+      "prompt": "a god lord standing at the centre of its own domain, a robe of deep crimson and gold whose patterns become the landscape around it, the land within its domain obeying different laws: rivers flowing upward, a black sun, kneeling mortals with blank eyes"
+    },
+    {
+      "id": "beyond-god-venerable",
+      "aspect": "2:3",
+      "kind": "outfit",
+      "prompt": "a god venerable, an immense and terrible beauty in a robe of interlocking golden laws like a cage of light, many divine authorities orbiting it as glowing emblems (a moon, a flame, a scale, an eye), lesser gods bowing on clouds far below"
+    }
+  ]
+}

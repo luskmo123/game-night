@@ -1,11 +1,12 @@
 // The bag (update 018): carrying has a limit. When something will not fit, something stays behind.
 // Better containers are bought (a pack in any town; a storage pouch where cultivators trade; a ring, rarely),
 // taken from the dead, or, once, a grey pouch you carried for years opens the day you have qi.
+import { playerLevel } from '../../engine/standing';
 import { defineScene, goto, coins, type ChoiceDef } from '../../engine/core';
 import { say, chronicle, clone, type GameState } from '../../engine/state';
 import { layerOf, inFoundation, inCore } from '../../engine/cultivation';
 import { bagOf, overfull, slotsUsed, containerOf, takeOut, unitsPerSlot, CONTAINERS } from '../items';
-import { GEAR, SHOP, SLOT_NAME, giveGear, equip, unequip, works, plain, type Slot } from '../gear';
+import { GEAR, SHOP, SLOT_NAME, giveGear, equip, unequip, whyNot, plain, type Slot } from '../gear';
 import { withAction } from '../../engine/knowledge';
 import { stonesWord } from './foundation';
 import { after } from './flow';
@@ -59,7 +60,7 @@ export const bagActions = (): ChoiceDef[] => [
   buy('pack', 40, 'copper', ['county', 'riverfork', 'capital', 'sunfall', 'heng', 'wuya', 'moling'], () => true, 'A bamboo frame, oiled cloth, two straps that will wear your shoulders raw for a month. Then they will not.'),
   buy('pouch', 30, 'stones', ['blackmarsh', 'heng', 'wuya', 'isles'], s => layerOf(s) >= 1 || pastQi(s), 'A grey pouch the size of your palm. You put a little qi into it, and it opens on a dark room. You put your whole life in it, and it is still light.'),
   buy('ring', 400, 'stones', ['heng', 'isles'], s => pastQi(s), 'A plain iron ring. Inside it, a hall. You turn it on your finger for a long time, and think about who you would have killed for this when you were young.'),
-  { id: 'smith', style: 'bargain', text: s => ['blackmarsh', 'heng', 'jiulu', 'yunze', 'wuya'].includes(s.location) ? 'Look at the stalls that sell things to wear and wield' : 'Visit the smith and the clothier', show: s => !s.sect && !!SHOP[s.location], run: s => goto(s, 'gear.shop') },
+  { id: 'smith', style: 'bargain', text: s => ['blackmarsh', 'heng', 'jiulu', 'yunze', 'wuya', 'luoyan', 'chiyuan', 'hanyue', 'xuanqiong'].includes(s.location) ? 'Look at the stalls that sell things to wear and wield' : 'Visit the smith and the clothier', show: s => !s.sect && !!SHOP[s.location], run: s => goto(s, 'gear.shop') },
   { id: 'sort', style: 'plain', text: 'Go through your bag', show: s => bagOf(s).length > 0, run: s => goto(s, 'bag.sort') },
 ];
 
@@ -71,7 +72,7 @@ defineScene({
   choices: s => [
     ...(SHOP[s.location] || []).filter(id => !owns(s, id)).map(id => { const g = GEAR[id]; const cur = g.currency === 'stones' ? stonesWord(s) : 'copper'; return {
       id: `buy:${id}`, style: 'bargain' as const, text: `${g.name[0].toUpperCase()}${g.name.slice(1)} (${SLOT_NAME[g.slot].toLowerCase()}, ${g.price} ${cur})`,
-      hint: plain(s, `${g.desc}${works(s, g) ? '' : ' It answers only to qi.'}`), req: (s: GameState) => (g.currency === 'stones' ? s.char.stones : s.char.coins) < (g.price || 0) ? `Requires: ${g.price}` : null,
+      hint: plain(s, `${g.desc}${whyNot(s, g) === 'needs qi' ? ' It answers only to qi.' : ''}`), req: (s: GameState) => g.minLevel && playerLevel(s) < g.minLevel ? 'Your base is too shallow to wear it' : (g.currency === 'stones' ? s.char.stones : s.char.coins) < (g.price || 0) ? `Requires: ${g.price}` : null,
       run: (s: GameState) => { if (g.currency === 'stones') s.char.stones -= g.price!; else coins(s, -g.price!); giveGear(s, id); if (!s.char.gear?.[g.slot]) { equip(s, id); say(s, `You put it on there and then. ${g.name[0].toUpperCase()}${g.name.slice(1)}.`); } else say(s, `It goes in your bag. ${g.name[0].toUpperCase()}${g.name.slice(1)}.`); goto(s, 'gear.shop'); },
     }; }),
     { id: 'done', text: 'Leave the stalls', run: (s: GameState) => after(s, poolOf(s), 0) },
@@ -80,7 +81,7 @@ defineScene({
 /** Put something on, or take it off (from the Belongings tab). No time passes; not in the middle of a fight. */
 export function wearItem(state: GameState, id: string): GameState {
   const s = clone(state); if (s.combat || s.dead) throw new Error('Not now');
-  withAction(`gear:wear:${id}#${s.actions}`, () => { if (!equip(s, id)) throw new Error('You do not have that'); say(s, plain(s, `You put on ${GEAR[id].name}.${works(s, GEAR[id]) ? '' : ' It does nothing for you yet: it answers only to qi.'}`), 'sys'); });
+  withAction(`gear:wear:${id}#${s.actions}`, () => { if (!equip(s, id)) throw new Error('You do not have that'); const w = whyNot(s, GEAR[id]); say(s, plain(s, `You put on ${GEAR[id].name}.${w === 'needs qi' ? ' It does nothing for you yet: it answers only to qi.' : w ? ' It hangs on you like a borrowed coat. Your base is too shallow for it to answer you.' : ''}`), 'sys'); });
   return s;
 }
 export function takeOff(state: GameState, slot: Slot): GameState {

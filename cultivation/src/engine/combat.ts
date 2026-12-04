@@ -2,6 +2,7 @@
 // a beating, a step above is death. Fleeing is a first-class choice, and usually the right one.
 // The fight itself lives in s.combat (JSON-safe). What a foe is and what happens afterwards lives in
 // FOES, defined next to the events that start each fight (like defineEvent).
+import { anchorBoost, palaceCount } from './palaces';
 import { say, chronicle, type GameState, type CombatState } from './state';
 import { rand, chance, pick, randInt } from './rng';
 import { goto, die, check, npcDies } from './core';
@@ -39,13 +40,13 @@ export const cultivatorStats = (layer: number) => ({ power: 45 + layer * 10, hp:
 /** Someone in Foundation: a different order of being. */
 export const foundationStats = (stage: number, fires = 2) => ({ power: 230 + stage * 30 + fires * 25, hp: 160 + stage * 25, speed: 140 + stage * 10, layer: 16 + stage });
 /** The strongest mastered art of a kind (0 if none). */
-export const art = (s: GameState, kind: ArtKind) => Math.max(0, ...s.char.arts.map(id => ARTS[id]).filter(a => a?.kind === kind).map(a => a.power));
+export const art = (s: GameState, kind: ArtKind) => Math.max(0, ...s.char.arts.map(id => ARTS[id]).filter(a => a?.kind === kind).map(a => a.power * anchorBoost(s, `art:${a.id}`)));   // an art in a palace hits half again as hard
 
 // ---------- the player's side ----------
 export function playerPower(s: GameState) {
   const c = s.char, layer = layerOf(s);
-  let p = inCore(s) && (c.soul || 0) >= 1 ? 1400 + (c.soul || 1) * 200 + c.core * 50 + c.martial * 0.15
-    : inCore(s) ? 600 + c.core * 40 + c.stage * 60 + c.martial * 0.15
+  let p = inCore(s) && (c.soul || 0) >= 1 ? 1400 + (c.soul || 1) * 200 + c.core * 50 + palaceCount(s) * 70 + c.martial * 0.15
+    : inCore(s) ? 600 + c.core * 40 + c.stage * 60 + palaceCount(s) * 60 + c.martial * 0.15
     : inFoundation(s) ? 230 + c.stage * 30 + c.fires * 25 + c.martial * 0.15
     : layer > 0 ? 45 + layer * 10 + c.martial * 0.15 : 8 + c.martial * 0.45 + (c.stats.constitution - 50) * 0.15;
   p -= (c.meridians || 0) * 5;

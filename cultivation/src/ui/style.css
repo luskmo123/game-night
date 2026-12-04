@@ -237,8 +237,8 @@ p.small { font-size: 12.5px; }
 .person .pnews { font-size: 12.5px; color: var(--muted); margin-top: 2px; clear: both; }
 
 /* a person, closely (update 028) */
-.person .pname { all: unset; cursor: pointer; font-weight: 600; border-bottom: 1px dotted var(--muted); }
-.person .pname:hover { color: var(--gold); }
+.pname { all: unset; cursor: pointer; font-weight: 600; border-bottom: 1px dotted var(--muted); }
+.pname:hover { color: var(--gold); }
 .person.sel { outline: 1px solid var(--gold); outline-offset: 2px; }
 .itemcard.profile { flex-direction: column; }
 .itemcard.profile > img { width: 96px; height: 96px; }
@@ -247,3 +247,13 @@ p.small { font-size: 12.5px; }
 .pc-row ul { margin: 2px 0 0; padding-left: 16px; }
 .pc-row li.up { color: var(--jade, #6a9); }
 .pc-row li.down { color: #c57; }
+
+/* a robe, seen worn (update 030) */
+.itemcard.tall > img { width: 120px; height: 180px; object-fit: cover; object-position: top; }
+@media (max-width: 760px) { .itemcard.tall > img { width: 96px; height: 144px; } }
+
+/* places (update 031) */
+.place { display: flex; gap: 10px; align-items: center; padding: 6px 0; border-bottom: 1px solid #26242b; }
+.place > img { width: 64px; height: 40px; object-fit: cover; border-radius: 3px; flex: none; filter: grayscale(.3); }
+.place.sel { outline: 1px solid var(--gold); outline-offset: 2px; }
+.place-card > img.wide { width: 100%; height: 120px; object-fit: cover; border-radius: 4px; }

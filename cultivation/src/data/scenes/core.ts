@@ -2,7 +2,12 @@
 // Heaven sends waves of lightning; heavier karma, more waves. Each wave you choose what to burn to live.
 import { defineScene, goto, check, stat, type ChoiceDef } from '../../engine/core';
 import { say, chronicle, type GameState } from '../../engine/state';
-import { condense, canCondense, coreSite, tribulationWaves, wave, formCore, type WaveChoice } from '../../engine/cultivation';
+import { condense, canCondense, coreSite, tribulationWaves, wave, formCore, inCore, inSoul, type WaveChoice } from '../../engine/cultivation';
+import { palaceCount, palaceCap, palaceQi, anchored } from '../../engine/palaces';
+import { pass } from '../../engine/time';
+import { rand } from '../../engine/rng';
+import { ARTS } from '../arts';
+import { GEAR, SLOTS } from '../gear';
 import { learnHere, knowsTerm } from '../../engine/knowledge';
 import { after, home } from './flow';
 import { startTrial, TRIAL_DONE } from './heartdemons';
@@ -78,3 +83,54 @@ function finishCore(s: GameState) {
   after(s, poolOf(s), 0);
 }
 const pick3 = (s: GameState, l: string[]) => l[check(s, stat(s, 'luck'), 50) ? 0 : check(s, stat(s, 'luck'), 50) ? 1 : 2];
+
+// ---------- heavenly palaces (update 032) ----------
+// A year behind a closed door, and something of yours placed inside the core for good. Fires decide how many.
+const palaceWord = (s: GameState) => (knowsTerm(s, 'heavenly palace') ? 'a heavenly palace' : 'a room of light inside the core');
+export const palaceAction: ChoiceDef = {
+  id: 'palace', style: 'special', text: s => `Close the door and open ${palaceWord(s)} (a year)`,
+  show: s => inCore(s) && !inSoul(s) && palaceCount(s) < palaceCap(s),
+  req: s => s.char.qi < palaceQi(s) ? `Requires: a fuller core (${palaceQi(s)})` : anchorsOf(s).length ? null : 'Requires: something to put in it',
+  hint: 'It must hold something of yours, for good. What you put in it, you do not take out.',
+  run: s => goto(s, 'gc.palace'),
+};
+interface Anchor { key: string; name: string; text: string; give: (s: GameState) => void }
+const ORD = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth'];
+function anchorsOf(s: GameState): Anchor[] {
+  const c = s.char, out: Anchor[] = [];
+  for (const id of c.arts) if (ARTS[id] && !anchored(s, `art:${id}`)) out.push({ key: `art:${id}`, name: ARTS[id].name, text: `${ARTS[id].name}, the art your body knows`, give: () => {} });
+  if (c.manual && !anchored(s, 'manual')) out.push({ key: 'manual', name: 'the way you breathe',   // never the method's own name: it can carry a sect's name the character has not learned
+ text: 'the way you breathe, so the core breathes it with you', give: () => {} });
+  for (const slot of SLOTS) { const id = c.gear?.[slot]; const g = id ? GEAR[id] : undefined; if (g?.needsQi && !anchored(s, `gear:${g.id}`)) out.push({ key: `gear:${g.id}`, name: g.name, text: `${g.name}, bound into you; it will never come off again`, give: () => {} }); }
+  if (c.beast && !anchored(s, 'beast')) out.push({ key: 'beast', name: c.beast.name, text: `${c.beast.name}: a thread of the ${c.beast.kind} kept in you`, give: s => { s.char.beast!.power = Math.round(s.char.beast!.power * 1.5); } });
+  const hi = c.herbs.findIndex(h => h.years >= 300);
+  if (hi >= 0) out.push({ key: 'herb', name: `a ${c.herbs[hi].years}-year ${c.herbs[hi].name}`, text: `the ${c.herbs[hi].years}-year ${c.herbs[hi].name}, burned whole into the walls`, give: s => { const i = s.char.herbs.findIndex(h => h.years >= 300); if (i >= 0) s.char.herbs.splice(i, 1); s.char.maxHealth += 60; s.char.health += 60; } });
+  for (const n of Object.values(s.npcs)) if (!n.alive && n.heard && (n.family || n.role === 'spouse' || n.opinion >= 40) && !anchored(s, `memory:${n.id}`))
+    out.push({ key: `memory:${n.id}`, name: `the memory of ${n.name}`, text: `the memory of ${n.name}, whole, so it can never wear away`, give: s => { s.char.stats.daoHeart = Math.min(100, s.char.stats.daoHeart + 6); } });
+  return out;
+}
+defineScene({
+  id: 'gc.palace',
+  enter: s => say(s, `The core is full enough. Somewhere inside it there is a wall that is thinner than the rest, and behind it, a room that has never been opened. If you open it, it must hold something of yours, or it falls in on itself. Room ${palaceCount(s) + 1} of the ${palaceCap(s)} your fires allow.`),
+  choices: s => [
+    ...anchorsOf(s).slice(0, 7).map(a => ({ id: `a:${a.key}`, style: 'special' as const, text: `Place ${a.text}`, run: (s: GameState) => openPalace(s, a) })),
+    { id: 'no', style: 'withdraw' as const, text: 'Not yet', run: (s: GameState) => after(s, poolOf(s), 0) },
+  ],
+});
+function openPalace(s: GameState, a: Anchor) {
+  const c = s.char;
+  pass(s, 12); if (s.dead) return;
+  const p = 0.6 + c.core * 0.03 + (c.stats.daoHeart - 50) / 200 - c.taint / 200 - c.meridians * 0.05;
+  if (rand(s) >= Math.max(0.15, Math.min(0.95, p))) {
+    c.qi = Math.floor(c.qi - palaceQi(s) / 2); c.health = Math.max(1, c.health - 40); c.injuredMonths = Math.max(c.injuredMonths, 6);
+    say(s, 'The wall gives, and then closes again, like a mouth. A year, and half the qi you spent, and nothing to show but blood in your mouth.', 'death');
+    after(s, poolOf(s), 0.1); return;
+  }
+  c.qi -= palaceQi(s); a.give(s);
+  (c.palaces ||= []).push({ anchor: a.key, name: a.name, t: s.t });
+  c.maxHealth += 25; c.health += 25; c.lifespan += 15;
+  say(s, `The wall opens. Behind it a room of light, empty and very old, as if it had always been waiting. You put ${a.name} in it, and it stays.`, 'warm');
+  learnHere(s, 'cult.palaces', 'experience');
+  chronicle(s, `Opened the ${ORD[c.palaces.length - 1]} palace in the core, and placed ${a.name} in it.`);
+  after(s, poolOf(s), 0);
+}

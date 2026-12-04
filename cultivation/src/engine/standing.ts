@@ -4,6 +4,7 @@
 // `standing(s, n)` is read-only: it never changes state, so the UI can call it freely.
 import type { GameState, Npc } from './state';
 import { knowsTerm } from './knowledge';
+import { gearGrace } from '../data/gear';
 
 export type FactorId = 'power' | 'position' | 'age' | 'looks' | 'purse' | 'name';
 /** One reason they treat you as they do. `v` changes how warm they are; `f` how afraid. `text` is how it shows. */
@@ -17,7 +18,7 @@ export function playerLevel(s: GameState): number {
   if (c.realm === 'mortal') return 0;
   if (c.realm === 'qi') return c.stage + 1;
   if (c.realm === 'foundation') return 16 + Math.min(c.stage, 8);
-  return 26 + (c.soul ? 10 + c.soul * 2 : c.core || 0);
+  return 26 + (c.soul ? 10 + c.soul * 2 : c.core || 0) + (c.palaces?.length || 0);
 }
 const hidden = (s: GameState) => s.char.arts.includes('hiddenBreath');
 /** The level this person can read off you. A hidden breath shows nothing to anyone not far above you. */
@@ -41,8 +42,8 @@ export function looksOf(s: GameState): number {
   if (c.items.some(i => /finger/i.test(i))) v -= 6;
   if (c.meridians > 0) v -= c.meridians * 2;                      // the grey that failed walls leave in the face
   if (c.taint >= 40) v -= 8;
-  if (c.gear?.body === 'spiritSilk' || c.gear?.body === 'whalehide') v += 8;
-  else if (!c.gear?.body) v -= 4;
+  v += gearGrace(s);                                              // what you wear, as others see it
+  if (!c.gear?.body) v -= 4;
   return Math.max(0, Math.min(100, Math.round(v)));
 }
 export const looksWord = (s: GameState) => { const l = looksOf(s); return l >= 80 ? 'beautiful, the kind people turn to look at' : l >= 62 ? 'good-looking' : l >= 40 ? 'ordinary-looking' : l >= 22 ? 'plain, worn' : 'hard to look at'; };
@@ -59,12 +60,13 @@ export function positionOf(s: GameState): { score: number; text: string } {
     if (/servant|recruit|attendant|taster|apprentice|stitcher/i.test(r)) return { score: 0.5, text: `a ${r} in a sect, the bottom of it` };
     return { score: 2, text: `a disciple of a sect` };
   }
+  if (s.char.gear?.body === 'courtRobe') return { score: 3, text: 'dressed as a court cultivator of Xuanqiong' };
   const best = Object.values(s.careers || {}).reduce((m, c) => Math.max(m, c.rank), 0);
   if (best >= 4) return { score: 2, text: 'a master of your trade' };
   if (best >= 2) return { score: 1, text: 'someone with a trade and a name in it' };
   return { score: 0, text: 'nobody in particular' };
 }
-const wealthy = (s: GameState) => s.char.coins >= 600 || s.char.stones >= 50 || s.char.gear?.body === 'spiritRobe' || s.char.gear?.body === 'whaleHide';
+const wealthy = (s: GameState) => s.char.coins >= 600 || s.char.stones >= 50 || gearGrace(s) >= 6;
 const poor = (s: GameState) => s.char.coins < 15 && s.char.stones < 3 && !s.char.gear?.body;
 
 // ---------- them, looking at you ----------

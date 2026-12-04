@@ -10,7 +10,7 @@ import { newGame, act, choicesOf, SCENES } from '../engine/game';
 import { STYLE_ICON } from '../engine/core';
 import { dateText, type GameState } from '../engine/state';
 import { setPlayerNote, markSeen, journalView } from '../engine/knowledge';
-import { statusPanel, peoplePanel, belongingsPanel, chroniclePanel, journalPanel, journalList, emptyFilter, type JournalFilter } from './render';
+import { statusPanel, placesPanel, peoplePanel, belongingsPanel, chroniclePanel, journalPanel, journalList, emptyFilter, type JournalFilter } from './render';
 import { listSlots, loadSlot, saveSlot, deleteSlot, lastSlot, exportText, importText, graveyard, bury, SLOTS, type SlotData } from '../save/slots';
 import { narrate, applyText, writeChronicle, parseIntent, talkReply } from '../ai/narrator';
 import { makeClient, saveUsage } from '../ai/settings';
@@ -23,7 +23,9 @@ const img = (key: string) => `img/${key}.webp`;
 
 interface Run { slot: number; state: GameState; prev?: GameState; playSeconds: number; since: number }
 let run: Run | null = null;
-let tab: 'journal' | 'people' | 'chronicle' | 'items' = 'journal';
+let tab: 'journal' | 'people' | 'places' | 'chronicle' | 'items' = 'journal';
+/** The place tapped in the Places tab (UI only; never saved). */
+let plsel = '';
 // Journal search and folding (a per-viewer convenience: the folded sections are remembered in the browser)
 const jf: JournalFilter = emptyFilter();
 try { jf.folded = JSON.parse(localStorage.getItem('wb:journalFolded') || '[]'); } catch { /* storage blocked */ }
@@ -175,9 +177,9 @@ function sidePanel(s: GameState) {
 }
 function rightPanel(s: GameState) {
   const unseen = Object.values(s.knowledge.records).filter(r => !r.seen).length;
-  const body = tab === 'journal' ? journalPanel(s, jf) : tab === 'people' ? peoplePanel(s, psel) : tab === 'chronicle' ? chroniclePanel(s) : belongingsPanel(s, sel);
-  const names = { journal: `Journal${unseen ? ` (${unseen})` : ''}`, people: 'People', chronicle: 'Chronicle', items: 'Belongings' };
-  return `<button class="closebtn" data-a="closeall">✕ Close</button><div class="tabs">${(['journal', 'people', 'chronicle', 'items'] as const).map(t => `<button data-tab="${t}" class="${tab === t ? 'on' : ''}">${names[t]}</button>`).join('')}</div>${body}`;
+  const body = tab === 'journal' ? journalPanel(s, jf) : tab === 'people' ? peoplePanel(s, psel) : tab === 'places' ? placesPanel(s, plsel) : tab === 'chronicle' ? chroniclePanel(s) : belongingsPanel(s, sel);
+  const names = { journal: `Journal${unseen ? ` (${unseen})` : ''}`, people: 'People', places: 'Places', chronicle: 'Chronicle', items: 'Belongings' };
+  return `<button class="closebtn" data-a="closeall">✕ Close</button><div class="tabs">${(['journal', 'people', 'places', 'chronicle', 'items'] as const).map(t => `<button data-tab="${t}" class="${tab === t ? 'on' : ''}">${names[t]}</button>`).join('')}</div>${body}`;
 }
 
 function game() {
@@ -245,6 +247,8 @@ async function onGameClick(e: MouseEvent) {
   const c = t.closest('[data-c]'); if (c) return choose(c.getAttribute('data-c')!);
   // the People tab: going to someone, or sending word, is an action like a choice
   // the Belongings tab: tap to look closely; put on, take off, leave behind (free; no time passes)
+  const pl = t.closest('[data-plsel]'); if (pl && run) { const v = pl.getAttribute('data-plsel')!; plsel = plsel === v ? '' : v; document.getElementById('right')!.innerHTML = rightPanel(run.state); return; }
+  const pg = t.closest('[data-psel-go]'); if (pg && run) { tab = 'people'; psel = pg.getAttribute('data-psel-go')!; document.getElementById('right')!.innerHTML = rightPanel(run.state); return; }
   const ps = t.closest('[data-psel]'); if (ps && run) { const v = ps.getAttribute('data-psel')!; psel = psel === v ? '' : v; document.getElementById('right')!.innerHTML = rightPanel(run.state); return; }
   const sl = t.closest('[data-sel]'); if (sl && run) { const v = sl.getAttribute('data-sel')!; sel = sel === v ? '' : v; document.getElementById('right')!.innerHTML = rightPanel(run.state); return; }
   const dr = t.closest('[data-drop]'); if (dr) { sel = ''; return meta(st => dropItem(st, dr.getAttribute('data-drop')!)); }

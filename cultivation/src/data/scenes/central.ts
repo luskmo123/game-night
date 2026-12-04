@@ -71,7 +71,7 @@ defineScene({
     } },
     { id: 'humble', style: 'observe', text: 'Ask a road-clerk where Qianyu is', run: s => { say(s, 'The clerk looks it up. It takes a long time. "Qianyu," he says at last. "Tier Nine. Next to Mo Ling." He does not write anything down. Behind you, someone laughs.'); learnHere(s, 'world.nation_tiers', 'observation'); bump(s, 'daoHeart', -1); back(s, 0); } },
     ...NATIONS.map(roadTo), thunderRoad,
-    ...breathActions(['You breathe in a rented room above the Nine Roads. The air is rich, and smells of nine kinds of road dust.']),
+    ...bagActions(), ...breathActions(['You breathe in a rented room above the Nine Roads. The air is rich, and smells of nine kinds of road dust.']),
     { id: 'home', style: 'withdraw', text: 'Take the road back west to Great Heng (two months)', run: s => { pass(s, 2); if (s.dead) return; s.location = 'heng'; say(s, 'West again, toward the small nations.'); back(s, 0.2); } },
   ],
 });
@@ -89,7 +89,7 @@ defineScene({
     } },
     { id: 'walk', style: 'observe', text: 'Walk the streets and read the city', run: s => { if (atWall(s)) crack(s, 'You walk the city\'s lines for a month and understand, suddenly, why your wall stands where it stands.'); else say(s, 'A month of walking a city that is a sentence you cannot finish reading.'); pass(s, 1); back(s, 0.2); } },
     ...forbiddenRoads,
-    ...breathActions(['You breathe in a room whose floor is a small gathering array. The air comes to you as if called.']),
+    ...bagActions(), ...breathActions(['You breathe in a room whose floor is a small gathering array. The air comes to you as if called.']),
     homeToJiulu,
   ],
 });
@@ -114,7 +114,7 @@ defineScene({
     { id: 'hammer', text: 'Pump bellows in a forge', run: s => { say(s, 'A month of heat. You come out lean, scorched, and paid.'); s.char.stones += randInt(s, 3, 8); s.char.martial = Math.min(100, s.char.martial + 1); pass(s, 1); back(s); } },
     { id: 'cores', style: 'bargain', text: s => `Sell beast cores to the forges (${(s.flags.beastCores || 0) * 9} ${st(s)})`, show: s => (s.flags.beastCores || 0) > 0, run: s => { s.char.stones += s.flags.beastCores * 9; s.flags.beastCores = 0; say(s, 'The forges pay better than Wuya. They put the cores in the steel.'); back(s, 0); } },
     ...forbiddenRoads,
-    ...breathActions(['You breathe beside a forge-vent where the earth\'s heat comes up. It is rich and harsh and burns going in.']),
+    ...bagActions(), ...breathActions(['You breathe beside a forge-vent where the earth\'s heat comes up. It is rich and harsh and burns going in.']),
     homeToJiulu,
   ],
 });
@@ -166,7 +166,7 @@ defineScene({
     } },
     northGate,
     { id: 'north', style: 'observe', text: 'Stand on the northern wall and look at the Frost Wastes', run: s => { say(s, 'White to the end of the world. Far out on it, something moves that is the size of a hill. The wall-guards do not look at it. They have learned not to.'); learnHere(s, 'place.frost_wastes', 'observation'); back(s, 0); } },
-    ...breathActions(['You breathe in a snow palace where the cold is so pure it rings.']),
+    ...bagActions(), ...breathActions(['You breathe in a snow palace where the cold is so pure it rings.']),
     homeToJiulu,
   ],
 });
@@ -199,7 +199,7 @@ defineScene({
     } },
     ...courtDoors,
     { id: 'apply', style: 'force', text: 'Apply at the Grading Assembly for Qianyu', show: s => (inSoul(s) || (inCore(s) && s.char.core >= 7)) && !s.flags.qianyuApplied, hint: 'A nation is what its strongest person is. You are Qianyu\'s strongest now.', run: s => goto(s, 'xq.apply') },
-    ...breathActions(['You breathe under the cloud of Xuanqiong. The air is so rich it is almost a liquid, and it knows you are a guest.']),
+    ...bagActions(), ...breathActions(['You breathe under the cloud of Xuanqiong. The air is so rich it is almost a liquid, and it knows you are a guest.']),
     homeToJiulu,
   ],
 });
@@ -234,7 +234,7 @@ defineFoe({
   misses: ['They are watching each other more than you.', 'You are faster than you have ever been.'],
   end: (s, how) => {
     if (how === 'won' || how === 'foeFled') {
-      s.flags.titleHolder = s.t;
+      s.flags.titleHolder = s.t; giveGear(s, 'courtRobe');
       say(s, 'When it is over you are the only one standing in front of the white jade bed. The dying holder looks at you for a long time. Then the title goes, the way a held breath goes: out of them, and into you. You feel the whole world lean, very slightly, toward where you stand.', 'warm');
       chronicle(s, 'Took the Xuanqiong title. The world leans toward where I stand.');
     } else say(s, 'You go down. When you can stand again, someone else holds the title, and lets you leave, which is the most generous thing anyone on this world has ever done for you.');

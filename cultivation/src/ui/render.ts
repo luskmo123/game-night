@@ -1,6 +1,12 @@
 // Pure HTML renderers for the game screen (no DOM access here, so they can be tested).
 // Rule (KNOWLEDGE §7): the status panel starts with Name, Age, Health, Coins and Location only,
 // and grows as Confirmed knowledge unlocks labels. Unknown things are described, never named.
+import { palaceCap } from '../engine/palaces';
+import { PLACES, visitOf } from '../data/places';
+import { KNOWLEDGE } from '../data/knowledge';
+import { DENSITY } from '../engine/cultivation';
+import { SHOP } from '../data/gear';
+import { statusOf, knows } from '../engine/knowledge';
 import { standing, regardOf, fearOf } from '../engine/standing';
 import { temperOf } from '../data/temper';
 import { PEOPLE } from '../data/people';
@@ -11,7 +17,7 @@ import { canVisit, ways, atHub } from '../data/scenes/people';
 import { PLACE_NAMES } from '../engine/game';
 import { CAREERS } from '../data/careers';
 import { bagOf, slotsUsed, containerOf } from '../data/items';
-import { GEAR, SLOTS, SLOT_NAME, gearStats, works, plain, type Slot, type GearDef } from '../data/gear';
+import { GEAR, SLOTS, SLOT_NAME, gearStats, whyNot, plain, type Slot, type GearDef } from '../data/gear';
 import { MANUALS } from '../data/manuals';
 import { playerPower, playerSpeed } from '../engine/combat';
 import { ageYears, npcAge, type GameState, type Npc } from '../engine/state';
@@ -68,6 +74,7 @@ export function statusPanel(s: GameState) {
     html += `<div class="label">${knowsTerm(s, 'qi') ? 'Qi' : 'The cold inside'}</div><div>${esc(label)}${wall}</div><div class="bar"><i style="width:${Math.min(100, 100 * c.qi / ((c.soul || 0) >= 1 ? SOUL_NEED[c.soul!] : inCore(s) ? CORE_NEED[c.stage] : inFoundation(s) ? FOUNDATION_NEED[c.stage] : qiNeed(layer + 1)))}%"></i></div>`;
   }
   if (c.core > 0) row(isConfirmed(s, 'cult.golden_core') ? 'Core grade' : 'The round thing inside', String(c.core));
+  if (c.core > 0 && (c.palaces?.length || isConfirmed(s, 'cult.palaces'))) row(isConfirmed(s, 'cult.palaces') ? 'Heavenly palaces' : 'Rooms of light inside', `${c.palaces?.length || 0} / ${palaceCap(s)}`);
   if (s.char.beast) row('Beast', `${s.char.beast.name} (${s.char.beast.kind})`);
   if (Object.values(c.talismans || {}).some(n => n > 0)) row('Talismans', Object.entries(c.talismans).filter(([, n]) => n > 0).map(([k, n]) => `${n} ${k}`).join(', '));
   if (c.fires > 0) row(isConfirmed(s, 'cult.life_fires') ? 'Life fires' : 'Fires inside', String(c.fires));
@@ -148,17 +155,17 @@ export function peoplePanel(s: GameState, psel = '') {
 export function belongingsPanel(s: GameState, sel = '') {
   const c = s.char, box = containerOf(s), bag = bagOf(s), used = slotsUsed(s), gs = gearStats(s);
   const slotHtml = (slot: Slot) => { const id = c.gear?.[slot], g = id ? GEAR[id] : undefined;
-    return g ? `<button class="gslot on${sel === `worn:${slot}` ? ' sel' : ''}" data-sel="worn:${slot}"><img src="${img(g.img)}" alt="" onerror="this.style.visibility='hidden'"><span class="gname">${esc(g.name)}</span><span class="gk">${plain(s, `${SLOT_NAME[slot]}${works(s, g) ? '' : ' · needs qi'}`)}</span></button>`
+    return g ? `<button class="gslot on${sel === `worn:${slot}` ? ' sel' : ''}" data-sel="worn:${slot}"><img src="${img(g.img)}" alt="" onerror="this.style.visibility='hidden'"><span class="gname">${esc(g.name)}</span><span class="gk">${plain(s, `${SLOT_NAME[slot]}${whyNot(s, g) ? ` · ${whyNot(s, g)}` : ''}`)}</span></button>`
       : `<div class="gslot"><span class="gempty"></span><span class="gk">${SLOT_NAME[slot]}</span></div>`; };
   const pct = (x: number) => `${x >= 0 ? '+' : ''}${Math.round(x * 100)}%`;
   const stats = `<div class="gstats"><div><span>Attack</span><b>${Math.round(playerPower(s))}</b>${gs.power ? `<i>${pct(gs.power)}</i>` : ''}</div><div><span>Guard</span><b>${Math.round(gs.guard * 100)}%</b></div><div><span>Speed</span><b>${Math.round(playerSpeed(s))}</b>${gs.speed ? `<i>${pct(gs.speed)}</i>` : ''}</div><div><span>Health</span><b>${c.health} / ${c.maxHealth}</b>${gs.health ? `<i>+${gs.health}</i>` : ''}</div></div>`;
   // what was tapped: shown large, with its description and what you can do with it
   let detail = '';
   if (sel.startsWith('worn:')) { const slot = sel.slice(5) as Slot, id = c.gear?.[slot], g = id ? GEAR[id] : undefined;
-    if (g) detail = itemCard(g.img, g.name, plain(s, `${SLOT_NAME[slot]} · worn${works(s, g) ? '' : ' · needs qi'}`), plain(s, g.desc), gearLine(g), `<button data-takeoff="${slot}">Take it off</button>`); }
+    if (g) detail = itemCard(g.look || g.img, g.name, plain(s, `${SLOT_NAME[slot]} · worn${whyNot(s, g) ? ` · ${whyNot(s, g)}` : ''}`), plain(s, g.desc), gearLine(g), `<button data-takeoff="${slot}">Take it off</button>`); }
   else if (sel) { const e = bag.find(x => x.key === sel);
     if (e) { const gi = e.key.startsWith('gear:') ? c.kit?.[+e.key.split(':')[1]] : undefined, g = gi ? GEAR[gi] : undefined;
-      detail = itemCard(e.img, e.name + (e.n > 1 ? ` ×${e.n}` : ''), e.note, e.desc, g ? gearLine(g) : '', `${gi ? `<button data-wear="${esc(gi)}">Wear it</button>` : ''}${e.fixed ? '' : `<button data-drop="${esc(e.key)}">Leave it behind</button>`}`); } }
+      detail = itemCard(g?.look || e.img, e.name + (e.n > 1 ? ` ×${e.n}` : ''), e.note, e.desc, g ? gearLine(g) : '', `${gi ? `<button data-wear="${esc(gi)}">Wear it</button>` : ''}${e.fixed ? '' : `<button data-drop="${esc(e.key)}">Leave it behind</button>`}`); } }
   const body = `<div class="label">Worn</div><div class="gbody">${SLOTS.map(slotHtml).join('')}</div>${stats}`;
   const purse = `<div class="row"><span>Copper coins</span><b>${c.coins}</b></div>${c.stones ? `<div class="row"><span>${hasUnlock(s, { kind: 'ui_label', target: 'stones' }) ? 'Spirit stones' : 'Small white stones, warm to the touch'}</span><b>${c.stones}</b></div>` : ''}`;
   const head = `<div class="bagbox"><img src="${img(box.img)}" alt="" onerror="this.remove()"><div><b>${esc(box.name[0].toUpperCase() + box.name.slice(1))}</b><div class="muted">${used} of ${box.slots} places taken</div><div class="bagbar"><i style="width:${Math.min(100, used / box.slots * 100)}%"></i></div></div></div>`;
@@ -166,11 +173,45 @@ export function belongingsPanel(s: GameState, sel = '') {
   const marks = c.items.filter(i => /finger/i.test(i));
   const way = c.manual ? `<div class="row"><span>${c.manual === 'tornPage' ? 'The drawings on the torn page' : isConfirmed(s, 'cult.qi') && MANUALS[c.manual] ? esc(MANUALS[c.manual].name) : 'The way you breathe'}</span><b>by heart</b></div>` : '';
   const beast = c.beast ? `<div class="row"><span>${esc(c.beast.name)}, ${esc(c.beast.kind)}</span><b>with you</b></div>` : '';
-  return `${detail}${body}<div class="label">Purse</div>${purse}<div class="label">The bag</div>${head}${tiles ? `<div class="baggrid">${tiles}</div><p class="muted small">Tap anything to look at it closely.</p>` : '<p class="muted">Empty hands.</p>'}${way || beast || marks.length ? `<div class="label">Carried another way</div>${way}${beast}${marks.map(m => `<div class="row"><span>${esc(m)}</span><b>on your body</b></div>`).join('')}` : ''}`;
+  const held = (c.palaces || []).map((p, i) => `<div class="row"><span>${esc(p.name)}</span><b>${isConfirmed(s, 'cult.palaces') ? `palace ${i + 1}` : 'inside you'}</b></div>`).join('');
+  return `${detail}${body}<div class="label">Purse</div>${purse}<div class="label">The bag</div>${head}${tiles ? `<div class="baggrid">${tiles}</div><p class="muted small">Tap anything to look at it closely.</p>` : '<p class="muted">Empty hands.</p>'}${way || beast || held || marks.length ? `<div class="label">Carried another way</div>${way}${held}${beast}${marks.map(m => `<div class="row"><span>${esc(m)}</span><b>on your body</b></div>`).join('')}` : ''}`;
 }
 const gearLine = (g: GearDef) => [g.power ? `attack ${g.power > 0 ? '+' : ''}${Math.round(g.power * 100)}%` : '', g.guard ? `guard +${Math.round(g.guard * 100)}%` : '', g.speed ? `speed ${g.speed > 0 ? '+' : ''}${Math.round(g.speed * 100)}%` : '', g.health ? `health +${g.health}` : ''].filter(Boolean).join(' · ');
 function itemCard(image: string, name: string, note: string, desc: string, effect: string, actions: string) {
-  return `<div class="itemcard"><button class="ic-close" data-sel="">✕</button><img src="${img(image)}" alt="" onerror="this.style.visibility='hidden'"><div class="ic-body"><b>${esc(name[0].toUpperCase() + name.slice(1))}</b>${note ? `<div class="muted">${esc(note)}</div>` : ''}<p>${esc(desc)}</p>${effect ? `<div class="ic-eff">${esc(effect)}</div>` : ''}<div class="ic-act">${actions}</div></div></div>`;
+  return `<div class="itemcard${image.startsWith('outfit-') ? ' tall' : ''}"><button class="ic-close" data-sel="">✕</button><img src="${img(image)}" alt="" onerror="this.style.visibility='hidden'"><div class="ic-body"><b>${esc(name[0].toUpperCase() + name.slice(1))}</b>${note ? `<div class="muted">${esc(note)}</div>` : ''}<p>${esc(desc)}</p>${effect ? `<div class="ic-eff">${esc(effect)}</div>` : ''}<div class="ic-act">${actions}</div></div></div>`;
+}
+/** The Places tab (update 031): everywhere this life has been or heard of. Tap one for what you know of it. */
+export function placesPanel(s: GameState, sel = '') {
+  const ids = Object.keys(PLACES).filter(id => visitOf(s, id) || knows(s, PLACES[id].know));
+  // a place only heard of goes by how the rumour begins (the journal already shows the whole rumour)
+  const heardAs = (id: string) => { const st = statusOf(s, PLACES[id].know), d = KNOWLEDGE.find(x => x.id === PLACES[id].know); const txt = st && st !== 'false' && d ? d.text[st] : ''; const head = txt.split(/[.,;:!?]/)[0].replace(/^"|"$/g, '').trim(); return head && head.length <= 44 ? head : 'a place people talk about'; };
+  const nameOf = (id: string) => (visitOf(s, id) || isConfirmed(s, PLACES[id].know)) ? PLACE_NAMES[id] || id : heardAs(id);
+  const line = (id: string) => { const v = visitOf(s, id);
+    return id === s.location ? 'you are here' : v ? `been ${v.n === 1 ? 'once' : `${v.n} times`} · last at ${ageAt(s, v.last)}` : 'only heard of it'; };
+  const card = sel && ids.includes(sel) ? placeCard(s, sel, nameOf(sel)) : '';
+  const rows = ids.sort((a, b) => (visitOf(s, b)?.last ?? -1) - (visitOf(s, a)?.last ?? -1)).map(id => `<div class="place${sel === id ? ' sel' : ''}"><img src="${img(PLACES[id].img)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><div><button class="pname" data-plsel="${id}">${esc(nameOf(id))}</button><div class="muted small">${esc(line(id))}</div></div></div>`).join('');
+  return card + (rows || '<p class="muted">Nowhere yet.</p>');
+}
+/** Every word the journal keeps hidden until learned. */
+const TERMS = new Set(KNOWLEDGE.flatMap(d => d.revealsTerms || []));
+const ageAt = (s: GameState, t: number) => `age ${Math.floor((s.char.ageMonths - (s.t - t)) / 12)}`;
+const AIR = (d: number) => d >= 2 ? 'so thick with qi it is hard to breathe slowly' : d >= 1.2 ? 'rich: qi comes to you here almost by itself' : d >= 0.8 ? 'good for breathing qi in' : d >= 0.4 ? 'thin' : 'nearly empty of qi';
+function placeCard(s: GameState, id: string, name: string) {
+  const p = PLACES[id], v = visitOf(s, id), k = statusOf(s, p.know), def = KNOWLEDGE.find(d => d.id === p.know);
+  const row = (h: string, body: string) => body ? `<div class="pc-row"><span>${h}</span><div>${body}</div></div>` : '';
+  const know = def && k && k !== 'false' ? `${esc(def.text[k])}${k === 'rumor' ? ' <i class="muted">(only rumour)</i>' : k === 'believed' ? ' <i class="muted">(I believe)</i>' : ''}` : '';
+  const been = id === s.location ? `You are here. First came at ${ageAt(s, v?.first ?? s.t)}.` : v ? `${v.n === 1 ? 'Once' : `${v.n} times`}: first at ${ageAt(s, v.first)}, last at ${ageAt(s, v.last)}.` : 'Never. You have only heard of it.';
+  const air = v && knowsTerm(s, 'qi') ? `The air is ${AIR(DENSITY[id] ?? 0.25)}.` : '';
+  const ppl = Object.values(s.npcs).filter(n => n.met && n.place === id);
+  const living = ppl.filter(n => n.alive).map(n => `<button class="pname" data-psel-go="${esc(n.id)}">${esc(n.name)}</button>`).join(', ');
+  const graves = ppl.filter(n => !n.alive && n.heard).map(n => esc(n.name)).join(', ');
+  const done = s.chronicle.filter(e => e.where === id).slice(-6).reverse().map(e => `<li>Age ${e.age}: ${esc(e.text)}</li>`).join('');
+  const sold = v ? (SHOP[id] || []).map(g => esc(GEAR[g].name)).join(', ') : '';
+  return `<div class="itemcard profile place-card"><button class="ic-close" data-plsel="">✕</button><img class="wide" src="${img(p.img)}" alt="" onerror="this.remove()"><div class="ic-body">
+    <b>${esc(name)}</b><div class="muted">${(v || isConfirmed(s, p.know)) && (!TERMS.has(p.land) || knowsTerm(s, p.land)) ? esc(p.land) : ''}</div>
+    ${row('Known', know)}${row('Been', been)}${row('Air', air)}${row('People', living)}${row('Graves', graves)}${row('Sold', sold)}
+    ${row('Your days', done ? `<ul>${done}</ul>` : '')}
+  </div></div>`;
 }
 export function chroniclePanel(s: GameState) {
   return s.chronicle.slice().reverse().map(e => `<div class="chron"><span>Age ${e.age}</span> · ${esc(e.text)}</div>`).join('') || '<p class="muted">Nothing worth writing down. Yet.</p>';

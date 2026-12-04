@@ -4,6 +4,7 @@
 // when you push against it, and pushing only works if something has cracked it first: a fight you barely
 // survived, a death you watched, a thing you finally understood (each is a "crack", char.cracks).
 // A failed push costs qi, blood, the meridians themselves, a layer, your mind, or your life.
+import { anchorBoost, palaceCount } from './palaces';
 import { say, chronicle, ageYears, type GameState } from './state';
 import { chance, rand, weighted, randInt } from './rng';
 import { pass } from './time';
@@ -44,7 +45,7 @@ export function monthlyGain(s: GameState) {
   const torn = Math.max(0.25, 1 - 0.15 * (c.meridians || 0));
   const grey = 1 - Math.min(0.4, c.taint / 250);
   const found = inSoul(s) ? 6 * (1 + 0.08 * c.core) : inCore(s) ? 4 * (1 + 0.08 * c.core) : inFoundation(s) ? 1.6 * (1 + 0.18 * c.fires) : 1;              // a Foundation body draws harder; each fire more
-  return 70 * root * m.grade * fit * (DENSITY[s.location] ?? 0.25) * poison * hurt * torn * grey * found * (0.7 + c.stats.comprehension / 160);
+  return 70 * root * m.grade * fit * anchorBoost(s, 'manual', 1.12) * (DENSITY[s.location] ?? 0.25) * poison * hurt * torn * grey * found * (0.7 + c.stats.comprehension / 160);
 }
 
 /** Sit and breathe for `months`. Must be called from a player action (it may teach things). */
@@ -413,7 +414,7 @@ export const canShatter = (s: GameState) => inCore(s) && !inSoul(s) && s.char.st
 export const soulTribReady = (s: GameState) => inSoul(s) && (s.char.soul || 0) < 5 && s.char.qi >= SOUL_NEED[s.char.soul || 1];
 export function shatterChance(s: GameState, mod = 0) {
   const c = s.char;
-  return Math.max(0.05, Math.min(0.75, 0.15 + c.core * 0.06 + (c.stats.daoHeart - 50) / 200 - Math.max(0, c.karma) * 0.02 - c.meridians * 0.05 + mod));
+  return Math.max(0.05, Math.min(0.75, 0.15 + c.core * 0.06 + palaceCount(s) * 0.03 + (c.stats.daoHeart - 50) / 200 - Math.max(0, c.karma) * 0.02 - c.meridians * 0.05 + mod));
 }
 export type ShatterResult = 'born' | 'cracked' | 'dead';
 /** Break the core. Most who try lose the core, or their life. */

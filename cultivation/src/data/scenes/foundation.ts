@@ -10,7 +10,7 @@ import { learnHere, isConfirmed, knowsTerm, hasUnlock } from '../../engine/knowl
 import { ARTS } from '../arts';
 import { PILLS } from '../pills';
 import { after } from './flow';
-import { condenseAction } from './core';
+import { condenseAction, palaceAction } from './core';
 import { soulActions } from './soul';
 
 const poolOf = (s: GameState) => (s.sect ? `sect:${s.sect.id}` : s.location === 'county' ? 'village' : s.location);
@@ -64,7 +64,7 @@ export function extraBreath(): ChoiceDef[] {
     { id: 'establish', style: 'special', text: s => knowsTerm(s, 'Foundation') ? 'Open the jade box: try for Foundation' : 'Open the jade box and try for what comes after',
       show: s => canEstablish(s) && (s.char.pills.foundation || 0) > 0, hint: 'Three months. Most who try, fail. Some die.',
       run: s => goto(s, 'fd.ready') },
-    condenseAction, ...soulActions,
+    condenseAction, palaceAction, ...soulActions,
     ...BEAST_ACTIONS,
   ];
 }

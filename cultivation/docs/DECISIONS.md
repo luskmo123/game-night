@@ -343,3 +343,23 @@ Schema 7: `npc.face`, `npc.heard`, `npc.layer`, `npc.growth`.
 - data/scenes/knock.ts `knockCheck(s, p)` in flow.after, right after illnessCheck: only when time passed, at most every 6 months, 60% when there is a caller. caller() priority: trouble (regard ≥ 15, a bad life event ≤ 24 months old, newer than npc.knockT) > feud (rel < 0 pair both here, flag `feud:a:b` undefined; set to 0 on asking) > child (regard ≥ 50, ≤ 12 months) > wedding (regard ≥ 10) > tribute (mortal, seenLevel > 0, fear ≥ 30, regard < 30, every 36 months) > talk (bitter/proud/cruel/sharp, regard ≤ −15, every 24 months; others here −3 opinion).
 - npclife: family pairs only quarrel (kin reasons), never become friends.
 - Rate: a settled life with 6 acquaintances gets about 1 visit / 4 years.
+
+## Update 30: the robe ladder
+
+- GearDef gains `minLevel` (playerLevel scale), `grace` (looks to others) and `look` (a full-figure outfit-* image, shown in the item card). `works()` also requires minLevel; `whyNot()` returns 'needs qi' or 'beyond you yet'; `gearGrace()` feeds looksOf and wealthy.
+- New robes: cloudRobe (10, guard .20), starRobe (16, .24, speed .10), emberMantle (16, .24, power .08), frostSilk (21, .30, +30 hp), courtRobe (26, .36, +60 hp, counts as position 3). SHOP adds luoyan, chiyuan, hanyue and xuanqiong; the shop locks robes too deep for you. The Xuanqiong title gives courtRobe. lootTable ≥ 22 carries the higher robes.
+- gen-images has a new `outfit` kind (outfitStyle). Designs are in futureGame/ForCultivationTextbase/Clothing.
+- Fixes: the Central Land hubs lacked bagActions; the standing robe bonus used wrong ids.
+
+## Update 31: places
+
+- data/places.ts PLACES: location → {know (journal entry id), img, land}. markVisit runs at the end of every act(): s.flags.visits[loc] = {first, last, n}, and n counts arrivals. Chronicle entries now carry `where`.
+- Places tab (placesPanel, UI-only plsel): lists places visited or known. A name shows only if visited or confirmed; otherwise the head of the rumour text. The card shows the knowledge text by status; air only if visited and 'qi' is known; people (data-psel-go jumps to the person card); graves (heard); SHOP (if visited); chronicle by where. The land is shown only if it is not a hidden term or the term is known.
+- gen-images: `--prompts <file>`. clothing-prompts.json holds the 20 realm design figures (not used by the game), output to futureGame/ForCultivationTextbase/Clothing/realms.
+
+## Update 32: the ladder, and heavenly palaces
+
+- The adopted ladder is in futureGame/ForCultivationTextbase/docs/CULTIVATION_LADDER.md: our spine with Beyond the Timescape's countable sub-stages; immortals beyond the seal are the player's path; gods are a separate, opposing system.
+- engine/palaces.ts: char.palaces [{anchor, name, t}]; cap = min(8, fires × 2); qi cost = 8000 + 4000 × count. anchorBoost multiplies an anchored art in art() (×1.5), the manual in monthlyGain (×1.12) and an anchored worn gear's stats (×1.5); anchored gear cannot be unequipped. A beast gets power ×1.5 once; a herb (300+ years) gives +60 max health; the memory of a dead loved person (heard) gives daoHeart +6. Each palace: +25 max health, +15 lifespan; combat +60 (core) / +70 (soul) per palace; shatterChance +0.03 each; playerLevel + count.
+- data/scenes/core.ts: palaceAction (in extraBreath) → gc.palace → openPalace (12 months; p = 0.6 + 0.03 × core + daoHeart − taint − meridians; failure costs half the qi, 40 hp and an injury). Knowledge 'cult.palaces' reveals 'heavenly palace(s)'.
+- The breathing anchor is always called 'the way you breathe' (a manual name can carry an unknown sect term).

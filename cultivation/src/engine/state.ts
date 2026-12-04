@@ -38,6 +38,7 @@ export interface Char {
   talismans: Record<string, number>;             // one-use talismans carried (data/talismans.ts)
   beast: { name: string; kind: string; power: number; bornT: number } | null;   // a spirit beast companion
   core: number;                                  // Golden Core grade 1–9 (0 before)
+  palaces?: { anchor: string; name: string; t: number }[];   // heavenly palaces opened in the core (engine/palaces.ts)
   soul?: number;                                 // Nascent Soul: tribulations survived, 1–5 (0 or unset before). Still realm 'core'.
   stats: Record<StatKey, number>;                // hidden 1..100
   martial: number; learning: number;             // trained mortal skills 0..100
@@ -122,7 +123,7 @@ export interface SectState { id: string; rank: string; contribution: number; joi
 
 export type LineKind = 'narr' | 'sys' | 'head' | 'death' | 'warm' | 'choice' | 'journal' | 'portrait';
 export interface Line { k: LineKind; t: string; img?: string; a?: number }   // a: the action that wrote it (for AI narration)
-export interface ChronicleEntry { t: number; age: number; text: string }
+export interface ChronicleEntry { t: number; age: number; text: string; where?: string }   // where: the location (update 031; older entries have none)
 
 export interface GameState {
   schema: number;
@@ -185,4 +186,4 @@ export function say(s: GameState, t: string, k: LineKind = 'narr', img?: string)
   s.log.push(line);
   if (s.log.length > MAX_LOG) s.log.splice(0, s.log.length - MAX_LOG);
 }
-export function chronicle(s: GameState, text: string) { s.chronicle.push({ t: s.t, age: ageYears(s), text }); }
+export function chronicle(s: GameState, text: string) { s.chronicle.push({ t: s.t, age: ageYears(s), text, where: s.location }); }

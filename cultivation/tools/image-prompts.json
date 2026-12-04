@@ -1322,8 +1322,87 @@
       "aspect": "1:1",
       "kind": "item",
       "prompt": "a square carved jade seal with a crouching beast handle, red ink on its base"
+    },
+    {
+      "id": "item-cloudrobe",
+      "aspect": "1:1",
+      "kind": "item",
+      "prompt": "a folded blue-grey Taoist robe with wide sleeves and pale cloud patterns embroidered along the hem, a black cloth sash and a plain wooden hairpin laid on top"
+    },
+    {
+      "id": "outfit-cloudrobe",
+      "aspect": "2:3",
+      "kind": "outfit",
+      "prompt": "a young man in a blue-grey Taoist daopao robe with very wide sleeves, pale cloud embroidery along the hem and cuffs, white inner collar, black sash, hair in a topknot with a plain wooden hairpin, modest and clean"
+    },
+    {
+      "id": "item-starrobe",
+      "aspect": "1:1",
+      "kind": "item",
+      "prompt": "a folded deep indigo robe embroidered with fine silver thread in the shape of star charts and circular array lines, silver-edged collar"
+    },
+    {
+      "id": "outfit-starrobe",
+      "aspect": "2:3",
+      "kind": "outfit",
+      "prompt": "a woman in a deep indigo layered robe covered with fine silver-thread star charts and circular array diagrams, silver-edged collar and sleeves, a thin silver chain belt, long hair half tied with a silver star hairpin, scholarly and calm"
+    },
+    {
+      "id": "item-embermantle",
+      "aspect": "1:1",
+      "kind": "item",
+      "prompt": "a black robe folded beneath a short mantle made of overlapping red and gold feathers, glowing faintly at the edges like embers"
+    },
+    {
+      "id": "outfit-embermantle",
+      "aspect": "2:3",
+      "kind": "outfit",
+      "prompt": "a man in a fitted black robe under a shoulder mantle of overlapping red and gold fire-bird feathers whose edges glow like embers, red inner collar, gold-capped leather belt, hair tied high with a red cord, fierce stance"
+    },
+    {
+      "id": "item-frostsilk",
+      "aspect": "1:1",
+      "kind": "item",
+      "prompt": "a long flowing ancient Chinese hanfu robe with wide trailing sleeves made of several translucent white gauze layers over a pale jade underrobe, laid out flat and spread wide, a silver crane embroidered on it, frost crystals on the hem"
+    },
+    {
+      "id": "outfit-frostsilk",
+      "aspect": "2:3",
+      "kind": "outfit",
+      "prompt": "a woman in many floating layers of translucent white frost gauze over a pale jade-green underrobe, long trailing sleeves, a silver crane embroidered across the back, frost crystals along the hem, white jade hair crown with hanging silver tassels, cold and ethereal, faint snow in the air"
+    },
+    {
+      "id": "item-courtrobe",
+      "aspect": "1:1",
+      "kind": "item",
+      "prompt": "a magnificent layered court robe of black and deep violet brocade embroidered with gold thread suns and clouds, a white jade belt and a tall gold hair crown beside it"
+    },
+    {
+      "id": "outfit-courtrobe",
+      "aspect": "2:3",
+      "kind": "outfit",
+      "prompt": "a man of great power in a magnificent layered court robe of black and deep violet brocade, gold-thread suns and rolling clouds, wide trailing sleeves, broad white jade belt, a tall gold-and-jade hair crown with long hanging ribbons, a faint pale light around the figure, solemn and terrible"
+    },
+    {
+      "id": "outfit-quilted",
+      "aspect": "2:3",
+      "kind": "outfit",
+      "prompt": "an ancient Chinese peasant youth wearing a padded cotton cross-collar jacket tied with cloth ties at the side, faded indigo, over a long hemp tunic and wrapped leg bindings, straw sandals, hair in a cloth-wrapped topknot, patched and poor, Han dynasty peasant clothing"
+    },
+    {
+      "id": "outfit-sectrobe",
+      "aspect": "2:3",
+      "kind": "outfit",
+      "prompt": "a young outer disciple in a plain grey sect robe with a narrow grey sash, cloth shoes, simple topknot, humble and tired"
+    },
+    {
+      "id": "outfit-spiritrobe",
+      "aspect": "2:3",
+      "kind": "outfit",
+      "prompt": "a young cultivator in a pale spirit-silk robe with a faint sheen, narrow sleeves, a jade-green sash, hair tied with a thin jade pin, neat and quietly proud"
     }
   ],
   "portraitStyle": "traditional Chinese ink wash painting (shui-mo) character portrait, xianxia, the cold, grim, cinematic mood of a dark cultivation donghua, half-length figure against a plain misty rice-paper background, ancient Chinese clothing only, nothing modern, expressive black ink brush strokes with grey washes, muted desaturated palette with only faint touches of jade green, dull gold and dried-blood red, realistic proportions, hairstyles and clothing strictly of ancient China, no modern haircuts, no buttons or zips, no bags, serious adult face drawn with care, quiet and solemn, no text, no seal stamps over the face",
-  "itemStyle": "close-up still life in traditional Chinese ink and light colour, the single object large and filling most of the square frame, seen clearly from slightly above, detailed brushwork, plain warm rice-paper background with no landscape, no scenery, no people, no figures, no buildings, no text, no seal stamps"
+  "itemStyle": "close-up still life in traditional Chinese ink and light colour, the single object large and filling most of the square frame, seen clearly from slightly above, detailed brushwork, plain warm rice-paper background with no landscape, no scenery, no people, no figures, no buildings, no text, no seal stamps",
+  "outfitStyle": "xianxia costume design painting, one full-length figure standing straight, whole body from head to feet visible, the clothing is the subject, face small and calm, Chinese gongbi fine-line painting with ink wash and mineral pigments, plain warm rice-paper background, ancient Chinese hanfu clothing and hair only, nothing modern, no text, no letters, no seal stamps, no weapons"
 }

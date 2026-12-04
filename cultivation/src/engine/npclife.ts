@@ -50,8 +50,9 @@ export function npcLifeYear(s: GameState) {
     // between people: friendship or a falling-out with someone else you know in the same place
     const other = people.find(o => o !== n && o.place === n.place && !relOf(n)[o.id] && rand(s) < 0.06);
     if (other) {
-      const good = rand(s) < 0.6; relOf(n)[other.id] = good ? 1 : -1; relOf(other)[n.id] = relOf(n)[other.id];
-      add(s, n, good ? `became close friends with ${other.name}` : `fell out with ${other.name}, over ${pick(s, ['money', 'a field boundary', 'something said at a wedding', 'nothing anyone can remember'])}`);
+      const kin = !!n.family && !!other.family;                     // family do not become friends; they quarrel, and it is worse
+      const good = !kin && rand(s) < 0.6; relOf(n)[other.id] = good ? 1 : -1; relOf(other)[n.id] = relOf(n)[other.id];
+      add(s, n, good ? `became close friends with ${other.name}` : `fell out with ${other.name}, over ${pick(s, kin ? ['money', 'the old house', 'something said at New Year', 'you'] : ['money', 'a field boundary', 'something said at a wedding', 'nothing anyone can remember'])}`);
       add(s, other, good ? `became close friends with ${n.name}` : `fell out with ${n.name}`);
     }
   }

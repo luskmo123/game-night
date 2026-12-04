@@ -337,3 +337,9 @@ Schema 7: `npc.face`, `npc.heard`, `npc.layer`, `npc.growth`.
 - p.talk shows manner and "You can see why" (the top 2 factors), and sets npc.talked; a seen illness sign sets npc.signSeen.
 - People tab: tap a name → profileCard (UI-only psel). Temperament shows only if talked or family; life events only up to seenT; health only if told or seen; wants only if known; factors only if talked.
 - TEMPER covers every trait in use (test).
+
+## Update 29: people come to you
+
+- data/scenes/knock.ts `knockCheck(s, p)` in flow.after, right after illnessCheck: only when time passed, at most every 6 months, 60% when there is a caller. caller() priority: trouble (regard ≥ 15, a bad life event ≤ 24 months old, newer than npc.knockT) > feud (rel < 0 pair both here, flag `feud:a:b` undefined; set to 0 on asking) > child (regard ≥ 50, ≤ 12 months) > wedding (regard ≥ 10) > tribute (mortal, seenLevel > 0, fear ≥ 30, regard < 30, every 36 months) > talk (bitter/proud/cruel/sharp, regard ≤ −15, every 24 months; others here −3 opinion).
+- npclife: family pairs only quarrel (kin reasons), never become friends.
+- Rate: a settled life with 6 acquaintances gets about 1 visit / 4 years.

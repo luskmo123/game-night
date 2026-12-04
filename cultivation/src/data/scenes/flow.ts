@@ -1,5 +1,6 @@
 // Where a life goes after an action that spends time. Kept apart from the scenes so any scene file can use it.
 import { illnessCheck } from './illness';
+import { knockCheck } from './knock';
 import { companionFollows, mailDue } from './people';
 import { bagCheck } from './bag';
 import { noticeHome } from './home';
@@ -40,6 +41,8 @@ export function after(s: GameState, pool?: string, p = 0.3) {
   if (bagCheck(s)) return;
   // someone close to you is ill: here, or word comes from far away
   if (illnessCheck(s, p)) return;
+  // the people you know, coming to your door with their own lives
+  if (knockCheck(s, p)) return;
   // the soul you sold to the Corpse Court: the thread is tested now and then
   if (p > 0 && s.flags.soulPromised && s.flags.deserter === 'corpsecourt' && !s.sect && s.t - (s.flags.threadT || 0) >= 24 && rollEvent(s, 'thread', 0.2)) return;
   if (pendingPost(s)) { goto(s, 'news.post'); return; }

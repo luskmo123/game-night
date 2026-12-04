@@ -1,6 +1,7 @@
 // BONDS (update 020). Marriage or dao companionship with anyone, any gender, as many as will each say yes;
 // sworn siblings; a master; disciples of your own. Every bond is asked for, and can be refused. The ones you
 // already have feel every new one. Reached from the person screen (people.ts), and sometimes they ask you.
+import { regardOf } from '../../engine/standing';
 import { defineScene, goto, check, coins, remember, stat, living } from '../../engine/core';
 import { say, chronicle, ageYears, type GameState, type Npc } from '../../engine/state';
 import { pass } from '../../engine/time';
@@ -24,11 +25,11 @@ const isSpouse = (n: Npc) => n.role === 'spouse';
 
 /** Would they marry you? A reason if not. */
 export function marryRefusal(s: GameState, n: Npc): string | null {
-  if (n.opinion < 60) return `${n.name} likes you. That is not the same thing.`;
+  if (regardOf(s, n) < 60) return `${n.name} likes you. That is not the same thing.`;
   if ((s.flags[`heart:${n.id}`] || 0) < 2) return `${n.name} looks at you, surprised. "I never thought of you that way," ${n.name} says. Not yet, perhaps.`;
   if (theirLayer(n) >= myLayer(s) + 6) return `${n.name} smiles, kindly, the way one smiles at a child. "Your life is a candle," ${n.name} says. "Mine is not."`;
   const others = spouses(s).filter(x => x.id !== n.id);
-  if (others.length && n.opinion < 75 + others.length * 5) return `"And ${others[0].name}?" ${n.name} asks. "No. I will not be one of several."`;
+  if (others.length && regardOf(s, n) < 75 + others.length * 5) return `"And ${others[0].name}?" ${n.name} asks. "No. I will not be one of several."`;
   return null;
 }
 
@@ -46,14 +47,14 @@ defineScene({
         } },
       { id: 'sworn', style: 'mercy', text: `Ask ${n.name} to swear to be your ${n.sex === 'female' ? 'sister' : 'brother'}`, show: () => adult && !bondsOf(n).includes('sworn') && !blood(n) && !isSpouse(n), hint: 'Incense, wine, blood, and an oath. Forever.', run: s => {
         const n = who(s);
-        if (n.opinion < 65) { say(s, `"We are not there yet," ${n.name} says.`); toTalk(s); return; }
+        if (regardOf(s, n) < 65) { say(s, `"We are not there yet," ${n.name} says.`); toTalk(s); return; }
         addBond(n, 'sworn'); n.family = true; remember(s, n, 'swore an oath with me', 15, 6);
         say(s, `You kneel together before three sticks of incense. You each cut a thumb and let the blood fall into one bowl of wine, and drink half each. "Same day, same month, same year," you say, together. You do not know who taught you the words.`, 'warm', 'oath');
         chronicle(s, `Swore to be ${n.name}'s ${n.sex === 'female' ? 'sister' : 'brother'}.`); back(s);
       } },
       { id: 'master', style: 'plain', text: `Ask ${n.name} to take you as a disciple`, show: () => theirLayer(n) >= myLayer(s) + 3 && myLayer(s) >= 1 && !s.flags.master && !bondsOf(n).includes('disciple'), hint: 'A master is a mountain on your back and at your back.', run: s => {
         const n = who(s);
-        if (n.opinion < 55 || !check(s, stat(s, 'comprehension') + n.opinion / 2, 70)) { say(s, `${n.name} looks at you for a long time. "No," ${n.name} says. "Not yet. Perhaps not ever."`); remember(s, n, 'asked to be my disciple', 1); toTalk(s); return; }
+        if (regardOf(s, n) < 55 || !check(s, stat(s, 'comprehension') + regardOf(s, n) / 2, 70)) { say(s, `${n.name} looks at you for a long time. "No," ${n.name} says. "Not yet. Perhaps not ever."`); remember(s, n, 'asked to be my disciple', 1); toTalk(s); return; }
         addBond(n, 'master'); s.flags.master = n.id; remember(s, n, 'became my disciple', 10, 5);
         say(s, `You kowtow nine times. ${n.name} lets you, all nine, and then lifts you up by one elbow. "Then you are mine," ${n.name} says, "and your mistakes are mine. Do not make many."`, 'warm', 'kowtow');
         chronicle(s, `Became ${n.name}'s disciple.`); back(s);
@@ -61,7 +62,7 @@ defineScene({
       { id: 'disciple', style: 'plain', text: `Take ${n.name} as your disciple`, show: () => myLayer(s) >= theirLayer(n) + 3 && myLayer(s) >= 6 && ageOf(s, n) < ageYears(s) && !bondsOf(n).includes('disciple') && s.flags.master !== n.id, hint: ageOf(s, n) < 12 ? 'A child. You would be raising them, not only teaching.' : 'Someone to pass it on to. Someone to fail.', run: s => {
         const n = who(s), child = ageOf(s, n) < 12;
         // children attach quickly; grown people have to be won
-        if (n.opinion < (child ? 20 : 40)) { say(s, child ? `${n.name} hides behind the nearest grown-up and will not come out.` : `${n.name} does not want to be yours.`); toTalk(s); return; }
+        if (regardOf(s, n) < (child ? 20 : 40)) { say(s, child ? `${n.name} hides behind the nearest grown-up and will not come out.` : `${n.name} does not want to be yours.`); toTalk(s); return; }
         addBond(n, 'disciple'); n.layer = Math.max(n.layer || 0, 0.3); n.growth = Math.min(1, (n.growth || 0.3) + 0.25 + (child ? 0.05 : 0));
         say(s, child
           ? `${n.name} kowtows the way children do, bottom in the air, forehead nowhere near the floor. You will be raising ${n.name} as much as teaching: rice, a coat, letters, and only then the breath. That is how it has always been done.`
@@ -106,7 +107,7 @@ function wed(s: GameState, line: string) {
 }
 
 // ---------- they ask you ----------
-const suitor = (s: GameState) => living(s, n => n.met && n.place === s.location && !isSpouse(n) && !blood(n) && n.role !== 'former spouse' && ageOf(s, n) >= 16 && n.opinion >= 80 && (s.flags[`heart:${n.id}`] || 0) >= 3 && !s.flags[`asked:${n.id}`])[0];
+const suitor = (s: GameState) => living(s, n => n.met && n.place === s.location && !isSpouse(n) && !blood(n) && n.role !== 'former spouse' && ageOf(s, n) >= 16 && regardOf(s, n) >= 80 && (s.flags[`heart:${n.id}`] || 0) >= 3 && !s.flags[`asked:${n.id}`])[0];
 for (const pool of ['village', 'riverfork', 'capital', 'blackmarsh', 'heng', 'wuya', 'isles', 'sunfall', 'moling'])
   defineEvent({ id: `bAsk:${pool}`, scene: 'b.ask', pool, weight: 4, cooldown: 24, cond: s => ageYears(s) >= 16 && !!suitor(s) });
 defineScene({

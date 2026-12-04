@@ -25,6 +25,17 @@ export const TEMPER: Record<string, string> = {
   strict: 'keeps rules, and expects others to',
   exact: 'wants things done exactly right, and notices when they are not',
   new: 'is still learning what kind of person to be',
+  tired: 'has been tired for so long it has become a kind of patience',
+  ashamed: 'carries an old shame quietly, and flinches when it is touched',
+  harsh: 'is hard on everyone, and hardest where it is meant kindly',
+  hungry: 'is always hungry, for food and for more than food',
+  sick: 'has been ill a long time, and has stopped expecting to be well',
+  curious: 'asks about everything, and listens to the answers',
+  loyal: 'chooses people once, and stands by them after it stops being wise',
+  brave: 'goes first, and does not think about it until afterwards',
+  shy: 'hides behind the nearest grown-up, then watches you from there',
+  bright: 'notices everything, and says most of it out loud',
+  kindly: 'is kind in small, unremarked ways',
 };
 export const temperOf = (n: Npc) => TEMPER[n.trait] || 'is hard to read';
 

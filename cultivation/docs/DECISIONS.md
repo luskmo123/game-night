@@ -329,3 +329,11 @@ Schema 7: `npc.face`, `npc.heard`, `npc.layer`, `npc.growth`.
 - Item audit: bagOf derives fixed entries from flags (ruinsToken, rentedVein, governor, bodies; 0 slots, cannot be dropped). Items are pushed for luNotes and the Sunfall pass; gear blackPearl (Sea Lord); careers `onRise` gives the escort knife, Shan's arrow and Lou's map. 9 item images.
 - Belongings item card: UI-only `sel` in app.ts; data-sel tiles/slots → itemCard (picture, description, gearLine, Wear / Take off / Leave it behind → dropItem meta action).
 - The Foundation pill shows its true name only once cult.foundation is known too.
+
+## Update 28: how people see you
+
+- engine/standing.ts (read-only): `standing(s, n)` returns factors {power, position, age, looks, purse, name}, each with v (warmth) and f (fear), shaped by the NPC's trait. playerLevel uses the NPC layer scale (qi 1–15, foundation 16+, core 26+). seenLevel is 0 with hiddenBreath unless the NPC is 6+ above. apparentAge slows with realm (0.6 / 0.3 / 0.15 after 20). looksOf = a stable hash of seed+name, minus age, scars, meridians and taint, plus a fine robe. positionOf covers title > ancestor > governor > sect rank > career rank.
+- `regardOf = opinion + standing.regard` replaces raw opinion in every decision in people.ts and bonds.ts (except divorce). fearOf drives manner(); with fear ≥ 30 a reluctant person still lends (memory −6). Flirting adds (looks − 50)/2.
+- p.talk shows manner and "You can see why" (the top 2 factors), and sets npc.talked; a seen illness sign sets npc.signSeen.
+- People tab: tap a name → profileCard (UI-only psel). Temperament shows only if talked or family; life events only up to seenT; health only if told or seen; wants only if known; factors only if talked.
+- TEMPER covers every trait in use (test).

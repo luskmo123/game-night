@@ -235,3 +235,15 @@ p.small { font-size: 12.5px; }
 @media (max-width: 760px) { .itemcard > img { width: 84px; height: 84px; } }
 
 .person .pnews { font-size: 12.5px; color: var(--muted); margin-top: 2px; clear: both; }
+
+/* a person, closely (update 028) */
+.person .pname { all: unset; cursor: pointer; font-weight: 600; border-bottom: 1px dotted var(--muted); }
+.person .pname:hover { color: var(--gold); }
+.person.sel { outline: 1px solid var(--gold); outline-offset: 2px; }
+.itemcard.profile { flex-direction: column; }
+.itemcard.profile > img { width: 96px; height: 96px; }
+.pc-row { display: grid; grid-template-columns: 82px 1fr; gap: 8px; padding: 5px 0; border-top: 1px solid #26242b; font-size: 14px; }
+.pc-row > span { color: var(--muted); font-size: 12px; letter-spacing: .06em; text-transform: uppercase; padding-top: 2px; }
+.pc-row ul { margin: 2px 0 0; padding-left: 16px; }
+.pc-row li.up { color: var(--jade, #6a9); }
+.pc-row li.down { color: #c57; }

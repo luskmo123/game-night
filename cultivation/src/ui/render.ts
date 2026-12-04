@@ -1,6 +1,9 @@
 // Pure HTML renderers for the game screen (no DOM access here, so they can be tested).
 // Rule (KNOWLEDGE §7): the status panel starts with Name, Age, Health, Coins and Location only,
 // and grows as Confirmed knowledge unlocks labels. Unknown things are described, never named.
+import { standing, regardOf, fearOf } from '../engine/standing';
+import { temperOf } from '../data/temper';
+import { PEOPLE } from '../data/people';
 import { lastNews } from '../engine/npclife';
 import { wantOf } from '../data/temper';
 import { SOUL_NEED } from '../engine/cultivation';
@@ -81,11 +84,37 @@ function shortLight(s: GameState) {
 }
 
 const ROLE: Record<string, string> = { sweetheart: "from the potter's house", bully: 'trouble', elder: 'the old man from the mountain', rival: 'Ouyang clan', master: 'your master', boxer: 'the boxer', friend: 'friend' };
-const feel = (n: Npc) => n.opinion >= 60 ? 'trusts you' : n.opinion >= 25 ? 'likes you' : n.opinion > -10 ? 'indifferent' : n.opinion > -40 ? 'dislikes you' : 'hates you';
+const feel = (s: GameState, n: Npc) => { const f = fearOf(s, n), o = regardOf(s, n); return f >= 40 && o < 25 ? 'afraid of you' : o >= 60 ? 'trusts you' : o >= 25 ? 'likes you' : o > -10 ? 'indifferent' : o > -40 ? 'dislikes you' : 'hates you'; };
 /** The latest thing you know about their life, and what they want, once you know it. */
 function personNews(n: Npc) {
   const x: any = n, news = lastNews(n), want = x.wantKnown === (x.wantsMet || 0) && x.wantKnown !== undefined ? wantOf(n).text : '';
   return `${news ? `<div class="pnews">Lately: ${esc(news)}</div>` : ''}${want ? `<div class="pnews">${esc(n.name)} ${esc(want)}.</div>` : ''}`;
+}
+/** Everything you know about one person, and nothing you do not (update 028). */
+function profileCard(s: GameState, n: Npc, climb: (n: Npc) => string) {
+  const x: any = n, row = (k: string, v: string) => v ? `<div class="pc-row"><span>${k}</span><div>${v}</div></div>` : '';
+  const talked = !!x.talked || n.family;
+  const known = ((x.life || []) as { t: number; text: string }[]).filter(e => e.t <= (x.seenT ?? -1));
+  const age = n.alive ? `about ${npcAge(s, n)}` : `died at ${Math.floor((n.deathT! - n.bornT) / 12)}`;
+  const power = climb(n).replace(/^ · /, '');
+  const st = n.alive && talked ? standing(s, n) : null;
+  const health = n.ailing && n.alive ? (n.ailing.told ? esc(n.ailing.cause) : x.signSeen ? 'unwell, though not saying so' : '') : '';
+  const want = x.wantKnown === (x.wantsMet || 0) && x.wantKnown !== undefined ? `${esc(n.name)} ${esc(wantOf(n).text)}.` : '';
+  const mem = n.memories.slice(-5).reverse().map(m => `<li>“${esc(m.text)}”</li>`).join('');
+  return `<div class="itemcard profile"><button class="ic-close" data-psel="">✕</button>${n.face ? `<img src="img/${n.alive ? faceOf(s, n) : (n.seenFace || n.face)}.webp" alt="" onerror="this.style.visibility='hidden'">` : ''}<div class="ic-body">
+    <b>${esc(n.name)}</b><div class="muted">${esc(bondText(s, n) || ROLE[n.role] || n.role)} · ${age}</div>
+    ${PEOPLE[n.id]?.look ? `<p>${esc(PEOPLE[n.id]!.look!)}</p>` : ''}
+    ${row('Like', talked ? `${esc(n.name)} ${esc(temperOf(n))}.` : '<i class="muted">You do not know them well enough to say.</i>')}
+    ${row('Strength', esc(power))}
+    ${row('Where', n.alive ? esc(n.place === s.location ? 'here' : PLACE_NAMES[n.place] || 'somewhere you do not know') : '')}
+    ${row('Health', health)}
+    ${row('Wants', want)}
+    ${row('Their life', known.length ? `<ul>${known.slice(-6).map(e => `<li>${esc(e.text)}</li>`).join('')}</ul>` : '')}
+    ${st ? row('To you', `${esc(feel(s, n))}${st.factors.length ? `<ul>${st.factors.slice(0, 4).map(f => `<li class="${f.v > 0 ? 'up' : f.v < 0 ? 'down' : ''}">${esc(f.text)}</li>`).join('')}</ul>` : ''}`) : ''}
+    ${row('Remembers', mem ? `<ul>${mem}</ul>` : '')}
+    ${!talked && n.alive ? `<p class="muted small">Talk with ${him(n)} and you will learn more.</p>` : ''}
+  </div></div>`;
+  function him(n: Npc) { return n.sex === 'female' ? 'her' : 'him'; }
 }
 const HOW: Record<string, string> = { letter: 'Write a letter (5 copper)', sound: 'Use a sound talisman', sense: 'Reach them with your sense' };
 /** On each living person's card: go to them if they are here, or send word if you have a way to. */
@@ -105,14 +134,15 @@ function bondText(s: GameState, n: Npc) {
   if (b.includes('disciple')) return 'your disciple';
   return '';
 }
-export function peoplePanel(s: GameState) {
+export function peoplePanel(s: GameState, psel = '') {
   const people = Object.values(s.npcs).filter(n => n.met);
   const climb = (n: Npc) => {
     if (n.layer === undefined || !n.alive || n.layer < 1) return '';
     if (n.layer >= 16) return knowsTerm(s, 'Foundation') ? ' · Foundation' : ' · walks on air now';
     return knowsTerm(s, 'Qi Refining') ? ` · Qi Refining, about layer ${Math.floor(n.layer)}` : n.layer >= 9 ? ' · far above you' : '';
   };
-  return people.map(n => `<div class="person ${n.alive ? '' : 'dead'}">${n.face ? `<img class="face" src="img/${n.alive ? faceOf(s, n) : (n.seenFace || n.face)}.webp" alt="" loading="lazy" onerror="this.remove()">` : ''}<b>${esc(n.name)}</b> <span class="r">· ${esc(bondText(s, n) || ROLE[n.role] || n.role)} · ${n.alive ? `about ${npcAge(s, n)}` : `died at ${Math.floor((n.deathT! - n.bornT) / 12)}`}${esc(climb(n))}</span><br><span class="muted">${n.alive ? feel(n) : esc(n.deathCause || '')}</span>${n.alive ? personNews(n) : ''}${n.alive ? personActions(s, n) : ''}</div>`).join('') || '<p class="muted">No one.</p>';
+  const card = psel && s.npcs[psel]?.met ? profileCard(s, s.npcs[psel], climb) : '';
+  return card + people.map(n => `<div class="person ${n.alive ? '' : 'dead'}${psel === n.id ? ' sel' : ''}">${n.face ? `<img class="face" src="img/${n.alive ? faceOf(s, n) : (n.seenFace || n.face)}.webp" alt="" loading="lazy" onerror="this.remove()">` : ''}<button class="pname" data-psel="${esc(n.id)}">${esc(n.name)}</button> <span class="r">· ${esc(bondText(s, n) || ROLE[n.role] || n.role)} · ${n.alive ? `about ${npcAge(s, n)}` : `died at ${Math.floor((n.deathT! - n.bornT) / 12)}`}${esc(climb(n))}</span><br><span class="muted">${n.alive ? feel(s, n) : esc(n.deathCause || '')}</span>${n.alive ? personNews(n) : ''}${n.alive ? personActions(s, n) : ''}</div>`).join('') || '<p class="muted">No one.</p>';
 }
 /** The Belongings tab. `sel` is the item the player tapped (UI only), shown large with its description and what can be done with it. */
 export function belongingsPanel(s: GameState, sel = '') {

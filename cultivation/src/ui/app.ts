@@ -2,6 +2,8 @@
 import { wearItem, takeOff, dropItem } from '../data/scenes/bag';
 /** The item tapped in the Belongings tab (UI only; never saved). */
 let sel = '';
+/** The person tapped in the People tab (UI only; never saved). */
+let psel = '';
 import type { Slot } from '../data/gear';
 import { goToPerson, sendWord, hearReply } from '../data/scenes/people';
 import { newGame, act, choicesOf, SCENES } from '../engine/game';
@@ -173,7 +175,7 @@ function sidePanel(s: GameState) {
 }
 function rightPanel(s: GameState) {
   const unseen = Object.values(s.knowledge.records).filter(r => !r.seen).length;
-  const body = tab === 'journal' ? journalPanel(s, jf) : tab === 'people' ? peoplePanel(s) : tab === 'chronicle' ? chroniclePanel(s) : belongingsPanel(s, sel);
+  const body = tab === 'journal' ? journalPanel(s, jf) : tab === 'people' ? peoplePanel(s, psel) : tab === 'chronicle' ? chroniclePanel(s) : belongingsPanel(s, sel);
   const names = { journal: `Journal${unseen ? ` (${unseen})` : ''}`, people: 'People', chronicle: 'Chronicle', items: 'Belongings' };
   return `<button class="closebtn" data-a="closeall">✕ Close</button><div class="tabs">${(['journal', 'people', 'chronicle', 'items'] as const).map(t => `<button data-tab="${t}" class="${tab === t ? 'on' : ''}">${names[t]}</button>`).join('')}</div>${body}`;
 }
@@ -243,6 +245,7 @@ async function onGameClick(e: MouseEvent) {
   const c = t.closest('[data-c]'); if (c) return choose(c.getAttribute('data-c')!);
   // the People tab: going to someone, or sending word, is an action like a choice
   // the Belongings tab: tap to look closely; put on, take off, leave behind (free; no time passes)
+  const ps = t.closest('[data-psel]'); if (ps && run) { const v = ps.getAttribute('data-psel')!; psel = psel === v ? '' : v; document.getElementById('right')!.innerHTML = rightPanel(run.state); return; }
   const sl = t.closest('[data-sel]'); if (sl && run) { const v = sl.getAttribute('data-sel')!; sel = sel === v ? '' : v; document.getElementById('right')!.innerHTML = rightPanel(run.state); return; }
   const dr = t.closest('[data-drop]'); if (dr) { sel = ''; return meta(st => dropItem(st, dr.getAttribute('data-drop')!)); }
   const wr = t.closest('[data-wear]'); if (wr) sel = ''; if (wr) return meta(st => wearItem(st, wr.getAttribute('data-wear')!));

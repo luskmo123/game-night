@@ -2,6 +2,7 @@
 // give, ask, spar, travel together, or worse. Anyone somewhere else can only be reached by sending word:
 // a letter from a town (slow, can be lost), a sound-transmission talisman (same region, at once), or, at
 // the Golden Core, your own spiritual sense. People act too: friends visit, send gifts, ask favours.
+import { regardOf, fearOf, standing, manner, looksOf } from '../../engine/standing';
 import { temperOf, wantOf, giftKey } from '../temper';
 import { sinceLastSeen } from '../../engine/npclife';
 import { signOf } from './illness';
@@ -60,7 +61,6 @@ const who = (s: GameState) => s.npcs[s.scene.data!.id];
 const look = (n: Npc) => PEOPLE[n.id]?.look;
 const him = (n: Npc) => (n.sex === 'female' ? 'her' : 'him');
 const heOf = (n: Npc) => (n.sex === 'female' ? 'she' : 'he');
-const mood = (n: Npc) => n.opinion >= 60 ? 'is glad to see you, and does not hide it' : n.opinion >= 25 ? 'nods to you, warmly enough' : n.opinion > -10 ? 'looks at you the way one looks at weather' : n.opinion > -40 ? 'does not want you here' : 'would like you dead';
 const isCultivator = (n: Npc) => (n.layer || 0) >= 1;
 const adult = (s: GameState, n: Npc) => (s.t - n.bornT) / 12 >= 16;
 /** Something this person might have heard, that you have not confirmed. Only what someone like them would know. */
@@ -95,8 +95,11 @@ defineScene({
   id: 'p.talk',
   enter: s => {
     const n = who(s);
-    say(s, `${n.name}${look(n) ? `: ${look(n)}` : ''}. ${n.name} ${mood(n)}.`, 'narr', n.face ? faceOf(s, n) : undefined);
-    if (n.ailing && !n.ailing.told) say(s, signOf(n));   // they may not say. You can still see.
+    say(s, `${n.name}${look(n) ? `: ${look(n)}` : ''}. ${manner(s, n)}`, 'narr', n.face ? faceOf(s, n) : undefined);
+    const why = standing(s, n).factors.filter(f => Math.abs(f.v) + f.f >= 6).slice(0, 2).map(f => f.text);
+    if (why.length) say(s, `You can see why: ${why.join('; ')}.`, 'sys');
+    (n as any).talked = true;
+    if (n.ailing && !n.ailing.told) { say(s, signOf(n)); (n as any).signSeen = true; }   // they may not say. You can still see.
     // what they are like, what has happened to them since you last saw them, and what they remember of you
     const news = sinceLastSeen(s, n);
     say(s, `${n.name} ${temperOf(n)}.${news.length ? ` Since you last saw ${him(n)}, ${heOf(n)} ${news.join('; ')}.` : ''}`);
@@ -112,7 +115,7 @@ defineScene({
       { id: 'bond', style: 'mercy', text: 'Speak about what you are to each other', show: () => (s.t - n.bornT) / 12 >= 6, hint: 'Marriage, an oath, a master, a disciple.', run: s => goto(s, 'p.bond', s.scene.data) },
       { id: 'spar', style: 'force', text: 'Ask them to spar', show: () => adult(s, n) && (isCultivator(n) || ['boxer', 'bully', 'rival', 'friend'].includes(n.role) || n.trait === 'blunt'), run: s => spar(s, who(s)) },
       { id: 'travel', style: 'mercy', text: s.flags.companion === n.id ? 'Tell them they can go home now' : 'Ask them to travel with you for a while', show: () => adult(s, n) && n.role !== 'child', run: s => travel(s, who(s)) },
-      { id: 'insult', style: 'ruthless', text: 'Insult them', run: s => { const n = who(s); remember(s, n, 'insulted me', -20, 3); n.fear = (n.fear || 0) + 5; say(s, n.opinion < -40 ? `${n.name} goes white, and says nothing, and you know you have made something that will last.` : `${n.name} stares at you. "I will remember that," ${n.name} says.`); back(s); } },
+      { id: 'insult', style: 'ruthless', text: 'Insult them', run: s => { const n = who(s); remember(s, n, 'insulted me', -20, 3); n.fear = (n.fear || 0) + 5; say(s, regardOf(s, n) < -40 ? `${n.name} goes white, and says nothing, and you know you have made something that will last.` : `${n.name} stares at you. "I will remember that," ${n.name} says.`); back(s); } },
       { id: 'attack', style: 'ruthless', text: 'Attack them', hint: 'Here, in front of everyone.', show: () => adult(s, n), run: s => { const n = who(s); s.char.karma += 0.5; say(s, `You go for ${n.name}.`, 'death'); startFight(s, 'person', { npcId: n.id, name: n.name, ...(isCultivator(n) ? cultivatorStats(Math.min(15, Math.floor(n.layer!))) : { power: 22 + randInt(s, 0, 10), hp: 40, speed: 30 }) }); } },
       { id: 'bye', style: 'withdraw', text: 'Take your leave', run: s => back(s) },
     ];
@@ -131,34 +134,34 @@ defineScene({
     return [
       { id: 'how', style: 'mercy', text: 'Ask how they have been', run: s => {
         const n = who(s), a = Math.floor((s.t - n.bornT) / 12);
-        const lines = n.opinion >= 40 ? [`"Better, now you are here," ${n.name} says, and seems to mean it.`, `${n.name} tells you about the year: small things, a roof, a quarrel, a good harvest. It is the most anyone has told you in a long time.`] : [`"Well enough," ${n.name} says. That is all.`, `${n.name} talks about the weather for a while, and then stops.`];
+        const lines = regardOf(s, n) >= 40 ? [`"Better, now you are here," ${n.name} says, and seems to mean it.`, `${n.name} tells you about the year: small things, a roof, a quarrel, a good harvest. It is the most anyone has told you in a long time.`] : [`"Well enough," ${n.name} says. That is all.`, `${n.name} talks about the weather for a while, and then stops.`];
         say(s, a >= 60 ? `${pick(s, lines)} ${n.name} is ${a} now, and slower than you remember.` : pick(s, lines));
-        if (fresh(s, n, 'chat')) { remember(s, n, 'sat and talked', 3); if (wantOf(n).id === 'company' && n.opinion >= 20) meetWant(s, n, 'Being asked was what was missing.'); }
-        if (n.opinion > -10 && wantOf(n).id !== 'company') { const x: any = n; if (x.wantKnown !== (x.wantsMet || 0)) { x.wantKnown = x.wantsMet || 0; say(s, `Somewhere in the talk you understand that ${n.name} ${wantOf(n).text}.`); } }
+        if (fresh(s, n, 'chat')) { remember(s, n, 'sat and talked', 3); if (wantOf(n).id === 'company' && regardOf(s, n) >= 20) meetWant(s, n, 'Being asked was what was missing.'); }
+        if (regardOf(s, n) > -10 && wantOf(n).id !== 'company') { const x: any = n; if (x.wantKnown !== (x.wantsMet || 0)) { x.wantKnown = x.wantsMet || 0; say(s, `Somewhere in the talk you understand that ${n.name} ${wantOf(n).text}.`); } }
         pass(s, 0); goto(s, 'p.chat', s.scene.data);
       } },
       { id: 'askill', style: 'mercy', text: 'Ask what is wrong', show: () => !!n.ailing && !n.ailing.told, hint: 'They have not said anything. They may not want to.', run: s => {
         const n = who(s);
-        if (n.opinion >= 30 || n.family) { n.ailing!.told = true; say(s, `${n.name} is quiet for a long time. Then: "${n.ailing!.cause}," ${n.name} says. "Since the spring. I didn't want you to worry."`); goto(s, 'ail.see', { id: n.id }); }
+        if (regardOf(s, n) >= 30 || n.family) { n.ailing!.told = true; say(s, `${n.name} is quiet for a long time. Then: "${n.ailing!.cause}," ${n.name} says. "Since the spring. I didn't want you to worry."`); goto(s, 'ail.see', { id: n.id }); }
         else { say(s, `"Nothing," ${n.name} says. "It's nothing." It is not nothing.`); goto(s, 'p.chat', s.scene.data); }
       } },
       { id: 'heard', style: 'observe', text: 'Ask what they have heard lately', run: s => {
-        const n = who(s), k = n.opinion > -10 ? hearsay(s, n) : null;
-        if (!k) say(s, n.opinion <= -10 ? `${n.name} does not tell you anything. Not to you.` : `${n.name} thinks, and shrugs. Nothing you have not heard.`);
+        const n = who(s), k = regardOf(s, n) > -10 ? hearsay(s, n) : null;
+        if (!k) say(s, regardOf(s, n) <= -10 ? `${n.name} does not tell you anything. Not to you.` : `${n.name} thinks, and shrugs. Nothing you have not heard.`);
         else { say(s, `${n.name} leans closer, and tells you what people are saying, and who is saying it.`); learnHere(s, k, 'conversation', { npcId: n.id }); }
         goto(s, 'p.chat', s.scene.data);
       } },
       { id: 'path', style: 'observe', text: 'Talk with them about breathing, and the walls', show: () => isCultivator(n) && layerOf(s) >= 1, hint: 'Someone who has been where you are.', run: s => {
         const n = who(s);
         if (!fresh(s, n, 'path')) { say(s, `"We talked about this," ${n.name} says. "Go and sit."`); goto(s, 'p.chat', s.scene.data); return; }
-        if ((n.layer || 0) > layerOf(s) && n.opinion >= 25 && atWall(s) && check(s, stat(s, 'comprehension') + n.opinion / 4, 60)) crack(s, `${n.name} tells you how their own wall gave way. It is nothing like yours. Halfway through, something in yours shifts anyway.`);
+        if ((n.layer || 0) > layerOf(s) && regardOf(s, n) >= 25 && atWall(s) && check(s, stat(s, 'comprehension') + regardOf(s, n) / 4, 60)) crack(s, `${n.name} tells you how their own wall gave way. It is nothing like yours. Halfway through, something in yours shifts anyway.`);
         else if ((n.layer || 0) > layerOf(s)) { say(s, `${n.name} explains it the way ${n.name} was taught. Some of it you understand.`); if (chance(s, 0.3)) bump(s, 'comprehension', 1); }
         else say(s, `${n.name} listens to you more than you listen to ${n.name}. You find you understand your own wall better for saying it out loud.`);
         remember(s, n, 'talked about the path', 2); goto(s, 'p.chat', s.scene.data);
       } },
       { id: 'flirt', style: 'mercy', text: 'Say something you would not say to just anyone', show: () => adult(s, n) && !n.family && ageYears(s) >= 16, hint: 'It may be welcome. It may not.', run: s => {
         const n = who(s);
-        if (n.opinion >= 30 && check(s, stat(s, 'luck') + n.opinion / 2, 55)) { s.flags[`heart:${n.id}`] = (s.flags[`heart:${n.id}`] || 0) + 1; remember(s, n, 'said something tender', 4, 3); say(s, `${n.name} looks at you for a moment longer than needed, and then away, and the corner of ${n.name}'s mouth gives something away.`, 'warm'); }
+        if (regardOf(s, n) >= 30 && check(s, stat(s, 'luck') + regardOf(s, n) / 2 + (looksOf(s) - 50) / 2, 55)) { s.flags[`heart:${n.id}`] = (s.flags[`heart:${n.id}`] || 0) + 1; remember(s, n, 'said something tender', 4, 3); say(s, `${n.name} looks at you for a moment longer than needed, and then away, and the corner of ${n.name}'s mouth gives something away.`, 'warm'); }
         else { remember(s, n, 'said something unwanted', -4); say(s, `${n.name} looks at you as if you had spoken in another language. Perhaps you had.`); }
         goto(s, 'p.chat', s.scene.data);
       } },
@@ -201,7 +204,9 @@ defineScene({
     return [
       { id: 'loan', style: 'bargain', text: 'Ask for a loan', show: () => adult(s, n) && !s.flags[`loan:${n.id}`], hint: 'They will remember the amount better than you.', run: s => {
         const n = who(s);
-        if (n.opinion < 40) { say(s, `"No," ${n.name} says.`); remember(s, n, 'asked me for money', -2); goto(s, 'p.talk', s.scene.data); return; }
+        const scared = regardOf(s, n) < 40 && fearOf(s, n) >= 30;
+        if (regardOf(s, n) < 40 && !scared) { say(s, `"No," ${n.name} says.`); remember(s, n, 'asked me for money', -2); goto(s, 'p.talk', s.scene.data); return; }
+        if (scared) { say(s, `${n.name} does not dare say no. You both know it.`); remember(s, n, 'made me lend money I could not refuse', -6, 4); }
         const amt = isCultivator(n) ? 0 : randInt(s, 20, 60), st = isCultivator(n) ? randInt(s, 5, 15) : 0;
         coins(s, amt); s.char.stones += st; s.flags[`loan:${n.id}`] = { copper: amt, stones: st, t: s.t };
         say(s, `${n.name} counts it out for you${amt ? `: ${amt} copper` : `: ${st} stones`}. "Bring it back," ${n.name} says. It is not a joke.`); remember(s, n, `lent me money`, -1); goto(s, 'p.talk', s.scene.data);
@@ -213,7 +218,7 @@ defineScene({
       { id: 'teach', style: 'observe', text: 'Ask them to teach you what they know', show: () => adult(s, n), hint: 'A month of their time. They have to like you.', run: s => {
         const n = who(s);
         const mine = s.flags.master === n.id;
-        if ((n.opinion < 45 && !mine) || !fresh(s, n, 'teach')) { say(s, n.opinion < 45 ? `"Why would I?" ${n.name} says.` : `"Not again so soon," ${n.name} says.`); goto(s, 'p.talk', s.scene.data); return; }
+        if ((regardOf(s, n) < 45 && !mine) || !fresh(s, n, 'teach')) { say(s, regardOf(s, n) < 45 ? `"Why would I?" ${n.name} says.` : `"Not again so soon," ${n.name} says.`); goto(s, 'p.talk', s.scene.data); return; }
         pass(s, 1); if (s.dead) return;
         if (isCultivator(n) && (n.layer || 0) > layerOf(s) && layerOf(s) >= 1) { s.char.qi += (40 + Math.floor(n.layer!) * 5) * (mine ? 2 : 1); say(s, `${n.name} sits behind you for a month and corrects your breathing with two fingers on your spine.`, 'warm'); }
         else if (['boxer', 'bully', 'rival'].includes(n.role) || n.trait === 'blunt') { s.char.martial = Math.min(100, s.char.martial + 3); say(s, `${n.name} knocks you down every day for a month, and every day explains why.`); }
@@ -225,7 +230,7 @@ defineScene({
   },
 });
 function spar(s: GameState, n: Npc) {
-  if (n.opinion < 0) { say(s, `"Gladly," ${n.name} says, too quickly.`); startFight(s, 'person', { npcId: n.id, name: n.name, ...(isCultivator(n) ? cultivatorStats(Math.min(15, Math.floor(n.layer!))) : { power: 26, hp: 45, speed: 32 }), data: { spar: true } }); return; }
+  if (regardOf(s, n) < 0) { say(s, `"Gladly," ${n.name} says, too quickly.`); startFight(s, 'person', { npcId: n.id, name: n.name, ...(isCultivator(n) ? cultivatorStats(Math.min(15, Math.floor(n.layer!))) : { power: 26, hp: 45, speed: 32 }), data: { spar: true } }); return; }
   pass(s, 0);
   const mine = layerOf(s) * 10 + s.char.martial, theirs = (n.layer || 0) * 10 + 30;
   if (check(s, mine, theirs + 10)) say(s, `You put ${n.name} on the ground, twice. ${n.name} gets up laughing the second time.`);
@@ -235,7 +240,7 @@ function spar(s: GameState, n: Npc) {
 }
 function travel(s: GameState, n: Npc) {
   if (s.flags.companion === n.id) { delete s.flags.companion; say(s, `${n.name} goes home. You find you keep turning to say things to nobody.`); back(s); return; }
-  if (n.opinion < 50) { say(s, `"I have a life here," ${n.name} says.`); goto(s, 'p.talk', s.scene.data); return; }
+  if (regardOf(s, n) < 50) { say(s, `"I have a life here," ${n.name} says.`); goto(s, 'p.talk', s.scene.data); return; }
   s.flags.companion = n.id; s.flags.companionT = s.t; s.flags.companionHome = n.place;
   say(s, `${n.name} thinks about it for a day, then shows up at dawn with a bundle. "For a while," ${n.name} says.`, 'warm'); chronicle(s, `${n.name} came travelling with me.`); back(s);
 }
@@ -280,7 +285,7 @@ function deliver(s: GameState, n: Npc, what: string, now: boolean) {
   if (what === 'well') { remember(s, n, 'sent word', 4, 2); say(s, now ? `"${pick(s, ['Good,', 'About time,', 'I worried,'])}" ${n.name}'s voice says, very small, and then is gone.` : `A letter from ${n.name}, in answer to yours. It is mostly about the weather. At the end: "Come home sometime."`, 'warm'); }
   else if (what === 'sorry') { remember(s, n, 'said sorry', 10, 4); say(s, now ? `A long silence. Then: "I heard you."` : `${n.name}'s answer is three words long. "I know. Come."`, 'warm'); }
   else if (what === 'come') {
-    if (n.opinion >= 55 && REGION[n.place] === REGION[s.location] && n.role !== 'child') { n.place = s.location; say(s, `${now ? `"I'm coming," ${n.name} says.` : `A letter from ${n.name}: "I'm coming."`} Not long after, ${n.name} is here.`, 'warm'); }
+    if (regardOf(s, n) >= 55 && REGION[n.place] === REGION[s.location] && n.role !== 'child') { n.place = s.location; say(s, `${now ? `"I'm coming," ${n.name} says.` : `A letter from ${n.name}: "I'm coming."`} Not long after, ${n.name} is here.`, 'warm'); }
     else say(s, now ? `"I can't," ${n.name} says. "Not now."` : `${n.name} writes back: "I can't. Not now." The ink is smudged in one place.`);
   }
 }
@@ -298,7 +303,7 @@ defineScene({
 });
 
 // ---------- people come to you ----------
-const friendNear = (s: GameState) => living(s, n => n.met && !n.family && n.opinion >= 55 && n.place !== s.location && REGION[n.place] === REGION[s.location] && adult(s, n))[0];
+const friendNear = (s: GameState) => living(s, n => n.met && !n.family && regardOf(s, n) >= 55 && n.place !== s.location && REGION[n.place] === REGION[s.location] && adult(s, n))[0];
 for (const pool of ['village', 'riverfork', 'capital', 'blackmarsh', 'heng', 'sunfall', 'moling', 'wuya'])
   defineEvent({ id: `pVisit:${pool}`, scene: 'p.visit', pool, weight: 2, cooldown: 30, cond: s => !s.sect && !!friendNear(s) });
 defineScene({
@@ -319,7 +324,7 @@ export function companionFollows(s: GameState) {
   const n = s.flags.companion ? s.npcs[s.flags.companion] : undefined;
   if (!n) return;
   if (!n.alive) { delete s.flags.companion; return; }
-  if (s.t - (s.flags.companionT || s.t) >= 12 || n.opinion < 30) { n.place = s.flags.companionHome || n.place; delete s.flags.companion; say(s, `${n.name} goes home, as ${n.name} said ${n.name} would. "Come and see me," ${n.name} says.`); return; }
+  if (s.t - (s.flags.companionT || s.t) >= 12 || regardOf(s, n) < 30) { n.place = s.flags.companionHome || n.place; delete s.flags.companion; say(s, `${n.name} goes home, as ${n.name} said ${n.name} would. "Come and see me," ${n.name} says.`); return; }
   if (!s.sect) n.place = s.location;
 }
 

@@ -766,7 +766,278 @@
       "id": "hd-self",
       "aspect": "16:9",
       "prompt": "two identical men sitting cross-legged facing each other like a mirror, the left one in plain grey robes, the right one in rich gold silk holding a jade box and smiling coldly, black ink mist swirling around them, ink wash painting"
+    },
+    {
+      "id": "wuya",
+      "aspect": "16:9",
+      "prompt": "a grim harbour town built on black rocks and the bones of wrecked ships, crows on every roof, old junks at a wooden pier, a vast dark sea stretching to the horizon"
+    },
+    {
+      "id": "isles",
+      "aspect": "16:9",
+      "prompt": "hundreds of small rocky islands scattered across a dark sea to the horizon, some with lonely halls on them, mist, sea birds, a black-sailed junk in the distance"
+    },
+    {
+      "id": "islecave",
+      "aspect": "16:9",
+      "prompt": "a tiny rocky island with one bent pine tree and a cave mouth, waves breaking around it, a lone cultivator scratching a mark on the rock at the entrance"
+    },
+    {
+      "id": "drowned",
+      "aspect": "16:9",
+      "prompt": "grey swollen drowned people with seaweed in their hair walking slowly up a black sand beach out of the sea at night under a new moon, standing in a line at the tide line facing the land, eerie and sad"
+    },
+    {
+      "id": "beasttide",
+      "aspect": "16:9",
+      "prompt": "a beast tide: the sea boiling with huge sea monsters climbing onto rocky islands, people running for the highest rock, bells ringing in island halls, storm sky"
+    },
+    {
+      "id": "sealord",
+      "aspect": "16:9",
+      "prompt": "a very old beautiful woman with shark-like eyes sitting on a throne made of a whale jaw on the deck of a black ship with nine sails, pirates around her"
+    },
+    {
+      "id": "drownedpalace",
+      "aspect": "16:9",
+      "prompt": "looking down into a gigantic circular hole in the ocean, walls of dark water curving down on every side like a whirlpool frozen still, and far below at the dry bottom an ancient palace glowing with hundreds of green lamps, tiny ships at the rim"
+    },
+    {
+      "id": "drownedcourt",
+      "aspect": "16:9",
+      "prompt": "an immense throne hall under the sea, hundreds of drowned courtiers in rotted silk frozen mid-bow toward a distant door, green lamplight, dripping water"
+    },
+    {
+      "id": "drownedlibrary",
+      "aspect": "16:9",
+      "prompt": "a dry room of ancient jade slips on shelves inside an air bubble under the sea, most crumbling to dust, a few glowing faintly, a cultivator reading by green light"
+    },
+    {
+      "id": "drownedbath",
+      "aspect": "16:9",
+      "prompt": "a clear warm pool in an underwater palace, young cultivators kneeling motionless around its edge with open eyes, steam, spring blossoms carved in the stone, uncanny calm"
+    },
+    {
+      "id": "drownedprison",
+      "aspect": "16:9",
+      "prompt": "a deep shaft prison cell in an underwater palace, a thin emaciated man chained with chains made of black water, his eyes bright, a cultivator looking down at him"
+    },
+    {
+      "id": "drownedqueen",
+      "aspect": "16:9",
+      "prompt": "a queen in green robes with a crown of pearls on a throne of white coral at the bottom of a sea palace, neither alive nor dead, pale and patient, green lamps"
+    },
+    {
+      "id": "item-bundle",
+      "aspect": "1:1",
+      "prompt": "a single square of grey cloth with its four corners knotted into a travel bundle",
+      "kind": "item"
+    },
+    {
+      "id": "item-pack",
+      "aspect": "1:1",
+      "prompt": "a single bamboo-frame traveller backpack with oiled cloth and worn straps",
+      "kind": "item"
+    },
+    {
+      "id": "item-pouch",
+      "aspect": "1:1",
+      "prompt": "a single small grey drawstring storage pouch faintly glowing at the opening",
+      "kind": "item"
+    },
+    {
+      "id": "item-ring",
+      "aspect": "1:1",
+      "prompt": "thin plain antique ring of dark iron with a faint silver glow, slender band, small on the paper",
+      "kind": "item"
+    },
+    {
+      "id": "item-ginseng",
+      "aspect": "1:1",
+      "prompt": "wild ginseng root shaped like a little person with long thin root hairs and a few green leaves on top, earthy brown",
+      "kind": "item"
+    },
+    {
+      "id": "item-moss",
+      "aspect": "1:1",
+      "prompt": "a single clump of dark red moss on a piece of stone",
+      "kind": "item"
+    },
+    {
+      "id": "item-greyherb",
+      "aspect": "1:1",
+      "prompt": "a single withered grey herb with ashen leaves, slightly unnatural",
+      "kind": "item"
+    },
+    {
+      "id": "item-root",
+      "aspect": "1:1",
+      "prompt": "a single knotted medicinal root tied with string",
+      "kind": "item"
+    },
+    {
+      "id": "item-mushroom",
+      "aspect": "1:1",
+      "prompt": "a single flat grey stone-lip mushroom",
+      "kind": "item"
+    },
+    {
+      "id": "item-herb",
+      "aspect": "1:1",
+      "prompt": "a single small bundle of dried medicinal herbs tied with grass",
+      "kind": "item"
+    },
+    {
+      "id": "item-pill-vein",
+      "aspect": "1:1",
+      "prompt": "a single single red pill wrapped in red wax paper",
+      "kind": "item"
+    },
+    {
+      "id": "item-pill-foundation",
+      "aspect": "1:1",
+      "prompt": "a single small white jade box slightly open showing a round golden pill",
+      "kind": "item"
+    },
+    {
+      "id": "item-pill-purge",
+      "aspect": "1:1",
+      "prompt": "a single single pure white round pill on a small porcelain dish",
+      "kind": "item"
+    },
+    {
+      "id": "item-tal-fire",
+      "aspect": "1:1",
+      "prompt": "a single yellow paper talisman with red flame-like characters, edges smouldering",
+      "kind": "item"
+    },
+    {
+      "id": "item-tal-shield",
+      "aspect": "1:1",
+      "prompt": "a single yellow paper talisman with grey stone-pattern characters",
+      "kind": "item"
+    },
+    {
+      "id": "item-tal-bell",
+      "aspect": "1:1",
+      "prompt": "a single tiny bronze hand bell on a red cord",
+      "kind": "item"
+    },
+    {
+      "id": "item-tal-escape",
+      "aspect": "1:1",
+      "prompt": "a single yellow paper talisman with characters drawn in blood",
+      "kind": "item"
+    },
+    {
+      "id": "item-slip",
+      "aspect": "1:1",
+      "prompt": "a single green jade slip tablet, rectangular, faintly glowing",
+      "kind": "item"
+    },
+    {
+      "id": "item-core",
+      "aspect": "1:1",
+      "prompt": "glowing pale amber gemstone-like orb with swirling mist inside, the size of a fist, resting on cloth",
+      "kind": "item"
+    },
+    {
+      "id": "item-pearl",
+      "aspect": "1:1",
+      "prompt": "a single few round pearls glowing faintly green",
+      "kind": "item"
+    },
+    {
+      "id": "item-egg",
+      "aspect": "1:1",
+      "prompt": "a single speckled grey egg nestled in cloth, slightly warm-looking",
+      "kind": "item"
+    },
+    {
+      "id": "item-letter",
+      "aspect": "1:1",
+      "prompt": "a single folded letter on soft worn paper with a cord",
+      "kind": "item"
+    },
+    {
+      "id": "item-token",
+      "aspect": "1:1",
+      "prompt": "a single red lacquer token with a single carved character",
+      "kind": "item"
+    },
+    {
+      "id": "item-feather",
+      "aspect": "1:1",
+      "prompt": "a single white crane feather with a glowing ember-orange edge",
+      "kind": "item"
+    },
+    {
+      "id": "item-greypouch",
+      "aspect": "1:1",
+      "prompt": "a single small grey cloth pouch tied shut, dusty and old",
+      "kind": "item"
+    },
+    {
+      "id": "item-greystone",
+      "aspect": "1:1",
+      "prompt": "a single grey pebble with half of a carved character on it",
+      "kind": "item"
+    },
+    {
+      "id": "item-page",
+      "aspect": "1:1",
+      "prompt": "torn yellowed paper page with ink diagrams of a seated meditating person and lines of energy flowing through the body",
+      "kind": "item"
+    },
+    {
+      "id": "item-scrap",
+      "aspect": "1:1",
+      "prompt": "a single scrap of paper with a few childish brush strokes",
+      "kind": "item"
+    },
+    {
+      "id": "item-bracers",
+      "aspect": "1:1",
+      "prompt": "a matching pair of old scarred leather arm bracers with laces, side by side",
+      "kind": "item"
+    },
+    {
+      "id": "item-books",
+      "aspect": "1:1",
+      "prompt": "a single stack of old thread-bound books with notes in the margins",
+      "kind": "item"
+    },
+    {
+      "id": "item-notes",
+      "aspect": "1:1",
+      "prompt": "a single bundle of handwritten paper notes tied with string",
+      "kind": "item"
+    },
+    {
+      "id": "item-broom",
+      "aspect": "1:1",
+      "prompt": "traditional Chinese bamboo broom with a long handle and a full bushy head of twigs bound with cord",
+      "kind": "item"
+    },
+    {
+      "id": "item-cup",
+      "aspect": "1:1",
+      "prompt": "a single plain small clay tea cup",
+      "kind": "item"
+    },
+    {
+      "id": "item-knife",
+      "aspect": "1:1",
+      "prompt": "small ancient Chinese bronze-age style dagger with a cloth-wrapped grip, rough and worn",
+      "kind": "item"
+    },
+    {
+      "id": "item-keepsake",
+      "aspect": "1:1",
+      "prompt": "a single small wrapped cloth keepsake tied with a red string",
+      "kind": "item"
     }
   ],
-  "portraitStyle": "traditional Chinese ink wash painting (shui-mo) character portrait, xianxia, the cold, grim, cinematic mood of a dark cultivation donghua, half-length figure against a plain misty rice-paper background, ancient Chinese clothing only, nothing modern, expressive black ink brush strokes with grey washes, muted desaturated palette with only faint touches of jade green, dull gold and dried-blood red, realistic proportions, hairstyles and clothing strictly of ancient China, no modern haircuts, no buttons or zips, no bags, serious adult face drawn with care, quiet and solemn, no text, no seal stamps over the face"
+  "portraitStyle": "traditional Chinese ink wash painting (shui-mo) character portrait, xianxia, the cold, grim, cinematic mood of a dark cultivation donghua, half-length figure against a plain misty rice-paper background, ancient Chinese clothing only, nothing modern, expressive black ink brush strokes with grey washes, muted desaturated palette with only faint touches of jade green, dull gold and dried-blood red, realistic proportions, hairstyles and clothing strictly of ancient China, no modern haircuts, no buttons or zips, no bags, serious adult face drawn with care, quiet and solemn, no text, no seal stamps over the face",
+  "itemStyle": "close-up still life in traditional Chinese ink and light colour, the single object large and filling most of the square frame, seen clearly from slightly above, detailed brushwork, plain warm rice-paper background with no landscape, no scenery, no people, no figures, no buildings, no text, no seal stamps"
 }

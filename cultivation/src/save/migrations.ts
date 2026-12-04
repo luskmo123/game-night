@@ -49,6 +49,8 @@ const MIGRATIONS: Record<number, Migration> = {
     s.schema = 7; return s;
   },
   // 7 → 8: careers.
+  // 8 → 9: the bag. Old lives get a container big enough for what they already carry.
+  8: s => { if (s.char) s.char.container ??= ['qi', 'foundation', 'core'].includes(s.char.realm) ? 'pouch' : 'pack'; s.schema = 9; return s; },
   7: s => { s.careers ??= {}; if (s.flags?.examPassed) s.careers.official ??= { rank: 0, xp: 0, since: s.t }; s.schema = 8; return s; },
 };
 

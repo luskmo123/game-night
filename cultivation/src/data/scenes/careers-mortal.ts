@@ -150,8 +150,9 @@ export const GOODS: Good[] = [
   { id: 'wax', name: 'corpse wax', cheapAt: 'moling', base: 35 },
   { id: 'jade', name: 'Heng jade', cheapAt: 'heng', base: 90 },
   { id: 'grass', name: 'grey marsh grass', cheapAt: 'blackmarsh', base: 22 },
+  { id: 'pearl', name: 'sea pearls', cheapAt: 'wuya', base: 60 },
 ];
-const MARKETS = ['village', 'riverfork', 'capital', 'sunfall', 'moling', 'heng', 'blackmarsh'];
+const MARKETS = ['village', 'riverfork', 'capital', 'sunfall', 'moling', 'heng', 'blackmarsh', 'wuya'];
 const CAP = [8, 20, 50, 120];
 const local = (s: GameState) => GOODS.find(g => g.cheapAt === (s.location === 'county' ? 'village' : s.location));
 const priceHere = (s: GameState, g: Good) => Math.max(1, Math.round(g.base * (g.cheapAt === s.location ? 0.6 : 1.2) * (0.85 + ((s.t * 7 + g.base) % 10) / 20)));

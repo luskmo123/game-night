@@ -188,7 +188,7 @@ function game() {
   s.log.forEach((l, i) => { if (l.k === 'choice') lastChoice = i; });
   const told = new Set<string>();
   document.getElementById('log')!.innerHTML = s.log.map((l, i) => {
-    const pic = l.img && l.k !== 'portrait' ? `<img class="scene-img" src="${img(l.img)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : '';
+    const pic = l.img && l.k !== 'portrait' ? `<img class="scene-img${/^npc-/.test(l.img) ? ' tall' : ''}" src="${img(l.img)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : '';
     const key = l.a != null ? String(l.a) : '', aiText = key ? s.textCache?.[key] : undefined;
     if (aiText && (l.k === 'narr' || l.k === 'warm' || l.k === 'death')) {
       if (told.has(key)) return pic;                 // the AI passage stands for all the narration of that action

@@ -1,0 +1,80 @@
+// THE BAG (update 018). Everything the character carries, in one place, with a limit. Coins and stones live in
+// the purse and take no room. Things are still stored where they always were (char.herbs, pills, talismans,
+// scrolls, items, a few counters), so every scene that gives you something keeps working; this file is the
+// view over them: what each thing is called, what it looks like, how much room it takes, and how to put it down.
+import type { GameState } from '../engine/state';
+import { isConfirmed } from '../engine/knowledge';
+import { PILLS } from './pills';
+import { TALISMANS } from './talismans';
+import { ARTS } from './arts';
+
+/** What you carry things in. A cultivator's pouch needs qi to open; a ring needs much more. */
+export interface Container { id: string; name: string; slots: number; img: string; desc: string }
+export const CONTAINERS: Record<string, Container> = {
+  bundle: { id: 'bundle', name: 'a cloth bundle', slots: 6, img: 'item-bundle', desc: 'A square of cloth with the corners knotted. What does not fit in it, you carry in your hands, which is to say, not for long.' },
+  pack: { id: 'pack', name: 'a traveller\'s pack', slots: 12, img: 'item-pack', desc: 'A bamboo frame and oiled cloth. Heavy, but it holds a life.' },
+  pouch: { id: 'pouch', name: 'a storage pouch', slots: 24, img: 'item-pouch', desc: 'A small grey pouch that is much bigger inside than out. It opens only to qi, and only to yours.' },
+  ring: { id: 'ring', name: 'a storage ring', slots: 48, img: 'item-ring', desc: 'A plain ring with a room inside it. People are killed for the room, not the ring.' },
+};
+export const containerOf = (s: GameState) => CONTAINERS[s.char.container || 'bundle'] || CONTAINERS.bundle;
+
+/** One line in the bag. `key` says where it lives, so it can be taken out again. */
+export interface BagEntry { key: string; name: string; note: string; n: number; slots: number; img: string; desc: string; giftable: boolean }
+
+const HERB_IMG = (name: string) => /ginseng/.test(name) ? 'item-ginseng' : /moss/.test(name) ? 'item-moss' : /^grey/.test(name) ? 'item-greyherb' : /root|solomon|seal/.test(name) ? 'item-root' : /mushroom/.test(name) ? 'item-mushroom' : 'item-herb';
+/** Things in char.items, by their text. `mark` means it is a mark on your body, not something you carry. */
+const ITEM_INFO: { re: RegExp; img: string; desc: string; mark?: boolean }[] = [
+  { re: /finger/i, img: '', desc: '', mark: true },
+  { re: /letter/i, img: 'item-letter', desc: 'Folded small, and unfolded so many times the creases have gone soft.' },
+  { re: /token/i, img: 'item-token', desc: 'Red lacquer, with a character you are not sure you should be carrying.' },
+  { re: /feather/i, img: 'item-feather', desc: 'A crane feather whose edge glows like a coal. Warm, always.' },
+  { re: /pouch that will not open/i, img: 'item-greypouch', desc: 'A small grey cloth pouch, tied with nothing, that will not open however you pull.' },
+  { re: /stone with half a character/i, img: 'item-greystone', desc: 'A grey pebble with half of a character cut into it. You keep looking for the other half.' },
+  { re: /torn page/i, img: 'item-page', desc: 'A page of drawings: a person sitting, lines through their body, arrows.' },
+  { re: /scrap of paper/i, img: 'item-scrap', desc: '"The sky looks back," in a child\'s hand.' },
+  { re: /bracers/i, img: 'item-bracers', desc: 'Scarred old leather, shaped to someone else\'s arms. Yours now.' },
+  { re: /classics|books/i, img: 'item-books', desc: 'The margins are full of drunken notes about the stars.' },
+  { re: /notes/i, img: 'item-notes', desc: 'Years of someone else\'s failing, written down so you would not have to.' },
+  { re: /broom/i, img: 'item-broom', desc: 'Worn to the shape of one pair of hands.' },
+  { re: /cup/i, img: 'item-cup', desc: 'A plain cup. Thumb over the rim. Always.' },
+  { re: /knife/i, img: 'item-knife', desc: 'A small, sharp, ugly knife. Somebody loved it.' },
+];
+const info = (text: string) => ITEM_INFO.find(i => i.re.test(text));
+const stacks = (n: number, per: number) => Math.ceil(n / per);
+const PILL_IMG: Record<string, string> = { vein: 'item-pill-vein', foundation: 'item-pill-foundation', purge: 'item-pill-purge' };
+const TAL_IMG: Record<string, string> = { fire: 'item-tal-fire', shield: 'item-tal-shield', bell: 'item-tal-bell', escape: 'item-tal-escape' };
+
+/** Everything in the bag, in a stable order. */
+export function bagOf(s: GameState): BagEntry[] {
+  const c = s.char, out: BagEntry[] = [];
+  c.herbs.forEach((h, i) => out.push({ key: `herb:${i}`, name: h.name, note: `${h.years} years`, n: 1, slots: 1, img: HERB_IMG(h.name), desc: h.years >= 100 ? 'Old. Older than anyone you know. People would kill for it.' : 'Dried, wrapped, smelling of the hills.', giftable: true }));
+  for (const [id, n] of Object.entries(c.pills || {})) if (n > 0 && PILLS[id]) {
+    const known = isConfirmed(s, PILLS[id].know);
+    out.push({ key: `pill:${id}`, name: known ? PILLS[id].name : PILLS[id].unknown, note: '', n, slots: stacks(n, 10), img: PILL_IMG[id] || 'item-keepsake', desc: known ? PILLS[id].desc : 'You do not know what it does. You know it is worth something.', giftable: true });
+  }
+  for (const [id, n] of Object.entries(c.talismans || {})) if (n > 0 && TALISMANS[id]) out.push({ key: `tal:${id}`, name: TALISMANS[id].name, note: '', n, slots: stacks(n, 10), img: TAL_IMG[id] || 'item-keepsake', desc: TALISMANS[id].hint, giftable: true });
+  c.scrolls.forEach((id, i) => ARTS[id] && out.push({ key: `scroll:${i}`, name: `Slip: ${ARTS[id].name}`, note: c.studying?.id === id ? 'practising' : 'unread', n: 1, slots: 1, img: 'item-slip', desc: ARTS[id].desc, giftable: c.studying?.id !== id }));
+  c.items.forEach((t, i) => { const f = info(t); if (f?.mark) return; out.push({ key: `item:${i}`, name: t, note: '', n: 1, slots: 1, img: f?.img || 'item-keepsake', desc: f?.desc || 'You keep it. You are not always sure why.', giftable: true }); });
+  if ((s.flags.beastCores || 0) > 0) out.push({ key: 'cores', name: 'beast cores', note: '', n: s.flags.beastCores, slots: stacks(s.flags.beastCores, 5), img: 'item-core', desc: 'Pale and warm, the size of a fist. They sell in Wuya.', giftable: true });
+  if ((s.flags.drownedPearls || 0) > 0) out.push({ key: 'pearls', name: 'pearls that glow in the dark', note: '', n: s.flags.drownedPearls, slots: stacks(s.flags.drownedPearls, 10), img: 'item-pearl', desc: 'From the Drowned. Cold, round, and faintly green at night.', giftable: true });
+  if (typeof s.flags.beastEgg === 'number' && !s.char.beast) out.push({ key: 'egg', name: 'a grey egg', note: '', n: 1, slots: 1, img: 'item-egg', desc: 'Warm against your skin. Something in it is listening.', giftable: false });
+  return out;
+}
+export const slotsUsed = (s: GameState) => bagOf(s).reduce((n, e) => n + e.slots, 0);
+export const overfull = (s: GameState) => slotsUsed(s) > containerOf(s).slots;
+
+/** Take n of an entry out of the bag (to leave behind, or to give away). Returns false if there was nothing. */
+export function takeOut(s: GameState, key: string, n = 1): boolean {
+  const c = s.char, [kind, id] = key.split(':');
+  if (kind === 'herb') { const i = +id; if (!c.herbs[i]) return false; c.herbs.splice(i, 1); return true; }
+  if (kind === 'pill') { if (!(c.pills[id] > 0)) return false; c.pills[id] = Math.max(0, c.pills[id] - n); return true; }
+  if (kind === 'tal') { if (!(c.talismans[id] > 0)) return false; c.talismans[id] = Math.max(0, c.talismans[id] - n); return true; }
+  if (kind === 'scroll') { const i = +id; if (!c.scrolls[i]) return false; c.scrolls.splice(i, 1); return true; }
+  if (kind === 'item') { const i = +id; if (c.items[i] === undefined) return false; c.items.splice(i, 1); return true; }
+  if (kind === 'cores') { if (!(s.flags.beastCores > 0)) return false; s.flags.beastCores = Math.max(0, s.flags.beastCores - n); return true; }
+  if (kind === 'pearls') { if (!(s.flags.drownedPearls > 0)) return false; s.flags.drownedPearls = Math.max(0, s.flags.drownedPearls - n); return true; }
+  if (kind === 'egg') { delete s.flags.beastEgg; return true; }
+  return false;
+}
+/** How many units to put down to free one slot (a stack of ten pills is one slot). */
+export const unitsPerSlot = (key: string) => key.startsWith('pill:') || key.startsWith('tal:') || key === 'pearls' ? 10 : key === 'cores' ? 5 : 1;

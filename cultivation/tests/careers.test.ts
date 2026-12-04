@@ -56,7 +56,7 @@ describe('careers', () => {
   it('an old save gets an empty career book (schema 7 → 8)', () => {
     const s: any = born(6); s.schema = 7; delete s.careers; s.flags.examPassed = true;
     const m = migrate(JSON.parse(JSON.stringify(s)));
-    expect(m.schema).toBe(8); expect(m.careers.official.rank).toBe(0);
+    expect(m.schema).toBeGreaterThanOrEqual(8); expect(m.careers.official.rank).toBe(0);
   });
   for (const [id, place, layer] of [['physician', 'village', 0], ['escort', 'riverfork', 0], ['merchant', 'riverfork', 0], ['hunter', 'village', 0], ['official', 'capital', 0], ['alchemist', 'blackmarsh', 3], ['talisman', 'blackmarsh', 3], ['bounty', 'blackmarsh', 4], ['tomb', 'riverfork', 4]] as const) {
     it(`${id}: years at the trade with no crash, no dead end, no unknown words`, () => {

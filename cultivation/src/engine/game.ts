@@ -26,6 +26,9 @@ import '../data/scenes/sect-hengcourt';
 import '../data/scenes/review';
 import '../data/scenes/home';
 import '../data/scenes/heartdemons';
+import '../data/scenes/sea';
+import '../data/scenes/palace';
+import '../data/scenes/bag';
 import '../data/scenes/fight';
 import '../data/scenes/endings';
 import { emptyState, emptyKnowledge, ageYears, dateText, clone, type GameState } from './state';
@@ -56,7 +59,7 @@ export function reincarnate(prev: GameState, seed: number, remnantId?: string): 
   return s;
 }
 
-export const PLACE_NAMES: Record<string, string> = { village: 'Ashen Reed Village', county: 'Qingli County', riverfork: 'Riverfork City', coldpine: 'Cold Pine Sect', crimson: 'Crimson Furnace Sect', hollowbell: 'Hollow Bell Temple', blacksilk: 'Black Silk Gate', blackmarsh: 'Black Marsh Market', capital: 'Jiangyue', sunfall: 'Sunfall', moling: 'Mo Ling', heng: 'Great Heng', sunhall: 'Burning Sun Hall', corpsecourt: 'Corpse Court', hengcourt: 'Heng Sword Court' };
+export const PLACE_NAMES: Record<string, string> = { village: 'Ashen Reed Village', county: 'Qingli County', riverfork: 'Riverfork City', coldpine: 'Cold Pine Sect', crimson: 'Crimson Furnace Sect', hollowbell: 'Hollow Bell Temple', blacksilk: 'Black Silk Gate', blackmarsh: 'Black Marsh Market', capital: 'Jiangyue', sunfall: 'Sunfall', moling: 'Mo Ling', heng: 'Great Heng', wuya: 'Wuya Harbour', isles: 'the Rogue Isles', sunhall: 'Burning Sun Hall', corpsecourt: 'Corpse Court', hengcourt: 'Heng Sword Court' };
 
 /** What the save list shows about a life (outside the game, for the player, so real names are fine). */
 export function summary(s: GameState) {

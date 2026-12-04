@@ -11,6 +11,7 @@ export const WORLD_EVENTS = {
   sunfall: { name: 'Sunfall crossed the western passes', around: 30 },
   hollowBellFell: { name: 'Hollow Bell Temple was destroyed', around: 45 },
   greatHeng: { name: 'Envoys from Great Heng came to absorb Qianyu', around: 60 },
+  drownedPalace: { name: 'The Drowned Palace rose out of the Abyssal Sea', around: 120 },
 } as const;
 export type WorldEventId = keyof typeof WORLD_EVENTS;
 
@@ -50,6 +51,8 @@ export function worldYear(s: GameState) {
   maybe('sunfall', 8);
   maybe('hollowBellFell', 10, 'sectWar');
   maybe('greatHeng', 10);
+  // the Drowned Palace (data/scenes/palace.ts): up out of the sea for one year, once in an age
+  if (!happened(s, 'drownedPalace')) { maybe('drownedPalace', 14); if (happened(s, 'drownedPalace')) s.flags.palaceUntil = s.t + 12; }
   // the review (data/scenes/review.ts): three years after the envoys, Qianyu is weighed
   if (happened(s, 'greatHeng') && !s.flags.qianyuFate) {
     s.flags.reviewT ??= s.t + 36;

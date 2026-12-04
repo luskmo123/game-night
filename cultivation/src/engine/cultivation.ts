@@ -15,7 +15,7 @@ import { learnHere, isConfirmed, knowsTerm, knows } from './knowledge';
 export const WALLS = [3, 6, 9, 12];
 export const PEAK = 15;                                                          // the last layer of the first step
 export const qiNeed = (layer: number) => Math.round(60 * Math.pow(layer, 1.2));   // qi to fill layer `layer`
-export const DENSITY: Record<string, number> = { village: 0.25, county: 0.2, riverfork: 0.15, coldpine: 1.0, crimson: 0.9, hollowbell: 0.8, blacksilk: 0.5, blackmarsh: 0.35, capital: 0.12, sunfall: 0.3, moling: 0.45, heng: 0.7, sunhall: 0.6, corpsecourt: 0.9, hengcourt: 1.2, road: 0.25 };
+export const DENSITY: Record<string, number> = { village: 0.25, county: 0.2, riverfork: 0.15, coldpine: 1.0, crimson: 0.9, hollowbell: 0.8, blacksilk: 0.5, blackmarsh: 0.35, capital: 0.12, sunfall: 0.3, moling: 0.45, heng: 0.7, wuya: 0.4, isles: 0.9, sunhall: 0.6, corpsecourt: 0.9, hengcourt: 1.2, road: 0.25 };
 const ORD = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth', 'eleventh', 'twelfth', 'thirteenth', 'fourteenth', 'fifteenth'];
 
 export const inFoundation = (s: GameState) => s.char.realm === 'foundation';
@@ -363,7 +363,7 @@ export function condense(s: GameState): boolean {
 /** The core's grade, 1–9, set once when the tribulation is survived. */
 export function coreGrade(s: GameState) {
   const c = s.char;
-  return Math.max(1, Math.min(9, Math.round(c.fires * 1.5 + (c.stats.daoHeart - 50) / 20 + rand(s) * 2 - c.taint / 30 - c.meridians)));
+  return Math.max(1, Math.min(9, Math.round(c.fires * 1.5 + (c.stats.daoHeart - 50) / 20 + rand(s) * 2 - c.taint / 30 - c.meridians + (s.flags.queenPearl ? 2 : 0))));
 }
 /** How many waves of lightning heaven sends: more for a better core, more for a heavier karma. */
 export const tribulationWaves = (s: GameState) => Math.min(9, 3 + (s.char.fires >= 3 ? 1 : 0) + (s.char.karma >= 4 ? 1 : 0) + (s.char.karma >= 8 ? 2 : 0));
@@ -384,7 +384,7 @@ export function wave(s: GameState, n: number, how: WaveChoice): boolean {
 /** All waves survived: the core is formed. */
 export function formCore(s: GameState) {
   const c = s.char;
-  c.core = coreGrade(s); c.realm = 'core'; c.stage = 0; c.qi = 0;
+  c.core = coreGrade(s); c.realm = 'core'; c.stage = 0; c.qi = 0; delete s.flags.queenPearl;   // the Drowned Queen's pearl is spent
   c.maxHealth += 100; c.health = Math.max(c.health, Math.round(c.maxHealth * 0.3));
   c.lifespan = Math.max(c.lifespan, 450 + c.core * 15);
   chronicle(s, `Formed a Golden Core of the ${['', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth'][c.core]} grade at age ${ageYears(s)}.`);

@@ -1,4 +1,5 @@
 // Where a life goes after an action that spends time. Kept apart from the scenes so any scene file can use it.
+import { bagCheck } from './bag';
 import { noticeHome } from './home';
 import { goto } from '../../engine/core';
 import type { GameState } from '../../engine/state';
@@ -11,6 +12,7 @@ export const eyeHere = (s: GameState) => { const r = s.world.eye?.region; return
 
 export const HUB: Record<string, string> = { village: 'village', county: 'village', riverfork: 'riverfork',
   coldpine: 'sect.coldpine', crimson: 'sect.crimson', hollowbell: 'sect.hollowbell', blacksilk: 'sect.blacksilk', blackmarsh: 'blackmarsh', capital: 'capital', sunfall: 'sunfall', moling: 'moling', heng: 'heng',
+  wuya: 'wuya', isles: 'isles',
   sunhall: 'sect.sunhall', corpsecourt: 'sect.corpsecourt', hengcourt: 'sect.hengcourt' };
 export const home = (s: GameState) => goto(s, HUB[s.location] || 'village');
 
@@ -20,6 +22,8 @@ export function after(s: GameState, pool?: string, p = 0.3) {
   noticeHome(s);
   // home after years away: who waited, and who grew up without you
   if (s.flags.homecoming && !s.combat) { goto(s, 'fam.home'); return; }
+  // too much to carry (or the grey pouch finally opens)
+  if (bagCheck(s)) return;
   if (s.flags.raidPending === 'present' && (s.location === 'village' || s.location === 'county')) { delete s.flags.raidPending; goto(s, 'ev.raid'); return; }
   if (s.flags.raidPending === 'away' && (s.location === 'village' || s.location === 'county')) { delete s.flags.raidPending; goto(s, 'ev.ashes'); return; }
   // the Eye opened over where you are, or over home while you were away

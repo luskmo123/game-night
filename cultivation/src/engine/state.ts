@@ -1,7 +1,7 @@
 // GameState: everything about one life, in one plain JSON-safe object.
 // Engine functions take a clone and change it; the UI only reads it.
 
-export const SCHEMA = 8;                 // 2: knowledge store, npc.knows, world, sect · 3: walls, pills, combat · 4: taint, fires, arts, ruins · 5: AI text cache · 6: the Eye, enemies, peaks, talismans, beasts, Golden Core · 7: faces, heard, successors, npc layers · 8: careers
+export const SCHEMA = 9;                 // 2: knowledge store, npc.knows, world, sect · 3: walls, pills, combat · 4: taint, fires, arts, ruins · 5: AI text cache · 6: the Eye, enemies, peaks, talismans, beasts, Golden Core · 7: faces, heard, successors, npc layers · 8: careers · 9: the bag
 export const EPOCH_YEAR = 4819;           // the year (by the dynasty calendar) the player is born
 
 export type Sex = 'male' | 'female';
@@ -23,6 +23,7 @@ export interface Char {
   toxicity: number;                              // pill poison in the body, 0..100
   coins: number; stones: number;                 // copper coins; spirit stones (named only once known)
   herbs: Herb[]; items: string[];
+  container?: string;                            // what you carry things in (data/items.ts); a cloth bundle if unset
   manual: string | null;                         // breathing method the character can use
   cracks: number;                                // insight gathered against the current wall (0..4)
   meridians: number;                             // permanent damage from failed breakthroughs (each slows the breath)
@@ -160,7 +161,7 @@ export function emptyState(seed: number): GameState {
     char: {
       name: '', sex: 'male', birthplace: 'Ashen Reed Village', background: '',
       ageMonths: 0, lifespan: 65, health: 40, maxHealth: 40, injuredMonths: 0,
-      realm: 'mortal', stage: 0, qi: 0, toxicity: 0, coins: 0, stones: 0, herbs: [], items: [], manual: null, cracks: 0, meridians: 0, pills: {}, taint: 0, fires: 0, arts: [], scrolls: [], studying: null, talismans: {}, beast: null, core: 0,
+      realm: 'mortal', stage: 0, qi: 0, toxicity: 0, coins: 0, stones: 0, herbs: [], items: [], container: 'bundle', manual: null, cracks: 0, meridians: 0, pills: {}, taint: 0, fires: 0, arts: [], scrolls: [], studying: null, talismans: {}, beast: null, core: 0,
       stats: { comprehension: 50, constitution: 50, daoHeart: 50, luck: 50, sense: 50 },
       martial: 0, learning: 0, roots: { kind: 'none', purity: {} }, rootTested: false, karma: 0,
     },

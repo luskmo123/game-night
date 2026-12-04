@@ -15,6 +15,7 @@ import { MANUALS } from '../manuals';
 import { after } from './flow';
 import { hengGate } from './sect-hengcourt';
 import { careerActions } from './careers';
+import { southRoad, flySouth } from './sea';
 import { breathActions } from './walls';
 import { stonesWord } from './foundation';
 
@@ -162,6 +163,7 @@ defineScene({
         { t: '"The desert is the oldest battlefield on Cangwu," an old refiner says. "Nobody knows who fought. Everybody knows who lost: all of them."', k: 'place.bone_wind' },
         { t: '"Above the nations, there is the planet," a merchant from the east says, lowering his voice. "And they say even the planet is graded, by someone, somewhere." Nobody at the table believes him.', k: 'world.planet_grades' },
         { t: '"Great Heng sends people to buy our corpses for their formations," a corpse-master says. "They pay well and spit after."', k: 'world.great_heng' },
+        { t: '"The best bodies come from the south," a refiner says. "From the edge of the sea nobody owns. Some of them walk up out of it by themselves."', k: 'place.abyssal_sea' },
       ].filter(l => !isConfirmed(s, l.k));
       const l = pick(s, lines.length ? lines : [{ t: 'Tonight the talk is only prices: a strong back, a clean skull, a good set of teeth.', k: '' }]); say(s, l.t); if (l.k) learnHere(s, l.k, 'overheard', { npcId: `moling:${l.k}` });
       pass(s, 1); back(s, 0.3);
@@ -196,6 +198,7 @@ defineScene({
       pass(s, 1); back(s, 0.2);
     } },
     hengGate,
+    southRoad, flySouth,
     { id: 'cave', style: 'bargain', text: s => `Rent a cave on a Heng spirit vein (a season, 6 ${st(s)})`, show: s => !!s.char.manual && s.char.roots.kind !== 'none' && isConfirmed(s, 'cult.qi'),
       req: s => s.char.stones < 6 ? 'Requires: 6' : null, hint: 'Air richer than any peak in Qianyu. The landlord treats you like a stray dog.', run: s => {
         s.char.stones -= 6; say(s, 'A cave on a real vein. The air is so rich it makes your teeth ache. A sign on the door says: NINES PAY DOUBLE.');
@@ -212,6 +215,7 @@ defineScene({
         { t: '"Cangwu is a Grade Three planet," a scholar says to his students, as if it were nothing. "It was Grade Seven once, before the war. Nobody out there remembers it now."', k: 'world.planet_grades' },
         { t: '"There is one nation that rules the whole planet," a merchant says. "When its envoys come, even our old ancestor stands up."', k: 'world.planet_grades' },
         { t: '"The valley in the west, the Sunken Ruins? A children\'s game," a young disciple says. "Our ruins eat Foundation cultivators."', k: 'place.sunken_ruins' },
+        { t: '"South of us the land just stops," an old sailor says. "Then the Abyssal Sea. No nation, no law. Our disciples go there to hunt, and to die where nobody will report it."', k: 'place.abyssal_sea' },
       ].filter(l => !isConfirmed(s, l.k));
       const l = pick(s, lines.length ? lines : [{ t: 'They are talking about a war between two nations whose names you have never heard. It is a small war, they say.', k: '' }]); say(s, l.t); if (l.k) learnHere(s, l.k, 'overheard', { npcId: `heng:${l.k}` });
       pass(s, 1); back(s, 0.3);

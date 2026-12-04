@@ -165,7 +165,7 @@ defineScene({
   choices: () => [
     { id: 'water', text: 'Give her water', style: 'mercy', run: s => { say(s, 'She drinks. "Remember my name," she says, and tells you. Nobody else in the world will remember it.'); bump(s, 'daoHeart', 2); learnHere(s, 'sect.hollowbell_souls', 'conversation', { npcId: 'prisoner' }); back(s, 0); } },
     { id: 'look', text: 'Look away', style: 'withdraw', run: s => { say(s, 'You look away. The monks take her down the stair. That night there is a new bell.'); back(s, 0); } },
-    { id: 'tell', text: s => `Tell ${nameOf(s, 'wu', 'Sister Wu')} what the prisoner said`, style: 'ruthless', run: s => { say(s, `${nameOf(s, 'wu', 'Sister Wu')} thanks you warmly. "Fear makes people say strange things." You are given an extra bowl of rice. You eat it.`); remember(s, s.npcs.wu, 'reported to me', 10); back(s, 0); } },
+    { id: 'tell', text: s => `Tell ${nameOf(s, 'wu', 'Sister Wu')} what the prisoner said`, style: 'ruthless', show: s => !!s.npcs.wu?.alive, run: s => { say(s, `${nameOf(s, 'wu', 'Sister Wu')} thanks you warmly. "Fear makes people say strange things." You are given an extra bowl of rice. You eat it.`); remember(s, s.npcs.wu, 'reported to me', 10); back(s, 0); } },
   ],
 });
 

@@ -237,6 +237,11 @@ export function mercy(s: GameState, how: 'killed' | 'spared' | 'robbed') {
     chronicle(s, `Killed ${c.name}.`);
     if (f.avenger) remembered(s, { id: `avenge:${f.id}:${s.t}`, name: f.avenger, why: `you killed ${c.name}`, grudge: true, layer: layer + 2, growth: 1.5 });
   }
+  // a dead or robbed cultivator's storage pouch is better than a bundle
+  if ((how === 'killed' || how === 'robbed') && f.kind === 'cultivator' && !['pouch', 'ring'].includes(s.char.container || '') && (layerOf(s) >= 1 || inFoundation(s) || inCore(s)) && chance(s, 0.35)) {
+    s.char.container = 'pouch';
+    say(s, 'At their belt, a small grey storage pouch. It opens to your qi now that its owner\'s is gone. You tip your own things into it.', 'warm', 'item-pouch');
+  }
   if (how === 'robbed') { s.char.karma += 0.5; if (f.kind === 'cultivator') remembered(s, { id: `robbed:${f.id}:${s.t}`, name: c.name, why: 'you beat them and took everything they carried', grudge: true, layer, growth: 1.2 }); }
   // the spared: some never forgive the humiliation, some never forget the mercy
   if (how === 'spared' && f.kind === 'cultivator') remembered(s, { id: `spared:${f.id}:${s.t}`, name: c.name, why: 'you had them on the ground and walked away', grudge: rand(s) < 0.5, layer, growth: 1.3 });

@@ -2,6 +2,7 @@
 // Rule (KNOWLEDGE §7): the status panel starts with Name, Age, Health, Coins and Location only,
 // and grows as Confirmed knowledge unlocks labels. Unknown things are described, never named.
 import { CAREERS } from '../data/careers';
+import { bagOf, slotsUsed, containerOf } from '../data/items';
 import { ageYears, npcAge, type GameState, type Npc } from '../engine/state';
 import { isConfirmed, hasUnlock, displayName, knowsTerm } from '../engine/knowledge';
 import { realmText } from '../data/realms';
@@ -9,7 +10,7 @@ import { ROOT_INFO } from '../data/roots';
 import { qiNeed, atWall, atPeak, inFoundation, inCore, FOUNDATION_NEED, CORE_NEED } from '../engine/cultivation';
 import { ARTS } from '../data/arts';
 import { faceOf } from '../data/portraits';
-import { PILLS } from '../data/pills';
+const img = (key: string) => `img/${key}.webp`;
 import { rootLight } from '../data/scenes/recruit';
 
 export const esc = (s: unknown) => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
@@ -21,6 +22,7 @@ const PLACE: Record<string, [string, string]> = {
   blackmarsh: ['place.black_marsh', 'the market in the marsh'],
   capital: ['place.capital', 'the capital'],
   sunfall: ['place.sunfall', 'the country over the passes'], moling: ['place.moling', 'the black city'], heng: ['world.great_heng', 'the country in the east'],
+  wuya: ['place.wuya', 'the harbour at the edge of the sea'], isles: ['place.isles', 'the islands out on the sea'],
   sunhall: ['sect.sunhall', 'the army camp'], corpsecourt: ['sect.corpsecourt', 'the court of the dead'], hengcourt: ['sect.hengcourt', 'the sword court'],
 };
 export const placeName = (s: GameState, id = s.location) => { const p = PLACE[id]; return p ? displayName(s, p[0], p[1]) : id; };
@@ -79,15 +81,13 @@ export function peoplePanel(s: GameState) {
   return people.map(n => `<div class="person ${n.alive ? '' : 'dead'}">${n.face ? `<img class="face" src="img/${n.alive ? faceOf(s, n) : (n.seenFace || n.face)}.webp" alt="" loading="lazy" onerror="this.remove()">` : ''}<b>${esc(n.name)}</b> <span class="r">· ${esc(ROLE[n.role] || n.role)} · ${n.alive ? `about ${npcAge(s, n)}` : `died at ${Math.floor((n.deathT! - n.bornT) / 12)}`}${esc(climb(n))}</span><br><span class="muted">${n.alive ? feel(n) : esc(n.deathCause || '')}</span></div>`).join('') || '<p class="muted">No one.</p>';
 }
 export function belongingsPanel(s: GameState) {
-  const c = s.char;
-  const stones = c.stones ? `<div class="row"><span>${hasUnlock(s, { kind: 'ui_label', target: 'stones' }) ? 'Spirit stones' : 'Small white stones, warm to the touch'}</span><b>${c.stones}</b></div>` : '';
-  return `<div class="row"><span>Copper coins</span><b>${c.coins}</b></div>${stones}
-    ${c.herbs.map(h => `<div class="row"><span>${esc(h.name)}</span><b>${h.years} yrs</b></div>`).join('')}
-    ${c.items.map(i => `<div class="row"><span>${esc(i)}</span><b></b></div>`).join('')}
-    ${Object.entries(c.pills || {}).filter(([, n]) => n > 0).map(([id, n]) => `<div class="row"><span>${esc(isConfirmed(s, PILLS[id].know) ? PILLS[id].name : PILLS[id].unknown)}</span><b>${n}</b></div>`).join('')}
-    ${c.scrolls.map(id => `<div class="row"><span>Slip: ${esc(ARTS[id].name)}</span><b>${c.studying?.id === id ? 'practising' : 'unread'}</b></div>`).join('')}
-    ${c.manual ? `<div class="row"><span>${c.manual === 'tornPage' ? 'A torn page of drawings' : 'The pages you were given'}</span><b></b></div>` : ''}
-    ${!c.herbs.length && !c.items.length && !c.stones && !Object.values(c.pills || {}).some(n => n > 0) ? '<p class="muted">Empty hands.</p>' : ''}`;
+  const c = s.char, box = containerOf(s), bag = bagOf(s), used = slotsUsed(s);
+  const purse = `<div class="row"><span>Copper coins</span><b>${c.coins}</b></div>${c.stones ? `<div class="row"><span>${hasUnlock(s, { kind: 'ui_label', target: 'stones' }) ? 'Spirit stones' : 'Small white stones, warm to the touch'}</span><b>${c.stones}</b></div>` : ''}`;
+  const head = `<div class="bagbox"><img src="${img(box.img)}" alt="" onerror="this.remove()"><div><b>${esc(box.name[0].toUpperCase() + box.name.slice(1))}</b><div class="muted">${used} of ${box.slots} places taken</div><div class="bagbar"><i style="width:${Math.min(100, used / box.slots * 100)}%"></i></div></div></div>`;
+  const tiles = bag.map(e => `<div class="bagtile" title="${esc(e.desc)}"><img src="${img(e.img)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">${e.n > 1 ? `<span class="bagn">${e.n}</span>` : ''}<div class="bagname">${esc(e.name)}</div>${e.note ? `<div class="bagnote">${esc(e.note)}</div>` : ''}</div>`).join('');
+  const marks = c.items.filter(i => /finger/i.test(i));
+  const known = c.manual ? `<div class="row"><span>${c.manual === 'tornPage' ? 'The drawings on the torn page' : 'The way you breathe'}</span><b>by heart</b></div>` : '';
+  return `${head}<div class="label">Purse</div>${purse}<div class="label">In the bag</div>${tiles ? `<div class="baggrid">${tiles}</div>` : '<p class="muted">Empty hands.</p>'}${known || marks.length ? `<div class="label">Carried another way</div>${known}${marks.map(m => `<div class="row"><span>${esc(m)}</span><b>on your body</b></div>`).join('')}` : ''}`;
 }
 export function chroniclePanel(s: GameState) {
   return s.chronicle.slice().reverse().map(e => `<div class="chron"><span>Age ${e.age}</span> · ${esc(e.text)}</div>`).join('') || '<p class="muted">Nothing worth writing down. Yet.</p>';

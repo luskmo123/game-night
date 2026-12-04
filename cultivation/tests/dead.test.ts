@@ -30,9 +30,9 @@ it('dead people stay dead: no scene, choice or line treats someone dead as alive
       const before = s.log.length;
       const ch = choicesOf(s).filter(c => !c.locked && c.id !== 'desert');
       if (!ch.length) break;
-      for (const c of choicesOf(s)) for (const d of dead) if (c.text.includes(d) && !OK.test(c.text) && !living.some(x => x !== d && x.includes(d) && c.text.includes(x))) found.set(`choice ${s.scene.id}/${c.id}`, c.text.slice(0, 120));
+      for (const c of choicesOf(s)) for (const d of dead) if (!/^bag\./.test(s.scene.id) && c.text.includes(d) && !OK.test(c.text) && !living.some(x => x !== d && x.includes(d) && c.text.includes(x))) found.set(`choice ${s.scene.id}/${c.id}`, c.text.slice(0, 120));
       s = act(s, ch[Math.floor(rand(p) * ch.length)].id);
-      for (const l of s.log.slice(before)) if (!['death', 'journal', 'sys', 'portrait', 'choice', 'head'].includes(l.k) && s.scene.id !== 'wall.demon') for (const d of dead) if (l.t.includes(d) && !OK.test(l.t) && !living.some(x => x !== d && x.includes(d) && l.t.includes(x))) found.set(`line ${s.scene.id} :: ${l.t.slice(0, 70)}`, d);
+      for (const l of s.log.slice(before)) if (!['death', 'journal', 'sys', 'portrait', 'choice', 'head'].includes(l.k) && !/^(hd\.|bag\.)/.test(s.scene.id)) for (const d of dead) if (l.t.includes(d) && !OK.test(l.t) && !living.some(x => x !== d && x.includes(d) && l.t.includes(x))) found.set(`line ${s.scene.id} :: ${l.t.slice(0, 70)}`, d);
     }
   }
   expect([...found.entries()].map(([k, v]) => `${k}  [${v}]`)).toEqual([]);

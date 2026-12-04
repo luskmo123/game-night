@@ -240,3 +240,20 @@ Schema 7: `npc.face`, `npc.heard`, `npc.layer`, `npc.growth`.
 - Foundation: the total goes into establish(); ≤ −0.3 also adds +1 meridian damage. Core: < 0 adds 1 wave, ≤ −0.2 adds 2; ≥ 0.1 heals 20% before the first wave. You cannot stop a core trial.
 - Promises (spouse, lost, left) set `hd:owe:<key>` = npc id and are settled by `hd.grave` in the village (weight 40). "Not today" makes the demon grow.
 - `flags.firstAwayT` (set in noticeHome) marks when you first left home, for the "lost" demon.
+
+## Update 17: the Abyssal Sea
+
+- data/scenes/sea.ts (`wuya` and `isles` hubs, `southRoad` from Heng, `flySouth` for Foundation+ from Heng, the capital and Wuya) and palace.ts (the `dp.*` dive). Densities: wuya 0.4, isles 0.9 (a core site).
+- Crossing: junk passage at 20 stones needs layer ≥ 1 (mortals can't cross); past the layers you fly.
+- The Drowned: naming them needs learning ≥ 40 or `flags.drownedWord`; `drownedNamed` ≥ 3 sets `drownedFriend` (and unlocks the Drowned child companion). Robbing them sets `drownedHate` (unused so far).
+- World event `drownedPalace` ~120 (±7), open 12 months (`flags.palaceUntil`), one dive per life (`flags.palaceDone`). Three of five rooms, then the throne. The exit ambush happens 35% of the time when loot > 40.
+- `flags.queenPearl` adds +2 to coreGrade and is spent in formCore. New: manual `tideBreath` (grade 1.7) and art `abyssPalm` (strike 0.55).
+
+## Update 18: the bag
+
+- data/items.ts is a *view* (`bagOf`) over the existing storage (herbs, pills, talismans, scrolls, items, flags.beastCores, drownedPearls, beastEgg), so no item-giving scene had to change. `takeOut(key, n)` removes from the underlying store.
+- `char.container` (schema 9): bundle 6 / pack 12 / pouch 24 / ring 48. Stacks: pills, talismans and pearls 10 per slot; cores 5; everything else 1. Coins and stones take no room. Items matching /finger/ are body marks, not carried.
+- flow.after runs `bagCheck` (after the homecoming check): the grey pouch opens at layer ≥ 1 (`bag.grey`), and being overfull forces `bag.full` until it fits. `bag.sort` is a voluntary drop from the hubs.
+- combat.mercy: killing or robbing a cultivator gives a 35% chance to take their pouch, if yours is smaller and you have qi.
+- Portraits used as scene pictures (`npc-*`) render with the `.scene-img.tall` class (3:4, max 300px) instead of being squashed into 16:9.
+- Image generator: a new `itemStyle` for `kind: 'item'` (close-up still life, no landscape).

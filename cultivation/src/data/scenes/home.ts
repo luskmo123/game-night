@@ -17,7 +17,10 @@ const back = (s: GameState, p = 0) => after(s, 'village', p);
 const atHome = (s: GameState) => (s.location === 'village' || s.location === 'county') && !s.sect;
 const ageOf = (s: GameState, n: Npc) => Math.floor((s.t - n.bornT) / 12);
 const kids = (s: GameState) => living(s, n => n.role === 'child' && n.family);
-const spouse = (s: GameState) => { const n = s.npcs.sweetheart; return n && n.alive && n.role === 'spouse' ? n : undefined; };
+/** Everyone you are married to (any number, if each of them said yes: update 020). */
+export const spouses = (s: GameState) => living(s, n => n.role === 'spouse');
+const spouse = (s: GameState) => spouses(s)[0];
+const sp = (s: GameState) => s.npcs[s.scene.data!.sp];
 const pastQi = (s: GameState) => inFoundation(s) || inCore(s);
 const qi = (s: GameState) => (knowsTerm(s, 'qi') ? 'qi' : 'the cold inside you');
 const kidAt = (s: GameState, lo: number, hi: number, flag?: string) => kids(s).find(n => { const a = ageOf(s, n); return a >= lo && a <= hi && (!flag || !s.flags[`kid:${n.id}:${flag}`]); });
@@ -37,15 +40,14 @@ defineScene({
     const y = s.flags.homecoming; delete s.flags.homecoming;
     say(s, 'HOME', 'head', 'homecoming');
     say(s, `${y} years. The dike is the same. The willow is bigger. Children you have never seen stop playing to look at you, and run to tell someone.`);
-    const sp = spouse(s);
-    if (sp) {
+    for (const sp of spouses(s)) {
       if (sp.opinion >= 40) { say(s, `${sp.name} is at the door, older, grey at the temples, holding a broom as if about to sweep you away. "${y} years," ${sp.name} says. "The roof leaks. Fix it." Then nothing else for a long time, and neither of you lets go.`, 'warm'); remember(s, sp, 'came home', 10); }
       else { say(s, `${sp.name} is at the door. Behind ${sp.name}, inside the house you built, a stranger is eating at your table. Nobody says anything. There is nothing that would help.`, 'death'); sp.role = 'remarried'; sp.family = false; chronicle(s, `Came home after ${y} years. ${sp.name} had not waited.`); }
     }
     for (const k of kids(s)) { const a = ageOf(s, k); say(s, a >= 16 ? `${k.name} is ${a} now, taller than you, and bows to you the way one bows to a guest.` : `${k.name} hides behind the door and looks at you as if you were a story someone told.`); remember(s, k, 'a parent who was gone', -8); }
   },
   choices: () => [
-    { id: 'stay', style: 'mercy', text: 'Stay a year, and do nothing but be here', run: s => { pass(s, 12, { quiet: true }); if (s.dead) return; for (const k of kids(s)) remember(s, k, 'stayed a whole year', 12, 3); const sp = spouse(s); if (sp) remember(s, sp, 'stayed a whole year', 10, 3); say(s, 'A year of mending roofs and eating together. It is not enough. It is something.', 'warm'); bump(s, 'daoHeart', 2); back(s); } },
+    { id: 'stay', style: 'mercy', text: 'Stay a year, and do nothing but be here', run: s => { pass(s, 12, { quiet: true }); if (s.dead) return; for (const k of kids(s)) remember(s, k, 'stayed a whole year', 12, 3); for (const sp of spouses(s)) remember(s, sp, 'stayed a whole year', 10, 3); say(s, 'A year of mending roofs and eating together. It is not enough. It is something.', 'warm'); bump(s, 'daoHeart', 2); back(s); } },
     { id: 'go', style: 'withdraw', text: 'Leave money on the table, and go back to your path', run: s => { coins(s, -Math.min(s.char.coins, 50)); say(s, 'You leave what you have. Nobody stops you at the door. That is the worst part.'); back(s); } },
   ],
 });
@@ -146,30 +148,32 @@ defineScene({
 });
 
 // ---------- the one you married ----------
-defineEvent({ id: 'famYoung', scene: 'fam.young', pool: 'village', weight: 5, once: true, cond: s => atHome(s) && !!spouse(s) && ageOf(s, spouse(s)!) >= 48 && (layerOf(s) >= 6 || pastQi(s)) });
+const greying = (s: GameState) => spouses(s).find(n => ageOf(s, n) >= 48 && !s.flags[`young:${n.id}`] && n.place === s.location);
+defineEvent({ id: 'famYoung', scene: 'fam.young', pool: 'village', weight: 5, cooldown: 12, cond: s => atHome(s) && !!greying(s) && (layerOf(s) >= 6 || pastQi(s)) });
 defineScene({
   id: 'fam.young',
-  enter: s => { const sp = spouse(s)!; say(s, `${sp.name} is pulling grey hairs at the window. Then ${sp.name} turns and looks at you, at your face, for a long time. "Why don't you get old?" ${sp.name} asks. Not angry. Frightened.`, 'narr', 'whitehair'); },
+  enter: s => { const n = greying(s)!; s.scene.data = { sp: n.id }; s.flags[`young:${n.id}`] = true; const sp = n; say(s, `${sp.name} is pulling grey hairs at the window. Then ${sp.name} turns and looks at you, at your face, for a long time. "Why don't you get old?" ${sp.name} asks. Not angry. Frightened.`, 'narr', 'whitehair'); },
   choices: () => [
-    { id: 'truth', style: 'plain', text: 'Tell the truth', run: s => { const sp = spouse(s)!; say(s, `You tell ${sp.name}. ${sp.name} listens to all of it, then says: "So I will get old, and you will watch." You say yes. ${sp.name} goes back to the window and pulls another grey hair, and another.`); remember(s, sp, 'told me the truth', 5, 4); back(s); } },
+    { id: 'truth', style: 'plain', text: 'Tell the truth', run: s => { const p = sp(s); say(s, `You tell ${p.name}. ${p.name} listens to all of it, then says: "So I will get old, and you will watch." You say yes. ${p.name} goes back to the window and pulls another grey hair, and another.`); remember(s, p, 'told me the truth', 5, 4); back(s); } },
     { id: 'lie', style: 'deceive', text: '"Good luck," you say. "My grandmother was the same."', run: s => { say(s, 'It is not believed. It is accepted, which is different, and lasts longer.'); back(s); } },
-    { id: 'leave', style: 'withdraw', text: 'Leave, so they do not have to watch', run: s => { const sp = spouse(s)!; remember(s, sp, 'left so I would not have to watch', -20, 6); say(s, `You go in the night. You tell yourself it is for ${sp.name}. It is half true.`); s.location = 'riverfork'; after(s, 'riverfork', 0); } },
+    { id: 'leave', style: 'withdraw', text: 'Leave, so they do not have to watch', run: s => { const p = sp(s); remember(s, p, 'left so I would not have to watch', -20, 6); say(s, `You go in the night. You tell yourself it is for ${p.name}. It is half true.`); s.location = 'riverfork'; after(s, 'riverfork', 0); } },
   ],
 });
-defineEvent({ id: 'famLast', scene: 'fam.last', pool: 'village', weight: 30, cond: s => atHome(s) && !!spouse(s) && ageOf(s, spouse(s)!) >= Math.max(58, spouse(s)!.lifespan - 3) });
+const ending = (s: GameState) => spouses(s).find(n => n.place === s.location && ageOf(s, n) >= Math.max(58, n.lifespan - 3));
+defineEvent({ id: 'famLast', scene: 'fam.last', pool: 'village', weight: 30, cond: s => atHome(s) && !!ending(s) });
 defineScene({
   id: 'fam.last',
-  enter: s => { const sp = spouse(s)!; say(s, `${sp.name} cannot get up any more. The old women come and go. Everyone knows. ${sp.name} knows, and asks for the window open, and for you.`, 'narr', 'longhut'); },
+  enter: s => { const sp = ending(s)!; s.scene.data = { sp: sp.id }; say(s, `${sp.name} cannot get up any more. The old women come and go. Everyone knows. ${sp.name} knows, and asks for the window open, and for you.`, 'narr', 'longhut'); },
   choices: () => [
     { id: 'stay', style: 'mercy', text: 'Sit with them until the end', run: s => {
-      pass(s, 2); const sp = spouse(s); if (s.dead || !sp) { back(s); return; }
-      say(s, `Two months. You talk about the house that leans east, the three tables, the first winter. On the last night ${sp.name} holds your hand and says your name, the way it was said at the beginning, and then does not say anything.`, 'warm');
-      npcDies(s, sp, 'Old age, at home, holding your hand'); bump(s, 'daoHeart', 6); chronicle(s, `${sp.name} died at home. I was there.`); back(s);
+      pass(s, 2); const p = sp(s); if (s.dead || !p?.alive) { back(s); return; }
+      say(s, `Two months. You talk about the house that leans east, the three tables, the first winter. On the last night ${p.name} holds your hand and says your name, the way it was said at the beginning, and then does not say anything.`, 'warm');
+      npcDies(s, p, 'Old age, at home, holding your hand'); bump(s, 'daoHeart', 6); chronicle(s, `${p.name} died at home. I was there.`); back(s);
     } },
     { id: 'go', style: 'withdraw', text: 'Your wall will not wait. Go back to your breathing', show: s => layerOf(s) >= 1 || pastQi(s), run: s => {
-      const sp = spouse(s)!; npcDies(s, sp, 'Old age, waiting'); s.flags.regretSpouse = true; bump(s, 'daoHeart', -6);
-      say(s, `You sit with your eyes closed for a season. When you open them, ${sp.name} has been in the ground a month. The neighbours tell you ${sp.name} asked for you, at the end, and then stopped asking.`, 'death');
-      chronicle(s, `${sp.name} died while I sat with my eyes closed.`); back(s);
+      const p = sp(s); npcDies(s, p, 'Old age, waiting'); s.flags.regretSpouse = p.id; bump(s, 'daoHeart', -6);
+      say(s, `You sit with your eyes closed for a season. When you open them, ${p.name} has been in the ground a month. The neighbours tell you ${p.name} asked for you, at the end, and then stopped asking.`, 'death');
+      chronicle(s, `${p.name} died while I sat with my eyes closed.`); back(s);
     } },
   ],
 });

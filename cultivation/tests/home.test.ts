@@ -57,7 +57,7 @@ describe('the one you married', () => {
     expect([...seen].sort()).toEqual(['remarried', 'spouse']);
   });
   it('the last days: stay, and they die holding your hand', () => {
-    let s = family(5, 70); s.npcs.sweetheart.bornT = s.t - 70 * 12; s.location = 'village'; run(s, 'fam.last');
+    let s = family(5, 70); s.npcs.sweetheart.bornT = s.t - 70 * 12; s.npcs.sweetheart.lifespan = 72; s.location = 'village'; run(s, 'fam.last');
     s = act(s, 'stay'); expect(s.npcs.sweetheart.alive).toBe(false);
     expect(s.chronicle.some(c => /I was there/.test(c.text))).toBe(true);
   });

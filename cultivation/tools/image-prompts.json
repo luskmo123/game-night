@@ -1042,6 +1042,31 @@
       "aspect": "1:1",
       "kind": "item",
       "prompt": "pale blue paper talisman with spiralling characters like sound waves, a faint ripple of light rising from it"
+    },
+    {
+      "id": "oath",
+      "aspect": "16:9",
+      "prompt": "two people kneeling side by side before an altar with three burning incense sticks, a single bowl of wine between them with drops of blood falling into it, swearing brotherhood, dim lamplight"
+    },
+    {
+      "id": "kowtow",
+      "aspect": "16:9",
+      "prompt": "a young cultivator kowtowing with forehead to the stone floor before an old master seated calmly on a mat in a bare mountain hall, morning light"
+    },
+    {
+      "id": "soulbirth",
+      "aspect": "16:9",
+      "prompt": "a cultivator meditating in a dark stone room, inside the chest a shattered glowing golden orb, and rising out of the cracks a tiny luminous figure the size of a thumb sitting cross-legged with the same face, soft light"
+    },
+    {
+      "id": "soultrib",
+      "aspect": "16:9",
+      "prompt": "a lone figure sitting on a bare mountain peak under a vast black turning storm, a pillar of lightning striking down, and inside the figure's chest a tiny glowing infant-like soul visible through the light"
+    },
+    {
+      "id": "soulflee",
+      "aspect": "16:9",
+      "prompt": "a body lying dead on a dusty road at dusk, and above it a small pale translucent glowing figure with the same face drifting upward on the wind, alone and cold"
     }
   ],
   "portraitStyle": "traditional Chinese ink wash painting (shui-mo) character portrait, xianxia, the cold, grim, cinematic mood of a dark cultivation donghua, half-length figure against a plain misty rice-paper background, ancient Chinese clothing only, nothing modern, expressive black ink brush strokes with grey washes, muted desaturated palette with only faint touches of jade green, dull gold and dried-blood red, realistic proportions, hairstyles and clothing strictly of ancient China, no modern haircuts, no buttons or zips, no bags, serious adult face drawn with care, quiet and solemn, no text, no seal stamps over the face",

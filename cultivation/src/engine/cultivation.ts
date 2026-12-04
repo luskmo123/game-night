@@ -20,6 +20,8 @@ const ORD = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 
 
 export const inFoundation = (s: GameState) => s.char.realm === 'foundation';
 export const inCore = (s: GameState) => s.char.realm === 'core';
+/** Nascent Soul (update 021): the core shattered and a soul was born. Still realm 'core' to everything else. */
+export const inSoul = (s: GameState) => inCore(s) && (s.char.soul || 0) >= 1;
 /** Qi Refining layer (0 for a mortal). Someone past Qi Refining counts as 15 here. */
 export const layerOf = (s: GameState) => (s.char.realm === 'mortal' ? 0 : s.char.realm === 'qi' ? s.char.stage + 1 : PEAK);
 /** Qi needed to fill each Foundation stage (early → mid → late → peak). */
@@ -27,7 +29,7 @@ export const FOUNDATION_NEED = [3000, 4500, 6500, 9000];
 export const FOUNDATION_STAGES = ['early', 'middle', 'late', 'peak'];
 /** Standing at a wall: full, and the next layer will not come by sitting. */
 export const atWall = (s: GameState) => { const l = layerOf(s); return WALLS.includes(l) && s.char.qi >= qiNeed(l + 1); };
-export const atPeak = (s: GameState) => (inCore(s) ? s.char.stage >= 3 && s.char.qi >= 60000 : inFoundation(s) ? s.char.stage >= 3 && s.char.qi >= FOUNDATION_NEED[3] : layerOf(s) >= PEAK);
+export const atPeak = (s: GameState) => (inSoul(s) ? false : inCore(s) ? s.char.stage >= 3 && s.char.qi >= 60000 : inFoundation(s) ? s.char.stage >= 3 && s.char.qi >= FOUNDATION_NEED[3] : layerOf(s) >= PEAK);
 /** Can try for Foundation: layer 13 or higher in Qi Refining. */
 export const canEstablish = (s: GameState) => s.char.realm === 'qi' && layerOf(s) >= 13;
 const layerName = (s: GameState, layer: number) => (knowsTerm(s, 'Qi Refining') ? `Qi Refining, layer ${layer}` : `the ${ORD[layer - 1] || `${layer}th`} layer`);
@@ -41,7 +43,7 @@ export function monthlyGain(s: GameState) {
   const hurt = c.injuredMonths > 0 ? 0.5 : 1;
   const torn = Math.max(0.25, 1 - 0.15 * (c.meridians || 0));
   const grey = 1 - Math.min(0.4, c.taint / 250);
-  const found = inCore(s) ? 4 * (1 + 0.08 * c.core) : inFoundation(s) ? 1.6 * (1 + 0.18 * c.fires) : 1;              // a Foundation body draws harder; each fire more
+  const found = inSoul(s) ? 6 * (1 + 0.08 * c.core) : inCore(s) ? 4 * (1 + 0.08 * c.core) : inFoundation(s) ? 1.6 * (1 + 0.18 * c.fires) : 1;              // a Foundation body draws harder; each fire more
   return 52 * root * m.grade * fit * (DENSITY[s.location] ?? 0.25) * poison * hurt * torn * grey * found * (0.7 + c.stats.comprehension / 160);
 }
 
@@ -55,6 +57,7 @@ export function cultivate(s: GameState, months: number, extra = 0) {
   if (s.dead) return;
   // the qi of this world carries the Skywarden's grey; the richer the air, the more of it (WORLD_BIBLE §3.7)
   addTaint(s, months * (DENSITY[s.location] ?? 0.25) * 0.035 * (inCore(s) ? 4 : inFoundation(s) ? 2.5 : 1) * (MANUALS[c.manual!]?.taint ?? 1));
+  if (inSoul(s)) { sitSoul(s, gain * months + extra); return; }
   if (inCore(s)) { sitCore(s, gain * months + extra); return; }
   if (inFoundation(s)) { sitFoundation(s, gain * months + extra); return; }
   const first = !isConfirmed(s, 'cult.qi');
@@ -395,4 +398,43 @@ function sitCore(s: GameState, gain: number) {
   c.qi += gain;
   if (c.qi >= CORE_NEED[c.stage] && c.stage < 3) { c.qi -= CORE_NEED[c.stage]; c.stage += 1; c.maxHealth += 30; say(s, `The core turns over once in its sleep and settles deeper. ${knowsTerm(s, 'Golden Core') ? `Golden Core, ${FOUNDATION_STAGES[c.stage]} stage.` : ''}`, 'warm'); chronicle(s, `Reached the ${FOUNDATION_STAGES[c.stage]} stage of the core at age ${ageYears(s)}.`); }
   else say(s, 'Years go into the core like water into sand.');
+}
+
+// ---------- Nascent Soul (Er Gen reference: shatter the core; 1-5 tribulations) ----------
+// The core is broken on purpose and a soul is born from it, against heaven. Each further stage is a tribulation
+// survived, not just qi gathered. The soul can leave a dying body (data/scenes/soul.ts).
+export const SOUL_NEED = [0, 90000, 130000, 180000, 240000, 240000];
+export const canShatter = (s: GameState) => inCore(s) && !inSoul(s) && s.char.stage >= 3 && s.char.qi >= 60000;
+export const soulTribReady = (s: GameState) => inSoul(s) && (s.char.soul || 0) < 5 && s.char.qi >= SOUL_NEED[s.char.soul || 1];
+export function shatterChance(s: GameState, mod = 0) {
+  const c = s.char;
+  return Math.max(0.05, Math.min(0.75, 0.15 + c.core * 0.06 + (c.stats.daoHeart - 50) / 200 - Math.max(0, c.karma) * 0.02 - c.meridians * 0.05 + mod));
+}
+export type ShatterResult = 'born' | 'cracked' | 'dead';
+/** Break the core. Most who try lose the core, or their life. */
+export function shatter(s: GameState, mod = 0): ShatterResult {
+  const c = s.char;
+  if (rand(s) < shatterChance(s, mod)) {
+    c.soul = 1; c.qi = 0; c.maxHealth += 300; c.health = Math.max(c.health, Math.round(c.maxHealth * 0.4));
+    c.lifespan = Math.max(c.lifespan, 1000 + c.core * 20);
+    chronicle(s, `Shattered the core and gave birth to a soul at age ${ageYears(s)}.`);
+    return 'born';
+  }
+  if (rand(s) < 0.25) { die(s, 'The core broke, and nothing was born from it', 'The core breaks. You wait for what should come out of it. Nothing comes out of it. Then nothing at all.'); return 'dead'; }
+  c.core = Math.max(1, c.core - 2); c.qi = 0; c.stage = Math.max(0, c.stage - 1); c.meridians += 1; c.injuredMonths = Math.max(c.injuredMonths, 24);
+  chronicle(s, `Tried to shatter the core at age ${ageYears(s)}, and failed. The core is cracked now.`);
+  return 'cracked';
+}
+function sitSoul(s: GameState, gain: number) {
+  const c = s.char, n = c.soul || 1;
+  if (n >= 5) { c.qi = Math.min(c.qi + gain, SOUL_NEED[5]); say(s, 'The soul is whole, all five times tried. What comes after this is not in any book you have read.'); return; }
+  if (c.qi >= SOUL_NEED[n]) { c.qi = SOUL_NEED[n]; say(s, 'The soul is full. Above you, far off, something in the sky has turned to look, and is waiting for you to be ready.'); return; }
+  c.qi += gain * 0.9;
+  say(s, c.qi >= SOUL_NEED[n] ? 'The soul is full. Somewhere above, the sky has noticed.' : 'The small thing inside you, which has your face, breathes when you breathe. It is growing.');
+}
+/** Waves for the soul's next tribulation: heavier than the core's, and heavier again each time. */
+export const soulWaves = (s: GameState) => Math.min(9, 3 + (s.char.soul || 1) + (s.char.karma >= 4 ? 1 : 0) + (s.char.karma >= 8 ? 2 : 0));
+export function soulRise(s: GameState) {
+  const c = s.char; c.soul = Math.min(5, (c.soul || 1) + 1); c.qi = 0; c.maxHealth += 80;
+  chronicle(s, `Survived the soul's ${['', 'first', 'second', 'third', 'fourth', 'fifth'][c.soul - 1]} tribulation at age ${ageYears(s)}.`);
 }

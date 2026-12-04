@@ -1,5 +1,5 @@
 // Checks every AI output before the player sees it (docs/AI_NARRATOR.md §6). Anything doubtful → template.
-import type { SafeContext, LifeContext } from './context';
+import type { SafeContext, LifeContext, TalkContext } from './context';
 import { HYPE_WORDS, LIMITS } from './prompts';
 
 export type Verdict = { ok: true; text: string } | { ok: false; reason: string };
@@ -76,4 +76,28 @@ export function validateChronicle(raw: string, life: LifeContext): { ok: true; c
     if (!words.has(w.toLowerCase())) return { ok: false, reason: `new name: ${w}` };
   }
   return { ok: true, chronicle, epitaph };
+}
+
+/** A person's spoken reply: short, cold, nothing forbidden anywhere (not even quoted), nothing invented. */
+export function validateTalk(raw: string, ctx: TalkContext, knownNames: string[]): Verdict {
+  const j = parseJson(raw);
+  if (!j || typeof j.text !== 'string') return { ok: false, reason: 'not JSON {text}' };
+  const text = j.text.trim();
+  if (!text) return { ok: false, reason: 'empty' };
+  if (text.length > 420) return { ok: false, reason: 'too long' };
+  if (text.includes('!')) return { ok: false, reason: 'exclamation mark' };
+  const low = text.toLowerCase();
+  const hype = HYPE_WORDS.find(w => new RegExp(`\\b${esc(w)}\\b`).test(low));
+  if (hype) return { ok: false, reason: `hype word: ${hype}` };
+  for (const term of ctx.forbiddenTerms) if (termRegex(term).test(text)) return { ok: false, reason: `forbidden term: ${term}` };
+  if (/\d/.test(text)) return { ok: false, reason: 'a number' };
+  if (/\b(AI|language model|assistant|game)\b/i.test(text)) return { ok: false, reason: 'broke character' };
+  const facts = [ctx.person.name, ctx.character.name, ctx.location, ctx.playerSays, ...ctx.knownTerms, ...knownNames, ...ctx.recent].join(' ');
+  const words = new Set(facts.match(/[A-Za-z][A-Za-z'-]*/g)?.map(w => w.toLowerCase()) || []);
+  for (const m of text.matchAll(/(?<![.?…"“]\s|^|")\b([A-Z][a-z'-]+)/g)) {
+    const w = m[1];
+    if (['I', 'You', 'Your', 'He', 'She', 'They', 'It', 'The', 'A', 'An', 'We', 'My', 'Not', 'No', 'Yes'].includes(w)) continue;
+    if (!words.has(w.toLowerCase())) return { ok: false, reason: `new name: ${w}` };
+  }
+  return { ok: true, text };
 }

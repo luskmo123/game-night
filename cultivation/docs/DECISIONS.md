@@ -266,3 +266,21 @@ Schema 7: `npc.face`, `npc.heard`, `npc.layer`, `npc.growth`.
 - Companion: `flags.companion` / `companionT` / `companionHome`. The companion follows you (not into sects) and goes home after 12 months or if their opinion falls below 30.
 - `p.visit` events in 8 hub pools: a friend in the same region with opinion ≥ 55 comes to you.
 - New talisman `sound` (kind 'message'; hidden in fights; 3 stones at Black Marsh). `flags.heart:<id>` counts tender words, for 020.
+
+## Update 20: bonds
+
+- data/scenes/bonds.ts (`p.bond`, `b.wed`, `b.ask`). Spouses = living NPCs with role 'spouse' (any number; `home.spouses()`). The old 'sweetheart' is just one possible spouse. `npc.bonds` (optional array): 'sworn', 'master', 'disciple', 'dao'. `flags.master` = id.
+- marryRefusal: opinion < 60; heart < 2 (`flags.heart:<id>` from welcome tender words); their layer ≥ yours + 6; already married and opinion < 75 + 5 × spouses. Each existing spouse takes −15 at a new wedding; at opinion < 0 they leave (role 'former spouse').
+- Master: twice the qi from teaching, with no opinion gate. Disciple: growth +0.25, layer ≥ 0.3. Cultivating together: extra = monthlyGain × 3 × 0.4.
+- home.ts now uses spouses() throughout: homecoming per spouse, `young:<id>` per spouse, fam.last per spouse; `flags.regretSpouse` = the id (true in old saves means 'sweetheart').
+- AI talk: context.talkContext (person voice, feelings, memories, bond, recent lines; no secrets), prompts.TALK_SYSTEM, validate.validateTalk (forbidden terms rejected even in quotes; no digits, '!', hype, new capitalised names or breaking character), narrator.talkReply. The reply is recorded by `hearReply` (a meta action, only valid in p.talk or p.chat with that NPC). The UI shows "Say something to <name>…" there when the AI is ready.
+- Disciples from age 6 (the bond menu shows from 6; marriage and oaths still need 16). Under 12: opinion ≥ 20 instead of 40, +0.05 growth.
+
+## Update 21: Nascent Soul
+
+- `char.soul` (1–5 = tribulations survived) inside realm 'core'; `inSoul()`. Not a new realm id, because many `inFoundation || inCore` checks would otherwise treat it as mortal. atPeak is false for a soul (it uses `soulTribReady`).
+- shatterChance = 0.15 + 0.06·grade + (daoHeart − 50)/200 − 0.02·karma − 0.05·meridians + trial mod, clamped to [0.05, 0.75]. On failure: 25% death; otherwise core −2 (min 1), stage −1, +1 meridian, 24 months injured. On success: soul 1, maxHealth +300, lifespan ≥ 1000 + 20·grade.
+- Trial kind 'soul': 4 demons, strength +20. SOUL_NEED = [0, 90k, 130k, 180k, 240k]; gain ×0.9 in sitSoul, and the multiplier is 6·(1 + 0.08·grade). soulWaves = 3 + soul (+karma). Each wave strikes as wave n + 2. soulRise: +80 maxHealth.
+- Power: 1400 + 200·soul + 50·grade.
+- Death: die() sets `flags.soulFlight` (unless the cause matches old age / lifespan / tribulation / soul). act() then revives you after the action runs (dead = false, combat cleared, health 1) and goes to `ns.flee`. Seize: +3 karma, body ×0.6, constitution −15. Corpse: uses your refined-corpse beast, +15 taint. Drift: 120 months, soul −1 (min 1), +1 meridian. soulPromised: the Corpse Court collects you; you join corpsecourt as 'bound soul'.
+- people.ways: spiritual sense reaches any region for a soul.

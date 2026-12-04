@@ -1,12 +1,12 @@
 // The UI only reads state and sends choices (CLAUDE.md §0.3). All rules live in src/engine.
-import { goToPerson, sendWord } from '../data/scenes/people';
+import { goToPerson, sendWord, hearReply } from '../data/scenes/people';
 import { newGame, act, choicesOf, SCENES } from '../engine/game';
 import { STYLE_ICON } from '../engine/core';
 import { dateText, type GameState } from '../engine/state';
 import { setPlayerNote, markSeen, journalView } from '../engine/knowledge';
 import { statusPanel, peoplePanel, belongingsPanel, chroniclePanel, journalPanel, journalList, emptyFilter, type JournalFilter } from './render';
 import { listSlots, loadSlot, saveSlot, deleteSlot, lastSlot, exportText, importText, graveyard, bury, SLOTS, type SlotData } from '../save/slots';
-import { narrate, applyText, writeChronicle, parseIntent } from '../ai/narrator';
+import { narrate, applyText, writeChronicle, parseIntent, talkReply } from '../ai/narrator';
 import { makeClient, saveUsage } from '../ai/settings';
 import type { AiClient } from '../ai/client';
 import { settingsScreen } from './settings';
@@ -207,7 +207,16 @@ function game() {
   const inp = document.getElementById('inp') as HTMLInputElement | null;
   if (inp) { inp.focus(); inp.onkeydown = e => { if (e.key === 'Enter') choose('ok'); }; }
   // optional: type what you want to do (AI matches it to one of the choices above; the game still checks it)
-  if (!sc.input && ai?.ready && ai.settings.freeText && !s.dead) {
+  // talking to someone: say anything, in your own words, and they answer (AI on; update 020)
+  const talking = ['p.talk', 'p.chat'].includes(s.scene.id) && s.npcs[s.scene.data?.id];
+  if (talking && ai?.ready && !s.dead) {
+    const n = s.npcs[s.scene.data!.id];
+    const box = document.createElement('div'); box.className = 'input-row free';
+    box.innerHTML = `<input id="say" maxlength="200" placeholder="Say something to ${esc(n.name)}…" autocomplete="off">`;
+    document.getElementById('choices')!.appendChild(box);
+    const said = document.getElementById('say') as HTMLInputElement;
+    said.onkeydown = e => { if (e.key === 'Enter' && said.value.trim()) void sayTo(n.id, said.value.trim()); };
+  } else if (!sc.input && ai?.ready && ai.settings.freeText && !s.dead) {
     const box = document.createElement('div'); box.className = 'input-row free';
     box.innerHTML = '<input id="free" maxlength="200" placeholder="Or say what you do…" autocomplete="off">';
     document.getElementById('choices')!.appendChild(box);
@@ -279,6 +288,14 @@ async function choose(id: string) {
   void narrateLater(run.prev ?? run.state, run.state);
 }
 
+async function sayTo(id: string, text: string) {
+  if (!run || !ai) return;
+  toast('…');
+  const reply = await talkReply(ai, run.state, id, text);
+  await saveUsage(ai.usage);
+  if (!reply) return toast('They look at you, and say nothing you can hear.');
+  return meta(st => hearReply(st, id, text, reply));
+}
 async function freeText(text: string) {
   if (!run || !ai) return;
   const avail = choicesOf(run.state).filter(c => !c.locked && !c.id.startsWith('ui:')).map(c => ({ id: c.id, text: c.text }));

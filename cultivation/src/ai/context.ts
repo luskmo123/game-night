@@ -89,3 +89,26 @@ export function safeContext(s: GameState, ev: EventResult, voices = false): Safe
     tone: 'cold',
   };
 }
+
+/** Talking to one person (update 020): who they are, how they feel about you, what they remember of you,
+ *  what was just said. Never what they know or hide; never anything the character has not learned. */
+export interface TalkContext {
+  character: { name: string; age: number };
+  knownTerms: string[]; forbiddenTerms: string[];
+  location: string;
+  person: { name: string; looks: string; voice: string; feelsAboutYou: string; remembers: string[]; bond: string };
+  recent: string[];
+  playerSays: string;
+}
+export function talkContext(s: GameState, npcId: string, said: string): TalkContext {
+  const n = s.npcs[npcId];
+  const bond = n.role === 'spouse' ? 'married to you' : s.flags.master === n.id ? 'your master' : ((n as any).bonds || []).join(', ') || (n.family ? n.role : 'no bond');
+  return {
+    character: { name: s.char.name, age: ageYears(s) },
+    knownTerms: s.knowledge.knownTerms.slice(), forbiddenTerms: ALL_TERMS.filter(t => !knowsTerm(s, t)),
+    location: placeName(s),
+    person: { name: n.name, looks: PEOPLE[n.id]?.look || '', voice: PEOPLE[n.id]?.voice || SPEECH[n.trait] || 'ordinary', feelsAboutYou: feel(n.opinion), remembers: n.memories.slice(-4).map(m => m.text), bond },
+    recent: s.log.filter(l => NARRATED.includes(l.k)).slice(-4).map(l => l.t),
+    playerSays: said.slice(0, 200),
+  };
+}

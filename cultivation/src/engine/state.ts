@@ -36,6 +36,7 @@ export interface Char {
   talismans: Record<string, number>;             // one-use talismans carried (data/talismans.ts)
   beast: { name: string; kind: string; power: number; bornT: number } | null;   // a spirit beast companion
   core: number;                                  // Golden Core grade 1–9 (0 before)
+  soul?: number;                                 // Nascent Soul: tribulations survived, 1–5 (0 or unset before). Still realm 'core'.
   stats: Record<StatKey, number>;                // hidden 1..100
   martial: number; learning: number;             // trained mortal skills 0..100
   roots: Roots; rootTested: boolean;

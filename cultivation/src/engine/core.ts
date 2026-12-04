@@ -61,6 +61,8 @@ export function act(state: GameState, choiceId: string, input?: string): GameSta
   // every choice is a player action: knowledge learned inside it records this action id
   const metBefore = new Set(Object.values(s.npcs).filter(n => n.met).map(n => n.id));
   withAction(`${s.scene.id}:${c.id}#${s.actions}`, () => c.run(s, input));
+  // the body died, but a Nascent Soul does not die with it (data/scenes/soul.ts)
+  if (s.dead && s.flags.soulFlight) { const cause = s.flags.soulFlight; delete s.flags.soulFlight; s.dead = false; s.combat = null; s.char.health = 1; withAction(`soul:flee#${s.actions}`, () => goto(s, 'ns.flee', { cause })); }
   // first meetings: the face of anyone who has a portrait
   // first meetings: their face. Meeting someone again after their face has changed: the new face.
   const written = s.log.filter(l => l.a === s.actions).map(l => l.t).join(' ');
@@ -161,6 +163,8 @@ export function die(s: GameState, cause: string, line?: string) {
   s.dead = true;
   s.char.health = 0;
   say(s, line || `You die. ${cause}.`, 'death');
+  // a Nascent Soul leaves the dying body (unless age or heaven itself ended it); act() lets it flee afterwards
+  if ((s.char.soul || 0) >= 1 && !/old age|lifespan|tribulation|soul/i.test(cause)) { s.flags.soulFlight = cause; return; }
   chronicle(s, `Died at ${ageYears(s)}. ${cause}.`);
   if (s.flags.bodyPromised) { say(s, 'Three days later, a cheerful woman with stitches across her throat comes for the body, as promised. It walks home with her.', 'death'); chronicle(s, 'The Corpse Court of Mo Ling collected the body, as promised.'); }
   if (s.flags.soulPromised) { say(s, 'Your soul does not get far. Something tied to the back of it pulls, gently, west, and down into the rock under Mo Ling. Somebody there is pleased.', 'death'); chronicle(s, 'The Corpse Court collected the soul, as signed.'); }

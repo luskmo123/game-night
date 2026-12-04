@@ -24,7 +24,7 @@ export const DEMONS: DemonDef[] = [
     find: s => { const l = lastLine(s, /^Killed .* trying to save them/); return l ? { line: l } : null; },
     appear: (s, f) => `A small child is sitting in front of the wall with a fever-flush on its cheeks, holding out its arms to be picked up. Behind it, written on the air in your own hand: "${f.line}"` },
   { key: 'spouse', title: 'the one who waited', strength: 15, img: 'hd-lost',
-    find: s => { if (!s.flags.regretSpouse) return null; const n = s.npcs.sweetheart; return n ? { who: n } : null; },
+    find: s => { if (!s.flags.regretSpouse) return null; const n = s.npcs[typeof s.flags.regretSpouse === 'string' ? s.flags.regretSpouse : 'sweetheart']; return n ? { who: n } : null; },
     appear: (_s, f) => `${f.who!.name} is sitting in front of the wall, old, the way ${she(f.who!)} was at the end. ${She(f.who!)} asked for you. ${She(f.who!)} is still asking.`,
     atone: { text: 'Promise to go home and sweep the grave', hint: 'Not settled here. Settled there.', owe: true } },
   { key: 'lost', title: 'the family I was not there for', strength: 10, img: 'hd-lost',

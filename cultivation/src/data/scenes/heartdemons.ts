@@ -10,7 +10,7 @@ import { learnHere } from '../../engine/knowledge';
 import { DEMONS, DEMON } from '../demons';
 import { after } from './flow';
 
-export type TrialKind = 'wall' | 'found' | 'core';
+export type TrialKind = 'wall' | 'found' | 'core' | 'soul';
 /** What happens when the trial is over (registered by walls.ts and core.ts, to avoid import loops). */
 export const TRIAL_DONE: Record<TrialKind, (s: GameState, mod: number, data: Record<string, any>) => void> = {} as any;
 export const settled = (s: GameState, key: string) => !!s.flags[`hd:settled:${key}`];
@@ -26,13 +26,13 @@ export function demonsFor(s: GameState, kind: TrialKind, wallKey?: string) {
 /** Start a trial. If this life has nothing to face, go straight on. */
 export function startTrial(s: GameState, kind: TrialKind, data: Record<string, any> = {}) {
   const wallKey = kind === 'wall' ? `hd:wall${data.layer}` : undefined;
-  const n = kind === 'wall' ? 1 : kind === 'found' ? (s.char.karma >= 6 ? 3 : 2) : 3;
+  const n = kind === 'wall' ? 1 : kind === 'found' ? (s.char.karma >= 6 ? 3 : 2) : kind === 'soul' ? 4 : 3;
   const list = demonsFor(s, kind, wallKey).slice(0, n).map(x => x.d.key);
   if (kind === 'wall' && (!list.length || list[0] === 'empty')) { TRIAL_DONE[kind](s, 0, data); return; }
   if (!list.length) { TRIAL_DONE[kind](s, 0, data); return; }
   goto(s, 'hd.trial', { kind, list, i: 0, mod: 0, data, wallKey });
 }
-const strengthOf = (s: GameState, key: string) => DEMON[key].strength + grown(s, key) * 10 + (s.scene.data!.kind === 'core' ? 10 : 0);
+const strengthOf = (s: GameState, key: string) => DEMON[key].strength + grown(s, key) * 10 + (s.scene.data!.kind === 'core' ? 10 : s.scene.data!.kind === 'soul' ? 20 : 0);
 function next(s: GameState) {
   const t = s.scene.data!;
   if (t.wallKey) s.flags[`${t.wallKey}:${t.list[t.i]}`] = true;

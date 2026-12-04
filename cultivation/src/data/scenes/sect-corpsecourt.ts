@@ -60,7 +60,7 @@ defineScene({
     { id: 'kulou', style: 'observe', text: s => `Sit at ${nameOf(s, 'kulou', 'Old Kulou')}'s feet while he talks`, show: s => !!s.npcs.kulou?.alive, run: s => {
       const lines = [
         { t: `"Righteous sects use corpses too," ${nameOf(s, 'kulou', 'Old Kulou')} says, picking his teeth with a finger bone. "For formations. For pills. They just say a prayer first."`, k: '' },
-        { t: `"Above the core there is a soul that can leave the body," he says. "I have one. You can see where it came out." He taps the bare bone of his face.`, k: 'cult.golden_core' },
+        { t: `"Above the core there is a soul that can leave the body," he says. "I have one. You can see where it came out." He taps the bare bone of his face.`, k: 'cult.nascent_soul' },
         { t: `"Cangwu is a Grade Three world," he says. "The dead here are Grade Three dead. Out there, among the stars, there are dead worth more than this whole country."`, k: 'world.planet_grades' },
       ];
       const l = pick(s, lines); say(s, l.t); if (l.k) learnHere(s, l.k, 'conversation', { npcId: 'kulou' });

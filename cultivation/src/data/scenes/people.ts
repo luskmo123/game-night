@@ -33,7 +33,7 @@ export const ways = (s: GameState, n: Npc) => {
   if (!n.alive || here(s, n)) return w;
   if (['village', 'county', 'riverfork', 'capital', 'heng', 'sunfall', 'moling', 'wuya'].includes(s.location)) w.push('letter');   // the village teacher writes letters too
   if ((s.char.talismans.sound || 0) > 0 && REGION[n.place] === REGION[s.location]) w.push('sound');
-  if (inCore(s) && REGION[n.place] === REGION[s.location]) w.push('sense');
+  if (inCore(s) && ((s.char.soul || 0) >= 1 || REGION[n.place] === REGION[s.location])) w.push('sense');   // a Nascent Soul's sense reaches anywhere on this world
   return w;
 };
 /** Start a visit or a message from the People tab (the UI calls these; they are actions, like a choice). */
@@ -98,6 +98,7 @@ defineScene({
       { id: 'chat', style: 'mercy', text: 'Sit and talk', hint: 'News, gossip, what they think.', run: s => goto(s, 'p.chat', s.scene.data) },
       { id: 'gift', style: 'bargain', text: 'Give them something', show: s => bagOf(s).some(e => e.giftable) || s.char.coins >= 10 || s.char.stones >= 5, run: s => goto(s, 'p.gift', s.scene.data) },
       { id: 'ask', style: 'plain', text: 'Ask them for something', run: s => goto(s, 'p.ask', s.scene.data) },
+      { id: 'bond', style: 'mercy', text: 'Speak about what you are to each other', show: () => (s.t - n.bornT) / 12 >= 6, hint: 'Marriage, an oath, a master, a disciple.', run: s => goto(s, 'p.bond', s.scene.data) },
       { id: 'spar', style: 'force', text: 'Ask them to spar', show: () => adult(s, n) && (isCultivator(n) || ['boxer', 'bully', 'rival', 'friend'].includes(n.role) || n.trait === 'blunt'), run: s => spar(s, who(s)) },
       { id: 'travel', style: 'mercy', text: s.flags.companion === n.id ? 'Tell them they can go home now' : 'Ask them to travel with you for a while', show: () => adult(s, n) && n.role !== 'child', run: s => travel(s, who(s)) },
       { id: 'insult', style: 'ruthless', text: 'Insult them', run: s => { const n = who(s); remember(s, n, 'insulted me', -20, 3); n.fear = (n.fear || 0) + 5; say(s, n.opinion < -40 ? `${n.name} goes white, and says nothing, and you know you have made something that will last.` : `${n.name} stares at you. "I will remember that," ${n.name} says.`); back(s); } },
@@ -190,9 +191,10 @@ defineScene({
       } },
       { id: 'teach', style: 'observe', text: 'Ask them to teach you what they know', show: () => adult(s, n), hint: 'A month of their time. They have to like you.', run: s => {
         const n = who(s);
-        if (n.opinion < 45 || !fresh(s, n, 'teach')) { say(s, n.opinion < 45 ? `"Why would I?" ${n.name} says.` : `"Not again so soon," ${n.name} says.`); goto(s, 'p.talk', s.scene.data); return; }
+        const mine = s.flags.master === n.id;
+        if ((n.opinion < 45 && !mine) || !fresh(s, n, 'teach')) { say(s, n.opinion < 45 ? `"Why would I?" ${n.name} says.` : `"Not again so soon," ${n.name} says.`); goto(s, 'p.talk', s.scene.data); return; }
         pass(s, 1); if (s.dead) return;
-        if (isCultivator(n) && (n.layer || 0) > layerOf(s) && layerOf(s) >= 1) { s.char.qi += 40 + Math.floor(n.layer!) * 5; say(s, `${n.name} sits behind you for a month and corrects your breathing with two fingers on your spine.`, 'warm'); }
+        if (isCultivator(n) && (n.layer || 0) > layerOf(s) && layerOf(s) >= 1) { s.char.qi += (40 + Math.floor(n.layer!) * 5) * (mine ? 2 : 1); say(s, `${n.name} sits behind you for a month and corrects your breathing with two fingers on your spine.`, 'warm'); }
         else if (['boxer', 'bully', 'rival'].includes(n.role) || n.trait === 'blunt') { s.char.martial = Math.min(100, s.char.martial + 3); say(s, `${n.name} knocks you down every day for a month, and every day explains why.`); }
         else { s.char.learning = Math.min(100, s.char.learning + 2); say(s, `${n.name} teaches you what ${n.name} knows: how things are done, who to trust, which roads flood.`); }
         remember(s, n, 'taught me', 4, 3); back(s);
@@ -298,4 +300,15 @@ export function companionFollows(s: GameState) {
   if (!n.alive) { delete s.flags.companion; return; }
   if (s.t - (s.flags.companionT || s.t) >= 12 || n.opinion < 30) { n.place = s.flags.companionHome || n.place; delete s.flags.companion; say(s, `${n.name} goes home, as ${n.name} said ${n.name} would. "Come and see me," ${n.name} says.`); return; }
   if (!s.sect) n.place = s.location;
+}
+
+/** You said something in your own words, and they answered (the AI wrote the answer; the game only records it).
+ *  Counts as talking: it warms them once a month, like any talk. */
+export function hearReply(state: GameState, id: string, said: string, reply: string): GameState {
+  const s = clone(state), n = s.npcs[id];
+  if (!n || !['p.talk', 'p.chat'].includes(s.scene.id) || s.scene.data?.id !== id) throw new Error('Not talking to them now');
+  s.actions += 1;
+  say(s, `You say: "${said.slice(0, 200).replace(/"/g, "'")}"`, 'choice');
+  withAction(`people:say:${id}#${s.actions}`, () => { say(s, reply, 'narr'); if (fresh(s, n, 'chat')) remember(s, n, 'talked with me', 2); });
+  return s;
 }

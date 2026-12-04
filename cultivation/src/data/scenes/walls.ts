@@ -1,7 +1,7 @@
 // THE WALLS. Sitting fills you to a wall. Only a push breaks it, and a push only works if something
 // has cracked the wall first: a fight you barely lived through, a death, a thing you finally understood.
 // Insight events (pool 'insight') happen only while you stand at a wall, and each place has its own.
-import { defineScene, goto, check, bump, remember, stat, living, type ChoiceDef } from '../../engine/core';
+import { defineScene, goto, check, bump, remember, stat, living, type ChoiceDef, nameOf } from '../../engine/core';
 import { say, chronicle, type GameState } from '../../engine/state';
 import { pick } from '../../engine/rng';
 import { pass } from '../../engine/time';
@@ -58,7 +58,7 @@ function finishFoundation(s: GameState, demon: number) {
   if (res === 'established' && s.sect) {
     const rank = ({ coldpine: 'inner disciple', crimson: 'furnace hall disciple', hollowbell: 'bell keeper', blacksilk: 'house hand' } as Record<string, string>)[s.sect.id] || 'inner disciple';
     s.sect.rank = rank;
-    if (s.sect.id === 'crimson') { s.sect.debt = Math.floor(s.sect.debt / 2); say(s, 'Old Mao crosses out half your debt himself. "An investment that matured," he says. The other half stays.'); }
+    if (s.sect.id === 'crimson') { s.sect.debt = Math.floor(s.sect.debt / 2); say(s, `${nameOf(s, 'mao', 'Old Mao')} crosses out half your debt himself. "An investment that matured," he says. The other half stays.`); }
     else say(s, 'By evening everyone who used to step over you steps around you. Nobody says anything. They do not need to.');
     chronicle(s, `Became a ${rank}.`);
   }
@@ -173,7 +173,7 @@ defineScene({
     { id: 'think', style: 'observe', text: 'Stay after the others and think about what you saw', run: s => { pass(s, 1); if (s.dead) return; contemplate(s, 'Starve it, then feed it. You stop breathing in for a whole night, and then you breathe in once, and the wall inside you rings like the furnace lid.', 'You think until your head aches. Fire is fire. You are not a furnace.'); sit(s); } },
     { id: 'ask', style: 'bargain', text: 'Ask her how she knew when (it will be billed)', run: s => {
       s.sect && (s.sect.debt += 10);
-      say(s, '"When it is almost too late," she says. "Never before." Old Mao writes ten taels for the answer.');
+      say(s, `"When it is almost too late," she says. "Never before." ${nameOf(s, 'mao', 'Old Mao')} writes ten taels for the answer.`);
       contemplate(s, 'Almost too late. You think you know what she means. You think it means you.', 'You do not see how it helps.', 50);
       sit(s);
     } },
@@ -215,9 +215,9 @@ defineScene({
 defineEvent({ id: 'insSpider', scene: 'ins.spider', pool: 'insight', weight: 3, cooldown: 18, cond: atWallIn('blacksilk') });
 defineScene({
   id: 'ins.spider',
-  enter: s => say(s, 'A spider in the corner of the cellar has built its web across the door Uncle Nine uses. He walks through it every morning. Every night it builds it again, the same, thread for thread. You have counted seven nights.'),
+  enter: s => say(s, `A spider in the corner of the cellar has built its web across the door ${nameOf(s, 'nine', 'Uncle Nine')} uses. He walks through it every morning. Every night it builds it again, the same, thread for thread. You have counted seven nights.`),
   choices: () => [
-    { id: 'watch', style: 'observe', text: 'Watch it build, all night', run: s => { pass(s, 1); if (s.dead) return; contemplate(s, 'It never builds the web the same way twice. It only looks the same. Around dawn you understand that you have been pushing at your wall in the same place every time.', 'It builds. You watch. In the morning, Uncle Nine walks through it.'); sit(s); } },
+    { id: 'watch', style: 'observe', text: 'Watch it build, all night', run: s => { pass(s, 1); if (s.dead) return; contemplate(s, 'It never builds the web the same way twice. It only looks the same. Around dawn you understand that you have been pushing at your wall in the same place every time.', `It builds. You watch. In the morning, ${nameOf(s, 'nine', 'Uncle Nine')} walks through it.`); sit(s); } },
     { id: 'kill', style: 'ruthless', text: 'Kill it', run: s => { say(s, 'One less thing in the house that watches you.'); sit(s); } },
   ],
 });

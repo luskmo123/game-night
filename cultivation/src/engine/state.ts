@@ -1,7 +1,7 @@
 // GameState: everything about one life, in one plain JSON-safe object.
 // Engine functions take a clone and change it; the UI only reads it.
 
-export const SCHEMA = 5;                 // 2: knowledge store, npc.knows, world, sect · 3: walls, pills, combat · 4: taint, fires, arts, ruins · 5: AI text cache
+export const SCHEMA = 7;                 // 2: knowledge store, npc.knows, world, sect · 3: walls, pills, combat · 4: taint, fires, arts, ruins · 5: AI text cache · 6: the Eye, enemies, peaks, talismans, beasts, Golden Core · 7: faces, heard, successors, npc layers
 export const EPOCH_YEAR = 4819;           // the year (by the dynasty calendar) the player is born
 
 export type Sex = 'male' | 'female';
@@ -30,6 +30,9 @@ export interface Char {
   arts: string[];                                // techniques mastered (data/arts.ts)
   scrolls: string[];                             // techniques owned (slip, page, teacher) but not mastered yet
   studying: { id: string; months: number } | null;   // practice put into the current one
+  talismans: Record<string, number>;             // one-use talismans carried (data/talismans.ts)
+  beast: { name: string; kind: string; power: number; bornT: number } | null;   // a spirit beast companion
+  core: number;                                  // Golden Core grade 1–9 (0 before)
   stats: Record<StatKey, number>;                // hidden 1..100
   martial: number; learning: number;             // trained mortal skills 0..100
   roots: Roots; rootTested: boolean;
@@ -46,6 +49,10 @@ export interface Npc {
   met: boolean;                                  // the player has met them (People I Know)
   place: string;                                 // where they usually are
   knows: Record<string, KnowledgeStatus>;        // what THEY know (never merged into the player's store)
+  face?: string;                                 // portrait key, if this person has one (successors don't)
+  heard?: boolean;                               // the player knows they are dead
+  layer?: number;                                // for cultivators: how far they have climbed (16+ = Foundation)
+  growth?: number;                               // layers a year, off-screen
 }
 
 // ---------- knowledge (docs/KNOWLEDGE_AND_DISCOVERY.md §12.3) ----------
@@ -77,6 +84,19 @@ export interface World {
   events: string[];                              // world events that have happened (for rumours)
   ruinsT: number;                                // month the Sunken Ancestor Ruins next open
   ruinsUntil: number;                            // while s.t < ruinsUntil, they are open
+  eye: { t: number; region: string } | null;     // where and when the Eye last opened (WORLD_BIBLE §7.4)
+}
+
+/** Someone who remembers what you did to them (CLAUDE.md §8.2 revenge chains), or what you did for them. */
+export interface Enemy {
+  id: string; name: string;
+  why: string;                                   // what you did, in their words
+  grudge: boolean;                               // true: revenge; false: a debt of gratitude
+  since: number;                                 // month it began
+  layer: number;                                 // their strength then (Qi Refining layer; 16+ = Foundation)
+  growth: number;                                // layers they gain per 10 years, off-screen
+  warned: boolean;                               // the rumour that they are coming has reached you
+  done: boolean;
 }
 
 /** A fight in progress (engine/combat.ts). The foe's behaviour lives in data/foes.ts under `foe`. */
@@ -89,7 +109,7 @@ export interface CombatState {
   npcId?: string; data?: Record<string, any>;
 }
 
-export interface SectState { id: string; rank: string; contribution: number; joinedT: number; debt: number; deserted?: boolean }
+export interface SectState { id: string; rank: string; contribution: number; joinedT: number; debt: number; deserted?: boolean; peak?: string }
 
 export type LineKind = 'narr' | 'sys' | 'head' | 'death' | 'warm' | 'choice' | 'journal' | 'portrait';
 export interface Line { k: LineKind; t: string; img?: string; a?: number }   // a: the action that wrote it (for AI narration)
@@ -113,6 +133,7 @@ export interface GameState {
   world: World;
   sect: SectState | null;
   combat: CombatState | null;
+  enemies: Enemy[];
   dead: boolean; epitaph?: string;
   textCache: Record<string, string>;   // AI-written text by action number. Cosmetic only: the engine never reads it.
   playMonths: number;
@@ -135,14 +156,14 @@ export function emptyState(seed: number): GameState {
     char: {
       name: '', sex: 'male', birthplace: 'Ashen Reed Village', background: '',
       ageMonths: 0, lifespan: 65, health: 40, maxHealth: 40, injuredMonths: 0,
-      realm: 'mortal', stage: 0, qi: 0, toxicity: 0, coins: 0, stones: 0, herbs: [], items: [], manual: null, cracks: 0, meridians: 0, pills: {}, taint: 0, fires: 0, arts: [], scrolls: [], studying: null,
+      realm: 'mortal', stage: 0, qi: 0, toxicity: 0, coins: 0, stones: 0, herbs: [], items: [], manual: null, cracks: 0, meridians: 0, pills: {}, taint: 0, fires: 0, arts: [], scrolls: [], studying: null, talismans: {}, beast: null, core: 0,
       stats: { comprehension: 50, constitution: 50, daoHeart: 50, luck: 50, sense: 50 },
       martial: 0, learning: 0, roots: { kind: 'none', purity: {} }, rootTested: false, karma: 0,
     },
     npcs: {}, location: 'village', scene: { id: 'create.name' }, log: [], chronicle: [], flags: {}, cooldowns: {},
     knowledge: emptyKnowledge(),
-    world: { testT: 0, testHeld: false, villageBurned: false, events: [], ruinsT: 0, ruinsUntil: 0 },
-    sect: null, combat: null,
+    world: { testT: 0, testHeld: false, villageBurned: false, events: [], ruinsT: 0, ruinsUntil: 0, eye: null },
+    sect: null, combat: null, enemies: [],
     dead: false, textCache: {}, playMonths: 0, actions: 0,
   };
 }

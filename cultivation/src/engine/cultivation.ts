@@ -15,18 +15,19 @@ import { learnHere, isConfirmed, knowsTerm, knows } from './knowledge';
 export const WALLS = [3, 6, 9, 12];
 export const PEAK = 15;                                                          // the last layer of the first step
 export const qiNeed = (layer: number) => Math.round(60 * Math.pow(layer, 1.2));   // qi to fill layer `layer`
-export const DENSITY: Record<string, number> = { village: 0.25, county: 0.2, riverfork: 0.15, coldpine: 1.0, crimson: 0.9, hollowbell: 0.8, blacksilk: 0.5, blackmarsh: 0.35, road: 0.25 };
+export const DENSITY: Record<string, number> = { village: 0.25, county: 0.2, riverfork: 0.15, coldpine: 1.0, crimson: 0.9, hollowbell: 0.8, blacksilk: 0.5, blackmarsh: 0.35, capital: 0.12, road: 0.25 };
 const ORD = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth', 'eleventh', 'twelfth', 'thirteenth', 'fourteenth', 'fifteenth'];
 
 export const inFoundation = (s: GameState) => s.char.realm === 'foundation';
+export const inCore = (s: GameState) => s.char.realm === 'core';
 /** Qi Refining layer (0 for a mortal). Someone past Qi Refining counts as 15 here. */
-export const layerOf = (s: GameState) => (s.char.realm === 'mortal' ? 0 : inFoundation(s) ? PEAK : s.char.stage + 1);
+export const layerOf = (s: GameState) => (s.char.realm === 'mortal' ? 0 : s.char.realm === 'qi' ? s.char.stage + 1 : PEAK);
 /** Qi needed to fill each Foundation stage (early → mid → late → peak). */
 export const FOUNDATION_NEED = [3000, 4500, 6500, 9000];
 export const FOUNDATION_STAGES = ['early', 'middle', 'late', 'peak'];
 /** Standing at a wall: full, and the next layer will not come by sitting. */
 export const atWall = (s: GameState) => { const l = layerOf(s); return WALLS.includes(l) && s.char.qi >= qiNeed(l + 1); };
-export const atPeak = (s: GameState) => (inFoundation(s) ? s.char.stage >= 3 && s.char.qi >= FOUNDATION_NEED[3] : layerOf(s) >= PEAK);
+export const atPeak = (s: GameState) => (inCore(s) ? s.char.stage >= 3 && s.char.qi >= 60000 : inFoundation(s) ? s.char.stage >= 3 && s.char.qi >= FOUNDATION_NEED[3] : layerOf(s) >= PEAK);
 /** Can try for Foundation: layer 13 or higher in Qi Refining. */
 export const canEstablish = (s: GameState) => s.char.realm === 'qi' && layerOf(s) >= 13;
 const layerName = (s: GameState, layer: number) => (knowsTerm(s, 'Qi Refining') ? `Qi Refining, layer ${layer}` : `the ${ORD[layer - 1] || `${layer}th`} layer`);
@@ -40,7 +41,7 @@ export function monthlyGain(s: GameState) {
   const hurt = c.injuredMonths > 0 ? 0.5 : 1;
   const torn = Math.max(0.25, 1 - 0.15 * (c.meridians || 0));
   const grey = 1 - Math.min(0.4, c.taint / 250);
-  const found = inFoundation(s) ? 1.6 * (1 + 0.18 * c.fires) : 1;              // a Foundation body draws harder; each fire more
+  const found = inCore(s) ? 4 * (1 + 0.08 * c.core) : inFoundation(s) ? 1.6 * (1 + 0.18 * c.fires) : 1;              // a Foundation body draws harder; each fire more
   return 52 * root * m.grade * fit * (DENSITY[s.location] ?? 0.25) * poison * hurt * torn * grey * found * (0.7 + c.stats.comprehension / 160);
 }
 
@@ -53,7 +54,8 @@ export function cultivate(s: GameState, months: number, extra = 0) {
   pass(s, months);
   if (s.dead) return;
   // the qi of this world carries the Skywarden's grey; the richer the air, the more of it (WORLD_BIBLE §3.7)
-  addTaint(s, months * (DENSITY[s.location] ?? 0.25) * 0.035 * (inFoundation(s) ? 2.5 : 1));
+  addTaint(s, months * (DENSITY[s.location] ?? 0.25) * 0.035 * (inCore(s) ? 4 : inFoundation(s) ? 2.5 : 1));
+  if (inCore(s)) { sitCore(s, gain * months + extra); return; }
   if (inFoundation(s)) { sitFoundation(s, gain * months + extra); return; }
   const first = !isConfirmed(s, 'cult.qi');
   if (first) {
@@ -77,6 +79,7 @@ export function cultivate(s: GameState, months: number, extra = 0) {
     riseOne(s, layer);
     layer += 1; broke += 1;
   }
+  if (!broke && !first && layer === 0) { const f = c.qi / qiNeed(1); say(s, f < 0.25 ? 'The cold below your navel is a thread. It is growing. Slowly. A quarter of the way to something, perhaps less.' : f < 0.5 ? 'The cold has a weight now. You can feel it when you breathe. Perhaps halfway to something.' : f < 0.8 ? 'The cold presses outward, as if it wants to go somewhere. Not long now.' : 'The cold is full and trembling. One more push, one more season.'); return; }
   if (!broke && !first && !atWall(s)) say(s, c.qi - before < qiNeed(layer + 1) / 20 ? 'Months go by. The cold below your navel grows by a hair, if it grows at all.' : 'The cold below your navel is thicker than it was. Not much. Enough to keep going.');
 }
 
@@ -125,6 +128,8 @@ export function breakChance(s: GameState, pill = false, demon = 0) {
   if (ageYears(s) >= c.lifespan * 0.9) p -= 0.1;
   if ((DENSITY[s.location] ?? 0.25) >= 0.8) p += 0.04;
   if (pill) p += 0.18;
+  if (s.flags.luNotes) p += 0.05;                                                 // twenty years of someone else's failing
+  if (s.sect?.peak === 'formation' && s.location === 'coldpine') p += 0.05;
   p += demon;
   return Math.max(0.02, Math.min(0.95, p));
 }
@@ -246,6 +251,7 @@ export function establishChance(s: GameState, demon = 0) {
   if (c.injuredMonths > 0) p -= 0.2;
   if (ageYears(s) >= c.lifespan * 0.9) p -= 0.15;
   if ((DENSITY[s.location] ?? 0.25) >= 0.8) p += 0.05;
+  if (s.sect?.peak === 'formation' && s.location === 'coldpine') p += 0.05;
   return Math.max(0.03, Math.min(0.9, p + demon));
 }
 
@@ -327,4 +333,66 @@ export function takePill(s: GameState, qi: number, poison: number) {
     say(s, 'The pill goes down like a hot coal and then like lead. Something heavy settles under your ribs and does not leave.');
     learnHere(s, 'cult.pill_poison', 'experience');
   }
+}
+
+// ---------- Golden Core (WORLD_BIBLE §3.1, CLAUDE.md §6.3) ----------
+// From the peak of Foundation: years of condensing in rich air, then heaven tries to kill you.
+// In a Tier-9 nation, a Golden Core is a living legend. Almost nobody gets here.
+export const CORE_NEED = [20000, 30000, 45000, 60000];
+/** Rich enough air to condense a core: a sect peak, or a rented vein. */
+export const coreSite = (s: GameState) => (DENSITY[s.location] ?? 0.25) >= 0.8 || (s.location === 'blackmarsh' && !!s.flags.rentedVein);
+export const canCondense = (s: GameState) => inFoundation(s) && atPeak(s);
+
+/** Five years behind a closed door. Returns false if the condensing failed (and what it cost). */
+export function condense(s: GameState): boolean {
+  const c = s.char;
+  pass(s, 60);
+  if (s.dead) return false;
+  addTaint(s, 4);
+  let p = 0.45 + c.fires * 0.08 + (c.stats.daoHeart - 50) / 200 - c.taint / 150 - c.toxicity / 200 - c.meridians * 0.1;
+  if (ageYears(s) >= c.lifespan * 0.9) p -= 0.2;
+  if (rand(s) < Math.max(0.05, Math.min(0.9, p))) {
+    say(s, 'For five years you fold the foundation in on itself, the way a smith folds steel, again and again, smaller and smaller and heavier. One morning there is something round below your navel, the size of a longan seed, and it is hot.', 'warm');
+    return true;
+  }
+  c.qi = Math.floor(c.qi * 0.6); c.health = Math.max(1, c.health - 30); c.injuredMonths = Math.max(c.injuredMonths, 12);
+  say(s, 'For five years you fold the foundation in on itself. In the fifth year it will not fold any more. It cracks instead, all along one side, and you lose a year lying on the floor of the cave.', 'death');
+  chronicle(s, `Failed to condense a core at age ${ageYears(s)}.`);
+  return false;
+}
+/** The core's grade, 1–9, set once when the tribulation is survived. */
+export function coreGrade(s: GameState) {
+  const c = s.char;
+  return Math.max(1, Math.min(9, Math.round(c.fires * 1.5 + (c.stats.daoHeart - 50) / 20 + rand(s) * 2 - c.taint / 30 - c.meridians)));
+}
+/** How many waves of lightning heaven sends: more for a better core, more for a heavier karma. */
+export const tribulationWaves = (s: GameState) => Math.min(9, 3 + (s.char.fires >= 3 ? 1 : 0) + (s.char.karma >= 4 ? 1 : 0) + (s.char.karma >= 8 ? 2 : 0));
+export type WaveChoice = 'endure' | 'stones' | 'shield' | 'formation';
+/** One wave. Returns true if the character is still alive. */
+export function wave(s: GameState, n: number, how: WaveChoice): boolean {
+  const c = s.char;
+  // each wave takes a share of you; more for later waves and heavier karma; heaven is not exact
+  let d = Math.round(c.maxHealth * (0.27 + n * 0.045 + Math.max(0, c.karma) * 0.04) * (0.6 + rand(s) * 0.8));
+  if (how === 'endure') d = Math.round(d * (1.1 - c.stats.constitution / 200));
+  if (how === 'stones') { c.stones = Math.max(0, c.stones - 10); d = Math.round(d * 0.65); }
+  if (how === 'shield') { c.talismans.shield = Math.max(0, (c.talismans.shield || 0) - 1); d = Math.round(d * 0.45); }
+  if (how === 'formation') { s.flags.formationUsed = true; d = Math.round(d * 0.35); }
+  c.health -= d; c.injuredMonths = Math.max(c.injuredMonths, 6);
+  if (c.health <= 0) { die(s, 'Struck down by the heavenly tribulation', 'The lightning comes down, and it has eyes in it, and it looks at you, and then there is nothing left on the peak but a black mark the shape of a person sitting.'); return false; }
+  return true;
+}
+/** All waves survived: the core is formed. */
+export function formCore(s: GameState) {
+  const c = s.char;
+  c.core = coreGrade(s); c.realm = 'core'; c.stage = 0; c.qi = 0;
+  c.maxHealth += 100; c.health = Math.max(c.health, Math.round(c.maxHealth * 0.3));
+  c.lifespan = Math.max(c.lifespan, 450 + c.core * 15);
+  chronicle(s, `Formed a Golden Core of the ${['', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth'][c.core]} grade at age ${ageYears(s)}.`);
+}
+function sitCore(s: GameState, gain: number) {
+  const c = s.char;
+  if (c.stage >= 3 && c.qi >= CORE_NEED[3]) { c.qi = CORE_NEED[3]; say(s, 'The core is full and heavy and turns slowly in you like a millstone. Beyond it there is something that would have to be born. You do not know how.'); return; }
+  c.qi += gain;
+  if (c.qi >= CORE_NEED[c.stage] && c.stage < 3) { c.qi -= CORE_NEED[c.stage]; c.stage += 1; c.maxHealth += 30; say(s, `The core turns over once in its sleep and settles deeper. ${knowsTerm(s, 'Golden Core') ? `Golden Core, ${FOUNDATION_STAGES[c.stage]} stage.` : ''}`, 'warm'); chronicle(s, `Reached the ${FOUNDATION_STAGES[c.stage]} stage of the core at age ${ageYears(s)}.`); }
+  else say(s, 'Years go into the core like water into sand.');
 }

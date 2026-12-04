@@ -3,7 +3,7 @@ import { newGame, act, choicesOf, SCENES } from '../engine/game';
 import { STYLE_ICON } from '../engine/core';
 import { dateText, type GameState } from '../engine/state';
 import { setPlayerNote, markSeen, journalView } from '../engine/knowledge';
-import { statusPanel, peoplePanel, belongingsPanel, chroniclePanel, journalPanel } from './render';
+import { statusPanel, peoplePanel, belongingsPanel, chroniclePanel, journalPanel, journalList, emptyFilter, type JournalFilter } from './render';
 import { listSlots, loadSlot, saveSlot, deleteSlot, lastSlot, exportText, importText, graveyard, bury, SLOTS, type SlotData } from '../save/slots';
 import { narrate, applyText, writeChronicle, parseIntent } from '../ai/narrator';
 import { makeClient, saveUsage } from '../ai/settings';
@@ -17,6 +17,11 @@ const img = (key: string) => `img/${key}.webp`;
 interface Run { slot: number; state: GameState; prev?: GameState; playSeconds: number; since: number }
 let run: Run | null = null;
 let tab: 'journal' | 'people' | 'chronicle' | 'items' = 'journal';
+// Journal search and folding (a per-viewer convenience: the folded sections are remembered in the browser)
+const jf: JournalFilter = emptyFilter();
+try { jf.folded = JSON.parse(localStorage.getItem('wb:journalFolded') || '[]'); } catch { /* storage blocked */ }
+const saveFolded = () => { try { localStorage.setItem('wb:journalFolded', JSON.stringify(jf.folded)); } catch { /* ignore */ } };
+function redrawJournalList() { const el = document.getElementById('jlist'); if (el && run) el.innerHTML = journalList(run.state, jf); }
 // the optional AI narrator (docs/AI_NARRATOR.md): null when off. Made once per visit to the game screen.
 let ai: AiClient | null | undefined;
 let fresh = '';                                    // action whose AI text just arrived (fades in once)
@@ -160,7 +165,7 @@ function sidePanel(s: GameState) {
 }
 function rightPanel(s: GameState) {
   const unseen = Object.values(s.knowledge.records).filter(r => !r.seen).length;
-  const body = tab === 'journal' ? journalPanel(s) : tab === 'people' ? peoplePanel(s) : tab === 'chronicle' ? chroniclePanel(s) : belongingsPanel(s);
+  const body = tab === 'journal' ? journalPanel(s, jf) : tab === 'people' ? peoplePanel(s) : tab === 'chronicle' ? chroniclePanel(s) : belongingsPanel(s);
   const names = { journal: `Journal${unseen ? ` (${unseen})` : ''}`, people: 'People', chronicle: 'Chronicle', items: 'Belongings' };
   return `<div class="tabs">${(['journal', 'people', 'chronicle', 'items'] as const).map(t => `<button data-tab="${t}" class="${tab === t ? 'on' : ''}">${names[t]}</button>`).join('')}</div>${body}`;
 }
@@ -176,6 +181,8 @@ function game() {
   }
   document.getElementById('left')!.innerHTML = sidePanel(s);
   document.getElementById('right')!.innerHTML = rightPanel(s);
+  const jq = document.getElementById('jq') as HTMLInputElement | null;
+  if (jq) jq.oninput = () => { jf.q = jq.value; redrawJournalList(); };
   // log: everything before your last choice is dimmed
   let lastChoice = -1;
   s.log.forEach((l, i) => { if (l.k === 'choice') lastChoice = i; });
@@ -217,6 +224,12 @@ function game() {
 async function onGameClick(e: MouseEvent) {
   const t = e.target as HTMLElement;
   const c = t.closest('[data-c]'); if (c) return choose(c.getAttribute('data-c')!);
+  const chipEl = t.closest('[data-jf]'); if (chipEl) { jf.status = chipEl.getAttribute('data-jf') as JournalFilter['status']; document.querySelectorAll('[data-jf]').forEach(b => b.classList.toggle('on', b === chipEl)); redrawJournalList(); return; }
+  const secEl = t.closest('[data-jsec]'); if (secEl) {
+    const title = secEl.getAttribute('data-jsec')!;
+    jf.folded = jf.folded.includes(title) ? jf.folded.filter(x => x !== title) : [...jf.folded, title];
+    saveFolded(); redrawJournalList(); return;
+  }
   const tb = t.closest('[data-tab]'); if (tb) {
     tab = tb.getAttribute('data-tab') as typeof tab;
     game();

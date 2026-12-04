@@ -1,8 +1,10 @@
 // THE COLD PINE SECT — righteous in name. Seven grey peaks, black pines, nine hundred steps.
 // Tone: cold order and polite cruelty. Juniors pay seniors. Weak-rooted servants are "firewood":
 // they swallow the alchemy hall's new pills so the elders can see what kills.
-import { defineScene, goto, check, bump, hurt, coins, remember, npcDies, stat, living, die } from '../../engine/core';
-import { say, chronicle, ageYears, type GameState } from '../../engine/state';
+import { defineScene, goto, check, bump, hurt, coins, remember, npcDies, stat, living, die, type ChoiceDef, nameOf } from '../../engine/core';
+import { TALISMANS } from '../talismans';
+import { remembered } from '../../engine/enemies';
+import { say, chronicle, ageYears, npcAge, type GameState } from '../../engine/state';
 import { pick, chance, randInt } from '../../engine/rng';
 import { pass } from '../../engine/time';
 import { defineEvent } from '../../engine/events';
@@ -48,7 +50,7 @@ defineScene({
     { id: 'chores', text: s => s.sect?.rank === 'medicine servant' ? 'Tend the furnaces in the alchemy hall' : servant(s) ? 'Carry water up the nine hundred steps' : 'Work the spirit-herb terraces for contribution',
       run: s => {
         const t = s.sect!.rank === 'medicine servant'
-          ? ['You feed the furnaces all day. The fumes make your eyes stream and your gums bleed. Elder Qiu walks past twice and does not see you.', 'A furnace cracks. The servant beside you loses his eyebrows and most of his face. You are told to clean it up.']
+          ? [`You feed the furnaces all day. The fumes make your eyes stream and your gums bleed. ${nameOf(s, 'elder', 'Elder Qiu')} walks past twice and does not see you.`, 'A furnace cracks. The servant beside you loses his eyebrows and most of his face. You are told to clean it up.']
           : servant(s) ? ['Two buckets, nine hundred steps, forty times a day. By evening your shoulders are raw meat.', 'You slip on the frozen steps and save the buckets with your knees. The buckets are worth more than your knees.']
             : ['You weed the terraces where the strange herbs grow. Some of them hum when you touch them.', 'An outer disciple of the inner peaks watches you work and eats a peach. When he leaves, he drops the stone on your row.'];
         say(s, pick(s, t));
@@ -58,10 +60,10 @@ defineScene({
         pass(s, 1); back(s);
       } },
     ...cultivateAction('coldpine', ['You sit on the cold stone of the meditation ledge with the others, breathing like a pine in winter.', 'You cultivate in the long hut at night, while forty people snore and one cries.']),
-    { id: 'pill', text: 'Queue at Steward Fan\'s window for the month\'s pill', show: s => !!s.char.manual,
+    { id: 'pill', text: s => `Queue at ${nameOf(s, 'fan', 'Steward Fan')}\'s window for the month\'s pill`, show: s => !!s.char.manual,
       run: s => {
         const fan = s.npcs.fan;
-        if (chance(s, 0.4)) { say(s, `${fan.name} looks at your token for a long time. "Short this month," he says. Your pill goes into his sleeve. Everyone in the queue sees it. Nobody sees it.`); remember(s, fan, 'took my pill', 0); learnHere(s, 'danger.seniors', 'experience'); }
+        if (chance(s, s.sect?.peak === 'pill' ? 0 : 0.4)) { say(s, `${fan.name} looks at your token for a long time. "Short this month," he says. Your pill goes into his sleeve. Everyone in the queue sees it. Nobody sees it.`); remember(s, fan, 'took my pill', 0); learnHere(s, 'danger.seniors', 'experience'); }
         else { say(s, 'One grey pill in a twist of paper. It tastes of ash and iron. Something warm spreads below your navel.'); takePill(s, 15, 6); }
         pass(s, 1); back(s, 0.4);
       } },
@@ -70,12 +72,12 @@ defineScene({
         const lines = [
           { who: 'ding', t: '"Lu Heng\'s been stuck at layer nine of Qi Refining for twenty years," Ding whispers. "Twenty years. He\'ll die there."', k: 'cult.qi_refining' },
           { who: 'old servant', t: '"Foundation," an old servant says, as if the word were warm food. "Get to Foundation and you don\'t walk anywhere ever again."', k: 'cult.foundation' },
-          { who: 'girl', t: '"Spirit stones," a girl says. "Ten would buy my whole village. Steward Fan has a drawer full."', k: 'item.spirit_stone' },
+          { who: 'girl', t: `"Spirit stones," a girl says. "Ten would buy my whole village. ${nameOf(s, 'fan', 'Steward Fan')} has a drawer full."`, k: 'item.spirit_stone' },
           { who: 'cook', t: '"There\'s four sects in this country," the cook says. "Us, the chimney people, the bell monks, and the merchants nobody talks about."', k: 'world.four_sects' },
           { who: 'runaway', t: '"Black Marsh Market," someone says from the dark. "No sect, no rules. If I ever get off this mountain."', k: 'place.black_marsh' },
           { who: 'ding2', t: '"Ding says above Foundation there\'s a Golden Core," a boy says. "Ding says the old one in the capital has one. Ding says a lot of things."', k: 'cult.golden_core' },
           { who: 'old servant2', t: '"The old ones say the air on this peak used to taste sweeter," an old servant mumbles. "Everyone old says that."', k: 'world.qi_thinning' },
-        ].filter(l => !l.k || !isConfirmed(s, l.k));
+        ].filter(l => (!l.k || !isConfirmed(s, l.k)) && !Object.values(s.npcs).some(n => !n.alive && n.met && l.t.includes(n.name)));
         const l = pick(s, lines.length ? lines : [{ who: 'snore', t: 'Only snoring tonight, and someone crying very quietly into a sleeve.', k: '' }]);
         say(s, l.t);
         if (l.k) learnHere(s, l.k, 'overheard', { npcId: `coldpine:${l.who}` });
@@ -126,6 +128,7 @@ defineScene({
     { id: 'foundpill', style: 'bargain', text: 'Trade 500 merit for a jade box from the inner treasury', show: s => canEstablish(s),
       req: s => (s.sect?.contribution || 0) < 500 ? 'Requires: 500 merit' : null, hint: 'Ten years of merit. The hall gives three a generation this way.',
       run: s => { s.sect!.contribution -= 500; s.char.pills.foundation = (s.char.pills.foundation || 0) + 1; say(s, 'An elder you have never seen brings the box himself and watches you take it. "Most people who buy one this way," he says, "are too old to use it well."'); learnHere(s, 'item.foundation_pill', 'trade', { npcId: 'coldpine:elder' }); back(s, 0); } },
+    ...PEAK_ACTIONS,
     ...ruinsSectActions('coldpine', '', () => {}),
     marshTrip,
     { id: 'home', text: 'Ask leave to visit home (20 contribution)', style: 'mercy', show: s => ageYears(s) >= 15,
@@ -139,14 +142,14 @@ defineScene({
 // ---------- the furnace hall ----------
 defineScene({
   id: 'cp.firewood',
-  enter: s => say(s, `A small room behind the alchemy hall, warm and quiet. Six servants sit on a bench. A disciple with a brush and ledger hands each of you a pill, a different colour each. "Swallow. Sit. Tell me what you feel. Do not lie, it wastes the pill." Elder Qiu watches from the doorway with his arms folded.`),
+  enter: s => say(s, `A small room behind the alchemy hall, warm and quiet. Six servants sit on a bench. A disciple with a brush and ledger hands each of you a pill, a different colour each. "Swallow. Sit. Tell me what you feel. Do not lie, it wastes the pill." ${nameOf(s, 'elder', 'Elder Qiu')} watches from the doorway with his arms folded.`),
   choices: () => [
     { id: 'swallow', text: 'Swallow it', run: s => firewood(s, false) },
     { id: 'cheek', text: 'Hold it in your cheek and pretend', style: 'deceive', run: s => {
       if (check(s, stat(s, 'sense') + stat(s, 'luck') / 2, 70)) { say(s, 'You spit it into your sleeve while the boy next to you starts screaming and everyone looks at him. You report a warmth in the belly. The disciple writes it down.', 'narr', 'firewood'); s.sect!.contribution += 10; learnHere(s, 'sect.firewood', 'observation'); pass(s, 1); back(s); }
-      else { say(s, 'Elder Qiu is beside you before you see him move. He puts two fingers under your jaw and your mouth opens by itself. "Again," he says, and hands you two.'); firewood(s, true); }
+      else { say(s, `${nameOf(s, 'elder', 'Elder Qiu')} is beside you before you see him move. He puts two fingers under your jaw and your mouth opens by itself. "Again," he says, and hands you two.`); firewood(s, true); }
     } },
-    { id: 'refuse', text: 'Stand up and say you have changed your mind', style: 'withdraw', run: s => { say(s, 'Elder Qiu does not look at you. "Then the next one will have two." The servant beside you looks at you with pure hatred. You leave. Your name is written down anyway.'); remember(s, s.npcs.elder, 'refused the pill', -10); pass(s, 1); back(s); } },
+    { id: 'refuse', text: 'Stand up and say you have changed your mind', style: 'withdraw', run: s => { say(s, `${nameOf(s, 'elder', 'Elder Qiu')} does not look at you. "Then the next one will have two." The servant beside you looks at you with pure hatred. You leave. Your name is written down anyway.`); remember(s, s.npcs.elder, 'refused the pill', -10); pass(s, 1); back(s); } },
   ],
 });
 function firewood(s: GameState, double: boolean) {
@@ -159,7 +162,7 @@ function firewood(s: GameState, double: boolean) {
     say(s, 'Heat, nausea, a taste of copper. Two of the six on the bench do not wake up. They are carried out by the ankles. Nobody writes down their names.');
     s.char.toxicity = Math.min(100, s.char.toxicity + 15); if (hurt(s, 8, 'Firewood: a pill in the alchemy hall')) return;
   } else {
-    say(s, 'Warmth, then a strange clarity, as if a window opened in your head. The disciple writes for a long time. Elder Qiu looks at you, once, the way a farmer looks at a calf.');
+    say(s, `Warmth, then a strange clarity, as if a window opened in your head. The disciple writes for a long time. ${nameOf(s, 'elder', 'Elder Qiu')} looks at you, once, the way a farmer looks at a calf.`);
     takePill(s, 30, 10); remember(s, s.npcs.elder, 'survived a new pill well', 10);
   }
   s.sect!.contribution += double ? 25 : 15;
@@ -185,13 +188,13 @@ defineScene({
   },
   choices: () => [
     { id: 'coins', text: 'Leave what you have with them', style: 'mercy', run: s => { for (const n of living(s, x => x.family)) remember(s, n, 'came home with money', 10); say(s, 'You leave your coins in the rice jar. You do not tell them what you do on the mountain.'); coins(s, -s.char.coins); pass(s, 1); if (s.dead) return; goto(s, 'sect.coldpine'); } },
-    { id: 'stay', text: 'Stay a season before going back', style: 'mercy', hint: 'The steward counts days.', run: s => { say(s, 'You plant rice with your hands for the first time in years. It is the best season of your life. When you climb back up the steps, Steward Fan has given your mat away.'); s.sect!.contribution = Math.max(0, s.sect!.contribution - 30); pass(s, 3); if (s.dead) return; goto(s, 'sect.coldpine'); } },
+    { id: 'stay', text: 'Stay a season before going back', style: 'mercy', hint: 'The steward counts days.', run: s => { say(s, `You plant rice with your hands for the first time in years. It is the best season of your life. When you climb back up the steps, ${nameOf(s, 'fan', 'Steward Fan')} has given your mat away.`); s.sect!.contribution = Math.max(0, s.sect!.contribution - 30); pass(s, 3); if (s.dead) return; goto(s, 'sect.coldpine'); } },
     { id: 'back', text: 'Go back to the mountain at once', style: 'withdraw', run: s => { say(s, 'You go back up the steps the same day. It is easier not to stay.'); pass(s, 1); if (s.dead) return; goto(s, 'sect.coldpine'); } },
   ],
 });
 
 // ---------- events on the seven peaks ----------
-defineEvent({ id: 'cpExtort', scene: 'cp.extort', pool: 'sect:coldpine', weight: 3, cooldown: 8, cond: s => !s.flags.guoBeaten || !s.npcs.guo?.alive });
+defineEvent({ id: 'cpExtort', scene: 'cp.extort', pool: 'sect:coldpine', weight: 3, cooldown: 8, cond: s => !s.flags.guoBeaten && s.npcs.guo?.alive !== false });
 defineScene({
   id: 'cp.extort',
   enter: s => { const g = person(s, 'guo', 'Guo Bing', 'male', 22, 'senior', 'cruel', 100, 'coldpine'); say(s, `${g.name}, an outer disciple with a burn scar across his chin, is waiting in the corridor. He holds out his hand without looking at you. "Your share of the month. Juniors pay for the air on this peak."`); },
@@ -225,7 +228,7 @@ defineScene({
         say(s, 'Behind the hall, under a tarp, there are eleven shapes. One of them has Ding\'s pockmarked face. His lips are blue. In his hand there is still the twist of paper the pill came in.', 'narr', 'dingbody');
         npcDies(s, s.npcs.ding, 'Firewood: a pill in the alchemy hall'); learnHere(s, 'sect.firewood', 'observation'); bump(s, 'daoHeart', 3);
         chronicle(s, `Found ${s.npcs.ding.name}'s body behind the alchemy hall.`);
-      } else { say(s, 'A hand closes on the back of your neck. It is Elder Qiu. "Curious," he says. "Curious servants make good firewood." He lets go. You are not sure he will forget.'); remember(s, s.npcs.elder, 'caught snooping', -20, 4); npcDies(s, s.npcs.ding, 'Firewood: a pill in the alchemy hall'); }
+      } else { say(s, `A hand closes on the back of your neck. It is ${nameOf(s, 'elder', 'Elder Qiu')}. "Curious," he says. "Curious servants make good firewood." He lets go. You are not sure he will forget.`); remember(s, s.npcs.elder, 'caught snooping', -20, 4); npcDies(s, s.npcs.ding, 'Firewood: a pill in the alchemy hall'); }
       back(s, 0);
     } },
     { id: 'nothing', text: 'Say nothing. Take his sandals.', style: 'ruthless', run: s => { say(s, 'They fit. You try not to think about that.'); npcDies(s, s.npcs.ding, 'Firewood: a pill in the alchemy hall'); back(s, 0); } },
@@ -243,7 +246,7 @@ defineScene({
       else { say(s, 'He flicks a finger. Your bucket bursts. "Carry it again," he says, and goes on up the stairs.'); remember(s, s.npcs.rival, 'insolent', -10); }
       back(s, 0);
     } },
-    { id: 'look', text: 'Look at how his feet don\'t touch the stairs', style: 'observe', run: s => { say(s, '"Layer seven," he says, noticing. "At sixteen. You?" He doesn\'t wait for an answer.'); learnHere(s, 'cult.qi_refining', 'conversation', { npcId: 'rival' }); learnHere(s, 'cult.root_grades', 'observation'); back(s, 0); } },
+    { id: 'look', text: 'Look at how his feet don\'t touch the stairs', style: 'observe', run: s => { { const r = s.npcs.rival; say(s, `"Layer ${Math.max(1, Math.floor(r.layer ?? 7))}," he says, noticing. "At ${npcAge(s, r)}. You?" He doesn't wait for an answer.`); } learnHere(s, 'cult.qi_refining', 'conversation', { npcId: 'rival' }); learnHere(s, 'cult.root_grades', 'observation'); back(s, 0); } },
   ],
 });
 
@@ -272,24 +275,24 @@ defineScene({
 defineEvent({ id: 'cpLuAsk', scene: 'cp.luask', pool: 'sect:coldpine', weight: 2, once: true, cond: s => !!s.npcs.lu?.alive && (s.flags.luDebt || 0) >= 2 && s.t - (s.sect?.joinedT || 0) > 18 });
 defineScene({
   id: 'cp.luask',
-  enter: s => { const lu = s.npcs.lu; say(s, `${lu.name} finds you at night. He has not slept; you can see it. "There is a pill," he says. "In Steward Fan's drawer. One pill that could take me past the wall. He would never miss it from a servant's mat. Do you understand what I'm asking?"`, 'narr', 'luask'); },
+  enter: s => { const lu = s.npcs.lu; say(s, `${lu.name} finds you at night. He has not slept; you can see it. "There is a pill," he says. "In ${nameOf(s, 'fan', 'Steward Fan')}'s drawer. One pill that could take me past the wall. He would never miss it from a servant's mat. Do you understand what I'm asking?"`, 'narr', 'luask'); },
   choices: () => [
     { id: 'yes', text: 'Steal it for him', style: 'ruthless', hint: 'If you are caught, it is your hand, not his.', run: s => {
       const lu = s.npcs.lu;
-      if (check(s, stat(s, 'sense') + stat(s, 'luck') / 2, 60)) { say(s, `You get it. ${lu.name} weeps when you give it to him, silently, the way men do here. A month later he walks on the air for the first time in his life, and he looks for you in the crowd.`, 'warm'); remember(s, lu, 'stole the pill that saved me', 60, 6); chronicle(s, `Stole a pill from Steward Fan for ${lu.name}.`); s.char.karma += 1; }
-      else { say(s, 'Steward Fan is sitting in the dark of his office, waiting. He doesn\'t call anyone. He breaks three fingers on your left hand, one by one, and asks each time who sent you.'); if (hurt(s, 14, 'Beaten by Steward Fan')) return; goto(s, 'cp.fanask'); return; }
+      if (check(s, stat(s, 'sense') + stat(s, 'luck') / 2, 60)) { say(s, `You get it. ${lu.name} weeps when you give it to him, silently, the way men do here. A month later he walks on the air for the first time in his life, and he looks for you in the crowd.`, 'warm'); remember(s, lu, 'stole the pill that saved me', 60, 6); lu.layer = 10; lu.growth = 0.2; chronicle(s, `Stole a pill from ${nameOf(s, 'fan', 'Steward Fan')} for ${lu.name}.`); s.char.karma += 1; }
+      else { say(s, `${nameOf(s, 'fan', 'Steward Fan')} is sitting in the dark of his office, waiting. He doesn\'t call anyone. He breaks three fingers on your left hand, one by one, and asks each time who sent you.`); if (hurt(s, 14, `Beaten by ${nameOf(s, 'fan', 'Steward Fan')}`)) return; goto(s, 'cp.fanask'); return; }
       back(s, 0);
     } },
     { id: 'no', text: 'Refuse him gently', style: 'mercy', run: s => { say(s, `${s.npcs.lu.name} nods. "You're right," he says. "Of course you're right." He doesn't sit with you on the ledge again.`); remember(s, s.npcs.lu, 'refused me', -20, 4); back(s, 0); } },
-    { id: 'tell', text: 'Tell Steward Fan what he asked', style: 'ruthless', run: s => { say(s, `Steward Fan listens and gives you twenty contribution. ${s.npcs.lu.name} is sent to guard a mine in the north. You never see him again.`); s.sect!.contribution += 20; remember(s, s.npcs.lu, 'betrayed me', -80, 6); s.npcs.lu.place = 'gone'; chronicle(s, `Betrayed ${s.npcs.lu.name} to Steward Fan.`); back(s, 0); } },
+    { id: 'tell', text: s => `Tell ${nameOf(s, 'fan', 'Steward Fan')} what he asked`, style: 'ruthless', run: s => { say(s, `${nameOf(s, 'fan', 'Steward Fan')} listens and gives you twenty contribution. ${s.npcs.lu.name} is sent to guard a mine in the north. You never see him again.`); s.sect!.contribution += 20; remember(s, s.npcs.lu, 'betrayed me', -80, 6); s.npcs.lu.place = 'gone'; chronicle(s, `Betrayed ${s.npcs.lu.name} to ${nameOf(s, 'fan', 'Steward Fan')}.`); remembered(s, { id: 'lu', name: s.npcs.lu.name, why: `you sold me to ${nameOf(s, 'fan', 'Steward Fan')} for twenty merit`, grudge: true, layer: 9, growth: 0.6 }); back(s, 0); } },
   ],
 });
 defineScene({
   id: 'cp.fanask',
-  enter: s => say(s, '"Who," Steward Fan says, very gently, holding your fourth finger.'),
+  enter: s => say(s, `"Who," ${nameOf(s, 'fan', 'Steward Fan')} says, very gently, holding your fourth finger.`),
   choices: () => [
-    { id: 'name', text: 'Say Lu Heng\'s name', style: 'ruthless', run: s => { say(s, 'He lets go. Lu Heng is sent to a mine in the north. Steward Fan pats your cheek. "Good," he says. "Honest."'); remember(s, s.npcs.lu, 'gave my name', -90, 6); s.npcs.lu.place = 'gone'; chronicle(s, 'Gave up Lu Heng\'s name under the steward\'s hand.'); back(s, 0); } },
-    { id: 'silent', text: 'Say nothing', style: 'mercy', run: s => { say(s, 'He breaks the fourth finger. Then he lets you go. "Loyal," he says. "Loyal servants are rare. Rare things get used up." Lu Heng never knows what you did.'); if (hurt(s, 8, 'Beaten by Steward Fan')) return; remember(s, s.npcs.fan, 'kept silent', 5); bump(s, 'daoHeart', 4); back(s, 0); } },
+    { id: 'name', text: 'Say Lu Heng\'s name', style: 'ruthless', run: s => { say(s, `He lets go. Lu Heng is sent to a mine in the north. ${nameOf(s, 'fan', 'Steward Fan')} pats your cheek. "Good," he says. "Honest."`); remember(s, s.npcs.lu, 'gave my name', -90, 6); s.npcs.lu.place = 'gone'; chronicle(s, 'Gave up Lu Heng\'s name under the steward\'s hand.'); remembered(s, { id: 'lu', name: s.npcs.lu.name, why: `you gave my name to ${nameOf(s, 'fan', 'Steward Fan')}`, grudge: true, layer: 9, growth: 0.6 }); back(s, 0); } },
+    { id: 'silent', text: 'Say nothing', style: 'mercy', run: s => { say(s, 'He breaks the fourth finger. Then he lets you go. "Loyal," he says. "Loyal servants are rare. Rare things get used up." Lu Heng never knows what you did.'); if (hurt(s, 8, `Beaten by ${nameOf(s, 'fan', 'Steward Fan')}`)) return; remember(s, s.npcs.fan, 'kept silent', 5); bump(s, 'daoHeart', 4); back(s, 0); } },
   ],
 });
 
@@ -310,7 +313,7 @@ defineFoe({
 });
 defineFoe({
   id: 'guo', name: 'Guo Bing', kind: 'cultivator', power: 85, hp: 60, speed: 64, layer: 4, lethal: false, human: true, talk: 'plead',
-  trick: 'Kick grit from the stair into his face', deathCause: 'Beaten to death on the stairs',
+  trick: 'Kick grit from the stair into his face', deathCause: 'Beaten to death on the stairs', avenger: 'Guo Bing\'s elder brother from the inner peaks',
   hits: ['His palm hits your chest and the stairs come up to meet you.', 'He hits you without seeming to move.', 'He kicks your knee sideways. Something in it says no.'],
   misses: ['You get your arm up in time. Barely.', 'He feints. You do not fall for it, for once.'],
   end: (s, how) => {
@@ -354,3 +357,69 @@ defineFoe({
     back(s, 0);
   },
 });
+
+// ---------- the seven peaks (WORLD_BIBLE §7.2): each outer disciple is sent up one of them ----------
+const PEAK_NAME: Record<string, string> = { sword: 'Sword Peak', pill: 'Pill Peak', talisman: 'Talisman Peak', beast: 'Beast Peak', formation: 'Formation Peak', scripture: 'Scripture Peak' };
+export const peakName = (s: GameState) => (s.sect?.peak ? PEAK_NAME[s.sect.peak] : '');
+defineEvent({ id: 'cpPeaks', scene: 'cp.peaks', pool: 'sect:coldpine', weight: 8, once: true, cond: s => !servant(s) && !s.sect?.peak && s.t - (s.sect?.joinedT || 0) >= 6 });
+defineScene({
+  id: 'cp.peaks',
+  enter: s => say(s, 'A notice goes up in the outer court: the outer disciples of this year will be sent up the peaks. Six of the seven peaks take disciples; nobody goes up the seventh, where the ancestor sits, and nobody asks why. You are allowed to ask for one. You may not get it.', 'narr', 'peaks'),
+  choices: () => [
+    peakChoice('sword', 'Ask for the Sword Peak', 'Fighting. More fights. A sword art.'),
+    peakChoice('pill', 'Ask for the Pill Peak', 'Furnaces, pills, poison. Your monthly pill is never "short".'),
+    peakChoice('talisman', 'Ask for the Talisman Peak', 'Paper, cinnabar and patience. Talismans to tear in a fight.'),
+    peakChoice('beast', 'Ask for the Beast Peak', 'An egg, if you are lucky. Something to feed for the rest of your life.'),
+    peakChoice('formation', 'Ask for the Formation Peak', 'The peak\'s formations help those who sit inside them. Slow, quiet, safe.'),
+    peakChoice('scripture', 'Ask for the Scripture Peak', 'The library. Things nobody else on the mountain knows.'),
+  ],
+});
+function peakChoice(id: string, text: string, hint: string): ChoiceDef {
+  return { id, text, hint, style: 'plain', run: s => {
+    const wanted = id, got = check(s, (s.sect?.contribution || 0) / 2 + stat(s, 'luck'), 55) ? wanted : pick(s, ['pill', 'talisman', 'formation', 'scripture', 'sword', 'beast']);
+    s.sect!.peak = got;
+    say(s, got === wanted ? `You are sent up the ${PEAK_NAME[got]}.` : `You asked for the ${PEAK_NAME[wanted]}. You are sent up the ${PEAK_NAME[got]}. Nobody explains.`);
+    if (got === 'sword') giveArt(s, 'peakSword', 'The Sword Peak\'s instructor presses a slip to your forehead on the first day:');
+    if (got === 'beast') { s.flags.beastEgg = 0; say(s, 'They give you an egg the size of a fist, grey and warm. "Keep it against your skin," the keeper says. "If it hatches, it is yours. If not, we eat it."'); }
+    chronicle(s, `Was sent up the ${PEAK_NAME[got]} of the Cold Pine.`);
+    pass(s, 1); if (s.dead) return; back(s, 0);
+  } };
+}
+export const PEAK_ACTIONS: ChoiceDef[] = [
+  { id: 'peak-sword', style: 'force', text: 'Drill on the Sword Peak', show: s => s.sect?.peak === 'sword', run: s => {
+    say(s, pick(s, ['A thousand cuts at a post until your arms are lead. The instructor says "no" to each one.', 'Pairs drill on the edge of the cliff. Somebody always goes over. This month, not you.']));
+    s.char.martial = Math.min(100, s.char.martial + 3); s.sect!.contribution += 3;
+    pass(s, 1); if (s.dead) return;
+    if (lay(s) >= 1 && chance(s, 0.3)) { startFight(s, 'sparSenior', cultivatorStats(lay(s) + randInt(s, 0, 2))); return; }
+    back(s, 0.2);
+  } },
+  { id: 'peak-pill', style: 'observe', text: 'Tend the Pill Peak furnaces', show: s => s.sect?.peak === 'pill', run: s => {
+    say(s, pick(s, ['You feed nine furnaces at once and learn which one is lying to you.', 'A batch comes out perfect. The elder gives you one, as a lesson in what perfect tastes like.']));
+    takePill(s, 25, 4); s.flags.alchemy = (s.flags.alchemy || 0) + 2; s.sect!.contribution += 3;
+    pass(s, 1); if (s.dead) return; back(s, 0.25);
+  } },
+  { id: 'peak-talisman', style: 'observe', text: 'Draw talismans on the Talisman Peak (a month)', show: s => s.sect?.peak === 'talisman', run: s => {
+    pass(s, 1); if (s.dead) return;
+    if (check(s, stat(s, 'comprehension') + lay(s) * 2, 55)) {
+      const id = pick(s, ['fire', 'shield', 'escape', 'fire', 'shield']); s.char.talismans[id] = (s.char.talismans[id] || 0) + 1;
+      say(s, `Thirty sheets ruined. The thirty-first holds: a ${TALISMANS[id].name}. You may keep one in three.`);
+    } else say(s, 'A month of sheets, and every one of them is only paper with red ink on it.');
+    s.sect!.contribution += 2; back(s, 0.25);
+  } },
+  { id: 'peak-formation', style: 'observe', text: 'Help maintain the Formation Peak\'s formations', show: s => s.sect?.peak === 'formation', run: s => {
+    say(s, pick(s, ['You re-cut a groove in the stone that has worn shallow in four hundred years of rain. The air on the peak hums a note higher.', 'You walk the formation lines at night, carrying a lamp, looking for cracks. You find one. The elder nods.']));
+    s.sect!.contribution += 4; pass(s, 1); if (s.dead) return; back(s, 0.2);
+  } },
+  { id: 'peak-scripture', style: 'observe', text: 'Read in the Scripture Pavilion', show: s => s.sect?.peak === 'scripture', run: s => {
+    const books = [
+      { t: 'A treatise on the second step, mostly crossed out by later hands: "Above the core, a soul is born. Above the soul…" The rest is torn away.', k: 'cult.golden_core' },
+      { t: 'A record of the Grading Assembly five hundred years ago. Qianyu\'s line is the shortest on the page.', k: 'world.nation_tiers' },
+      { t: 'A manual called "On the Foundation" by an elder who reached it with three fires. He spends two pages on the fires and forty on regret.', k: 'cult.life_fires' },
+      { t: 'An old elder\'s diary: "The air was sweeter when I was young. My master said the same. His master said the same."', k: 'world.qi_thinning' },
+      { t: 'A list of the dead from the last opening of the valley in the west. It is a long list.', k: 'place.sunken_ruins' },
+    ];
+    const b = pick(s, books); say(s, b.t); learnHere(s, b.k, 'book', { itemId: `scripture:${b.k}` });
+    if (chance(s, 0.25)) bump(s, 'comprehension', 1);
+    pass(s, 1); if (s.dead) return; back(s, 0.2);
+  } },
+];

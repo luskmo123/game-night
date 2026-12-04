@@ -4,7 +4,9 @@ import { clone, say, chronicle, ageYears, type GameState, type Npc, type Sex, ty
 import { rand, pick } from './rng';
 import { withAction } from './knowledge';
 import { SURNAMES, MALE, FEMALE } from '../data/names';
-import { portraitOf } from '../data/portraits';
+import { faceFor, CLIMBERS } from '../data/portraits';
+import { ROLES } from '../data/roles';
+import { inTick } from './knowledge';
 
 export type Style = 'force' | 'ruthless' | 'mercy' | 'deceive' | 'bargain' | 'observe' | 'withdraw' | 'special' | 'plain';
 export const STYLE_ICON: Record<Style, string> = { force: '⚔', ruthless: '🗡', mercy: '🕊', deceive: '🎭', bargain: '💰', observe: '👁', withdraw: '🏃', special: '🔮', plain: '' };
@@ -13,7 +15,7 @@ export interface ChoiceDef {
   id: string;
   text: string | ((s: GameState) => string);
   style?: Style;
-  hint?: string;                                   // italic risk hint, only what the character would know
+  hint?: string | ((s: GameState) => string);      // italic risk hint, only what the character would know
   show?: (s: GameState) => boolean;                // hidden entirely when false
   req?: (s: GameState) => string | null;           // null = available, otherwise the locked hint
   run: (s: GameState, input?: string) => void;
@@ -40,7 +42,7 @@ export function choicesOf(s: GameState): ChoiceView[] {
   if (!sc) return [];
   return sc.choices(s).filter(c => !c.show || c.show(s)).map(c => {
     const locked = c.req ? c.req(s) : null;
-    return { id: c.id, text: typeof c.text === 'function' ? c.text(s) : c.text, style: c.style || 'plain', hint: c.hint, locked: locked || undefined };
+    return { id: c.id, text: typeof c.text === 'function' ? c.text(s) : c.text, style: c.style || 'plain', hint: typeof c.hint === 'function' ? c.hint(s) : c.hint, locked: locked || undefined };
   });
 }
 
@@ -60,7 +62,7 @@ export function act(state: GameState, choiceId: string, input?: string): GameSta
   const metBefore = new Set(Object.values(s.npcs).filter(n => n.met).map(n => n.id));
   withAction(`${s.scene.id}:${c.id}#${s.actions}`, () => c.run(s, input));
   // first meetings: the face of anyone who has a portrait
-  for (const n of Object.values(s.npcs)) if (n.met && !metBefore.has(n.id) && portraitOf(n.id)) say(s, n.name, 'portrait', portraitOf(n.id)!);
+  for (const n of Object.values(s.npcs)) if (n.met && !metBefore.has(n.id) && n.face) say(s, n.name, 'portrait', n.face);
   return s;
 }
 
@@ -92,6 +94,8 @@ export function addNpc(s: GameState, role: string, sex: Sex, ageYearsNow: number
     opinion: family ? 40 : 0, fear: 0, memories: [], trait, family,
     met: family, place: place || s.location, knows: {},
   };
+  const face = faceFor(n.id); if (face) n.face = face;
+  const climb = CLIMBERS[n.id]; if (climb) { n.layer = climb[0]; n.growth = climb[1]; }
   s.npcs[n.id] = n;
   return n;
 }
@@ -107,9 +111,37 @@ export function remember(s: GameState, n: Npc | undefined, text: string, opinion
 export function npcDies(s: GameState, n: Npc, cause: string, line?: string) {
   if (!n.alive) return;
   n.alive = false; n.deathT = s.t; n.deathCause = cause;
+  // a death inside your own action is one you saw or caused; a death while time passes, you hear about later
+  n.heard = !inTick() || !!line || n.family;
   if (line) say(s, line, 'death');
   if (n.family || n.opinion >= 40) chronicle(s, `${n.name} (${n.role}) died. ${cause}.`);
+  succeed(s, n);
 }
+/** Someone who held a post is dead: the post passes on. The dead keep their own record under a new key. */
+function succeed(s: GameState, n: Npc) {
+  const role = ROLES[n.id];
+  if (!role || s.npcs[n.id] !== n || s.world?.events?.includes('hollowBellFell') && n.place === 'hollowbell') return;
+  const k = Object.keys(s.npcs).filter(id => id.startsWith(`${n.id}~`)).length + 1;
+  const archive = `${n.id}~${k}`;
+  const post = n.id;
+  n.id = archive; s.npcs[archive] = n;
+  const taken = new Set(Object.values(s.npcs).map(x => x.name));
+  let next = role.successors[k - 1];
+  if (!next || taken.has(next.name)) {
+    const sex = rand(s) < 0.5 ? 'male' : 'female';
+    let name = makeName(s, sex);
+    for (let i = 0; i < 20 && taken.has(name); i++) name = makeName(s, sex);
+    next = { name, sex, age: 40, trait: n.trait, note: `The new ${role.title.replace(/^the /, '')}.` };
+  }
+  const heir: Npc = {
+    id: post, name: next.name, sex: next.sex, role: n.role, bornT: s.t - next.age * 12, lifespan: Math.max(next.age + 20, n.lifespan), alive: true,
+    opinion: 0, fear: 0, memories: [], trait: next.trait, family: false, met: false, place: n.place, knows: {},
+  };
+  s.npcs[post] = heir;
+  (s.flags.news ??= []).push({ post, dead: archive, note: next.note, place: n.place });
+}
+/** The living holder of a post, by name (for text). */
+export const nameOf = (s: GameState, id: string, fallback = '') => s.npcs[id]?.name || fallback;
 
 // ---------- death ----------
 export function die(s: GameState, cause: string, line?: string) {

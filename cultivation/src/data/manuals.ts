@@ -6,5 +6,9 @@ export const MANUALS: Record<string, Manual> = {
   furnaceBreath: { id: 'furnaceBreath', name: 'Furnace Breath', desc: 'A copper plate engraved with nine breaths. Each breath is meant to be taken beside a fire.', grade: 1.15, element: 'fire', sect: 'crimson' },
   bellSilence: { id: 'bellSilence', name: 'The Silence Between Two Bells', desc: 'There is no page. A monk says the words once, and you must remember them.', grade: 1, element: 'metal', sect: 'hollowbell' },
   silkThread: { id: 'silkThread', name: 'Silk-Thread Breathing', desc: 'A strip of black silk with characters woven in, not written. You breathe in thin threads, the way a spider pulls silk.', grade: 1.05, element: 'water', sect: 'blacksilk' },
+  hermitBreath: { id: 'hermitBreath', name: 'The old man\'s breathing', desc: 'No page. Nine nights of an old voice in the dark, and his hand on your back, pressing where the breath should go.', grade: 1.1 },
+  graveBreath: { id: 'graveBreath', name: 'Grave-Earth Breathing', desc: 'A jade slip from a grave. The words smell of wet earth. Breathe the way roots drink.', grade: 0.9, element: 'earth' },
+  clanBreath: { id: 'clanBreath', name: 'Ouyang Family Breathing, first page', desc: 'One page, copied by a servant\'s hand, with the family seal at the bottom like a warning.', grade: 0.9, element: 'water' },
+  marshBreath: { id: 'marshBreath', name: 'A marsh-stall breathing page', desc: 'Grey paper, cheap ink, a drawing of a sitting man with arrows. The stall-keeper swears it works. It mostly does.', grade: 0.7 },
   tornPage: { id: 'tornPage', name: 'A torn page', desc: 'Half a page from a dead man\'s pouch. Breathing, positions, and then the tear.', grade: 0.5 },
 };

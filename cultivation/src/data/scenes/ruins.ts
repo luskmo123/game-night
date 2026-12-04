@@ -1,7 +1,7 @@
 // THE SUNKEN ANCESTOR RUINS — halls under a valley floor that opens for two months every thirty years.
 // Only those below Foundation can pass the entrance. Every sect sends its young; seven in ten die.
 // The real danger is not the ruins. It is the other people in them, and the people waiting at the exit.
-import { defineScene, goto, check, bump, stat, hurt, type ChoiceDef } from '../../engine/core';
+import { defineScene, goto, check, bump, stat, hurt, type ChoiceDef, nameOf } from '../../engine/core';
 import { say, chronicle, type GameState } from '../../engine/state';
 import { pick, randInt, chance } from '../../engine/rng';
 import { pass } from '../../engine/time';
@@ -192,7 +192,7 @@ function finish(s: GameState) {
     s.sect!.contribution += r.herbs * 15;
     say(s, `You hand ${r.herbs} blood-moss to the hall. ${r.herbs * 15} merit.`);
     if (r.herbs >= 4) { c.pills.foundation = (c.pills.foundation || 0) + 1; say(s, 'An elder looks at the pile, then at you, for the first time. He takes a jade box from his sleeve and puts it in your hands. "The hall pays its debts," he says. "Try not to waste it."', 'warm'); learnHere(s, 'item.foundation_pill', 'trade', { npcId: 'coldpine:elder' }); chronicle(s, 'Earned a Foundation Pill from the Cold Pine hall with blood-moss from the ruins.'); }
-  } else if (r.herbs && sect === 'crimson') { s.sect!.debt = Math.max(0, s.sect!.debt - r.herbs * 25); say(s, `Old Mao takes the blood-moss and crosses out ${r.herbs * 25} taels.`); }
+  } else if (r.herbs && sect === 'crimson') { s.sect!.debt = Math.max(0, s.sect!.debt - r.herbs * 25); say(s, `${nameOf(s, 'mao', 'Old Mao')} takes the blood-moss and crosses out ${r.herbs * 25} taels.`); }
   else if (r.herbs) { for (let i = 0; i < r.herbs; i++) c.herbs.push({ name: 'blood-moss from the ruins', years: 300, value: 240 }); say(s, 'You keep the blood-moss wrapped in your shirt. Cultivators pay for it. Cultivators also kill for it.'); }
   after(s, sect ? `sect:${sect}` : s.location === 'county' ? 'village' : s.location, 0.1);
 }
@@ -217,7 +217,7 @@ defineFoe({
 });
 defineFoe({
   id: 'ruinsRival', name: 'the other disciple', kind: 'cultivator', power: 70, hp: 60, speed: 58, layer: 3, lethal: true, human: true, talk: 'plead', fleesAt: 0.15,
-  trick: 'Kick a skull at their face', deathCause: 'Killed by another disciple in the Sunken Ancestor Ruins',
+  trick: 'Kick a skull at their face', deathCause: 'Killed by another disciple in the Sunken Ancestor Ruins', avenger: 'a senior of their sect',
   hits: ['A palm, full of someone else\'s desperation, hits you in the chest.', 'They fight like someone who has already killed today.', 'A blade of qi opens your thigh.'],
   misses: ['You step back over a body and their strike misses.', 'They slip in someone\'s blood.'],
   end: (s, how, data) => {

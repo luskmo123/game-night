@@ -1,5 +1,5 @@
 // Home and hill events, written from what the character knows. Knowledge only comes from the choice taken.
-import { defineScene, check, bump, hurt, coins, living, remember, npcDies, stat, addNpc, makeName, meet, goto } from '../../engine/core';
+import { defineScene, check, bump, hurt, coins, living, remember, npcDies, stat, addNpc, makeName, meet, goto, nameOf } from '../../engine/core';
 import { say, chronicle, ageYears, npcAge, type GameState, type Npc } from '../../engine/state';
 import { pick, randInt, chance } from '../../engine/rng';
 import { pass, pronoun } from '../../engine/time';
@@ -208,7 +208,7 @@ defineScene({
 defineEvent({ id: 'teacher', scene: 'ev.teacher', pool: 'village', weight: 2, once: true, cond: s => !!s.npcs.teacher?.alive && s.npcs.teacher.place === s.location });
 defineScene({
   id: 'ev.teacher',
-  enter: s => { meet(s.npcs.teacher); say(s, 'Teacher Cen catches you staring at the stars from the schoolhouse steps. He is drunk, which is rare. "Don\'t look up too long," he says. "The sky looks back. My grandfather said that. His grandfather said it."'); },
+  enter: s => { meet(s.npcs.teacher); say(s, `${nameOf(s, 'teacher', 'Teacher Cen')} catches you staring at the stars from the schoolhouse steps. He is drunk, which is rare. "Don\'t look up too long," he says. "The sky looks back. My grandfather said that. His grandfather said it."`); },
   choices: () => [
     { id: 'ask', text: 'Ask what it means', style: 'observe', run: s => {
       say(s, '"Means?" He laughs. "It means old men were afraid of something. Look at the star that never moves. Everything else turns around it. Why does a star not move?" He falls asleep on the steps before you can answer.');
@@ -479,7 +479,7 @@ defineScene({
 const playerSpeedLike = (s: GameState) => s.char.martial * 0.3 + layerOf(s) * 6 + 20;
 defineFoe({
   id: 'rogue', name: 'the man in the grey robe', kind: 'cultivator', power: 65, hp: 50, speed: 58, layer: 2, lethal: true, human: true, talk: 'plead', fleesAt: 0.2,
-  trick: 'Throw the dust of the road in his face', deathCause: 'Killed on the road for whatever was in a sleeve',
+  trick: 'Throw the dust of the road in his face', deathCause: 'Killed on the road for whatever was in a sleeve', avenger: 'his sworn brother, the one he called Fourth Brother',
   hits: ['He flicks two fingers and something cuts you from shoulder to hip.', 'His palm lands on your chest and the cold inside you goes out like a lamp.', 'He hits you once, almost lazily, and you hear your arm break.'],
   misses: ['You throw yourself sideways and it misses.', 'He is slower than he looks. Not by much.'],
   end: (s, how) => {

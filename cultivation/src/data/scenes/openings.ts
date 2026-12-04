@@ -1,5 +1,5 @@
 // The first scene of a life depends on the family (KNOWLEDGE §11): no fixed opening, many directions.
-import { defineScene, goto, check, bump, hurt, coins, remember, stat, npc, meet } from '../../engine/core';
+import { defineScene, goto, check, bump, hurt, coins, remember, stat, npc, meet, nameOf } from '../../engine/core';
 import { say, chronicle, type GameState } from '../../engine/state';
 import { chance, randInt } from '../../engine/rng';
 import { pass } from '../../engine/time';
@@ -170,7 +170,7 @@ defineScene({
     { id: 'copy', text: 'Walk to Qingli and offer to copy letters at the market', style: 'plain', run: s => {
       say(s, 'You set up on an upturned crate with your father\'s brush. By the end of the month you have written eleven letters home for men who cannot write, and learned more about Qingli than in twelve years.');
       pass(s, 1); if (s.dead) return; coins(s, 12); s.char.learning += 3; learnHere(s, 'place.qingli', 'observation');
-      learnHere(s, 'people.boxer', 'observation'); say(s, 'In the next stall, a man with forearms like roof beams breaks bricks for coin. People call him Iron Arm Gao.');
+      learnHere(s, 'people.boxer', 'observation'); say(s, `In the next stall, a man with forearms like roof beams breaks bricks for coin. People call him ${nameOf(s, 'boxer', 'Iron Arm Gao')}.`);
       toHome(s);
     } },
   ],

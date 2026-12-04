@@ -1,8 +1,8 @@
 // BLACK MARSH MARKET — a town on stilts in a grey marsh, for those without a sect. No law inside the gate
 // except that you do not fight inside the gate. Outside the gate, everything is allowed, and people wait there.
 // Tone: Mortal's Journey caution. Everything can be bought. Nothing you buy is safe to carry home.
-import { defineScene, goto, check, stat, type ChoiceDef } from '../../engine/core';
-import { say, chronicle, type GameState } from '../../engine/state';
+import { defineScene, goto, check, stat, coins, type ChoiceDef } from '../../engine/core';
+import { say, chronicle, ageYears, type GameState } from '../../engine/state';
 import { pick, randInt, chance } from '../../engine/rng';
 import { pass } from '../../engine/time';
 import { defineEvent } from '../../engine/events';
@@ -11,6 +11,7 @@ import { learnHere, knows, isConfirmed } from '../../engine/knowledge';
 import { ruinsOpen } from '../../engine/world';
 import { startFight, defineFoe, cultivatorStats, art } from '../../engine/combat';
 import { PILLS } from '../pills';
+import { TALISMANS } from '../talismans';
 import { ARTS } from '../arts';
 import { after, home } from './flow';
 import { breathActions } from './walls';
@@ -21,7 +22,7 @@ const st = (s: GameState) => stonesWord(s);
 
 /** Going to the market from wherever you live (not from inside a sect: that is a trip, see bm.trip). */
 export const marshTravel: ChoiceDef = {
-  id: 'marsh', text: 'Go to Black Marsh Market', style: 'withdraw', show: s => knows(s, 'place.black_marsh') && layerOf(s) >= 1 && !s.sect,
+  id: 'marsh', text: 'Go to Black Marsh Market', style: 'withdraw', show: s => knows(s, 'place.black_marsh') && ageYears(s) >= 14 && !s.sect,
   hint: 'Ten days through the reeds. No sect, no law.', run: s => {
     say(s, 'Ten days through reed country, then a town on black stilts over grey water, with one gate. A sign over it says only: NOT INSIDE.', 'narr', 'blackmarsh');
     pass(s, 1); if (s.dead) return;
@@ -63,6 +64,9 @@ defineScene({
         if (chance(s, 0.1)) { say(s, 'When you come out, your bundle has been gone through. The landlord shrugs. "Marsh."'); s.char.coins = Math.floor(s.char.coins / 2); }
         back(s, 0.35);
       } },
+    { id: 'vein', style: 'bargain', text: s => `Lease a thin spirit vein for good (40 ${st(s)})`, show: s => !s.flags.rentedVein && s.char.realm !== 'qi' && s.char.realm !== 'mortal',
+      req: s => s.char.stones < 40 ? 'Requires: 40' : null, hint: 'Enough air to fold a foundation into something smaller. The landlord will want more, later.',
+      run: s => { s.char.stones -= 40; s.flags.rentedVein = true; say(s, 'A cave in the bank above a vein thin as a hair, but a vein. The landlord gives you a key, and keeps one.'); back(s, 0); } },
     ...breathActions(['You breathe on a stilt-house porch above grey water. The air is a little richer here than in any town.', 'You breathe in a rented corner. Through the wall, two people are counting stones.'], 'Three months. The air is thin, but less thin than a village.'),
     { id: 'listen', style: 'observe', text: 'Drink at the stilt-house and listen', run: s => {
       const lines = [
@@ -118,6 +122,16 @@ defineScene({
     buy('vein', 25, 'A pill "for the wall"'),
     buy('purge', 40, 'A white pill that "washes the ash out"'),
     buyArt('ironHide', 30), buyArt('hiddenBreath', 60),
+    { id: 'page', style: 'bargain', text: 'A grey breathing page (120 copper)', show: s => !s.char.manual, req: s => s.char.coins < 120 ? 'Requires: 120 copper' : null,
+      hint: 'Mortals buy them. Mortals mostly waste them.', run: s => {
+        coins(s, -120);
+        if (s.char.roots.kind === 'none') { say(s, 'You breathe the way the arrows go for a month. Nothing comes. The stall-keeper shrugs when you come back. "It works," he says. "Not for you."'); goto(s, 'bm.shop'); return; }
+        s.char.manual = 'marshBreath'; say(s, 'On the fourth night, something cold follows your breath in.', 'warm'); learnHere(s, 'world.cultivators', 'book', { itemId: 'marsh-page' }); chronicle(s, 'Bought a breathing page at Black Marsh Market.'); goto(s, 'bm.shop');
+      } },
+    buyTalisman('fire', 10), buyTalisman('shield', 12), buyTalisman('escape', 28),
+    { id: 'egg', style: 'bargain', text: 'A grey egg, warm, "a hawk, the seller swears" (50)', show: s => !s.char.beast && typeof s.flags.beastEgg !== 'number' && layerOf(s) >= 1,
+      req: s => s.char.stones < 50 ? 'Requires: 50' : null, hint: 'Keep it against your skin. If it hatches, it is yours.',
+      run: s => { s.char.stones -= 50; s.flags.beastEgg = 0; if (chance(s, 0.4)) s.flags.eggDud = true; say(s, 'The seller wraps it in straw and will not meet your eyes.'); goto(s, 'bm.shop'); } },
     { id: 'token', style: 'bargain', text: 'A bronze token: "for the valley in the west" (15)', show: s => ruinsOpen(s) && s.char.realm === 'qi' && s.flags.ruinsToken !== s.flags.ruinsOpenings,
       req: s => s.char.stones < 15 ? 'Requires: 15' : null, hint: 'Entry to the ruins. Seven in ten die.',
       run: s => { s.char.stones -= 15; s.flags.ruinsToken = s.flags.ruinsOpenings; say(s, 'The token is warm and has a number on it that is not yours. Its owner, the seller says, "will not be needing it".'); learnHere(s, 'place.sunken_ruins', 'trade', { npcId: 'marsh:token' }); goto(s, 'bm.shop'); } },
@@ -129,6 +143,17 @@ function buy(id: string, price: number, unknown: string): ChoiceDef {
     id: `buy-${id}`, style: 'bargain', text: s => `${isConfirmed(s, PILLS[id].know) ? PILLS[id].name : unknown} (${price})`,
     req: s => s.char.stones < price ? `Requires: ${price}` : null,
     run: s => { s.char.stones -= price; s.char.pills[id] = (s.char.pills[id] || 0) + 1; say(s, `You pay ${price}. The stall-keeper wraps it in old paper and watches you put it away.`); learnHere(s, PILLS[id].know, 'trade', { npcId: 'marsh:stall' }); goto(s, 'bm.shop'); },
+  };
+}
+function buyTalisman(id: string, price: number): ChoiceDef {
+  return {
+    id: `tal-${id}`, style: 'bargain', text: `A ${TALISMANS[id].name} (${price})`, show: s => layerOf(s) >= 1,
+    req: s => s.char.stones < price ? `Requires: ${price}` : null, hint: 'Some of the paper in this market is only paper.',
+    run: s => {
+      s.char.stones -= price; s.char.talismans[id] = (s.char.talismans[id] || 0) + 1;
+      if (chance(s, 0.25)) { const f = (s.flags.fakeTal ??= {}); f[id] = (f[id] || 0) + 1; }
+      say(s, 'Red characters on yellow paper. It looks like every other one on the stall.'); goto(s, 'bm.shop');
+    },
   };
 }
 function buyArt(id: string, price: number): ChoiceDef {
@@ -245,7 +270,7 @@ defineFoe({
 });
 defineFoe({
   id: 'marshBandit', name: 'the men in the reeds', kind: 'cultivator', power: 60, hp: 55, speed: 52, layer: 2, lethal: true, human: true, talk: 'plead', fleesAt: 0.25,
-  trick: 'Kick marsh water into their eyes', deathCause: 'Killed in the reeds of Black Marsh',
+  trick: 'Kick marsh water into their eyes', deathCause: 'Killed in the reeds of Black Marsh', avenger: 'the rest of their crew',
   hits: ['A blade made of water cuts you along the ribs.', 'They hit you from two sides at once.', 'Something cold goes into your shoulder and stays there.'],
   misses: ['You slip in the mud and their strike passes over you.', 'The reeds take the blow meant for you.'],
   end: (s, how) => {
@@ -258,7 +283,7 @@ defineFoe({
 });
 defineFoe({
   id: 'gateAmbush', name: 'the people in the reeds', kind: 'cultivator', power: 80, hp: 70, speed: 64, layer: 4, lethal: true, human: true, talk: 'plead', fleesAt: 0.2,
-  trick: 'Throw what you bought into the water and run the other way', deathCause: 'Killed ten steps outside the Black Marsh gate',
+  trick: 'Throw what you bought into the water and run the other way', deathCause: 'Killed ten steps outside the Black Marsh gate', avenger: 'the one who paid them',
   hits: ['Something thin goes around your throat from behind.', 'Two of them hit you together, and the causeway comes up.', 'A blade of grey light opens your arm.'],
   misses: ['You duck under the wire.', 'You step back off the causeway and their blow hits planks.'],
   end: (s, how) => {

@@ -1,7 +1,7 @@
 // THE BLACK SILK GATE — a trading house in Riverfork with very quiet servants and a very deep cellar.
 // Tone: polite commerce on top, honest cruelty underneath. Nobody here pretends to be good, which makes
 // it the only place where promises are kept. Poison, puppets, "gifts" delivered to people who owe.
-import { defineScene, goto, check, bump, hurt, coins, remember, npcDies, stat, living } from '../../engine/core';
+import { defineScene, goto, check, bump, hurt, coins, remember, npcDies, stat, living, nameOf } from '../../engine/core';
 import { say, chronicle, type GameState } from '../../engine/state';
 import { pick, randInt } from '../../engine/rng';
 import { pass } from '../../engine/time';
@@ -9,6 +9,7 @@ import { defineEvent } from '../../engine/events';
 import { learnHere, disproveHere, knows, knowsTerm, isConfirmed } from '../../engine/knowledge';
 import { joinSect, person, cultivateAction, giveManual, desertAction } from './sect-common';
 import { after } from './flow';
+import { SILK_TRADE_ACTIONS } from './divisions';
 import { ruinsSectActions } from './ruins';
 import { marshTrip } from './blackmarsh';
 import { giveArt } from './foundation';
@@ -39,7 +40,7 @@ defineScene({
     if (s.char.roots.kind !== 'none') giveManual(s, 'silkThread', 'In the second month she gives you a strip of black silk with characters woven into it.');
     else say(s, '"Nothing inside you," she says, touching your wrist. "Good. You will be a taster. Tasters with nothing inside them live longer. Usually."');
   },
-  choices: () => [{ id: 'begin', text: 'Bow to Madam Gu', run: s => { pass(s, 1); if (s.dead) return; goto(s, 'sect.blacksilk'); } }],
+  choices: () => [{ id: 'begin', text: s => `Bow to ${nameOf(s, 'gu', 'Madam Gu')}`, run: s => { pass(s, 1); if (s.dead) return; goto(s, 'sect.blacksilk'); } }],
 });
 
 defineScene({
@@ -53,7 +54,7 @@ defineScene({
       const roll = randInt(s, 0, 20) + resist(s) + (stat(s, 'constitution') - 50) / 10;
       if (roll < 4) { say(s, 'The third cup tastes of nothing at all. You wake on the floor four hours later, in your own vomit. Lin Que is holding your head. "Nothing is the worst taste," he says. "Remember nothing."'); if (hurt(s, 18, 'Poisoned at the tasting table')) return; }
       else if (roll < 12) { say(s, 'Bitter almond. Grave moss. A sweetness that makes your tongue go numb. You name them all, slowly. Your gums bleed for a week.'); if (hurt(s, 6, 'Poisoned at the tasting table')) return; }
-      else say(s, 'You name every cup before it reaches your lips. Madam Gu nods once. That is all the praise anyone ever gets.');
+      else say(s, `You name every cup before it reaches your lips. ${nameOf(s, 'gu', 'Madam Gu')} nods once. That is all the praise anyone ever gets.`);
       s.flags.poisonResist = resist(s) + 1; s.sect!.contribution += 4;
       learnHere(s, 'danger.poison', 'experience'); pass(s, 1); back(s, 0.3);
     } },
@@ -62,7 +63,7 @@ defineScene({
       say(s, pick(s, ['Names, debts, dates. Beside some names, a small black thread is sewn into the page. You notice that the black-thread names never appear again.', 'A whole page for a county magistrate: every bribe, every mistress, every son. The house doesn\'t want his money. It wants him.']));
       s.char.learning += 2; s.sect!.contribution += 3; seeTheTruth(s); pass(s, 1); back(s, 0.25);
     } },
-    { id: 'nine', text: 'Watch Uncle Nine work in his room', style: 'observe', hint: 'He doesn\'t mind you watching. That is what is frightening.', run: s => {
+    { id: 'nine', text: s => `Watch ${nameOf(s, 'nine', 'Uncle Nine')} work in his room`, style: 'observe', hint: 'He doesn\'t mind you watching. That is what is frightening.', run: s => {
       say(s, pick(s, [`${s.npcs.nine.name} is sewing a face. It is a very good face. It was somebody's.`, `${s.npcs.nine.name} pulls one thread and a figure in the corner stands up, walks three steps, and pours tea. Its eyes are glass. Its hands are not.`]));
       remember(s, s.npcs.nine, 'watched', 3); seeTheTruth(s); bump(s, 'sense', 1); pass(s, 1); back(s, 0.25);
     } },
@@ -92,6 +93,7 @@ defineScene({
         say(s, `${s.npcs.gu.name} gives it to you at once, and pours you tea. "When it works," she says, "you will do one thing for me. I will tell you what, when it is time." She does not ask whether you agree. She does not need to.`);
         learnHere(s, 'item.foundation_pill', 'trade', { npcId: 'gu' }); back(s, 0);
       } },
+    ...SILK_TRADE_ACTIONS,
     ...ruinsSectActions('blacksilk', '', () => {}),
     marshTrip,
     { id: 'rest', text: 'Rest', show: s => s.char.health < s.char.maxHealth * 0.7, run: s => { say(s, 'A servant brings broth. You smell it for a long time before you drink it.'); s.char.health = Math.min(s.char.maxHealth, s.char.health + 6); pass(s, 1); back(s, 0.1); } },
@@ -110,7 +112,7 @@ defineScene({
       s.char.karma += 4; s.sect!.contribution += 15; coins(s, 20); seeTheTruth(s); chronicle(s, 'Delivered a box of tea to a merchant on Willow Street, and waited until he finished the cup.'); back(s, 0);
     } },
     { id: 'warn', text: 'Deliver it, but knock the cup out of his hand', style: 'mercy', hint: 'Every price is paid.', run: s => {
-      say(s, 'The cup shatters. The merchant stares at you. You run. Two days later he is found in the river anyway, and Madam Gu is waiting for you at the top of the cellar stair.');
+      say(s, `The cup shatters. The merchant stares at you. You run. Two days later he is found in the river anyway, and ${nameOf(s, 'gu', 'Madam Gu')} is waiting for you at the top of the cellar stair.`);
       seeTheTruth(s); goto(s, 'bs.price');
     } },
     { id: 'spill', text: '"Trip" on the way and lose the tea in the river', style: 'deceive', run: s => {
@@ -124,8 +126,8 @@ defineScene({
   id: 'bs.price',
   enter: s => say(s, `"You broke the only rule," ${s.npcs.gu.name} says kindly. "So you will pay. The price is a finger, or a friend. Choose." Lin Que is standing behind her, very still.`),
   choices: () => [
-    { id: 'finger', text: 'Hold out your hand', style: 'force', run: s => { say(s, 'Uncle Nine does it, quickly, cleanly, and gives you something for the pain. Madam Gu nods. "Paid," she says, and means it. Nobody mentions it again, ever.'); if (hurt(s, 10, 'The price of the Black Silk house')) return; s.char.items.push('A missing little finger'); chronicle(s, 'Paid a finger to the Black Silk house.'); remember(s, s.npcs.gu, 'paid the price', 10); back(s, 0); } },
-    { id: 'friend', text: 'Look at Lin Que', style: 'ruthless', run: s => { say(s, 'Lin Que looks back at you. He does not run. He holds out his own hand. Uncle Nine takes two fingers from it, because a friend\'s price is double. Lin Que never speaks to you again. He also never lies about why.'); remember(s, s.npcs.linque, 'gave me up', -70, 6); chronicle(s, 'Let Lin Que pay the Black Silk price.'); back(s, 0); } },
+    { id: 'finger', text: 'Hold out your hand', style: 'force', run: s => { say(s, `${nameOf(s, 'nine', 'Uncle Nine')} does it, quickly, cleanly, and gives you something for the pain. ${nameOf(s, 'gu', 'Madam Gu')} nods. "Paid," she says, and means it. Nobody mentions it again, ever.`); if (hurt(s, 10, 'The price of the Black Silk house')) return; s.char.items.push('A missing little finger'); chronicle(s, 'Paid a finger to the Black Silk house.'); remember(s, s.npcs.gu, 'paid the price', 10); back(s, 0); } },
+    { id: 'friend', text: 'Look at Lin Que', style: 'ruthless', run: s => { say(s, `Lin Que looks back at you. He does not run. He holds out his own hand. ${nameOf(s, 'nine', 'Uncle Nine')} takes two fingers from it, because a friend\'s price is double. Lin Que never speaks to you again. He also never lies about why.`); remember(s, s.npcs.linque, 'gave me up', -70, 6); chronicle(s, 'Let Lin Que pay the Black Silk price.'); back(s, 0); } },
     { id: 'run', text: 'Run for the stair', style: 'withdraw', run: s => { say(s, 'There are threads across the stair. You don\'t see them until they are around your ankles.'); if (hurt(s, 30, 'Caught on the Black Silk threads')) return; s.char.items.push('A missing little finger'); say(s, 'They take the finger anyway, and one more for running.'); back(s, 0); } },
   ],
 });
@@ -137,11 +139,11 @@ defineScene({
   choices: () => [
     { id: 'truth', text: 'Watch Lin Que for a month and find the truth', style: 'observe', run: s => {
       pass(s, 1); if (s.dead) return;
-      if (check(s, stat(s, 'sense') + s.char.learning / 3, 55)) { say(s, 'He is not selling tea. He is sending money to a sister in a fishing village, against the rules. You tell Madam Gu exactly that. "Truth," she says. "Good." Lin Que pays a small price. He knows who told the truth. He thanks you for it.'); remember(s, s.npcs.linque, 'told the truth about me', 40, 5); }
-      else { say(s, 'You find nothing. Madam Gu takes "nothing" as an answer and charges you for the month.'); s.sect!.contribution = Math.max(0, s.sect!.contribution - 10); }
+      if (check(s, stat(s, 'sense') + s.char.learning / 3, 55)) { say(s, `He is not selling tea. He is sending money to a sister in a fishing village, against the rules. You tell ${nameOf(s, 'gu', 'Madam Gu')} exactly that. "Truth," she says. "Good." Lin Que pays a small price. He knows who told the truth. He thanks you for it.`); remember(s, s.npcs.linque, 'told the truth about me', 40, 5); }
+      else { say(s, `You find nothing. ${nameOf(s, 'gu', 'Madam Gu')} takes "nothing" as an answer and charges you for the month.`); s.sect!.contribution = Math.max(0, s.sect!.contribution - 10); }
       back(s, 0);
     } },
-    { id: 'cup', text: 'Bring her his cup', style: 'ruthless', run: s => { say(s, 'He drinks. He looks at you over the rim. "I see," he says, and finishes it anyway, because the price is already paid. Madam Gu gives you his room.'); npcDies(s, s.npcs.linque, 'Poisoned in the Black Silk house'); s.char.karma += 6; s.sect!.contribution += 40; chronicle(s, 'Poisoned Lin Que for Madam Gu.'); back(s, 0); } },
+    { id: 'cup', text: 'Bring her his cup', style: 'ruthless', run: s => { say(s, `He drinks. He looks at you over the rim. "I see," he says, and finishes it anyway, because the price is already paid. ${nameOf(s, 'gu', 'Madam Gu')} gives you his room.`); npcDies(s, s.npcs.linque, 'Poisoned in the Black Silk house'); s.char.karma += 6; s.sect!.contribution += 40; chronicle(s, `Poisoned Lin Que for ${nameOf(s, 'gu', 'Madam Gu')}.`); back(s, 0); } },
     { id: 'warn', text: 'Warn Lin Que', style: 'mercy', run: s => { say(s, `Lin Que listens. "You know she'll know you told me," he says. "Yes," you say. He nods. Then he goes to ${s.npcs.gu.name} himself, tells her everything, and pays his own price. Afterwards he would die for you, and says so, plainly, once.`); remember(s, s.npcs.linque, 'warned me', 60, 6); remember(s, s.npcs.gu, 'warned him', -10); back(s, 0); } },
   ],
 });
@@ -153,7 +155,7 @@ defineScene({
   choices: () => [
     { id: 'jar', text: 'Fetch the jar and don\'t look again', style: 'withdraw', run: s => { say(s, 'You fetch the jar. Your hands don\'t shake until you are back upstairs.', 'narr', 'cellar'); seeTheTruth(s); back(s, 0); } },
     { id: 'touch', text: 'Touch the merchant\'s hand', style: 'observe', run: s => { say(s, 'It is cool and soft and there are threads under the skin, thin as hair, running up the arm to somewhere you cannot see. The fingers close, very slowly, around yours. Then open again.'); seeTheTruth(s); bump(s, 'sense', 2); bump(s, 'daoHeart', 2); back(s, 0); } },
-    { id: 'ask', text: 'Ask Uncle Nine who they were', style: 'observe', run: s => { say(s, `"Customers," ${s.npcs.nine.name} says. It is the first word he has ever said to you.`); remember(s, s.npcs.nine, 'asked me', 5); seeTheTruth(s); back(s, 0); } },
+    { id: 'ask', text: s => `Ask ${nameOf(s, 'nine', 'Uncle Nine')} who they were`, style: 'observe', run: s => { say(s, `"Customers," ${s.npcs.nine.name} says. It is the first word he has ever said to you.`); remember(s, s.npcs.nine, 'asked me', 5); seeTheTruth(s); back(s, 0); } },
   ],
 });
 
@@ -169,12 +171,12 @@ defineScene({
     { id: 'do', style: 'ruthless', text: 'Take the packet', hint: 'Every price is paid.', run: s => {
       s.flags.guPaid = (s.flags.guPaid || 0) + 1; s.char.karma += 2;
       say(s, 'The Willow House. A small girl in a yellow coat, swinging her feet. Her cup is on the edge of the table. You walk past. That is all it takes. You do not look back. Two days later the captain pays the house everything he owns.', 'death', 'willow');
-      chronicle(s, 'Paid Madam Gu\'s price: a girl at the Willow House.'); remember(s, s.npcs.gu, 'paid the price', 15);
+      chronicle(s, `Paid ${nameOf(s, 'gu', 'Madam Gu')}\'s price: a girl at the Willow House.`); remember(s, s.npcs.gu, 'paid the price', 15);
       learnHere(s, 'sect.blacksilk_devils', 'experience'); pass(s, 1); if (s.dead) return; back(s, 0);
     } },
     { id: 'swap', style: 'deceive', text: 'Take the packet, and pour it into the river instead', hint: 'The house notices everything. Almost.', run: s => {
       s.flags.guPaid = (s.flags.guPaid || 0) + 1;
-      if (check(s, stat(s, 'sense') + stat(s, 'luck') / 2, 68)) { say(s, 'You pour it into the river from the east bridge. A week later the captain pays the house anyway, out of fear. Madam Gu nods to you in the corridor. You think she believes it. You think.'); bump(s, 'daoHeart', 3); }
+      if (check(s, stat(s, 'sense') + stat(s, 'luck') / 2, 68)) { say(s, `You pour it into the river from the east bridge. A week later the captain pays the house anyway, out of fear. ${nameOf(s, 'gu', 'Madam Gu')} nods to you in the corridor. You think she believes it. You think.`); bump(s, 'daoHeart', 3); }
       else { say(s, `${s.npcs.gu.name} is waiting in your room when you come back. "The girl is still drinking tea," she says, not angry. "So the price is still owed. A finger or a friend. Choose."`); goto(s, 'bs.price'); return; }
       pass(s, 1); if (s.dead) return; back(s, 0);
     } },
@@ -187,11 +189,11 @@ defineScene({
     { id: 'finger', style: 'force', text: 'Put your hand on the table', run: s => {
       say(s, 'She does it herself, with a silk-cutting knife, quickly and well. She bandages it too. "There," she says. "Paid. You are clean again." She means it.', 'death');
       s.char.martial = Math.max(0, s.char.martial - 8); s.char.health = Math.max(1, s.char.health - 10); s.char.injuredMonths = Math.max(s.char.injuredMonths, 3);
-      s.char.items.push('Nine fingers'); chronicle(s, 'Paid Madam Gu with a finger.'); back(s, 0);
+      s.char.items.push('Nine fingers'); chronicle(s, `Paid ${nameOf(s, 'gu', 'Madam Gu')} with a finger.`); back(s, 0);
     } },
     { id: 'friend', style: 'ruthless', text: s => s.npcs.linque?.alive ? `Say Lin Que's name` : 'Say the name of someone else in the house', run: s => {
       const l = s.npcs.linque;
-      if (l?.alive) { say(s, `${s.npcs.gu.name} nods. That night ${l.name} does not come to dinner. The next morning his mat is rolled up. He never lied to you once.`, 'death'); npcDies(s, l, 'A price paid to the Black Silk house'); chronicle(s, `Paid Madam Gu's price with ${l.name}.`); s.char.karma += 2; }
+      if (l?.alive) { say(s, `${s.npcs.gu.name} nods. That night ${l.name} does not come to dinner. The next morning his mat is rolled up. He never lied to you once.`, 'death'); npcDies(s, l, 'A price paid to the Black Silk house'); chronicle(s, `Paid ${nameOf(s, 'gu', 'Madam Gu')}'s price with ${l.name}.`); s.char.karma += 2; }
       else say(s, 'She nods. Somebody in the house will not come to dinner. You never find out who. That is somehow worse.');
       back(s, 0);
     } },
@@ -207,18 +209,18 @@ defineScene({
     { id: 'wait', style: 'observe', text: 'Wait for the bodyguard to sleep', hint: 'Takes a month. He might never sleep.', run: s => {
       pass(s, 1); if (s.dead) return;
       if (check(s, stat(s, 'sense') + (s.flags.poisonResist || 0) * 2, 60)) { say(s, 'On the twenty-sixth night he drinks. On the twenty-seventh he sleeps. The salt merchant pays the house in full the next morning, with his hands shaking.'); coins(s, 15); s.sect!.contribution += 10; }
-      else { say(s, 'He never sleeps. On the thirtieth night he comes and sits beside you in your hiding place. "Go home," he says. "Tell her I said no." You go home. Madam Gu adds it to your price.'); s.flags.guFavour = (s.flags.guFavour || 0) + 1; }
+      else { say(s, `He never sleeps. On the thirtieth night he comes and sits beside you in your hiding place. "Go home," he says. "Tell her I said no." You go home. ${nameOf(s, 'gu', 'Madam Gu')} adds it to your price.`); s.flags.guFavour = (s.flags.guFavour || 0) + 1; }
       back(s, 0);
     } },
   ],
 });
 defineFoe({
   id: 'bodyguard', name: 'the scarred bodyguard', kind: 'mortal', power: 52, hp: 55, speed: 48, lethal: true, human: true, fleesAt: 0.15,
-  trick: 'Throw the tea in his eyes, cup and all', deathCause: 'Killed by a salt merchant\'s bodyguard',
+  trick: 'Throw the tea in his eyes, cup and all', deathCause: 'Killed by a salt merchant\'s bodyguard', avenger: "the bodyguard's son",
   hits: ['His fist breaks something in your face.', 'He hits like a man who has been paid to.', 'An elbow to the throat. You cannot breathe for a long moment.'],
   misses: ['You get out of the way.', 'His fist splinters the doorframe beside your head.'],
   end: (s, how) => {
-    if (how === 'fled') { say(s, 'You run. Madam Gu hears about it before you get back. "A finger or a friend," she says, "or a better result next time." She lets you choose next time.'); s.flags.guFavour = (s.flags.guFavour || 0) + 1; back(s, 0); return; }
+    if (how === 'fled') { say(s, `You run. ${nameOf(s, 'gu', 'Madam Gu')} hears about it before you get back. "A finger or a friend," she says, "or a better result next time." She lets you choose next time.`); s.flags.guFavour = (s.flags.guFavour || 0) + 1; back(s, 0); return; }
     if (how === 'killed') chronicle(s, 'Killed a salt merchant\'s bodyguard for the Black Silk house.');
     say(s, how === 'spared' ? 'You leave him breathing. The salt merchant pays the house the next morning anyway. The bodyguard leaves Riverfork. You hope.' : 'The salt merchant pays the house in full the next morning.');
     coins(s, how === 'robbed' ? 25 : 15); s.sect!.contribution += 15; back(s, 0);
@@ -234,27 +236,27 @@ defineScene({
     { id: 'do', style: 'ruthless', text: 'Go to the river', hint: 'He is old. He is also not a fool.', run: s => { s.flags.guBigFavour = 'paying'; startFight(s, 'ledgerKeeper', { ...foundationStats(1, 2), npcId: 'mao' }); } },
     { id: 'refuse', style: 'mercy', text: '"No."', hint: 'Every price is paid.', run: s => {
       s.flags.guBigFavour = 'refused';
-      say(s, `${s.npcs.gu.name} nods slowly, as if you had confirmed something. "Then you are a lesson," she says. Behind you, very quietly, Uncle Nine's door opens, and something that used to be a person walks out of it on silk threads.`, 'death');
+      say(s, `${s.npcs.gu.name} nods slowly, as if you had confirmed something. "Then you are a lesson," she says. Behind you, very quietly, ${nameOf(s, 'nine', 'Uncle Nine')}'s door opens, and something that used to be a person walks out of it on silk threads.`, 'death');
       startFight(s, 'puppet', foundationStats(0, 2));
     } },
   ],
 });
 defineFoe({
   id: 'ledgerKeeper', name: 'the old ledger-keeper', kind: 'cultivator', power: 300, hp: 190, speed: 150, layer: 17, lethal: true, human: true, talk: 'plead',
-  trick: 'Knock his inkstone into the river', deathCause: 'Killed on the riverbank by an old man with ink-black fingernails',
+  trick: 'Knock his inkstone into the river', deathCause: 'Killed on the riverbank by an old man with ink-black fingernails', avenger: 'the Crimson Furnace',
   hits: ['He flicks ink off his brush. Each drop goes through you like a nail.', 'His black fingernail touches your chest, and your fires gutter.', 'He moves exactly as fast as he needs to, and no faster.'],
   misses: ['You get the river between you.', 'He is old, and for one moment it shows.'],
   end: (s, how) => {
-    if (how === 'killed' || how === 'won') { s.flags.guBigFavour = 'paid'; s.char.karma += 2; chronicle(s, 'Paid Madam Gu\'s price: the Crimson Furnace\'s ledger-keeper, on the riverbank.'); say(s, 'His ledger is in his sleeve. Your own name is in it, on a page about the Black Silk house, with a small black thread sewn beside it. Madam Gu takes the ledger and gives you nothing. Nothing is what freedom costs here.'); }
-    else if (how === 'spared' || how === 'robbed') { s.flags.guBigFavour = 'paid'; say(s, 'You take his ledger and leave him in the reeds. Madam Gu reads it all night. In the morning she says, "Good enough." Somewhere, an old man with no ledger is going to remember you for the rest of a very long life.'); }
-    else { s.flags.guBigFavour = 'owed'; say(s, 'You come back with nothing. Madam Gu pours you tea. "Then it is still owed," she says.'); }
+    if (how === 'killed' || how === 'won') { s.flags.guBigFavour = 'paid'; s.char.karma += 2; chronicle(s, `Paid ${nameOf(s, 'gu', 'Madam Gu')}\'s price: the Crimson Furnace\'s ledger-keeper, on the riverbank.`); say(s, `His ledger is in his sleeve. Your own name is in it, on a page about the Black Silk house, with a small black thread sewn beside it. ${nameOf(s, 'gu', 'Madam Gu')} takes the ledger and gives you nothing. Nothing is what freedom costs here.`); }
+    else if (how === 'spared' || how === 'robbed') { s.flags.guBigFavour = 'paid'; say(s, `You take his ledger and leave him in the reeds. ${nameOf(s, 'gu', 'Madam Gu')} reads it all night. In the morning she says, "Good enough." Somewhere, an old man with no ledger is going to remember you for the rest of a very long life.`); }
+    else { s.flags.guBigFavour = 'owed'; say(s, `You come back with nothing. ${nameOf(s, 'gu', 'Madam Gu')} pours you tea. "Then it is still owed," she says.`); }
     back(s, 0);
   },
 });
 defineFoe({
   id: 'puppet', name: 'the thing on silk threads', kind: 'beast', power: 260, hp: 170, speed: 160, lethal: true, human: false,
   trick: 'Cut at the threads above it instead of the body', deathCause: 'Made into a lesson by the Black Silk house', img: 'puppet',
-  hits: ['Its hands are not its hands. They are very strong.', 'It folds around you like wet silk and squeezes.', 'It moves when Uncle Nine\'s fingers move, and his fingers are very fast.'],
+  hits: ['Its hands are not its hands. They are very strong.', 'It folds around you like wet silk and squeezes.', 'It moves when the puppet-maker\'s fingers move, and those fingers are very fast.'],
   misses: ['A thread catches on a lamp and it stumbles.', 'It reaches where you were.'],
   end: (s, how) => {
     if (how === 'fled') {
@@ -262,7 +264,7 @@ defineFoe({
       chronicle(s, 'Fled the Black Silk house, a price unpaid.'); s.sect!.deserted = true; s.flags.deserter = 'blacksilk'; s.sect = null; s.location = 'riverfork';
       after(s, 'riverfork', 0); return;
     }
-    say(s, `The threads go slack. ${s.npcs.gu?.name || 'Madam Gu'} looks at what is left of Uncle Nine's work for a long moment. "Paid," she says at last. "You paid it with him." She does not say whether that makes you clean.`);
+    say(s, `The threads go slack. ${s.npcs.gu?.name || 'Madam Gu'} looks at what is left of ${nameOf(s, 'nine', 'Uncle Nine')}'s work for a long moment. "Paid," she says at last. "You paid it with him." She does not say whether that makes you clean.`);
     s.flags.guBigFavour = 'paid'; back(s, 0);
   },
 });

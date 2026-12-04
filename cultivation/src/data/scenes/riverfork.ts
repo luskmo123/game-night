@@ -6,6 +6,9 @@ import { pick, randInt, chance } from '../../engine/rng';
 import { pass } from '../../engine/time';
 import { defineEvent } from '../../engine/events';
 import { breathActions } from './walls';
+import { remembered } from '../../engine/enemies';
+import { capitalTravel } from './capital';
+import { pawnPage } from './chances';
 import { marshTravel } from './blackmarsh';
 import { learnHere, knows } from '../../engine/knowledge';
 import { pickRumor } from '../rumors';
@@ -34,7 +37,7 @@ defineScene({
       if (check(s, stat(s, 'sense') + stat(s, 'constitution') / 2 + (ageYears(s) < 20 ? 10 : -20), 55)) { say(s, '"This one," she says.'); goto(s, 'bs.arrive'); }
       else { say(s, '"No," she says, and that is all. The clerk gives you one copper for your time. That is how polite they are.'); coins(s, 1); pass(s, 1); back(s, 0); }
     } },
-    { id: 'temple', text: 'Find the grey monks who take orphans', style: 'withdraw', show: s => knows(s, 'sect.hollowbell') && ageYears(s) < 20 && !s.flags.deserter && !s.world.events.includes('hollowBellFell'), run: s => {
+    { id: 'temple', text: 'Find the grey monks who take orphans', style: 'withdraw', show: s => knows(s, 'sect.hollowbell') && ageYears(s) < 30 && !s.sect && !s.flags.deserter && !s.world.events.includes('hollowBellFell'), run: s => {
       say(s, 'The monk at the river temple looks at you for a long time. "You hear things," he says. "Come."');
       goto(s, 'hb.arrive');
     } },
@@ -45,6 +48,8 @@ defineScene({
       pass(s, 1); back(s, 0.2);
     } },
     marshTravel,
+    pawnPage,
+    capitalTravel,
     { id: 'home', text: 'Go back up the river, home', style: 'withdraw', show: s => !s.world.villageBurned, run: s => { say(s, 'Seven days against the current on a reed barge.'); pass(s, 1); if (s.dead) return; s.location = s.char.birthplace === 'Qingli County' ? 'county' : 'village'; after(s, 'village', 0.2); } },
     { id: 'year', text: 'Live a year in the city', style: 'withdraw', show: s => ageYears(s) >= 15, run: s => { coins(s, randInt(s, 20, 45)); pass(s, 12, { quiet: true }); if (s.dead) return; say(s, pick(s, ['A year of docks and noodle stalls. The city does not notice it has kept you.', 'You learn which alleys flood and which landlords lie. That is a year.'])); if (ageYears(s) % 10 === 0) chronicle(s, `Turned ${ageYears(s)} in Riverfork.`); back(s, 0.4); } },
     { id: 'rest', text: 'Rest', show: s => s.char.health < s.char.maxHealth * 0.7, run: s => { say(s, 'You rent a mat in a flophouse and lie on it with your boots on.'); coins(s, -1); s.char.health = Math.min(s.char.maxHealth, s.char.health + 6); pass(s, 1); back(s, 0.1); } },
@@ -57,7 +62,7 @@ defineScene({
   id: 'rf.press',
   enter: s => say(s, 'Soldiers block both ends of the alley. An officer with a list reads names that are not names, only ages. "Sixteen and up. The western passes need you."'),
   choices: () => [
-    { id: 'go', text: 'Go with them', style: 'plain', run: s => { say(s, 'A year at the passes. You see what a war looks like when people who stand on air join it on both sides. You come back with a scar and without most of the boys you went with.', 'narr', 'press'); pass(s, 12); if (s.dead) return; learnHere(s, 'world.sunfall', 'observation'); learnHere(s, 'danger.cultivators', 'experience'); if (hurt(s, randInt(s, 5, 30), 'Killed at the western passes')) return; s.char.martial += 8; chronicle(s, 'Served a year at the western passes against Sunfall.'); back(s, 0); } },
+    { id: 'go', text: 'Go with them', style: 'plain', run: s => { say(s, 'A year at the passes. You see what a war looks like when people who stand on air join it on both sides. You come back with a scar and without most of the boys you went with.', 'narr', 'press'); pass(s, 12); if (s.dead) return; learnHere(s, 'world.sunfall', 'observation'); learnHere(s, 'danger.cultivators', 'experience'); if (hurt(s, randInt(s, 5, 30), 'Killed at the western passes')) return; s.char.martial += 8; chronicle(s, 'Served a year at the western passes against Sunfall.'); if (!s.char.manual && chance(s, 0.35)) { say(s, 'On the last day you rob a dead man who fell out of the sky into the mud. In his pouch, under the coins, a page of drawings: a sitting man, arrows for breath.'); if (s.char.roots.kind !== 'none') { s.char.manual = 'tornPage'; say(s, 'Back in the barracks you try it. Something cold follows your breath in.', 'warm'); chronicle(s, 'Took a breathing page from a dead man at the passes.'); } } back(s, 0); } },
     { id: 'bribe', text: 'Bribe the officer (30 copper)', style: 'bargain', req: s => s.char.coins < 30 ? 'Requires: 30 copper' : null, run: s => { coins(s, -30); say(s, 'The officer finds he has miscounted your age.'); back(s, 0); } },
     { id: 'run', text: 'Go over the rooftops', style: 'withdraw', run: s => { if (check(s, stat(s, 'sense') + s.char.martial / 2, 55)) say(s, 'You know these roofs. They don\'t.'); else { say(s, 'A tile breaks. So does your ankle.'); if (hurt(s, 12, 'Fell from a Riverfork rooftop')) return; } back(s, 0); } },
   ],
@@ -76,7 +81,7 @@ defineScene({
   id: 'rf.thief2',
   choices: () => [
     { id: 'take', text: 'Take the purse and go', run: s => { say(s, 'She opens her eyes, surprised not to be hit, and runs.'); back(s, 0); } },
-    { id: 'give', text: 'Take the purse and give her a few coins back', style: 'mercy', run: s => { coins(s, -3); say(s, 'She stares at the coins, then at you, as if you had done something stupid and dangerous. She is right.'); const k = addNpc(s, 'urchin', 'female', 8, 'quick', false, 'Little Flea', 'flea', 'riverfork'); meet(k); remember(s, k, 'gave me coins', 30, 4); chronicle(s, 'Gave coins to a pickpocket child called Little Flea.'); back(s, 0); } },
+    { id: 'give', text: 'Take the purse and give her a few coins back', style: 'mercy', run: s => { coins(s, -3); say(s, 'She stares at the coins, then at you, as if you had done something stupid and dangerous. She is right.'); const k = addNpc(s, 'urchin', 'female', 8, 'quick', false, 'Little Flea', 'flea', 'riverfork'); meet(k); remember(s, k, 'gave me coins', 30, 4); chronicle(s, 'Gave coins to a pickpocket child called Little Flea.'); remembered(s, { id: 'flea', name: 'Little Flea', why: 'you gave a thief coins instead of a beating', grudge: false, layer: 1, growth: 0.8 }); back(s, 0); } },
     { id: 'hit', text: 'Hit her, so she remembers', style: 'ruthless', run: s => { say(s, 'She remembers. So do you.'); s.char.karma += 1; back(s, 0); } },
   ],
 });

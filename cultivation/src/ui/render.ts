@@ -5,10 +5,9 @@ import { ageYears, npcAge, type GameState, type Npc } from '../engine/state';
 import { isConfirmed, hasUnlock, displayName, knowsTerm } from '../engine/knowledge';
 import { realmText } from '../data/realms';
 import { ROOT_INFO } from '../data/roots';
-import { qiNeed, atWall, atPeak, inFoundation, FOUNDATION_NEED } from '../engine/cultivation';
+import { qiNeed, atWall, atPeak, inFoundation, inCore, FOUNDATION_NEED, CORE_NEED } from '../engine/cultivation';
 import { ARTS } from '../data/arts';
 import { PILLS } from '../data/pills';
-import { portraitOf } from '../data/portraits';
 import { rootLight } from '../data/scenes/recruit';
 
 export const esc = (s: unknown) => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
@@ -18,6 +17,7 @@ const PLACE: Record<string, [string, string]> = {
   coldpine: ['sect.coldpine', 'the seven grey peaks'], crimson: ['sect.crimson', 'the mountain of chimneys'],
   hollowbell: ['sect.hollowbell', 'the temple in the mist'], blacksilk: ['sect.blacksilk', 'the trading house'],
   blackmarsh: ['place.black_marsh', 'the market in the marsh'],
+  capital: ['place.capital', 'the capital'],
 };
 export const placeName = (s: GameState, id = s.location) => { const p = PLACE[id]; return p ? displayName(s, p[0], p[1]) : id; };
 const ORD = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth', 'eleventh', 'twelfth', 'thirteenth', 'fourteenth', 'fifteenth'];
@@ -43,11 +43,14 @@ export function statusPanel(s: GameState) {
   if (isConfirmed(s, 'cult.qi')) {
     const layer = c.realm === 'mortal' ? 0 : c.stage + 1;
     const label = inFoundation(s) ? `${knowsTerm(s, 'Foundation') ? realmText(c.realm, c.stage) : 'past the last layer'}` : hasUnlock(s, { kind: 'ui_label', target: 'realm' }) && layer > 0 ? realmText(c.realm, c.stage) : layer > 0 ? `the ${ORD[layer - 1]} wall broken` : 'something cold below the navel';
-    const wall = atWall(s) && isConfirmed(s, 'cult.bottleneck') ? ` <span class="muted">· at a wall${c.cracks ? `, ${c.cracks === 1 ? 'one seam' : `${c.cracks} seams`}` : ''}</span>` : atPeak(s) ? ' <span class="muted">· the last layer</span>' : '';
-    html += `<div class="label">${knowsTerm(s, 'qi') ? 'Qi' : 'The cold inside'}</div><div>${esc(label)}${wall}</div><div class="bar"><i style="width:${Math.min(100, 100 * c.qi / (inFoundation(s) ? FOUNDATION_NEED[c.stage] : qiNeed(layer + 1)))}%"></i></div>`;
+    const wall = atWall(s) && isConfirmed(s, 'cult.bottleneck') ? ` <span class="muted">· at a wall${c.cracks ? `, ${c.cracks === 1 ? 'one seam' : `${c.cracks} seams`}` : ''}</span>` : atPeak(s) ? ` <span class="muted">· ${inFoundation(s) || inCore(s) ? 'full to the edges' : 'the last layer'}</span>` : '';
+    html += `<div class="label">${knowsTerm(s, 'qi') ? 'Qi' : 'The cold inside'}</div><div>${esc(label)}${wall}</div><div class="bar"><i style="width:${Math.min(100, 100 * c.qi / (inCore(s) ? CORE_NEED[c.stage] : inFoundation(s) ? FOUNDATION_NEED[c.stage] : qiNeed(layer + 1)))}%"></i></div>`;
   }
+  if (c.core > 0) row(isConfirmed(s, 'cult.golden_core') ? 'Core grade' : 'The round thing inside', String(c.core));
+  if (s.char.beast) row('Beast', `${s.char.beast.name} (${s.char.beast.kind})`);
+  if (Object.values(c.talismans || {}).some(n => n > 0)) row('Talismans', Object.entries(c.talismans).filter(([, n]) => n > 0).map(([k, n]) => `${n} ${k}`).join(', '));
   if (c.fires > 0) row(isConfirmed(s, 'cult.life_fires') ? 'Life fires' : 'Fires inside', String(c.fires));
-  if (c.taint >= 1 && isConfirmed(s, 'cult.taint')) row('Grey in the qi', c.taint >= 65 ? 'deep' : c.taint >= 40 ? 'heavy' : c.taint >= 20 ? 'showing' : 'faint');
+  if (c.taint >= 1 && isConfirmed(s, 'cult.taint')) row(knowsTerm(s, 'qi') ? 'Grey in the qi' : 'Grey inside', c.taint >= 65 ? 'deep' : c.taint >= 40 ? 'heavy' : c.taint >= 20 ? 'showing' : 'faint');
   if (c.arts.length) row('Arts', c.arts.map(a => ARTS[a].name).join(', '));
   if (c.meridians > 0 && isConfirmed(s, 'cult.meridian_damage')) row('Torn inside', c.meridians === 1 ? 'one path' : `${c.meridians} paths`);
   if (s.combat) row('Fighting', `${s.combat.name} (${s.combat.hp / s.combat.maxHp > 0.8 ? 'unhurt' : s.combat.hp / s.combat.maxHp > 0.55 ? 'bleeding' : s.combat.hp / s.combat.maxHp > 0.3 ? 'badly hurt' : 'barely standing'})`);
@@ -63,7 +66,12 @@ const ROLE: Record<string, string> = { sweetheart: "from the potter's house", bu
 const feel = (n: Npc) => n.opinion >= 60 ? 'trusts you' : n.opinion >= 25 ? 'likes you' : n.opinion > -10 ? 'indifferent' : n.opinion > -40 ? 'dislikes you' : 'hates you';
 export function peoplePanel(s: GameState) {
   const people = Object.values(s.npcs).filter(n => n.met);
-  return people.map(n => `<div class="person ${n.alive ? '' : 'dead'}">${portraitOf(n.id) ? `<img class="face" src="img/${portraitOf(n.id)}.webp" alt="" loading="lazy" onerror="this.remove()">` : ''}<b>${esc(n.name)}</b> <span class="r">· ${esc(ROLE[n.role] || n.role)} · ${n.alive ? `about ${npcAge(s, n)}` : `died at ${Math.floor((n.deathT! - n.bornT) / 12)}`}</span><br><span class="muted">${n.alive ? feel(n) : esc(n.deathCause || '')}</span></div>`).join('') || '<p class="muted">No one.</p>';
+  const climb = (n: Npc) => {
+    if (n.layer === undefined || !n.alive || n.layer < 1) return '';
+    if (n.layer >= 16) return knowsTerm(s, 'Foundation') ? ' · Foundation' : ' · walks on air now';
+    return knowsTerm(s, 'Qi Refining') ? ` · Qi Refining, about layer ${Math.floor(n.layer)}` : n.layer >= 9 ? ' · far above you' : '';
+  };
+  return people.map(n => `<div class="person ${n.alive ? '' : 'dead'}">${n.face ? `<img class="face" src="img/${n.face}.webp" alt="" loading="lazy" onerror="this.remove()">` : ''}<b>${esc(n.name)}</b> <span class="r">· ${esc(ROLE[n.role] || n.role)} · ${n.alive ? `about ${npcAge(s, n)}` : `died at ${Math.floor((n.deathT! - n.bornT) / 12)}`}${esc(climb(n))}</span><br><span class="muted">${n.alive ? feel(n) : esc(n.deathCause || '')}</span></div>`).join('') || '<p class="muted">No one.</p>';
 }
 export function belongingsPanel(s: GameState) {
   const c = s.char;
@@ -80,4 +88,4 @@ export function chroniclePanel(s: GameState) {
   return s.chronicle.slice().reverse().map(e => `<div class="chron"><span>Age ${e.age}</span> · ${esc(e.text)}</div>`).join('') || '<p class="muted">Nothing worth writing down. Yet.</p>';
 }
 export { rootLight };
-export { journalPanel } from './journal/journal';
+export { journalPanel, journalList, emptyFilter, type JournalFilter } from './journal/journal';

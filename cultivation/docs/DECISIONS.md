@@ -149,3 +149,33 @@ Schema 5: `textCache`, `Line.a`.
 - **NPC voices:** `safeContext(…, voices)` adds `speakers` for named people mentioned in the template: look and voice from `data/people.ts`, opinion as words, and the last 3 memories of the player. Never `npc.knows`.
 - **Chronicle:** `writeChronicle` runs once on the tomb screen, using `settings.chronicleModel` if set, with a 30 s timeout. It is checked by `validateChronicle` (forbidden terms as known at death, no new numbers or names) and stored as `textCache.chronicle` / `textCache.epitaph`. `bury()` updates the graveyard epitaph if it changed.
 - **Free text:** `parseIntent` now also returns `alternatives` (all must be on screen). It acts at confidence ≥ 0.6; otherwise it highlights the closest choices.
+
+## Update 7: the Eye, people who remember, Cold Pine peaks, the capital, Golden Core
+
+- **The Eye:** `world.eye` (once per world, age 28–58, region weighted towards the home hills). `flags.eyePending` → `eye.rain` (present) or `eye.after` (on return). The hills pool gains grey herbs and a grey beast afterwards.
+- **People who remember:** `GameState.enemies` (`engine/enemies.ts`). `FoeDef.avenger` names who comes for a killed foe. Robbing a cultivator makes a grudge; sparing one is a 50/50 grudge or debt. Their strength grows off-screen (`growth` layers per 10 years, capped at Foundation late). Pool `fate` is rolled at 12% in `after()`: `rv.warn` (≥3 years) always comes before `rv.come` (≥4 years, warned); gratitude gives `rv.gift`. Avengers don't spawn avengers, so chains end.
+- **Peaks:** `sect.peak`, assigned by the `cp.peaks` event (asking works on a merit + luck check). Effects live in `PEAK_ACTIONS` plus small passives: Pill Peak is never shorted, Formation adds +0.05 to pushes and Foundation and gives one tribulation shield. Talismans are `char.talismans` (fire, shield, escape). Beasts are `char.beast` and attack each round alongside you.
+- **Capital:** location `capital` (density 0.12). World event `greatHeng` (~60 ± 5). The `hum.stranger` event is once per life, in many pools, weight 0.6, layer ≥ 6, age ≥ 20.
+- **Golden Core:** `canCondense` (Foundation peak) + `coreSite` (density ≥ 0.8, or a leased vein at Black Marsh). `condense()`: 60 months, success 0.45 + 0.08 per fire ± Dao Heart, taint, poison, meridians, old age. The tribulation has `3 + (fires ≥ 3) + (karma ≥ 4) + 2·(karma ≥ 8)` waves; each takes `maxHealth × (0.27 + 0.045·n + 0.04·karma) × 0.6–1.4`, × (1.1 − con/200) when endured, × 0.65 with stones, × 0.45 with a shield talisman, × 0.35 with the formation. Grade = fires × 1.5 ± Dao Heart − taint/30 − meridians + luck, clamped 1–9. Combat strength 600 + 40·grade + 60·stage.
+- `layerOf()` returns 15 for anyone past Qi Refining.
+
+Schema 6: `world.eye`, `enemies`, `sect.peak`, `char.talismans`, `char.beast`, `char.core`.
+
+## Update 8: sect divisions
+
+- `sect.peak` is now each sect's division: a Cold Pine peak, a Crimson hall (`crimsonHall()`, set from the debt at joining and again with the yearly interest: < 120 jade, < 250 iron, otherwise red), a Hollow Bell hall (`hb.halls` event after 6 months), or a Black Silk trade (`bs.trade` event after 6 months). Code is in `data/scenes/divisions.ts`.
+- Recipes are in `flags.recipes` (`purge` from the Jade Hall at alchemy ≥ 30, `vein` found in the Red Hall ash).
+- Talisman `bell` (kind `stun`): the enemy loses its next turn. Fake talismans from the market are counted in `flags.fakeTal[id]`; when you tear one, the chance it's a fake is fakes / (real + fakes).
+- Eggs (`flags.beastEgg`, `flags.eggDud`) and feeding moved from the Beast Peak to the shared breath actions, so they work in any place and sect. A Black Silk puppet uses `char.beast` (kind "puppet on silk threads").
+
+## Update 9: after a death, people change, more roads to cultivation
+
+- **Posts and succession** (`data/roles.ts`, `core.npcDies → succeed`): when someone holding a post dies, their record moves to `<id>~<n>` and a successor takes the original id, so every scene names the living holder. Successors come from a list, then a unique generated name. `flags.news` holds what to tell the player at that place (`news.post`). Not done if Hollow Bell has fallen.
+- **Hearing of deaths:** `npc.heard`. A death during the player's own action counts as seen; a death while time passes is heard about at the place (`news.death`), with a legacy item if opinion ≥ 30.
+- **Portraits belong to people** (`npc.face`), not to ids.
+- **Text names posts dynamically:** `nameOf(s, id, fallback)` replaced ~115 hard-coded names. `ChoiceDef.hint` can now be a function.
+- **Climbing NPCs:** `npc.layer`/`npc.growth` (`CLIMBERS` in data/portraits.ts), grown yearly in `world.npcsClimb` (walls stall them 60%, or 30% for the gifted; rare Foundation).
+- **Roads into cultivation** (`data/scenes/chances.ts`): buyers (village/Riverfork pools, cooldown 4 years, ages 15–35, after the test year), pawnshop page (40% real), old beggar (fed 3×, `hermitBreath` grade 1.1, returns at layer 3 to take the body), grave slip (hills), Ouyang service (capital, after 4 seasons, check), Black Marsh page (120 copper, now open to mortals), war pouch (35%).
+- **Test `dead.test.ts`:** 300 lives; named people killed between scenes; no later choice or line may name a dead person as if alive (memory words and living successors whose names contain the dead one's are allowed).
+
+Schema 7: `npc.face`, `npc.heard`, `npc.layer`, `npc.growth`.

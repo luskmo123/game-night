@@ -341,6 +341,61 @@
       "id": "puppet",
       "aspect": "16:9",
       "prompt": "a lifelike human puppet in fine clothes moving jerkily on dozens of black silk threads that rise up into the darkness of a lacquered room, a gaunt old man's hands visible above pulling the threads"
+    },
+    {
+      "id": "bloodrain",
+      "aspect": "16:9",
+      "prompt": "red rain falling from a wound-coloured sky onto a poor reed village, the rain forming a solid curtain wall at the edge of the houses that nothing can pass, grass turning grey where it lands, villagers sheltering in doorways, one figure standing in the lane face turned up"
+    },
+    {
+      "id": "greyzone",
+      "aspect": "16:9",
+      "prompt": "a wrong, dead hillside where everything has been drained to the colour of ash and bone: grey trees with grey leaves, grey grass, grey stones, unnaturally huge pale glowing herbs, the bleached skeleton of a deer, strange clawed tracks, a red-tinged sky above, eerie and unnatural"
+    },
+    {
+      "id": "capital",
+      "aspect": "16:9",
+      "prompt": "a vast ancient Chinese imperial capital seen from a river gate, enormous city walls running out of sight, nine great gates, a long straight avenue lined with banners, palace roofs in the distance, crowds, incense smoke"
+    },
+    {
+      "id": "heng",
+      "aspect": "16:9",
+      "prompt": "a wide ancient imperial avenue at noon, an ordinary old woman walking slowly under a paper parasol held by two servants, on both sides hundreds of people and robed sect leaders kneeling with their foreheads pressed to the paving stones, banners lowered to the ground, nobody standing except the three, ancient Chinese palace architecture only, no poles, no wires, no modern objects"
+    },
+    {
+      "id": "revenge",
+      "aspect": "16:9",
+      "prompt": "a lone hard-faced traveller in a straw hat and patched ancient robe standing perfectly still in the middle of a rutted dirt country path between reed fields at dusk, long shadow, a plain sword at the hip, patient and waiting, ancient China, nothing modern, no paved road"
+    },
+    {
+      "id": "tribulation",
+      "aspect": "16:9",
+      "prompt": "black storm clouds turning in a vast spiral over a lonely mountain peak, a single tiny figure sitting cross-legged on the summit, colossal lightning striking down, inside the lightning the faint shape of an eye"
+    },
+    {
+      "id": "goldencore",
+      "aspect": "16:9",
+      "prompt": "after a storm, a lone cultivator sitting on a scorched mountain summit at evening, robe in ashes, a faint golden glow at the centre of the body, the sky clearing to one still star low in the north"
+    },
+    {
+      "id": "peaks",
+      "aspect": "16:9",
+      "prompt": "seven grey mountain peaks above a sea of clouds, each peak different: one with a sword-shaped cliff, one with smoking furnaces, one hung with paper talismans, one with beast caves and circling hawks, one ringed by carved stone formation lines, one with a library pagoda, and the tallest wrapped in mist where no one goes"
+    },
+    {
+      "id": "redhall",
+      "aspect": "16:9",
+      "prompt": "a hellish ancient alchemy hall of huge red-hot bronze furnaces in rows, the air bending with heat, thin soot-blackened apprentices with burned eyebrows feeding the fires, one furnace cracked and smoking, chains on the far wall"
+    },
+    {
+      "id": "bellcasting",
+      "aspect": "16:9",
+      "prompt": "an ancient temple foundry carved into rock, monks in grey pouring glowing bronze into small bell moulds, rows of small finished bells hanging to cool, an old monk with a missing finger listening to one ring, sparks and smoke"
+    },
+    {
+      "id": "hermit",
+      "aspect": "16:9",
+      "prompt": "an old ragged beggar sitting cross-legged under a bare willow tree beside an earthen dike and reed marsh, thin and coughing, but his eyes sharp and watchful, a single empty bowl in front of him, grey dusk"
     }
   ],
   "portraitStyle": "traditional Chinese ink wash painting (shui-mo) character portrait, xianxia, the cold, grim, cinematic mood of a dark cultivation donghua, half-length figure against a plain misty rice-paper background, ancient Chinese clothing only, nothing modern, expressive black ink brush strokes with grey washes, muted desaturated palette with only faint touches of jade green, dull gold and dried-blood red, realistic proportions, hairstyles and clothing strictly of ancient China, no modern haircuts, no buttons or zips, no bags, serious adult face drawn with care, quiet and solemn, no text, no seal stamps over the face"

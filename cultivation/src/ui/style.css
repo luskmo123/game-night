@@ -155,3 +155,13 @@ h1, h2, h3 { font-family: var(--head); font-weight: 600; letter-spacing: .04em; 
 .tomb .told { line-height: 1.7; margin: 6px 0 18px; }
 .input-row.free input { width: 100%; box-sizing: border-box; margin-top: 8px; padding: 9px 12px; background: #0006; color: inherit; border: 1px solid var(--line); border-radius: 4px; font: inherit; font-style: italic; }
 .choice.suggest { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold) inset; }
+
+/* journal search, filters and folding */
+.jtools { position: sticky; top: 0; background: var(--ink2); padding: 0 0 8px; z-index: 2; }
+.jtools input { width: 100%; box-sizing: border-box; padding: 7px 10px; background: #0006; color: inherit; border: 1px solid var(--line); border-radius: 4px; font: inherit; font-size: 15px; }
+.jchips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+.jchip { padding: 3px 9px; font-size: 13px; border-radius: 999px; }
+.jchip.on { border-color: var(--gold); color: var(--gold); }
+.jhead { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 8px 0 4px; cursor: pointer; }
+.jcount { color: var(--muted); font-size: 12px; margin-left: 4px; }
+.jentry mark { background: #c9a24a55; color: inherit; border-radius: 2px; }

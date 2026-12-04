@@ -16,7 +16,7 @@ export const RUMORS: Record<'teashed' | 'riverfork', Rumor[]> = {
     { who: 'a tinker', speaker: 'tinker', text: '"My grandfather caught fish in this marsh as long as a man. Now look at them." He holds up his hand.' },
     { who: 'two old men', speaker: 'oldmen', text: '"An old root is worth ten young ones," one says. "Like wine." The other says it is like nothing at all.', teaches: 'item.old_herbs' },
     { who: 'a pedlar\'s boy', speaker: 'pedlarboy', text: '"My master once sold a thousand-year ginseng to a magistrate," he boasts. "It raised his mother from the dead."', teaches: 'item.thousand_ginseng' },
-    { who: 'a carter', speaker: 'carter', text: '"There\'s a man in the Qingli market, Iron Arm Gao. Breaks bricks with his arm. Teaches anyone with coin."', teaches: 'people.boxer' },
+    { who: 'a carter', speaker: 'carter', text: '"There\'s a man in the Qingli market, Iron Arm Gao. Breaks bricks with his arm. Teaches anyone with coin."', teaches: 'people.boxer', when: s => !s.npcs.boxer || s.npcs.boxer.name === 'Iron Arm Gao' },
     { who: 'a boatman', speaker: 'boatman', text: '"Riverfork," he says, as if it tastes good. "A week down the river. Work for anyone who can carry a sack."', teaches: 'place.riverfork' },
     { who: 'Lame Bo', speaker: 'bo2', text: '"Never show your money on the road. My cousin did. They found his shoes."', teaches: 'danger.greed' },
     { who: 'a woman selling eggs', speaker: 'eggs', text: '"The immortals are coming to Qingli again," she says. "To test the children. I heard it from my sister\'s husband."', teaches: 'event.recruitment', when: s => near(s) <= 10 && near(s) >= -1, weight: 4 },
@@ -28,6 +28,8 @@ export const RUMORS: Record<'teashed' | 'riverfork', Rumor[]> = {
     { who: 'a monk passing through', speaker: 'monk', text: '"Hollow Bell is ash," the grey monk says, very calm. "The merchants did it. Merchants." He walks on before anyone can ask.', teaches: 'sect.blacksilk_devils', when: s => happened(s, 'hollowBellFell') && knows(s, 'sect.blacksilk') },
   ],
   riverfork: [
+    { who: 'a docker', speaker: 'buyers', text: '"The Furnace buyers come through every few years," he says. "One copper to touch the stone. My cousin touched it at thirty. They bought him."' },
+    { who: 'an old pawnbroker\'s boy', speaker: 'pawn', text: '"We had a real immortal\'s page once," he says. "Grandfather sold it for forty copper. He still talks about it."' },
     { who: 'a boatman from upriver', speaker: 'ruinsboat', text: '"The valley in the west opened again," he says. "Every sect sent its young down. My cousin\'s boy went. Thirty years ago my cousin went."', teaches: 'place.sunken_ruins', when: s => s.t < (s.world.ruinsUntil || 0) + 12 && (s.flags.ruinsOpenings || 0) > 0, weight: 3 },
     { who: 'a man with a burned hand', speaker: 'marsh', text: '"Black Marsh," he says. "No sect, no law. You can buy anything there, if you can walk out of the gate with it."', teaches: 'place.black_marsh' },
     { who: 'a dock foreman', speaker: 'foreman', text: '"The Black Silk Trading House pays double for apprentices. Doesn\'t ask where you\'re from. Doesn\'t ask much at all."', teaches: 'sect.blacksilk' },

@@ -22,6 +22,8 @@ export const ARTS: Record<string, ArtDef> = {
     desc: 'You thicken the qi under your skin until a knife has to work to get in.' },
   hiddenBreath: { id: 'hiddenBreath', name: 'Hidden Breath Art', kind: 'hide', months: 10, hard: 60, power: 1, from: 'Black Marsh Market',
     desc: 'You fold your qi small and keep it there. To anyone who looks, you are a mortal. It takes constant attention, like holding your breath for years.' },
+  peakSword: { id: 'peakSword', name: 'Seven Pines Sword', kind: 'strike', months: 8, hard: 50, power: 0.35, from: 'Cold Pine, the Sword Peak',
+    desc: 'Seven cuts, each one falling from the last like snow sliding off a branch.' },
   sunkenSword: { id: 'sunkenSword', name: 'Sunken Sword Intent', kind: 'strike', months: 12, hard: 65, power: 0.5, from: 'the Sunken Ancestor Ruins',
     desc: 'Not a sword. The memory of one, from a dead man who used it for three hundred years. When you strike, his strike comes out with yours.' },
 };

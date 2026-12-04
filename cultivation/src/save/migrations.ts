@@ -35,6 +35,19 @@ const MIGRATIONS: Record<number, Migration> = {
   },
   // 4 → 5: the AI narrator's text cache (cosmetic).
   4: s => { s.textCache ??= {}; s.schema = 5; return s; },
+  // 5 → 6: the Eye, people who remember you, Cold Pine peaks, talismans, spirit beasts, Golden Core.
+  5: s => {
+    if (s.world) s.world.eye ??= null;
+    s.enemies ??= [];
+    if (s.char) { s.char.talismans ??= {}; s.char.beast ??= null; s.char.core ??= 0; }
+    s.schema = 6; return s;
+  },
+  // 6 → 7: portraits belong to people (not ids), the dead you have heard about, people who keep cultivating.
+  6: s => {
+    const faces = ['lu', 'fan', 'elder', 'guo', 'ding', 'bao', 'yan', 'tielan', 'mao', 'kong', 'wu', 'shu', 'gu', 'nine', 'linque', 'boxer', 'teacher', 'rival', 'flea'];
+    for (const n of Object.values(s.npcs || {}) as any[]) { if (faces.includes(n.id)) n.face ??= `npc-${n.id}`; if (!n.alive) n.heard ??= true; }
+    s.schema = 7; return s;
+  },
 };
 
 export function migrate(raw: any): GameState {

@@ -1,14 +1,46 @@
 // The Journal screen (KNOWLEDGE §6): the only "lore menu". Reads the knowledge store, never writes it.
+// It grows long, so it can be searched, filtered by how sure you are, and folded by section.
 import type { GameState } from '../../engine/state';
 import { journalView } from '../../engine/knowledge';
 import { esc } from '../render';
 
 const STATUS_WORD: Record<string, string> = { rumor: 'They say', believed: 'I believe', confirmed: 'I know', false: 'I was wrong' };
-/** The Journal: first person, only what has been learned. */
-export function journalPanel(s: GameState) {
+export interface JournalFilter { q: string; status: '' | 'rumor' | 'believed' | 'confirmed' | 'false'; folded: string[] }
+export const emptyFilter = (): JournalFilter => ({ q: '', status: '', folded: [] });
+
+/** The search box and the filter chips (drawn once; typing only redraws the list below). */
+export function journalToolbar(f: JournalFilter) {
+  const chip = (v: JournalFilter['status'], label: string) => `<button class="jchip ${f.status === v ? 'on' : ''}" data-jf="${v}">${label}</button>`;
+  return `<div class="jtools"><input id="jq" type="search" placeholder="Search the journal…" value="${esc(f.q)}" autocomplete="off">
+    <div class="jchips">${chip('', 'All')}${chip('confirmed', 'I know')}${chip('believed', 'I believe')}${chip('rumor', 'They say')}${chip('false', 'I was wrong')}</div></div>`;
+}
+
+/** The entries, filtered. Sections can be folded; a search opens every section that has a match. */
+export function journalList(s: GameState, f: JournalFilter = emptyFilter()) {
   const view = journalView(s);
   if (!view.length) return '<p class="muted">I know my village, my family and the old stories. Nothing else, yet.</p>';
-  return view.map(g => `<div class="jsec"><div class="label">${esc(g.title)}</div>${g.entries.map(e =>
-    `<div class="jentry ${e.status}${e.isNew ? ' new' : ''}" data-k="${esc(e.id)}"><span class="jst">${STATUS_WORD[e.status]}</span>${e.isNew ? '<span class="jnew">new</span>' : ''}
-      <div class="jt">${esc(e.text)}</div>${e.note ? `<div class="jnote">✎ ${esc(e.note)}</div>` : ''}<button class="jbtn" data-note="${esc(e.id)}">✎ note</button></div>`).join('')}</div>`).join('');
+  const words = f.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const match = (text: string) => words.every(w => text.toLowerCase().includes(w));
+  let shown = 0;
+  const html = view.map(g => {
+    const entries = g.entries.filter(e => (!f.status || e.status === f.status) && (!words.length || match(`${g.title} ${e.text} ${e.note || ''}`)));
+    if (!entries.length) return '';
+    shown += entries.length;
+    const open = words.length > 0 || !f.folded.includes(g.title);
+    return `<div class="jsec"><button class="label jhead" data-jsec="${esc(g.title)}">${open ? '▾' : '▸'} ${esc(g.title)} <span class="jcount">${entries.length}</span></button>${open ? entries.map(e =>
+      `<div class="jentry ${e.status}${e.isNew ? ' new' : ''}" data-k="${esc(e.id)}"><span class="jst">${STATUS_WORD[e.status]}</span>${e.isNew ? '<span class="jnew">new</span>' : ''}
+        <div class="jt">${highlight(e.text, words)}</div>${e.note ? `<div class="jnote">✎ ${highlight(e.note, words)}</div>` : ''}<button class="jbtn" data-note="${esc(e.id)}">✎ note</button></div>`).join('') : ''}</div>`;
+  }).join('');
+  return shown ? html : '<p class="muted">Nothing in the journal matches that.</p>';
+}
+/** Mark the searched words in the text (after escaping, so nothing in a note can inject markup). */
+function highlight(text: string, words: string[]) {
+  let t = esc(text);
+  for (const w of words) { const e = esc(w).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); if (e) t = t.replace(new RegExp(`(${e})`, 'gi'), '<mark>$1</mark>'); }
+  return t;
+}
+
+/** The whole Journal tab (kept for callers that just want the default view). */
+export function journalPanel(s: GameState, f: JournalFilter = emptyFilter()) {
+  return `${journalToolbar(f)}<div id="jlist">${journalList(s, f)}</div>`;
 }

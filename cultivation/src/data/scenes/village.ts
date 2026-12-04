@@ -1,7 +1,7 @@
 // Mortal life at home (village or the county back lanes). Standing actions, 6–12 per place.
 // Events are chosen by situation (place, age, season, family, what you know), never by story progress.
-import { defineScene, goto, check, bump, hurt, coins, living, remember, meet, type ChoiceDef } from '../../engine/core';
-import { say, ageYears, chronicle, type GameState } from '../../engine/state';
+import { defineScene, goto, check, bump, hurt, coins, living, remember, meet, type ChoiceDef, nameOf } from '../../engine/core';
+import { say, ageYears, chronicle, npcAge, type GameState } from '../../engine/state';
 import { pick, randInt, chance } from '../../engine/rng';
 import { pass } from '../../engine/time';
 import { learnHere, knows, hasUnlock } from '../../engine/knowledge';
@@ -26,7 +26,9 @@ export const HOME_ACTIONS: ChoiceDef[] = [
     show: s => !s.flags.familyGone,
     run: s => {
       const w = bgById(s.char.background).work;
-      say(s, pick(s, w.text));
+      // lines about someone who has died are not said any more; the work goes on without them
+      const lines = w.text.filter(t => !Object.values(s.npcs).some(n => !n.alive && n.met && t.includes(n.name.split(' ').slice(-2).join(' '))));
+      say(s, pick(s, lines.length ? lines : ['You work alone now. Nobody tells you when to stop, and nobody tells you when you are wrong.']));
       const earned = randInt(s, w.coins[0], w.coins[1]) * (adult(s) ? 2 : 1);
       coins(s, earned);
       if (earned) say(s, `You keep ${earned} copper.`, 'sys');
@@ -46,24 +48,25 @@ export const HOME_ACTIONS: ChoiceDef[] = [
       if (chance(s, 0.08)) { say(s, 'Something in your shoulder tears with a wet sound.'); if (hurt(s, 8, 'Torn by training')) return; }
       pass(s, 1); after(s);
     } },
-  { id: 'boxer', text: 'Train under Iron Arm Gao in the Qingli market (5 copper)', style: 'force',
+  { id: 'boxer', text: s => `Train under ${nameOf(s, 'boxer', 'Iron Arm Gao')} in the Qingli market (5 copper)`, style: 'force',
     show: s => knows(s, 'people.boxer'), req: s => s.char.coins < 5 ? 'Requires: 5 copper' : null,
     run: s => {
       coins(s, -5);
       const g = meet(s.npcs.boxer) || addBoxer(s);
+      if (npcAge(s, g) >= 58) say(s, `${g.name} is old now. ${g.sex === 'female' ? 'She' : 'He'} teaches from a stool, and hits just as hard from there.`);
       say(s, pick(s, [`${g.name} makes you hit a sandbag until your wrists swell. "Again," he says. "Again."`, `${g.name} throws you twenty times. The twenty-first time you land on your feet. He nods once.`, `"Fists are for the weak," ${g.name} says. "The strong use whatever is in reach." He hits you with a stool.`]));
       s.char.martial = Math.min(100, s.char.martial + 4); remember(s, g, 'trained', 3);
       learnHere(s, 'people.boxer', 'experience'); learnHere(s, 'place.qingli', 'observation');
       if (chance(s, 0.1)) { say(s, 'He hits too hard once. You hear a rib.'); if (hurt(s, 9, 'Killed in training')) return; }
       pass(s, 1); after(s);
     } },
-  { id: 'study', text: s => s.char.background === 'scholar' && s.npcs.father?.alive ? 'Study with your father' : 'Sit at the back of Teacher Cen\'s class (2 copper)',
+  { id: 'study', text: s => s.char.background === 'scholar' && s.npcs.father?.alive ? 'Study with your father' : `Sit at the back of ${nameOf(s, 'teacher', 'Teacher Cen')}\'s class (2 copper)`,
     show: s => !!(s.npcs.teacher?.alive || (s.char.background === 'scholar' && s.npcs.father?.alive)),
     req: s => !(s.char.background === 'scholar' && s.npcs.father?.alive) && s.char.coins < 2 ? 'Requires: 2 copper' : null,
     run: s => {
       if (!(s.char.background === 'scholar' && s.npcs.father?.alive)) { coins(s, -2); meet(s.npcs.teacher); }
-      say(s, pick(s, ['Characters on a slate. Teacher Cen hits the boy next to you for sleeping. Then he hits you for watching.',
-        'You learn the names of the provinces. Ours is last on the list. Teacher Cen does not pretend otherwise.',
+      say(s, pick(s, [`Characters on a slate. ${nameOf(s, 'teacher', 'Teacher Cen')} hits the boy next to you for sleeping. Then ${s.npcs.teacher?.sex === 'female' ? 'she' : 'he'} hits you for watching.`,
+        `You learn the names of the provinces. Ours is last on the list. ${nameOf(s, 'teacher', 'Teacher Cen')} does not pretend otherwise.`,
         'A text about the duties of children to parents. You copy it twice. Something stays.']));
       s.char.learning = Math.min(100, s.char.learning + 2);
       if (chance(s, 0.15)) bump(s, 'comprehension', 1);
@@ -172,7 +175,7 @@ export const HOME_ACTIONS: ChoiceDef[] = [
 defineScene({ id: 'village', choices: () => HOME_ACTIONS });
 
 function addBoxer(s: GameState) {
-  s.npcs.boxer = { id: 'boxer', name: 'Iron Arm Gao', sex: 'male', role: 'boxer', bornT: s.t - 46 * 12, lifespan: 66, alive: true, opinion: 0, fear: 0, memories: [], trait: 'blunt', family: false, met: true, place: 'county', knows: {} };
+  s.npcs.boxer = { id: 'boxer', name: 'Iron Arm Gao', sex: 'male', role: 'boxer', bornT: s.t - 46 * 12, lifespan: 66, alive: true, opinion: 0, fear: 0, memories: [], trait: 'blunt', family: false, met: true, place: 'county', knows: {}, face: 'npc-boxer' };
   return s.npcs.boxer;
 }
 

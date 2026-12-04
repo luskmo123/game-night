@@ -179,3 +179,22 @@ describe('every sect can be lived in', () => {
     }, 120000);
   }
 });
+
+describe('the journal can be searched', () => {
+  it('search, status filter and folded sections', async () => {
+    const { journalList, emptyFilter } = await import('../src/ui/render');
+    const s = play(42, 200);
+    const all = journalList(s, emptyFilter());
+    const strip = (h: string) => h.replace(/<[^>]+>/g, ' ');
+    const word = 'village';
+    const hit = journalList(s, { ...emptyFilter(), q: word });
+    expect(strip(hit).toLowerCase()).toContain(word);
+    expect(hit.length).toBeLessThan(all.length);
+    expect(journalList(s, { ...emptyFilter(), q: 'zzzz-nothing' })).toMatch(/Nothing in the journal matches/);
+    const know = journalList(s, { ...emptyFilter(), status: 'confirmed' });
+    expect(know).not.toMatch(/class="jst">They say/);
+    const first = s.knowledge && Object.keys(s.knowledge.records).length ? strip(all).match(/▾ ([^0-9]+?) \d/)?.[1]?.trim() : undefined;
+    if (first) expect(journalList(s, { ...emptyFilter(), folded: [first] })).toContain(`▸ ${first}`);
+    expect(journalList(s, { ...emptyFilter(), q: '<script>' })).not.toContain('<script>');
+  });
+});

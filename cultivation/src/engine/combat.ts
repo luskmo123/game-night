@@ -6,7 +6,9 @@ import { say, chronicle, type GameState, type CombatState } from './state';
 import { rand, chance, pick, randInt } from './rng';
 import { goto, die, check, npcDies } from './core';
 import { learnHere, knowsTerm } from './knowledge';
-import { crack, layerOf, inFoundation } from './cultivation';
+import { crack, layerOf, inFoundation, inCore } from './cultivation';
+import { remembered } from './enemies';
+import { TALISMANS } from '../data/talismans';
 import { ARTS, type ArtKind } from '../data/arts';
 
 export type FightEnd = 'killed' | 'spared' | 'robbed' | 'won' | 'foeFled' | 'fled' | 'talked' | 'lost';
@@ -25,6 +27,7 @@ export interface FoeDef {
   hits: string[]; misses: string[];                // its blows
   deathCause: string;
   img?: string;                                    // a picture shown when the fight starts
+  avenger?: string;                                // who comes for you if you kill this one (a human with people)
   end: (s: GameState, how: FightEnd, data: Record<string, any>) => void;   // must move the scene on; data = startFight's data
 }
 export const FOES: Record<string, FoeDef> = {};
@@ -40,14 +43,15 @@ export const art = (s: GameState, kind: ArtKind) => Math.max(0, ...s.char.arts.m
 // ---------- the player's side ----------
 export function playerPower(s: GameState) {
   const c = s.char, layer = layerOf(s);
-  let p = inFoundation(s) ? 230 + c.stage * 30 + c.fires * 25 + c.martial * 0.15
+  let p = inCore(s) ? 600 + c.core * 40 + c.stage * 60 + c.martial * 0.15
+    : inFoundation(s) ? 230 + c.stage * 30 + c.fires * 25 + c.martial * 0.15
     : layer > 0 ? 45 + layer * 10 + c.martial * 0.15 : 8 + c.martial * 0.45 + (c.stats.constitution - 50) * 0.15;
   p -= (c.meridians || 0) * 5;
   if (c.injuredMonths > 0) p *= 0.85;
   if (s.combat?.burning) p *= 1.7;
   return Math.max(4, p);
 }
-export const playerSpeed = (s: GameState) => 20 + s.char.martial * 0.3 + s.char.stats.sense * 0.1 + layerOf(s) * 6 + (inFoundation(s) ? 60 + s.char.stage * 10 : 0);
+export const playerSpeed = (s: GameState) => 20 + s.char.martial * 0.3 + s.char.stats.sense * 0.1 + layerOf(s) * 6 + (inCore(s) ? 160 + s.char.stage * 15 : inFoundation(s) ? 60 + s.char.stage * 10 : 0);
 const qiWord = (s: GameState) => (knowsTerm(s, 'qi') ? 'qi' : 'the cold');
 
 function damage(s: GameState, atk: number, def: number) {
@@ -140,6 +144,7 @@ export function strike(s: GameState) {
   if (chance(s, hitChance(playerSpeed(s) + (c.stunned ? 40 : 0), c.speed))) {
     const d = Math.round(damage(s, playerPower(s), c.power) * (1 + c.footing) * (1 + art(s, 'strike')));
     c.hp -= d; c.footing = 0;
+    if (s.char.beast && c.hp > d) { const b = s.char.beast; const bd = Math.round(damage(s, b.power, c.power) * 0.6); c.hp -= bd; say(s, `Your ${b.kind} goes for it at the same moment.`); }
     say(s, layerOf(s) ? pick(s, [`You put ${qiWord(s)} into your fist and hit. Something gives.`, 'You strike, and the cold goes out with the blow.', 'You hit it where it is soft.'])
       : pick(s, ['You hit it as hard as you can.', 'You land one. It is not enough. It is something.', 'Your blow lands.']));
     if (c.hp <= 0) { foeDown(s); return; }
@@ -195,6 +200,23 @@ export function soulStrike(s: GameState) {
   }
   if (!foeTurn(s)) after(s);
 }
+/** A one-use talisman (data/talismans.ts). */
+export function useTalisman(s: GameState, id: string) {
+  const c = s.combat!, t = TALISMANS[id];
+  s.char.talismans[id] = Math.max(0, (s.char.talismans[id] || 0) - 1);
+  const fakes = s.flags.fakeTal || {};
+  if (fakes[id] > 0 && rand(s) < fakes[id] / ((s.char.talismans[id] || 0) + fakes[id])) {
+    fakes[id] -= 1; s.flags.fakeTal = fakes;
+    say(s, 'You tear the paper. It is only paper. Somewhere in Black Marsh, a stall-keeper is laughing.');
+    if (!foeTurn(s)) after(s); return;
+  }
+  say(s, t.line);
+  if (t.kind === 'stun') { c.stunned = Math.max(c.stunned, 1); if (!foeTurn(s)) after(s); return; }
+  if (t.kind === 'escape') { finish(s, 'fled'); return; }
+  if (t.kind === 'fire') { c.hp -= Math.round(damage(s, Math.max(playerPower(s), t.power), c.power) * 1.5); if (c.hp <= 0) { foeDown(s); return; } }
+  if (t.kind === 'shield') { c.footing = Math.min(0.8, c.footing + 0.4); if (!foeTurn(s, true)) after(s); return; }
+  if (!foeTurn(s)) after(s);
+}
 export function burn(s: GameState) {
   const c = s.combat!, years = randInt(s, 2, 5);
   c.burning = true; s.char.lifespan = Math.max(1, s.char.lifespan - years);
@@ -207,13 +229,17 @@ export function burn(s: GameState) {
 
 // ---------- after a human foe goes down ----------
 export function mercy(s: GameState, how: 'killed' | 'spared' | 'robbed') {
-  const c = s.combat!;
+  const c = s.combat!, f = foeOf(s);
+  const layer = Math.max(1, c.data?.layer || Math.round((c.power - 45) / 10));
   if (how === 'killed') {
     s.char.karma += 1;
     if (c.npcId && s.npcs[c.npcId]) npcDies(s, s.npcs[c.npcId], 'Killed by you');
     chronicle(s, `Killed ${c.name}.`);
+    if (f.avenger) remembered(s, { id: `avenge:${f.id}:${s.t}`, name: f.avenger, why: `you killed ${c.name}`, grudge: true, layer: layer + 2, growth: 1.5 });
   }
-  if (how === 'robbed') s.char.karma += 0.5;
+  if (how === 'robbed') { s.char.karma += 0.5; if (f.kind === 'cultivator') remembered(s, { id: `robbed:${f.id}:${s.t}`, name: c.name, why: 'you beat them and took everything they carried', grudge: true, layer, growth: 1.2 }); }
+  // the spared: some never forgive the humiliation, some never forget the mercy
+  if (how === 'spared' && f.kind === 'cultivator') remembered(s, { id: `spared:${f.id}:${s.t}`, name: c.name, why: 'you had them on the ground and walked away', grudge: rand(s) < 0.5, layer, growth: 1.3 });
   finish(s, how);
 }
 

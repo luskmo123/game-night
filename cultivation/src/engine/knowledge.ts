@@ -22,6 +22,8 @@ export function withAction<T>(actionId: string, fn: () => T): T {
   try { return fn(); } finally { currentAction = prev; }
 }
 /** Run fn as pure time passage: learning is forbidden inside. */
+/** True while time is passing (no player action is happening). */
+export const inTick = () => ticking > 0;
 export function asTick<T>(fn: () => T): T {
   ticking++;
   try { return fn(); } finally { ticking--; }

@@ -10,6 +10,7 @@ export const WORLD_EVENTS = {
   sectWar: { name: 'The sects went to war over the succession', around: 26 },
   sunfall: { name: 'Sunfall crossed the western passes', around: 30 },
   hollowBellFell: { name: 'Hollow Bell Temple was destroyed', around: 45 },
+  greatHeng: { name: 'Envoys from Great Heng came to absorb Qianyu', around: 60 },
 } as const;
 export type WorldEventId = keyof typeof WORLD_EVENTS;
 
@@ -25,9 +26,19 @@ export function worldMonth(s: GameState) {
 }
 export const ruinsOpen = (s: GameState) => s.t < (s.world.ruinsUntil || 0);
 
+/** Named cultivators keep climbing while you live. Most stall; a few break through. */
+function npcsClimb(s: GameState) {
+  for (const n of Object.values(s.npcs)) {
+    if (!n.alive || n.layer === undefined || !n.growth) continue;
+    const wall = [3, 6, 9, 12].includes(Math.floor(n.layer)) && rand(s) < (n.growth >= 0.5 ? 0.3 : 0.6);   // walls stop them too; less so the gifted
+    if (!wall) n.layer = Math.min(20, n.layer + n.growth * (0.5 + rand(s)));
+    if (n.layer >= 15 && n.layer < 16 && rand(s) < 0.15) { n.layer = 16; n.lifespan = Math.max(n.lifespan, 200); }   // Foundation, at last
+  }
+}
 /** Called once per in-game year from time.pass (inside a tick: no learning allowed here). */
 export function worldYear(s: GameState) {
   const y = yearsSinceBirth(s);
+  npcsClimb(s);
   if (!s.world.testHeld && s.t > s.world.testT + 1) s.world.testHeld = true;
   const maybe = (id: WorldEventId, spread: number, after?: WorldEventId) => {
     if (happened(s, id) || (after && !happened(s, after))) return;
@@ -38,6 +49,18 @@ export function worldYear(s: GameState) {
   maybe('sectWar', 2, 'ancestorDead');
   maybe('sunfall', 8);
   maybe('hollowBellFell', 10, 'sectWar');
+  maybe('greatHeng', 10);
+  // the Eye (WORLD_BIBLE §7.4): somewhere, once in a long while, the sky opens and looks
+  if (!s.world.eye) {
+    const when = (s.flags.eyeAge ??= 28 + Math.floor(rand(s) * 30));
+    if (y >= when) {
+      const region = ['hills', 'hills', 'riverfork', 'blackmarsh', 'far', 'far'][Math.floor(rand(s) * 6)];
+      s.world.eye = { t: s.t, region }; s.world.events.push('eye');
+      const here = region === 'hills' ? ['village', 'county'].includes(s.location) : region === s.location;
+      if (region !== 'far') s.flags.eyePending = here ? 'present' : 'away';
+      if (here) for (const n of living(s, x => x.place === s.location && !x.family)) if (chance(s, 0.25)) npcDies(s, n, 'Died in the blood rain');
+    }
+  }
   // the war reaches the reed country: raids, burning, conscription
   if (!s.world.villageBurned) {
     const p = happened(s, 'sunfall') ? 0.05 : happened(s, 'sectWar') ? 0.015 : 0.004;

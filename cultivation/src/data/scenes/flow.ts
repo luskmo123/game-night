@@ -3,9 +3,13 @@ import { goto } from '../../engine/core';
 import type { GameState } from '../../engine/state';
 import { rollEvent } from '../../engine/events';
 import { atWall } from '../../engine/cultivation';
+import { pendingPost, pendingDeath } from './aftermath';
+
+/** Is the character standing where the Eye opened? (The hills count as home.) */
+export const eyeHere = (s: GameState) => { const r = s.world.eye?.region; return !!r && (r === 'hills' ? ['village', 'county'].includes(s.location) : r === s.location); };
 
 export const HUB: Record<string, string> = { village: 'village', county: 'village', riverfork: 'riverfork',
-  coldpine: 'sect.coldpine', crimson: 'sect.crimson', hollowbell: 'sect.hollowbell', blacksilk: 'sect.blacksilk', blackmarsh: 'blackmarsh' };
+  coldpine: 'sect.coldpine', crimson: 'sect.crimson', hollowbell: 'sect.hollowbell', blacksilk: 'sect.blacksilk', blackmarsh: 'blackmarsh', capital: 'capital' };
 export const home = (s: GameState) => goto(s, HUB[s.location] || 'village');
 
 /** After an action that spends time: world things that reached you first, then maybe a situational event, else back to where you are. */
@@ -13,6 +17,14 @@ export function after(s: GameState, pool?: string, p = 0.3) {
   if (s.dead) return;
   if (s.flags.raidPending === 'present' && (s.location === 'village' || s.location === 'county')) { delete s.flags.raidPending; goto(s, 'ev.raid'); return; }
   if (s.flags.raidPending === 'away' && (s.location === 'village' || s.location === 'county')) { delete s.flags.raidPending; goto(s, 'ev.ashes'); return; }
+  // the Eye opened over where you are, or over home while you were away
+  if (s.flags.eyePending === 'present') { delete s.flags.eyePending; goto(s, 'eye.rain'); return; }
+  if (s.flags.eyePending === 'away' && eyeHere(s)) { delete s.flags.eyePending; goto(s, 'eye.after'); return; }
+  // you are back where someone you knew lived: you find out they are gone, and who holds their post now
+  if (pendingPost(s)) { goto(s, 'news.post'); return; }
+  if (pendingDeath(s)) { goto(s, 'news.death'); return; }
+  // people who remember you: the rumour first, then the knock on the door, or the gift
+  if (p > 0 && s.enemies?.some(e => !e.done) && rollEvent(s, 'fate', 0.12)) return;
   // standing at a wall, the world keeps showing you things (only if something else isn't happening)
   if (p > 0 && atWall(s) && rollEvent(s, 'insight', 0.22)) return;
   // the grey in the qi shows itself (WORLD_BIBLE §3.7)

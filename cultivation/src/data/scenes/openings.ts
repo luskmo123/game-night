@@ -89,7 +89,7 @@ defineScene({
     } },
     { id: 'monk', text: 'Walk up to the monk', style: 'observe', run: s => goto(s, 'open.monk') },
     { id: 'river', text: 'Leave with her for Riverfork, where the boatman says there is work', style: 'withdraw', hint: 'A week down the river. You have nothing to lose but the shrine eaves.', run: s => {
-      say(s, 'You beg a ride on a reed barge for the price of carrying its cargo. Seven days later, you see more roofs than you have ever seen, and smell more people.');
+      say(s, 'You beg a ride on a reed barge for the price of carrying its cargo. Seven days later, you see more roofs than you have ever seen, and smell more people.', 'narr', 'riverfork');
       pass(s, 1); if (s.dead) return;
       s.location = 'riverfork'; npc(s, 'friend').place = 'riverfork';
       learnHere(s, 'place.riverfork', 'observation');

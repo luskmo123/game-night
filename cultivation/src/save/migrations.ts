@@ -26,6 +26,15 @@ const MIGRATIONS: Record<number, Migration> = {
     s.schema = 3;
     return s;
   },
+  // 3 → 4: taint, life fires, arts, the Sunken Ancestor Ruins schedule.
+  3: s => {
+    if (s.char) { s.char.taint ??= 0; s.char.fires ??= 0; s.char.arts ??= []; s.char.scrolls ??= []; s.char.studying ??= null; }
+    if (s.world) { s.world.ruinsT ??= (s.flags?.birthT ?? 0) + 12 * 20; s.world.ruinsUntil ??= 0; }
+    s.schema = 4;
+    return s;
+  },
+  // 4 → 5: the AI narrator's text cache (cosmetic).
+  4: s => { s.textCache ??= {}; s.schema = 5; return s; },
 };
 
 export function migrate(raw: any): GameState {

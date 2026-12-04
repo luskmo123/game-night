@@ -16,6 +16,15 @@ export type WorldEventId = keyof typeof WORLD_EVENTS;
 const yearsSinceBirth = (s: GameState) => Math.floor((s.t - s.flags.birthT) / 12);
 export const happened = (s: GameState, id: WorldEventId) => s.world.events.includes(id);
 
+/** Called every month from time.pass. The Sunken Ancestor Ruins open for two months, then every 30 years. */
+export function worldMonth(s: GameState) {
+  if (s.world.ruinsT && s.t >= s.world.ruinsT && s.t >= s.world.ruinsUntil) {
+    s.world.ruinsUntil = s.t + 2; s.world.ruinsT += 360;
+    s.flags.ruinsOpenings = (s.flags.ruinsOpenings || 0) + 1;
+  }
+}
+export const ruinsOpen = (s: GameState) => s.t < (s.world.ruinsUntil || 0);
+
 /** Called once per in-game year from time.pass (inside a tick: no learning allowed here). */
 export function worldYear(s: GameState) {
   const y = yearsSinceBirth(s);

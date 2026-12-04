@@ -3,7 +3,7 @@ import { say, ageYears, npcAge, type GameState } from './state';
 import { rand, chance, pick } from './rng';
 import { die, npcDies, living } from './core';
 import { asTick } from './knowledge';
-import { worldYear } from './world';
+import { worldYear, worldMonth } from './world';
 
 /** Advance time month by month. Stops early if the player dies. Returns months actually passed. */
 export function pass(s: GameState, months: number, opts: { quiet?: boolean } = {}): number {
@@ -13,6 +13,7 @@ export function pass(s: GameState, months: number, opts: { quiet?: boolean } = {
     for (let i = 0; i < months && !s.dead; i++) {
       s.t += 1; s.char.ageMonths += 1; s.playMonths += 1; done++;
       monthTick(s, opts.quiet === true);
+      worldMonth(s);
       if (s.t % 12 === 0) worldYear(s);
     }
   });

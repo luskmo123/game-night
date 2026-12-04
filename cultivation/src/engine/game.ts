@@ -10,6 +10,9 @@ import '../data/scenes/sect-crimson';
 import '../data/scenes/sect-hollowbell';
 import '../data/scenes/sect-blacksilk';
 import '../data/scenes/walls';
+import '../data/scenes/foundation';
+import '../data/scenes/blackmarsh';
+import '../data/scenes/ruins';
 import '../data/scenes/fight';
 import '../data/scenes/endings';
 import { emptyState, emptyKnowledge, ageYears, dateText, clone, type GameState } from './state';
@@ -40,7 +43,7 @@ export function reincarnate(prev: GameState, seed: number, remnantId?: string): 
   return s;
 }
 
-export const PLACE_NAMES: Record<string, string> = { village: 'Ashen Reed Village', county: 'Qingli County', riverfork: 'Riverfork City', coldpine: 'Cold Pine Sect', crimson: 'Crimson Furnace Sect', hollowbell: 'Hollow Bell Temple', blacksilk: 'Black Silk Gate' };
+export const PLACE_NAMES: Record<string, string> = { village: 'Ashen Reed Village', county: 'Qingli County', riverfork: 'Riverfork City', coldpine: 'Cold Pine Sect', crimson: 'Crimson Furnace Sect', hollowbell: 'Hollow Bell Temple', blacksilk: 'Black Silk Gate', blackmarsh: 'Black Marsh Market' };
 
 /** What the save list shows about a life (outside the game, for the player, so real names are fine). */
 export function summary(s: GameState) {

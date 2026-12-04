@@ -6,6 +6,7 @@ import { pick, randInt, chance } from '../../engine/rng';
 import { pass } from '../../engine/time';
 import { defineEvent } from '../../engine/events';
 import { breathActions } from './walls';
+import { marshTravel } from './blackmarsh';
 import { learnHere, knows } from '../../engine/knowledge';
 import { pickRumor } from '../rumors';
 import { after } from './flow';
@@ -43,6 +44,7 @@ defineScene({
       else { s.char.manual = 'tornPage'; say(s, 'You sit the way the drawing sits. You breathe the way the arrows go. On the ninth night, something cold follows your breath in.'); learnHere(s, 'world.cultivators', 'book', { itemId: 'torn-page' }); }
       pass(s, 1); back(s, 0.2);
     } },
+    marshTravel,
     { id: 'home', text: 'Go back up the river, home', style: 'withdraw', show: s => !s.world.villageBurned, run: s => { say(s, 'Seven days against the current on a reed barge.'); pass(s, 1); if (s.dead) return; s.location = s.char.birthplace === 'Qingli County' ? 'county' : 'village'; after(s, 'village', 0.2); } },
     { id: 'year', text: 'Live a year in the city', style: 'withdraw', show: s => ageYears(s) >= 15, run: s => { coins(s, randInt(s, 20, 45)); pass(s, 12, { quiet: true }); if (s.dead) return; say(s, pick(s, ['A year of docks and noodle stalls. The city does not notice it has kept you.', 'You learn which alleys flood and which landlords lie. That is a year.'])); if (ageYears(s) % 10 === 0) chronicle(s, `Turned ${ageYears(s)} in Riverfork.`); back(s, 0.4); } },
     { id: 'rest', text: 'Rest', show: s => s.char.health < s.char.maxHealth * 0.7, run: s => { say(s, 'You rent a mat in a flophouse and lie on it with your boots on.'); coins(s, -1); s.char.health = Math.min(s.char.maxHealth, s.char.health + 6); pass(s, 1); back(s, 0.1); } },
@@ -55,7 +57,7 @@ defineScene({
   id: 'rf.press',
   enter: s => say(s, 'Soldiers block both ends of the alley. An officer with a list reads names that are not names, only ages. "Sixteen and up. The western passes need you."'),
   choices: () => [
-    { id: 'go', text: 'Go with them', style: 'plain', run: s => { say(s, 'A year at the passes. You see what a war looks like when people who stand on air join it on both sides. You come back with a scar and without most of the boys you went with.'); pass(s, 12); if (s.dead) return; learnHere(s, 'world.sunfall', 'observation'); learnHere(s, 'danger.cultivators', 'experience'); if (hurt(s, randInt(s, 5, 30), 'Killed at the western passes')) return; s.char.martial += 8; chronicle(s, 'Served a year at the western passes against Sunfall.'); back(s, 0); } },
+    { id: 'go', text: 'Go with them', style: 'plain', run: s => { say(s, 'A year at the passes. You see what a war looks like when people who stand on air join it on both sides. You come back with a scar and without most of the boys you went with.', 'narr', 'press'); pass(s, 12); if (s.dead) return; learnHere(s, 'world.sunfall', 'observation'); learnHere(s, 'danger.cultivators', 'experience'); if (hurt(s, randInt(s, 5, 30), 'Killed at the western passes')) return; s.char.martial += 8; chronicle(s, 'Served a year at the western passes against Sunfall.'); back(s, 0); } },
     { id: 'bribe', text: 'Bribe the officer (30 copper)', style: 'bargain', req: s => s.char.coins < 30 ? 'Requires: 30 copper' : null, run: s => { coins(s, -30); say(s, 'The officer finds he has miscounted your age.'); back(s, 0); } },
     { id: 'run', text: 'Go over the rooftops', style: 'withdraw', run: s => { if (check(s, stat(s, 'sense') + s.char.martial / 2, 55)) say(s, 'You know these roofs. They don\'t.'); else { say(s, 'A tile breaks. So does your ankle.'); if (hurt(s, 12, 'Fell from a Riverfork rooftop')) return; } back(s, 0); } },
   ],
@@ -84,7 +86,7 @@ defineScene({
   id: 'rf.taken',
   enter: s => say(s, 'A woman in black silk stops in front of you in the fish market. She takes your chin in her fingers and turns your face to the light. "This one," she says to nobody. Two men you had not noticed are already standing on either side of you.'),
   choices: () => [
-    { id: 'go', text: 'Go quietly', style: 'withdraw', run: s => { say(s, 'Nobody in the market looks up. That is the most frightening part.'); goto(s, 'bs.arrive'); } },
+    { id: 'go', text: 'Go quietly', style: 'withdraw', run: s => { say(s, 'Nobody in the market looks up. That is the most frightening part.', 'narr', 'taken'); goto(s, 'bs.arrive'); } },
     { id: 'fight', text: 'Fight', style: 'force', run: s => { if (check(s, s.char.martial + stat(s, 'luck') / 2, 75)) { say(s, 'You get an elbow into one throat and run. You leave Riverfork that night with the clothes on your back.'); s.location = s.char.birthplace === 'Qingli County' ? 'county' : 'village'; if (s.world.villageBurned) s.location = 'riverfork'; pass(s, 1); if (s.dead) return; after(s, s.location === 'riverfork' ? 'riverfork' : 'village', 0); } else { say(s, 'Something thin goes around your wrists and pulls tight. You can\'t see it. You can only feel it.'); if (hurt(s, 8, 'Taken in the fish market')) return; goto(s, 'bs.arrive'); } } },
     { id: 'scream', text: 'Scream for the watch', style: 'plain', run: s => { say(s, 'The watchman at the end of the market sees the woman in black silk, and turns, and walks away down another street.'); goto(s, 'bs.arrive'); } },
   ],

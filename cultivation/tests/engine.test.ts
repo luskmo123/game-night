@@ -15,6 +15,8 @@ function play(seed: number, steps: number, pickSeed = seed) {
     if (s.dead || s.scene.id === 'chapter.end') break;
     const ch = choicesOf(s).filter(c => !c.locked && !c.id.startsWith('ui:'));
     expect(ch.length, `scene ${s.scene.id} has no available choice`).toBeGreaterThan(0);
+    const ids = choicesOf(s).map(c => c.id);
+    expect(new Set(ids).size, `two choices share an id in ${s.scene.id}: ${ids.join(',')}`).toBe(ids.length);
     const c = ch[Math.floor(rand(picker) * ch.length)];
     taken.push(c.id);
     s = act(s, c.id, SCENES[s.scene.id].input ? 'Shen Mu' : undefined);

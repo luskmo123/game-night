@@ -10,6 +10,10 @@ import { learnHere, knowsTerm } from '../../engine/knowledge';
 import { happened } from '../../engine/world';
 import { joinSect, person, cultivateAction, giveManual, desertAction } from './sect-common';
 import { after } from './flow';
+import { giveArt } from './foundation';
+import { canEstablish, layerOf as lay } from '../../engine/cultivation';
+import { addTaint } from '../../engine/cultivation';
+
 import { startFight, defineFoe } from '../../engine/combat';
 import { bellHelp } from './walls';
 
@@ -19,7 +23,7 @@ const temple = (s: GameState) => (knowsTerm(s, 'Hollow Bell') ? 'Hollow Bell' : 
 defineScene({
   id: 'hb.arrive',
   enter: s => {
-    say(s, 'THE TEMPLE IN THE MIST', 'head', 'gate');
+    say(s, 'THE TEMPLE IN THE MIST', 'head', 'hollowbell');
     say(s, 'Nine days on foot behind the monk, who never seems to walk faster than you and is always ahead. The temple is built into a cliff above a gorge so deep the river is only a sound. Bells hang everywhere: in doorways, from eaves, from the branches of dead trees. When the wind moves, they ring. One of them, somewhere deep in the rock, rings when the wind does not move.');
     learnHere(s, 'sect.hollowbell', 'observation');
     joinSect(s, 'hollowbell', 'novice');
@@ -67,6 +71,17 @@ defineScene({
       learnHere(s, 'sect.hollowbell', 'observation'); pass(s, 1); back(s, 0.2);
     } },
     bellHelp,
+    { id: 'tremor', style: 'mercy', text: s => `Ask ${s.npcs.wu?.name || 'the nun'} to teach you how the bells are rung`, show: s => lay(s) >= 1 && !!s.npcs.wu?.alive && (s.npcs.wu.opinion || 0) >= 25 && !s.char.arts.includes('bellTremor') && !s.char.scrolls.includes('bellTremor'),
+      run: s => { giveArt(s, 'bellTremor', `${s.npcs.wu.name} puts two fingers on your forehead and hums one note into them.`); back(s, 0); } },
+    { id: 'wash', style: 'special', text: 'Sit under the deep bell and let it take the grey out of you', show: s => s.char.taint >= 15 && !!s.npcs.wu?.alive, hint: 'It takes the grey. It always takes something else too.',
+      run: s => { addTaint(s, -20); bump(s, 'daoHeart', -2); s.char.lifespan = Math.max(1, s.char.lifespan - 3); say(s, 'The bell rings once, inside you, and the grey goes out of your qi like smoke out of a room. Something else goes with it. Three years, you think, from the way your hands look afterwards.'); learnHere(s, 'sect.hollowbell_souls', 'experience'); pass(s, 1); if (s.dead) return; back(s, 0); } },
+    { id: 'soulpill', style: 'special', text: s => `Ask ${s.npcs.wu?.name || 'the nun'} for help with the door after the last layer`, show: s => canEstablish(s) && !!s.npcs.wu?.alive && !s.flags.soulPill,
+      req: s => (s.npcs.wu?.opinion || 0) < 40 ? 'Requires: Sister Wu to trust you more' : null, hint: 'The temple has no pills. Everyone says so.',
+      run: s => {
+        s.flags.soulPill = true; s.char.pills.foundation = (s.char.pills.foundation || 0) + 1; s.char.karma += 2;
+        say(s, `${s.npcs.wu.name} brings you a jade box from the lower hall. The pill inside is warm, the way a hand is warm. When you hold it to your ear, something inside it is crying, very far away. "Thirty souls," she says gently. "Bad men, all of them. Don't waste them."`, 'death');
+        learnHere(s, 'item.foundation_pill', 'trade', { npcId: 'wu' }); learnHere(s, 'sect.hollowbell_souls', 'experience'); chronicle(s, 'Was given a Foundation Pill refined from thirty souls.'); back(s, 0);
+      } },
     { id: 'lower', text: 'Carry rice down to the lower hall', style: 'observe', hint: 'Novices are not allowed past the second door.', run: s => goto(s, 'hb.lower') },
     { id: 'rest', text: 'Rest', show: s => s.char.health < s.char.maxHealth * 0.7, run: s => { say(s, 'A monk brings you broth without being asked. Nobody here is ever unkind. You are beginning to find that frightening.'); s.char.health = Math.min(s.char.maxHealth, s.char.health + 8); pass(s, 1); back(s, 0.1); } },
     desertAction('hollowbell', 'Walk out through the mist one night and keep walking'),
@@ -77,7 +92,7 @@ defineScene({
   id: 'hb.lower',
   enter: s => say(s, 'The stair goes down into the rock, cold enough to see your breath. At the second door a monk takes the rice from you and waits for you to leave. Behind him, through the crack, there is a room with a bell as tall as three men hanging over a stone table with straps.'),
   choices: () => [
-    { id: 'leave', text: 'Leave the rice and go back up', style: 'withdraw', run: s => { say(s, 'You go back up. The cold follows you halfway.'); back(s, 0.1); } },
+    { id: 'leave', text: 'Leave the rice and go back up', style: 'withdraw', run: s => { say(s, 'You go back up. The cold follows you halfway.', 'narr', 'lowerhall'); back(s, 0.1); } },
     { id: 'peek', text: 'Find a reason to linger and watch', style: 'observe', hint: 'If they see you, they will be gentle about it.', run: s => {
       if (check(s, stat(s, 'sense') + stat(s, 'luck') / 2, 62)) {
         say(s, 'They bring in a man in chains, a bandit, they say, who burned a village. Sister Wu puts her hand on his head and speaks softly. The great bell rings without anyone touching it. The man stops struggling. His eyes stay open. They do not bury him. They hang a small new bell in the corridor, and it begins, faintly, to ring.');
@@ -167,7 +182,7 @@ defineScene({
 defineEvent({ id: 'hbLoose', scene: 'hb.loose', pool: 'sect:hollowbell', weight: 1.5, cooldown: 30, cond: s => !s.world.events.includes('hollowBellFell') });
 defineScene({
   id: 'hb.loose',
-  enter: s => say(s, 'In the night one of the small bells in the lower corridor falls. You hear it hit the stone and crack. Then you hear something in the corridor that is not walking, coming up the stairs toward the novices\' hall.'),
+  enter: s => say(s, 'In the night one of the small bells in the lower corridor falls. You hear it hit the stone and crack. Then you hear something in the corridor that is not walking, coming up the stairs toward the novices\' hall.', 'narr', 'loose'),
   choices: () => [
     { id: 'stand', style: 'force', text: 'Stand in the doorway with a lamp', hint: 'There are children asleep behind you.', run: s => { s.char.karma = Math.max(0, s.char.karma - 0.5); startFight(s, 'looseSoul'); } },
     { id: 'wu', style: 'withdraw', text: 'Run for Sister Wu', run: s => {

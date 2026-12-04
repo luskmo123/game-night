@@ -5,6 +5,10 @@ import { dateText, type GameState } from '../engine/state';
 import { setPlayerNote, markSeen, journalView } from '../engine/knowledge';
 import { statusPanel, peoplePanel, belongingsPanel, chroniclePanel, journalPanel } from './render';
 import { listSlots, loadSlot, saveSlot, deleteSlot, lastSlot, exportText, importText, graveyard, bury, SLOTS, type SlotData } from '../save/slots';
+import { narrate, applyText, writeChronicle, parseIntent } from '../ai/narrator';
+import { makeClient, saveUsage } from '../ai/settings';
+import type { AiClient } from '../ai/client';
+import { settingsScreen } from './settings';
 
 const app = document.getElementById('app')!;
 const esc = (s: unknown) => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
@@ -13,6 +17,10 @@ const img = (key: string) => `img/${key}.webp`;
 interface Run { slot: number; state: GameState; prev?: GameState; playSeconds: number; since: number }
 let run: Run | null = null;
 let tab: 'journal' | 'people' | 'chronicle' | 'items' = 'journal';
+// the optional AI narrator (docs/AI_NARRATOR.md): null when off. Made once per visit to the game screen.
+let ai: AiClient | null | undefined;
+let fresh = '';                                    // action whose AI text just arrived (fades in once)
+export const resetAi = () => { ai = undefined; };
 
 function toast(msg: string) {
   const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t);
@@ -37,6 +45,7 @@ export async function title() {
       <button data-a="load">Load</button>
       <button data-a="import">Import Save</button>
       <button data-a="grave">Graveyard</button>
+      <button data-a="settings">Settings</button>
       <a href="/" style="margin-top:14px">← Game Night</a>
     </div>
     <input type="file" id="file" accept=".json,application/json" class="hidden">
@@ -47,6 +56,7 @@ export async function title() {
     if (a === 'new') return slotsScreen('new');
     if (a === 'load') return slotsScreen('load');
     if (a === 'grave') return graveScreen();
+    if (a === 'settings') return settingsScreen(app, () => { resetAi(); title(); });
     if (a === 'import') (document.getElementById('file') as HTMLInputElement).click();
   };
   (document.getElementById('file') as HTMLInputElement).onchange = async e => {
@@ -84,6 +94,7 @@ async function slotsScreen(mode: 'new' | 'load') {
       if (!slots[slot].empty && !confirm('Overwrite this life? It will be gone.')) return;
       const seed = (crypto.getRandomValues(new Uint32Array(1))[0] || 1) >>> 0;
       run = { slot, state: newGame(seed), playSeconds: 0, since: Date.now() };
+      if (ai === undefined) ai = await makeClient();
       await persist(); return game();
     }
     if (a === 'open') return open(slot);
@@ -104,6 +115,7 @@ async function open(slot: number) {
   const d = await loadSlot(slot); if (!d) return title();
   run = { slot, state: d.state, prev: d.prev, playSeconds: d.playSeconds, since: Date.now() };
   if (d.state.dead && d.state.mode !== 'seeker') return tomb(d.state);
+  if (ai === undefined) ai = await makeClient();
   game();
 }
 
@@ -116,14 +128,28 @@ async function graveScreen() {
 }
 
 function tomb(s: GameState) {
+  const told = s.textCache?.chronicle;
   app.innerHTML = `<div class="tomb"><h1>${esc(s.char.name)}</h1><div class="muted">${esc(dateText(s.t))}</div>
-    <div class="stone">${esc(s.epitaph || '')}</div>
+    <div class="stone">${esc(s.textCache?.epitaph || s.epitaph || '')}</div>
+    ${told ? `<div class="label">The life</div><p class="told">${esc(told)}</p>` : ''}
     <div class="label">Chronicle</div>
     <div class="chronicle">${s.chronicle.map(e => `<div class="chron"><span>Age ${e.age}</span> · ${esc(e.text)}</div>`).join('')}</div>
     <div class="label">What they learned in life</div>
     <div class="chronicle">${journalView(s).flatMap(g => g.entries.filter(e => e.status === 'confirmed').map(e => `<div class="chron">${esc(e.text)}</div>`)).join('') || '<div class="chron muted">Nothing beyond the village.</div>'}</div>
     <button class="back" data-a="back">← Return</button></div>`;
   app.onclick = e => { if ((e.target as HTMLElement).closest('[data-a="back"]')) title(); };
+  if (!told) void chronicleLater(s);
+}
+/** At death, the AI may write the life as a last page. The plain Chronicle is already on the stone. */
+async function chronicleLater(s: GameState) {
+  if (ai === undefined) ai = await makeClient();
+  const r = await writeChronicle(ai ?? null, s);
+  if (ai) await saveUsage(ai.usage);
+  if (!r) return;
+  const done = applyText(applyText(s, 'chronicle', r.chronicle), 'epitaph', r.epitaph);
+  if (run && run.state.id === s.id) { run.state = done; await persist(); }
+  await bury(done, dateText(done.t));
+  if (document.querySelector('.tomb')) tomb(done);
 }
 
 // ---------- the game screen ----------
@@ -153,14 +179,33 @@ function game() {
   // log: everything before your last choice is dimmed
   let lastChoice = -1;
   s.log.forEach((l, i) => { if (l.k === 'choice') lastChoice = i; });
-  document.getElementById('log')!.innerHTML = s.log.map((l, i) =>
-    `${l.img ? `<img class="scene-img" src="${img(l.img)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ''}<p class="line ${l.k} ${i < lastChoice ? 'old' : ''}">${esc(l.t)}</p>`).join('');
+  const told = new Set<string>();
+  document.getElementById('log')!.innerHTML = s.log.map((l, i) => {
+    const pic = l.img && l.k !== 'portrait' ? `<img class="scene-img" src="${img(l.img)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : '';
+    const key = l.a != null ? String(l.a) : '', aiText = key ? s.textCache?.[key] : undefined;
+    if (aiText && (l.k === 'narr' || l.k === 'warm' || l.k === 'death')) {
+      if (told.has(key)) return pic;                 // the AI passage stands for all the narration of that action
+      told.add(key);
+      return `${pic}<p class="line narr ai ${key === fresh ? 'fresh' : ''} ${i < lastChoice ? 'old' : ''}">${esc(aiText)}</p>`;
+    }
+    if (l.k === 'portrait') return `<figure class="portrait ${i < lastChoice ? 'old' : ''}"><img src="${img(l.img!)}" alt="" loading="lazy" decoding="async" onerror="this.parentNode.remove()"><figcaption>${esc(l.t)}</figcaption></figure>`;
+    return `${pic}<p class="line ${l.k} ${i < lastChoice ? 'old' : ''}">${esc(l.t)}</p>`;
+  }).join('');
+  fresh = '';
   const sc = SCENES[s.scene.id];
   const ch = choicesOf(s);
   document.getElementById('choices')!.innerHTML = (sc.input ? `<div class="input-row"><input id="inp" maxlength="${sc.input.max}" placeholder="${esc(sc.input.placeholder)}" autocomplete="off"></div>` : '')
     + ch.map((c, i) => `<button class="choice ${c.locked ? 'locked' : ''}" data-c="${esc(c.id)}" ${c.locked ? 'disabled' : ''}><span class="n">${i + 1}.</span><span>${c.style !== 'plain' ? `<span class="ic">${STYLE_ICON[c.style]}</span>` : ''}${esc(c.text)}${c.locked ? `<span class="hint">${esc(c.locked)}</span>` : c.hint ? `<span class="hint">${esc(c.hint)}</span>` : ''}</span></button>`).join('');
   const inp = document.getElementById('inp') as HTMLInputElement | null;
   if (inp) { inp.focus(); inp.onkeydown = e => { if (e.key === 'Enter') choose('ok'); }; }
+  // optional: type what you want to do (AI matches it to one of the choices above; the game still checks it)
+  if (!sc.input && ai?.ready && ai.settings.freeText && !s.dead) {
+    const box = document.createElement('div'); box.className = 'input-row free';
+    box.innerHTML = '<input id="free" maxlength="200" placeholder="Or say what you do…" autocomplete="off">';
+    document.getElementById('choices')!.appendChild(box);
+    const free = document.getElementById('free') as HTMLInputElement;
+    free.onkeydown = e => { if (e.key === 'Enter' && free.value.trim()) void freeText(free.value); };
+  }
   // scroll so your last choice and what followed are in view
   const marks = document.querySelectorAll('.line.choice');
   const lastEl = marks[marks.length - 1] || document.querySelector('.line.head:last-of-type');
@@ -208,6 +253,34 @@ async function choose(id: string) {
   await persist();
   if (run.state.dead && run.state.mode === 'mortal') await bury(run.state, dateText(run.state.t));
   game();
+  void narrateLater(run.prev ?? run.state, run.state);
+}
+
+async function freeText(text: string) {
+  if (!run || !ai) return;
+  const avail = choicesOf(run.state).filter(c => !c.locked && !c.id.startsWith('ui:')).map(c => ({ id: c.id, text: c.text }));
+  toast('…');
+  const r = await parseIntent(ai, text, avail);
+  await saveUsage(ai.usage);
+  if (r && r.actionId && r.confidence >= 0.6 && avail.some(a => a.id === r.actionId)) return choose(r.actionId);
+  const close = r ? [r.actionId, ...r.alternatives].filter((x): x is string => !!x) : [];
+  document.querySelectorAll('#choices .choice').forEach(b => b.classList.toggle('suggest', close.includes(b.getAttribute('data-c')!)));
+  toast(close.length ? 'Not sure what you mean. Perhaps one of these.' : 'Nothing here fits that.');
+}
+
+/** Ask the AI for a better telling of what just happened. Never awaited by play: the template is already on screen. */
+async function narrateLater(before: GameState, after: GameState) {
+  if (ai === undefined) ai = await makeClient();
+  if (!ai) return;
+  const wasOver = ai.overBudget;
+  const r = await narrate(ai, before, after);
+  await saveUsage(ai.usage);
+  if (ai.overBudget && !wasOver && !ai.usage.warned) { ai.usage.warned = true; await saveUsage(ai.usage); toast('The narrator falls silent for the rest of the month (budget reached).'); }
+  if (!r || !run || run.state.id !== after.id) return;
+  run.state = applyText(run.state, r.id, r.text);
+  if (run.prev && run.prev.actions >= Number(r.id)) run.prev = applyText(run.prev, r.id, r.text);
+  await persist();
+  if (document.getElementById('log')) { fresh = r.id; game(); }
 }
 
 document.addEventListener('keydown', e => {

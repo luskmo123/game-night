@@ -9,7 +9,7 @@ const layers = (n: number) => Array.from({ length: n }, (_, i) => `Layer ${i + 1
 export const REALMS: Realm[] = [
   { id: 'mortal', name: 'Mortal', step: 0, stages: [''], lifespan: 65, note: 'Flesh and bone. The world does not notice you.' },
   { id: 'qi', name: 'Qi Refining', step: 1, stages: layers(15), lifespan: 120, note: 'Layers 13–15 are rare.' },
-  { id: 'foundation', name: 'Foundation Establishment', step: 1, stages: EMLP, lifespan: 250, note: 'Foundation quality: Cracked, Common, Perfect, Heavenly.' },
+  { id: 'foundation', name: 'Foundation Establishment', step: 1, stages: EMLP, lifespan: 250, note: 'Graded by life fires, 1–5 (set by the Qi Refining layer reached, pills, luck).' },
   { id: 'core', name: 'Golden Core', step: 1, stages: EMLP, lifespan: 500, note: 'Core grade 1–9.' },
   { id: 'nascent', name: 'Nascent Soul', step: 1, stages: EMLP, lifespan: 1000, note: 'The soul can leave the body.' },
   { id: 'soulForging', name: 'Soul Forging', step: 1, stages: EMLP, lifespan: 2000, note: 'One avatar.' },

@@ -75,6 +75,7 @@ function begin(s: GameState) {
   c.ageMonths = 12 * 12;
   // the world's own calendar: the mountain people test the county's children in the 14th year
   s.world.testT = s.flags.birthT + 14 * 12 + randInt(s, 1, 4);
+  s.world.ruinsT = s.flags.birthT + randInt(s, 18, 22) * 12 + randInt(s, 0, 11);   // the Sunken Ancestor Ruins first open (WORLD_BIBLE §7.3), then every 30 years
   const county = c.birthplace === 'Qingli County';
   s.location = county ? 'county' : 'village';
   // family

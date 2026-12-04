@@ -6,7 +6,8 @@ import { say, chronicle, type GameState, type CombatState } from './state';
 import { rand, chance, pick, randInt } from './rng';
 import { goto, die, check, npcDies } from './core';
 import { learnHere, knowsTerm } from './knowledge';
-import { crack, layerOf } from './cultivation';
+import { crack, layerOf, inFoundation } from './cultivation';
+import { ARTS, type ArtKind } from '../data/arts';
 
 export type FightEnd = 'killed' | 'spared' | 'robbed' | 'won' | 'foeFled' | 'fled' | 'talked' | 'lost';
 export interface FoeDef {
@@ -23,24 +24,30 @@ export interface FoeDef {
   trick: string;                                   // the dirty-trick choice, in words that fit the place
   hits: string[]; misses: string[];                // its blows
   deathCause: string;
-  end: (s: GameState, how: FightEnd) => void;      // must move the scene on
+  img?: string;                                    // a picture shown when the fight starts
+  end: (s: GameState, how: FightEnd, data: Record<string, any>) => void;   // must move the scene on; data = startFight's data
 }
 export const FOES: Record<string, FoeDef> = {};
 export function defineFoe(f: FoeDef) { FOES[f.id] = f; return f; }
 
 /** A cultivator of a given layer, on the same scale as the player. */
 export const cultivatorStats = (layer: number) => ({ power: 45 + layer * 10, hp: 40 + layer * 5, speed: 40 + layer * 6, layer });
+/** Someone in Foundation: a different order of being. */
+export const foundationStats = (stage: number, fires = 2) => ({ power: 230 + stage * 30 + fires * 25, hp: 160 + stage * 25, speed: 140 + stage * 10, layer: 16 + stage });
+/** The strongest mastered art of a kind (0 if none). */
+export const art = (s: GameState, kind: ArtKind) => Math.max(0, ...s.char.arts.map(id => ARTS[id]).filter(a => a?.kind === kind).map(a => a.power));
 
 // ---------- the player's side ----------
 export function playerPower(s: GameState) {
   const c = s.char, layer = layerOf(s);
-  let p = layer > 0 ? 45 + layer * 10 + c.martial * 0.15 : 8 + c.martial * 0.45 + (c.stats.constitution - 50) * 0.15;
+  let p = inFoundation(s) ? 230 + c.stage * 30 + c.fires * 25 + c.martial * 0.15
+    : layer > 0 ? 45 + layer * 10 + c.martial * 0.15 : 8 + c.martial * 0.45 + (c.stats.constitution - 50) * 0.15;
   p -= (c.meridians || 0) * 5;
   if (c.injuredMonths > 0) p *= 0.85;
   if (s.combat?.burning) p *= 1.7;
   return Math.max(4, p);
 }
-export const playerSpeed = (s: GameState) => 20 + s.char.martial * 0.3 + s.char.stats.sense * 0.1 + layerOf(s) * 6;
+export const playerSpeed = (s: GameState) => 20 + s.char.martial * 0.3 + s.char.stats.sense * 0.1 + layerOf(s) * 6 + (inFoundation(s) ? 60 + s.char.stage * 10 : 0);
 const qiWord = (s: GameState) => (knowsTerm(s, 'qi') ? 'qi' : 'the cold');
 
 function damage(s: GameState, atk: number, def: number) {
@@ -74,7 +81,7 @@ export function startFight(s: GameState, foeId: string, opts: { npcId?: string; 
     round: 1, footing: 0, stunned: 0, tricked: false, burning: false, scared: false,
     startHealth: s.char.health, playerPower: playerPower(s), npcId: opts.npcId, data: { ...(opts.data || {}), layer: opts.layer ?? f.layer },
   };
-  say(s, readFoe(s, { ...f, layer: opts.layer ?? f.layer }, power), 'sys');
+  say(s, readFoe(s, { ...f, layer: opts.layer ?? f.layer }, power), 'sys', f.img);
   goto(s, 'fight');
 }
 const foeOf = (s: GameState) => FOES[s.combat!.foe];
@@ -87,7 +94,7 @@ function finish(s: GameState, how: FightEnd) {
   s.combat = null;
   if (s.dead) return;
   if (real && how !== 'talked') crack(s, 'Later, in the dark, your hands still shaking, you notice the wall inside you has a seam in it that was not there this morning. Fear did that.');
-  f.end(s, how);
+  f.end(s, how, c.data || {});
 }
 
 function lose(s: GameState) {
@@ -105,7 +112,8 @@ function foeTurn(s: GameState, guarding = false): boolean {
   if (f.fleesAt && c.hp / c.maxHp <= f.fleesAt) { say(s, f.kind === 'beast' ? 'It turns and is gone into the trees, leaving a trail of blood.' : `${cap(c.name)} backs away, then runs.`); finish(s, 'foeFled'); return true; }
   if (!chance(s, hitChance(c.speed, playerSpeed(s)))) { say(s, pick(s, f.misses)); return false; }
   let d = damage(s, c.power, playerPower(s));
-  if (guarding) d = Math.ceil(d * 0.45);
+  if (guarding) d = Math.ceil(d * 0.45 * (1 - art(s, 'guard')));
+  else d = Math.ceil(d * (1 - art(s, 'guard') / 3));
   say(s, `${pick(s, f.hits)}${guarding ? ' Your guard takes the worst of it.' : ''}`);
   s.char.health = Math.max(0, s.char.health - d);
   s.char.injuredMonths = Math.max(s.char.injuredMonths, Math.ceil(d / 6));
@@ -130,7 +138,7 @@ function foeDown(s: GameState) {
 export function strike(s: GameState) {
   const c = s.combat!;
   if (chance(s, hitChance(playerSpeed(s) + (c.stunned ? 40 : 0), c.speed))) {
-    const d = Math.round(damage(s, playerPower(s), c.power) * (1 + c.footing));
+    const d = Math.round(damage(s, playerPower(s), c.power) * (1 + c.footing) * (1 + art(s, 'strike')));
     c.hp -= d; c.footing = 0;
     say(s, layerOf(s) ? pick(s, [`You put ${qiWord(s)} into your fist and hit. Something gives.`, 'You strike, and the cold goes out with the blow.', 'You hit it where it is soft.'])
       : pick(s, ['You hit it as hard as you can.', 'You land one. It is not enough. It is something.', 'Your blow lands.']));
@@ -153,7 +161,7 @@ export function trick(s: GameState) {
 }
 export function flee(s: GameState) {
   const c = s.combat!, f = foeOf(s);
-  const p = Math.max(0.05, Math.min(0.92, 0.55 * Math.pow(playerSpeed(s) / c.speed, 1.2) + (c.round === 1 ? 0.2 : 0) + (c.stunned ? 0.3 : 0) + (f.kind === 'beast' ? -0.05 : 0)));
+  const p = Math.max(0.05, Math.min(0.92, 0.55 * Math.pow(playerSpeed(s) / c.speed, 1.2) + art(s, 'flee') + (c.round === 1 ? 0.2 : 0) + (c.stunned ? 0.3 : 0) + (f.kind === 'beast' ? -0.05 : 0)));
   if (chance(s, p)) { say(s, pick(s, ['You run. You do not look back until your lungs give out.', 'You run, and keep running, and it does not follow far.', 'You are gone before it understands you are going.'])); finish(s, 'fled'); return; }
   say(s, 'You turn to run. It is faster than you.');
   if (!foeTurn(s)) after(s);
@@ -171,6 +179,19 @@ export function talk(s: GameState) {
       finish(s, 'talked'); return;
     }
     say(s, 'You kneel. It does not care.');
+  }
+  if (!foeTurn(s)) after(s);
+}
+/** A spirit strike (Bell Tremor): it goes into the head, past the body's strength. Once per fight. */
+export function soulStrike(s: GameState) {
+  const c = s.combat!; c.data = { ...(c.data || {}), soul: true };
+  const f = foeOf(s);
+  if (f.kind === 'beast' && f.id !== 'looseSoul') say(s, 'You ring your spirit into its head. There is not much in there to ring. It shakes itself and comes on.');
+  else {
+    const d = Math.round((6 + s.char.stats.sense * 0.5 + layerOf(s) * 3) * Math.max(0.4, Math.min(2, (s.char.stats.sense + layerOf(s) * 8) / (c.power * 0.6))));
+    c.hp -= d; c.stunned = Math.max(c.stunned, 1);
+    say(s, 'You ring your spirit like a bell, into its head. It staggers as if struck from inside.');
+    if (c.hp <= 0) { foeDown(s); return; }
   }
   if (!foeTurn(s)) after(s);
 }

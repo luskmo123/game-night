@@ -32,7 +32,7 @@ if (!token) {
 }
 
 const model = opt('model') || (flag('draft') ? 'black-forest-labs/flux-schnell' : 'black-forest-labs/flux-dev');
-const { style, images } = JSON.parse(readFileSync(join(root, 'tools', 'image-prompts.json'), 'utf8'));
+const { style, portraitStyle, images } = JSON.parse(readFileSync(join(root, 'tools', 'image-prompts.json'), 'utf8'));
 const only = opt('only') ? opt('only').split(',') : null;
 const outDir = opt('out') ? join(root, opt('out')) : join(root, 'public', 'img');   // --out drafts → keep test pictures out of the game
 mkdirSync(outDir, { recursive: true });
@@ -53,7 +53,7 @@ for (const im of images) {
   if (only && !only.includes(im.id)) continue;
   const file = join(outDir, `${im.id}.webp`);
   if (existsSync(file) && !flag('force')) { skipped++; continue; }
-  const prompt = `${im.prompt}. ${style}`;
+  const prompt = `${im.prompt}. ${im.kind === 'portrait' && portraitStyle ? portraitStyle : style}`;
   process.stdout.write(`• ${im.id} … `);
   try {
     let p = await call(`https://api.replicate.com/v1/models/${model}/predictions`, {

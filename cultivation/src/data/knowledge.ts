@@ -118,6 +118,12 @@ export const KNOWLEDGE: KnowledgeDef[] = [
     text: same('When I pushed against the wall, something was standing in front of it, wearing a face from my life. It knew things only I know.') },
   { id: 'cult.blood_burning', tier: 3, section: 'cultivation', isTrue: true, experienceOnly: true,
     text: same('In a fight you can stop guarding the cold and burn it all at once, through the blood. It makes you terrible for a little while. It costs years you never get back.') },
+  { id: 'cult.life_fires', tier: 3, section: 'cultivation', isTrue: true, requires: ['cult.foundation'],
+    text: { rumor: '"How many fires?" they ask about anyone who reaches Foundation. Most have one. Three is a genius.', believed: 'At Foundation you light fires inside yourself. The number is set once, forever. The higher you climbed first, the more catch.', confirmed: 'I lit my fires. I know how many. I will carry that number to my grave.' } },
+  { id: 'cult.taint', tier: 3, section: 'cultivation', isTrue: true, experienceOnly: true,
+    text: same('There is something grey in the qi of this world. Every year of breathing puts a little more of it into me, and it does not leave on its own. It is changing me.') },
+  { id: 'cult.arts', tier: 2, section: 'cultivation', isTrue: true, requires: ['cult.qi'],
+    text: { rumor: 'The disciples talk about "arts": ways of using the cold in a fight, written on slips, taught for a price.', believed: 'Arts are learned slowly, from a slip or a teacher. Each does one thing.', confirmed: 'I have mastered an art. It took months of failing before my body understood.' } },
   { id: 'cult.qr_peak', tier: 3, section: 'cultivation', isTrue: true, experienceOnly: true,
     text: same('Above the fifteenth layer there is no wall. There is a door, and something is needed to open it. A pill, people say. The one they all kill each other for.') },
 
@@ -132,6 +138,13 @@ export const KNOWLEDGE: KnowledgeDef[] = [
     text: { rumor: 'A thousand-year ginseng can raise the dead. Everyone knows the story.', believed: 'There are thousand-year roots, somewhere.', confirmed: 'There are thousand-year roots.', false: 'Pedlars sell "thousand-year ginseng". It is a carrot and tea dye.' } },
   { id: 'item.vein_pill', tier: 2, section: 'items', name: 'Vein-Opening Pill', isTrue: true,
     text: { rumor: 'There is a pill "for the wall". Seniors save for years to buy one.', believed: 'A Vein-Opening Pill: swallowed before a push, it makes the push harder. It does not break the wall for you.', confirmed: 'Vein-Opening Pills. I have swallowed one before a push. It tastes like a struck match. It poisons, a little.' } },
+
+  { id: 'item.foundation_pill', tier: 2, section: 'items', name: 'Foundation Pill', isTrue: true, requires: ['cult.qi'],
+    text: { rumor: 'There is a pill without which nobody in the first step can even try for what comes after. People kill for one.', believed: 'The Foundation Pill. A sect gives a handful each generation. The rest are bought with blood.', confirmed: 'I have held a Foundation Pill. I know now why people kill for them.' } },
+  { id: 'item.purge_pill', tier: 3, section: 'items', name: 'Ash-Washing Pill', isTrue: true,
+    text: { rumor: 'A marsh pedlar swears by a white pill that "washes the ash out of your qi". Nobody knows what ash he means.', believed: 'Ash-Washing Pills scrub the grey out of the qi. They hurt.', confirmed: 'I have swallowed an Ash-Washing Pill. It took the grey and some of me with it.' } },
+  { id: 'place.sunken_ruins', tier: 1, section: 'places', name: 'Sunken Ancestor Ruins', isTrue: true,
+    text: { rumor: 'Every thirty years a valley floor opens and the young ones of every sect go down into it. Most do not come up.', believed: 'The Sunken Ancestor Ruins: old halls under a valley, open two months every thirty years, only for those below Foundation. Seven in ten die.', confirmed: 'I have been down into the Sunken Ancestor Ruins. I came back up.' } },
 
   // ---------- dangers ----------
   { id: 'danger.wolves', tier: 0, section: 'dangers', isTrue: true,
@@ -150,6 +163,8 @@ export const KNOWLEDGE: KnowledgeDef[] = [
     text: { rumor: 'They say a single layer is a fight, three layers is a beating, and a whole step above is just dying.', believed: 'Fighting someone far above you is not fighting.', confirmed: 'I have stood in front of someone far above me. It was not a fight. It was weather.' } },
   { id: 'danger.rogues', tier: 1, section: 'dangers', isTrue: true,
     text: { rumor: 'They say there are lone ones on the roads, with no mountain and no rules, who kill for whatever is in a sleeve.', believed: 'Lone ones on the roads kill for a sleeve. If one looks at you too long, leave.', confirmed: 'A man on the road looked at me a moment too long. I know now what that look means.' } },
+  { id: 'danger.marsh_gate', tier: 2, section: 'dangers', isTrue: true, requires: ['place.black_marsh'],
+    text: { rumor: 'They say the safest place in Black Marsh Market is inside the gate, and the most dangerous is ten steps outside it.', believed: 'In Black Marsh, they watch who buys what, and wait outside.', confirmed: 'I have seen what waits outside the Black Marsh gate.' } },
   { id: 'danger.deserters', tier: 2, section: 'dangers', isTrue: true,
     text: { rumor: 'They say servants who run from a sect are hunted down.', believed: 'Nobody leaves a sect without permission. Those who do are brought back, or not brought back.', confirmed: 'They hunt those who leave. I know. I left.' } },
 

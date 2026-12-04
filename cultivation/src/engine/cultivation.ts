@@ -15,13 +15,20 @@ import { learnHere, isConfirmed, knowsTerm, knows } from './knowledge';
 export const WALLS = [3, 6, 9, 12];
 export const PEAK = 15;                                                          // the last layer of the first step
 export const qiNeed = (layer: number) => Math.round(60 * Math.pow(layer, 1.2));   // qi to fill layer `layer`
-export const DENSITY: Record<string, number> = { village: 0.25, county: 0.2, riverfork: 0.15, coldpine: 1.0, crimson: 0.9, hollowbell: 0.8, blacksilk: 0.5, road: 0.25 };
+export const DENSITY: Record<string, number> = { village: 0.25, county: 0.2, riverfork: 0.15, coldpine: 1.0, crimson: 0.9, hollowbell: 0.8, blacksilk: 0.5, blackmarsh: 0.35, road: 0.25 };
 const ORD = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth', 'eleventh', 'twelfth', 'thirteenth', 'fourteenth', 'fifteenth'];
 
-export const layerOf = (s: GameState) => (s.char.realm === 'mortal' ? 0 : s.char.stage + 1);
+export const inFoundation = (s: GameState) => s.char.realm === 'foundation';
+/** Qi Refining layer (0 for a mortal). Someone past Qi Refining counts as 15 here. */
+export const layerOf = (s: GameState) => (s.char.realm === 'mortal' ? 0 : inFoundation(s) ? PEAK : s.char.stage + 1);
+/** Qi needed to fill each Foundation stage (early → mid → late → peak). */
+export const FOUNDATION_NEED = [3000, 4500, 6500, 9000];
+export const FOUNDATION_STAGES = ['early', 'middle', 'late', 'peak'];
 /** Standing at a wall: full, and the next layer will not come by sitting. */
 export const atWall = (s: GameState) => { const l = layerOf(s); return WALLS.includes(l) && s.char.qi >= qiNeed(l + 1); };
-export const atPeak = (s: GameState) => layerOf(s) >= PEAK;
+export const atPeak = (s: GameState) => (inFoundation(s) ? s.char.stage >= 3 && s.char.qi >= FOUNDATION_NEED[3] : layerOf(s) >= PEAK);
+/** Can try for Foundation: layer 13 or higher in Qi Refining. */
+export const canEstablish = (s: GameState) => s.char.realm === 'qi' && layerOf(s) >= 13;
 const layerName = (s: GameState, layer: number) => (knowsTerm(s, 'Qi Refining') ? `Qi Refining, layer ${layer}` : `the ${ORD[layer - 1] || `${layer}th`} layer`);
 
 export function monthlyGain(s: GameState) {
@@ -32,25 +39,30 @@ export function monthlyGain(s: GameState) {
   const poison = 1 - Math.min(0.6, c.toxicity / 160);
   const hurt = c.injuredMonths > 0 ? 0.5 : 1;
   const torn = Math.max(0.25, 1 - 0.15 * (c.meridians || 0));
-  return 52 * root * m.grade * fit * (DENSITY[s.location] ?? 0.25) * poison * hurt * torn * (0.7 + c.stats.comprehension / 160);
+  const grey = 1 - Math.min(0.4, c.taint / 250);
+  const found = inFoundation(s) ? 1.6 * (1 + 0.18 * c.fires) : 1;              // a Foundation body draws harder; each fire more
+  return 52 * root * m.grade * fit * (DENSITY[s.location] ?? 0.25) * poison * hurt * torn * grey * found * (0.7 + c.stats.comprehension / 160);
 }
 
 /** Sit and breathe for `months`. Must be called from a player action (it may teach things). */
-export function cultivate(s: GameState, months: number) {
+export function cultivate(s: GameState, months: number, extra = 0) {
   const c = s.char;
   const gain = monthlyGain(s);
   if (!gain) { pass(s, months); say(s, 'You sit with your legs crossed and breathe the way the page says. Nothing gathers. Nothing comes.'); return; }
   const before = c.qi, wasWall = atWall(s);
   pass(s, months);
   if (s.dead) return;
+  // the qi of this world carries the Skywarden's grey; the richer the air, the more of it (WORLD_BIBLE §3.7)
+  addTaint(s, months * (DENSITY[s.location] ?? 0.25) * 0.035 * (inFoundation(s) ? 2.5 : 1));
+  if (inFoundation(s)) { sitFoundation(s, gain * months + extra); return; }
   const first = !isConfirmed(s, 'cult.qi');
   if (first) {
     say(s, 'On the third night something answers. A thread of cold slides in with your breath and settles below your navel, and stays.');
     learnHere(s, 'cult.qi', 'experience');
   }
   let layer = layerOf(s);
-  if (layer >= PEAK) { c.qi = qiNeed(PEAK); say(s, 'Fifteen layers. Above the last one there is no wall. There is a door, and you have nothing to open it with.'); learnHere(s, 'cult.qr_peak', 'experience'); return; }
-  c.qi += gain * months;
+  if (layer >= PEAK) { c.qi = qiNeed(PEAK); say(s, (c.pills.foundation || 0) > 0 ? 'Fifteen layers. There is nothing more to fill. Only the door, and the jade box in your sleeve.' : 'Fifteen layers. Above the last one there is no wall. There is a door, and you have nothing to open it with.'); learnHere(s, 'cult.qr_peak', 'experience'); return; }
+  c.qi += gain * months + extra;
   if (wasWall) { c.qi = qiNeed(layer + 1); say(s, pick3(s, ['You sit. The cold has nowhere to go. It presses against the wall and goes back the way it came.', 'Months of breathing, and none of it stays. You are a full jar. Pouring more in only wets the table.', 'You sit until your knees go numb. The wall does not care how long you sit.'])); return; }
   let broke = 0;
   // fill layers until a wall stops you (a season can be enough for more than one low layer)
@@ -107,7 +119,7 @@ export function breakChance(s: GameState, pill = false, demon = 0) {
   p -= depth * 0.06;
   p += (ROOT_INFO[c.roots.kind].speed - 0.4) * 0.12;
   p += (c.stats.daoHeart - 50) / 300;
-  p -= c.toxicity / 220;
+  p -= c.toxicity / 220 + c.taint / 200;
   p -= c.meridians * 0.05;
   if (c.injuredMonths > 0) p -= 0.15;
   if (ageYears(s) >= c.lifespan * 0.9) p -= 0.1;
@@ -128,11 +140,22 @@ export function feel(s: GameState, p: number) {
   return `${text} Your senses are sharp enough to weigh it: ${odds}.`;
 }
 
+/** How the door to Foundation feels before you open the box. */
+export function feelDoor(s: GameState, p: number) {
+  const text = p < 0.15 ? 'You can feel the door. It is the size of a mountain, and it does not know you are there.'
+    : p < 0.35 ? 'The door is heavy. You are not sure you are heavy enough.'
+      : p < 0.6 ? 'The door is heavy, but it moves a little when you lean on it in your mind.'
+        : 'The door feels as if it is already standing ajar, waiting for you.';
+  if (s.char.stats.sense < 70) return text;
+  const odds = p < 0.1 ? 'one chance in ten, or worse' : p < 0.25 ? 'one chance in four' : p < 0.45 ? 'one chance in three' : p < 0.65 ? 'about even' : 'better than even';
+  return `${text} Your senses are sharp enough to weigh it: ${odds}.`;
+}
+
 export type PushResult = 'broke' | 'qi' | 'injury' | 'meridian' | 'regress' | 'deviation' | 'death';
 /** Push against the wall. One month. Must be called from a player action. */
 export function push(s: GameState, opts: { pill?: boolean; demon?: number } = {}): PushResult {
   const c = s.char, layer = layerOf(s), depth = Math.max(0, WALLS.indexOf(layer));
-  if (opts.pill) { c.pills.vein = Math.max(0, (c.pills.vein || 0) - 1); c.toxicity = Math.min(100, c.toxicity + 8); learnHere(s, 'item.vein_pill', 'experience'); }
+  if (opts.pill) { c.pills.vein = Math.max(0, (c.pills.vein || 0) - 1); c.toxicity = Math.min(100, c.toxicity + 8); addTaint(s, 2); learnHere(s, 'item.vein_pill', 'experience'); }
   const p = breakChance(s, !!opts.pill, opts.demon || 0);
   pass(s, 1);
   if (s.dead) return 'death';
@@ -196,12 +219,110 @@ export function push(s: GameState, opts: { pill?: boolean; demon?: number } = {}
 
 const pick3 = (s: GameState, l: string[]) => l[Math.floor(rand(s) * l.length)];
 
+// ---------- taint (WORLD_BIBLE §3.7) ----------
+/** The grey in the qi. Only goes down when something pays to take it out. */
+export function addTaint(s: GameState, n: number) { s.char.taint = Math.max(0, Math.min(100, s.char.taint + n)); }
+
+// ---------- Foundation (WORLD_BIBLE §3.2) ----------
+function sitFoundation(s: GameState, gain: number) {
+  const c = s.char;
+  if (atPeak(s)) { c.qi = FOUNDATION_NEED[3]; say(s, 'The foundation is full to its edges. Above it, far above, there is something round and heavy you can feel but not reach.'); return; }
+  c.qi += gain;
+  if (c.qi >= FOUNDATION_NEED[c.stage] && c.stage < 3) {
+    c.qi -= FOUNDATION_NEED[c.stage]; c.stage += 1;
+    c.maxHealth += 12; c.health = Math.min(c.maxHealth, c.health + 12);
+    say(s, `The foundation settles deeper, like a house into wet ground. ${knowsTerm(s, 'Foundation') ? `Foundation, ${FOUNDATION_STAGES[c.stage]} stage.` : ''} The fires inside you burn steadier.`, 'warm');
+    chronicle(s, `Reached the ${FOUNDATION_STAGES[c.stage]} stage of Foundation at age ${ageYears(s)}.`);
+  } else say(s, 'Months of breathing, and the foundation drinks all of it, the way dry earth drinks rain.');
+}
+
+/** Chance the breakthrough to Foundation succeeds (never shown as a number). */
+export function establishChance(s: GameState, demon = 0) {
+  const c = s.char, layer = layerOf(s);
+  let p = 0.35 + (layer - 13) * 0.12;
+  p += (ROOT_INFO[c.roots.kind].speed - 0.4) * 0.1;
+  p += (c.stats.daoHeart - 50) / 250;
+  p -= c.toxicity / 150 + c.taint / 150 + c.meridians * 0.08;
+  if (c.injuredMonths > 0) p -= 0.2;
+  if (ageYears(s) >= c.lifespan * 0.9) p -= 0.15;
+  if ((DENSITY[s.location] ?? 0.25) >= 0.8) p += 0.05;
+  return Math.max(0.03, Math.min(0.9, p + demon));
+}
+
+export type EstablishResult = 'established' | 'injury' | 'meridian' | 'regress' | 'deviation' | 'death';
+/** Swallow the Foundation Pill and try. Three months. Must be called from a player action. */
+export function establish(s: GameState, demon = 0): EstablishResult {
+  const c = s.char, layer = layerOf(s);
+  c.pills.foundation = Math.max(0, (c.pills.foundation || 0) - 1);
+  c.toxicity = Math.min(100, c.toxicity + 10); addTaint(s, 8);
+  learnHere(s, 'item.foundation_pill', 'experience');
+  const p = establishChance(s, demon);
+  pass(s, 3);
+  if (s.dead) return 'death';
+  if (rand(s) < p) {
+    let fires = Math.max(1, layer - 12);
+    const lucky = 0.08 + (c.roots.kind === 'heavenly' || c.roots.kind === 'mutated' ? 0.25 : c.roots.kind === 'dual' ? 0.12 : 0) + (c.stats.daoHeart >= 70 ? 0.08 : 0);
+    if (rand(s) < lucky) fires += 1;
+    const dimmed = c.toxicity > 40 || c.taint > 40;
+    if (dimmed) fires -= 1;
+    c.fires = Math.max(1, Math.min(5, fires));
+    c.realm = 'foundation'; c.stage = 0; c.qi = 0;
+    c.maxHealth += 30; c.health = c.maxHealth;
+    c.lifespan = Math.max(c.lifespan, 200 + c.fires * 15);
+    say(s, 'The pill goes down like a swallowed sun. For three months you do not move. Everything you have gathered in all your years of breathing runs down into you at once, past the place where the cold used to stop, and keeps going, into the bone, into the marrow, and pools there, and sets like stone.', 'warm', 'foundation');
+    const words = ['', 'One fire. It catches, small and blue, and holds.', 'Two fires catch, one after the other, and hold.', 'Three fires. That is as many as anyone you have ever heard of.', 'Four fires. You can hear them. Someone in a far room drops a cup.', 'Five fires. The sky goes quiet over you for a moment, as if something up there had turned to look.'];
+    say(s, words[c.fires] + (dimmed ? ' There should have been one more. Something grey in you put it out before it could catch.' : ''), 'warm');
+    learnHere(s, 'cult.foundation', 'experience'); learnHere(s, 'cult.life_fires', 'experience');
+    chronicle(s, `Established Foundation at age ${ageYears(s)}, with ${c.fires} life fire${c.fires > 1 ? 's' : ''}.`);
+    return 'established';
+  }
+  const bad = 1 + c.toxicity / 40 + c.taint / 40 + c.meridians * 0.5 + (layer === 13 ? 0.5 : 0);
+  const kind = weighted<EstablishResult>(s, [
+    { w: 4, v: 'injury' }, { w: 1.5 + bad, v: 'meridian' }, { w: 1.5 + bad * 0.5, v: 'regress' }, { w: 1 + bad * 0.5, v: 'deviation' },
+    { w: 1.2 + bad * 0.6 + (ageYears(s) >= c.lifespan * 0.9 ? 1.5 : 0), v: 'death' },
+  ]);
+  chronicle(s, `Failed to establish Foundation at age ${ageYears(s)}. The pill was wasted.`);
+  learnHere(s, 'cult.breakthrough_failure', 'experience');
+  say(s, 'The pill goes down like a swallowed sun, and the sun does not set. Everything you gathered runs down into you, reaches the place where it should pool, and finds nothing there to hold it.', 'death');
+  switch (kind) {
+    case 'injury':
+      c.qi = Math.floor(c.qi * 0.4); c.health = Math.max(1, c.health - randInt(s, 15, 30)); c.injuredMonths = Math.max(c.injuredMonths, 12);
+      say(s, 'It comes back up through you as blood. You lie on the floor for a long time. A year, maybe, before you can sit properly again. The pill is gone.');
+      break;
+    case 'meridian':
+      c.qi = Math.floor(c.qi * 0.3); c.meridians += 1; bump(s, 'constitution', -4); c.injuredMonths = Math.max(c.injuredMonths, 10);
+      say(s, 'Two of the paths inside you split lengthways, like green wood in a fire. You hear it. They will not grow back.', 'death');
+      learnHere(s, 'cult.meridian_damage', 'experience');
+      break;
+    case 'regress': {
+      const fall = randInt(s, 1, 3);
+      c.stage = Math.max(0, c.stage - fall); c.qi = 0; c.maxHealth = Math.max(30, c.maxHealth - 4 * fall); c.health = Math.min(c.health, c.maxHealth);
+      say(s, `It all drains away, and takes more with it. When it stops you are ${fall} layer${fall > 1 ? 's' : ''} lower than when you started. Years. Decades, maybe.`, 'death');
+      break;
+    }
+    case 'deviation': {
+      const months = randInt(s, 6, 18);
+      say(s, `After that there is a long time you do not remember. ${months} months, they tell you. You talked to people who were not there. You hurt someone who was.`, 'death');
+      pass(s, months); if (s.dead) return 'death';
+      c.qi = Math.floor(c.qi * 0.5); bump(s, 'daoHeart', -8); c.karma += 1;
+      chronicle(s, `Lost ${months} months to madness after the failed Foundation.`);
+      break;
+    }
+    case 'death':
+      die(s, 'Died trying to establish Foundation', 'The sun does not set. It burns down through you and out through the floor. They find a sitting shape of ash, and in its lap, the empty jade box.');
+      break;
+  }
+  return kind;
+}
+
+
 /** Swallow a pill: cold now, poison later. */
 export function takePill(s: GameState, qi: number, poison: number) {
   const c = s.char;
-  c.toxicity = Math.min(100, c.toxicity + poison);
+  c.toxicity = Math.min(100, c.toxicity + poison); addTaint(s, 0.4);
   const l = layerOf(s);
-  if (!atWall(s) && l < PEAK) c.qi += qi;                                        // at a wall, the pill's cold has nowhere to go
+  if (inFoundation(s)) c.qi += qi * 0.3;                                         // breath pills barely touch a foundation
+  else if (!atWall(s) && l < PEAK) c.qi += qi;                                        // at a wall, the pill's cold has nowhere to go
   if (c.toxicity > 50 && chance(s, 0.5)) {
     say(s, 'The pill goes down like a hot coal and then like lead. Something heavy settles under your ribs and does not leave.');
     learnHere(s, 'cult.pill_poison', 'experience');

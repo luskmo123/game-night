@@ -79,7 +79,7 @@ defineScene({
   enter: s => say(s, 'In a ravine of broken pines lies a young man in a torn blue robe, bleeding from the mouth. His left arm is gone at the elbow, the stump black, as if burned. A small pouch hangs at his waist. He sees you and tries to lift his remaining hand, and cannot.', 'narr', 'corpse'),
   choices: () => [
     { id: 'help', text: 'Give him water and bind the stump', style: 'mercy', run: s => {
-      say(s, 'He drinks. "Kind," he says, in an accent you have never heard. "Stupid, but kind." He presses something into your hand: a small white stone, warm. "Run," he says. "They are following me." In the morning there are two sets of new footprints at the ravine, and he is gone.');
+      say(s, 'He drinks. "Kind," he says, in an accent you have never heard. "Stupid, but kind." He presses something into your hand: a small white stone, warm. "Run," he says. "They are following me." In the morning there are two sets of new footprints at the ravine, and he is gone.', 'narr', 'stranger');
       s.char.stones += 1; learnHere(s, 'world.immortals', 'observation'); learnHere(s, 'item.white_stone', 'observation');
       chronicle(s, 'Gave water to a wounded stranger who fell out of the sky. He gave a warm white stone.'); bump(s, 'daoHeart', 2); done(s); } },
     { id: 'pouch', text: 'Take the pouch while he can\'t stop you', style: 'ruthless', run: s => {
@@ -105,7 +105,7 @@ defineScene({
 defineEvent({ id: 'parentIll', scene: 'ev.parentIll', pool: 'village', weight: 2, cond: s => parents(s).some(p => p.place === s.location), cooldown: 36 });
 defineScene({
   id: 'ev.parentIll',
-  enter: s => { const p = pick(s, parents(s).filter(p => p.place === s.location)); s.scene.data = { id: p.id }; say(s, `${p.name} coughs blood into a rag and hides the rag. You find it anyway.`); },
+  enter: s => { const p = pick(s, parents(s).filter(p => p.place === s.location)); s.scene.data = { id: p.id }; say(s, `${p.name} coughs blood into a rag and hides the rag. You find it anyway.`, 'narr', 'sickbed'); },
   choices: s => {
     const p = s.npcs[s.scene.data!.id];
     const outcome = (s: GameState, bonus: number) => {
@@ -329,7 +329,7 @@ defineScene({
 // ---------- marriage and children ----------
 defineScene({
   id: 'ev.marriage',
-  enter: s => { const n = s.npcs.sweetheart; say(s, `You ask ${n.name} on the dike, at dusk, badly. ${he(n)} looks at the water for a long time.`); },
+  enter: s => { const n = s.npcs.sweetheart; say(s, `You ask ${n.name} on the dike, at dusk, badly. ${he(n)} looks at the water for a long time.`, 'narr', 'marriage'); },
   choices: s => {
     const n = s.npcs.sweetheart;
     return [
@@ -342,7 +342,7 @@ defineScene({
 });
 defineScene({
   id: 'ev.child',
-  enter: s => { const sex = chance(s, 0.5) ? 'male' : 'female'; const kid = addNpc(s, 'child', sex, 0, 'new', true, makeName(s, sex, s.char.name.split(' ')[0]), `child-${s.t}`); kid.opinion = 60; s.scene.data = { id: kid.id }; say(s, `A ${sex === 'male' ? 'son' : 'daughter'} is born in the house that leans east.`, 'warm'); chronicle(s, `A ${sex === 'male' ? 'son' : 'daughter'} was born.`); },
+  enter: s => { const sex = chance(s, 0.5) ? 'male' : 'female'; const kid = addNpc(s, 'child', sex, 0, 'new', true, makeName(s, sex, s.char.name.split(' ')[0]), `child-${s.t}`); kid.opinion = 60; s.scene.data = { id: kid.id }; say(s, `A ${sex === 'male' ? 'son' : 'daughter'} is born in the house that leans east.`, 'warm', 'birth'); chronicle(s, `A ${sex === 'male' ? 'son' : 'daughter'} was born.`); },
   choices: () => [
     { id: 'name', text: 'Hold the child', style: 'mercy', run: s => { say(s, `You name the child ${s.npcs[s.scene.data!.id].name}. Small hands. Loud. You did not know you could be this afraid.`, 'warm'); bump(s, 'daoHeart', 1); done(s); } },
     { id: 'away', text: 'Go back out to work', style: 'withdraw', run: s => { say(s, 'There is another mouth now. You go back out before the sun is up.'); coins(s, 3); done(s); } },
@@ -353,7 +353,7 @@ defineScene({
 // ---------- the world arrives: the village burns ----------
 defineScene({
   id: 'ev.raid',
-  enter: s => say(s, 'You wake to screaming and the smell of burning thatch. Riders in the lanes, faces wrapped in cloth, torches. Somebody is breaking down doors one by one.', 'narr', 'flood'),
+  enter: s => say(s, 'You wake to screaming and the smell of burning thatch. Riders in the lanes, faces wrapped in cloth, torches. Somebody is breaking down doors one by one.', 'narr', 'raid'),
   choices: () => [
     { id: 'family', text: 'Get your family out through the reeds', style: 'mercy', run: s => raidOutcome(s, 'family') },
     { id: 'fight', text: 'Pick up a hoe and fight', style: 'force', run: s => raidOutcome(s, 'fight') },
@@ -380,7 +380,7 @@ function raidOutcome(s: GameState, how: string) {
 defineScene({
   id: 'ev.ashes',
   enter: s => {
-    say(s, 'The road home ends in black stumps. It burned while you were gone. Somebody has stacked the bodies under the shrine roof, the only roof left.', 'death');
+    say(s, 'The road home ends in black stumps. It burned while you were gone. Somebody has stacked the bodies under the shrine roof, the only roof left.', 'death', 'ashes');
     for (const n of living(s, x => (x.family || x.met) && x.place === s.location)) if (chance(s, 0.5)) npcDies(s, n, 'Killed when the village burned');
     const left = living(s, x => x.family && x.place === s.location);
     say(s, left.length ? `Of your family, ${left.map(n => n.name).join(' and ')} survived.` : 'Of your family, nobody is left to find you.');
@@ -456,7 +456,7 @@ defineScene({
   enter: s => {
     const layer = Math.max(1, layerOf(s) + randInt(s, -2, 3));
     s.scene.data = { layer };
-    say(s, `A man in a patched grey robe is sitting on a milestone by the road, eating a pear. He has no sword and no bundle. As you pass, he stops chewing. His eyes go to your belly, below the navel, and stay there a moment too long. Then he smiles at you with the pear in his mouth.`);
+    say(s, `A man in a patched grey robe is sitting on a milestone by the road, eating a pear. He has no sword and no bundle. As you pass, he stops chewing. His eyes go to your belly, below the navel, and stay there a moment too long. Then he smiles at you with the pear in his mouth.`, 'narr', 'rogue');
   },
   choices: () => [
     { id: 'walk', style: 'plain', text: 'Keep walking, eyes down', hint: 'Maybe he was only looking.', run: s => {

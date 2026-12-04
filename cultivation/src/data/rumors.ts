@@ -28,6 +28,8 @@ export const RUMORS: Record<'teashed' | 'riverfork', Rumor[]> = {
     { who: 'a monk passing through', speaker: 'monk', text: '"Hollow Bell is ash," the grey monk says, very calm. "The merchants did it. Merchants." He walks on before anyone can ask.', teaches: 'sect.blacksilk_devils', when: s => happened(s, 'hollowBellFell') && knows(s, 'sect.blacksilk') },
   ],
   riverfork: [
+    { who: 'a boatman from upriver', speaker: 'ruinsboat', text: '"The valley in the west opened again," he says. "Every sect sent its young down. My cousin\'s boy went. Thirty years ago my cousin went."', teaches: 'place.sunken_ruins', when: s => s.t < (s.world.ruinsUntil || 0) + 12 && (s.flags.ruinsOpenings || 0) > 0, weight: 3 },
+    { who: 'a man with a burned hand', speaker: 'marsh', text: '"Black Marsh," he says. "No sect, no law. You can buy anything there, if you can walk out of the gate with it."', teaches: 'place.black_marsh' },
     { who: 'a dock foreman', speaker: 'foreman', text: '"The Black Silk Trading House pays double for apprentices. Doesn\'t ask where you\'re from. Doesn\'t ask much at all."', teaches: 'sect.blacksilk' },
     { who: 'a silk buyer', speaker: 'silkbuyer', text: '"Black Silk? Merchants. The best in the province. Careful people. Rich people."', teaches: 'sect.blacksilk_merchants' },
     { who: 'a drunk at the docks', speaker: 'drunk', text: '"Black Silk," he slurs. "You owe them, you drink their tea, you don\'t wake up." Then he looks around, and stops talking, and leaves.', teaches: 'sect.blacksilk_devils' },

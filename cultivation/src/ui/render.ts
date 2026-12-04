@@ -5,8 +5,10 @@ import { ageYears, npcAge, type GameState, type Npc } from '../engine/state';
 import { isConfirmed, hasUnlock, displayName, knowsTerm } from '../engine/knowledge';
 import { realmText } from '../data/realms';
 import { ROOT_INFO } from '../data/roots';
-import { qiNeed, atWall, atPeak } from '../engine/cultivation';
+import { qiNeed, atWall, atPeak, inFoundation, FOUNDATION_NEED } from '../engine/cultivation';
+import { ARTS } from '../data/arts';
 import { PILLS } from '../data/pills';
+import { portraitOf } from '../data/portraits';
 import { rootLight } from '../data/scenes/recruit';
 
 export const esc = (s: unknown) => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
@@ -15,6 +17,7 @@ const PLACE: Record<string, [string, string]> = {
   village: ['place.village', 'the village'], county: ['place.qingli', 'the county town'], riverfork: ['place.riverfork', 'the city downriver'],
   coldpine: ['sect.coldpine', 'the seven grey peaks'], crimson: ['sect.crimson', 'the mountain of chimneys'],
   hollowbell: ['sect.hollowbell', 'the temple in the mist'], blacksilk: ['sect.blacksilk', 'the trading house'],
+  blackmarsh: ['place.black_marsh', 'the market in the marsh'],
 };
 export const placeName = (s: GameState, id = s.location) => { const p = PLACE[id]; return p ? displayName(s, p[0], p[1]) : id; };
 const ORD = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth', 'eleventh', 'twelfth', 'thirteenth', 'fourteenth', 'fifteenth'];
@@ -39,10 +42,13 @@ export function statusPanel(s: GameState) {
   if (c.rootTested && isConfirmed(s, 'cult.my_root')) row('The stone', isConfirmed(s, 'cult.root_grades') ? ROOT_INFO[c.roots.kind].name : shortLight(s));
   if (isConfirmed(s, 'cult.qi')) {
     const layer = c.realm === 'mortal' ? 0 : c.stage + 1;
-    const label = hasUnlock(s, { kind: 'ui_label', target: 'realm' }) && layer > 0 ? realmText(c.realm, c.stage) : layer > 0 ? `the ${ORD[layer - 1]} wall broken` : 'something cold below the navel';
+    const label = inFoundation(s) ? `${knowsTerm(s, 'Foundation') ? realmText(c.realm, c.stage) : 'past the last layer'}` : hasUnlock(s, { kind: 'ui_label', target: 'realm' }) && layer > 0 ? realmText(c.realm, c.stage) : layer > 0 ? `the ${ORD[layer - 1]} wall broken` : 'something cold below the navel';
     const wall = atWall(s) && isConfirmed(s, 'cult.bottleneck') ? ` <span class="muted">· at a wall${c.cracks ? `, ${c.cracks === 1 ? 'one seam' : `${c.cracks} seams`}` : ''}</span>` : atPeak(s) ? ' <span class="muted">· the last layer</span>' : '';
-    html += `<div class="label">${knowsTerm(s, 'qi') ? 'Qi' : 'The cold inside'}</div><div>${esc(label)}${wall}</div><div class="bar"><i style="width:${Math.min(100, 100 * c.qi / qiNeed(layer + 1))}%"></i></div>`;
+    html += `<div class="label">${knowsTerm(s, 'qi') ? 'Qi' : 'The cold inside'}</div><div>${esc(label)}${wall}</div><div class="bar"><i style="width:${Math.min(100, 100 * c.qi / (inFoundation(s) ? FOUNDATION_NEED[c.stage] : qiNeed(layer + 1)))}%"></i></div>`;
   }
+  if (c.fires > 0) row(isConfirmed(s, 'cult.life_fires') ? 'Life fires' : 'Fires inside', String(c.fires));
+  if (c.taint >= 1 && isConfirmed(s, 'cult.taint')) row('Grey in the qi', c.taint >= 65 ? 'deep' : c.taint >= 40 ? 'heavy' : c.taint >= 20 ? 'showing' : 'faint');
+  if (c.arts.length) row('Arts', c.arts.map(a => ARTS[a].name).join(', '));
   if (c.meridians > 0 && isConfirmed(s, 'cult.meridian_damage')) row('Torn inside', c.meridians === 1 ? 'one path' : `${c.meridians} paths`);
   if (s.combat) row('Fighting', `${s.combat.name} (${s.combat.hp / s.combat.maxHp > 0.8 ? 'unhurt' : s.combat.hp / s.combat.maxHp > 0.55 ? 'bleeding' : s.combat.hp / s.combat.maxHp > 0.3 ? 'badly hurt' : 'barely standing'})`);
   if (c.toxicity >= 1 && hasUnlock(s, { kind: 'ui_label', target: 'toxicity' })) row('Pill poison', c.toxicity >= 60 ? 'heavy' : c.toxicity >= 25 ? 'noticeable' : 'faint');
@@ -57,7 +63,7 @@ const ROLE: Record<string, string> = { sweetheart: "from the potter's house", bu
 const feel = (n: Npc) => n.opinion >= 60 ? 'trusts you' : n.opinion >= 25 ? 'likes you' : n.opinion > -10 ? 'indifferent' : n.opinion > -40 ? 'dislikes you' : 'hates you';
 export function peoplePanel(s: GameState) {
   const people = Object.values(s.npcs).filter(n => n.met);
-  return people.map(n => `<div class="person ${n.alive ? '' : 'dead'}"><b>${esc(n.name)}</b> <span class="r">· ${esc(ROLE[n.role] || n.role)} · ${n.alive ? `about ${npcAge(s, n)}` : `died at ${Math.floor((n.deathT! - n.bornT) / 12)}`}</span><br><span class="muted">${n.alive ? feel(n) : esc(n.deathCause || '')}</span></div>`).join('') || '<p class="muted">No one.</p>';
+  return people.map(n => `<div class="person ${n.alive ? '' : 'dead'}">${portraitOf(n.id) ? `<img class="face" src="img/${portraitOf(n.id)}.webp" alt="" loading="lazy" onerror="this.remove()">` : ''}<b>${esc(n.name)}</b> <span class="r">· ${esc(ROLE[n.role] || n.role)} · ${n.alive ? `about ${npcAge(s, n)}` : `died at ${Math.floor((n.deathT! - n.bornT) / 12)}`}</span><br><span class="muted">${n.alive ? feel(n) : esc(n.deathCause || '')}</span></div>`).join('') || '<p class="muted">No one.</p>';
 }
 export function belongingsPanel(s: GameState) {
   const c = s.char;
@@ -66,6 +72,7 @@ export function belongingsPanel(s: GameState) {
     ${c.herbs.map(h => `<div class="row"><span>${esc(h.name)}</span><b>${h.years} yrs</b></div>`).join('')}
     ${c.items.map(i => `<div class="row"><span>${esc(i)}</span><b></b></div>`).join('')}
     ${Object.entries(c.pills || {}).filter(([, n]) => n > 0).map(([id, n]) => `<div class="row"><span>${esc(isConfirmed(s, PILLS[id].know) ? PILLS[id].name : PILLS[id].unknown)}</span><b>${n}</b></div>`).join('')}
+    ${c.scrolls.map(id => `<div class="row"><span>Slip: ${esc(ARTS[id].name)}</span><b>${c.studying?.id === id ? 'practising' : 'unread'}</b></div>`).join('')}
     ${c.manual ? `<div class="row"><span>${c.manual === 'tornPage' ? 'A torn page of drawings' : 'The pages you were given'}</span><b></b></div>` : ''}
     ${!c.herbs.length && !c.items.length && !c.stones && !Object.values(c.pills || {}).some(n => n > 0) ? '<p class="muted">Empty hands.</p>' : ''}`;
 }

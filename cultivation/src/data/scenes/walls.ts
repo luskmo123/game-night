@@ -6,7 +6,8 @@ import { say, chronicle, type GameState } from '../../engine/state';
 import { pick } from '../../engine/rng';
 import { pass } from '../../engine/time';
 import { defineEvent } from '../../engine/events';
-import { cultivate, seclude, atWall, atPeak, crack, push, breakChance, feel, layerOf } from '../../engine/cultivation';
+import { cultivate, seclude, atWall, atPeak, crack, push, breakChance, feel, feelDoor, layerOf, establish, establishChance, canEstablish } from '../../engine/cultivation';
+import { extraBreath } from './foundation';
 import { learnHere, isConfirmed, knowsTerm } from '../../engine/knowledge';
 import { PILLS } from '../pills';
 import { after, home } from './flow';
@@ -27,7 +28,41 @@ export function breathActions(flavor: string[], hint = 'Three months. Nothing el
     { id: 'push', style: 'special', text: 'Push against the wall inside you',
       show: s => can(s) && atWall(s) && isConfirmed(s, 'cult.bottleneck'), hint: 'If it does not break, something else will.',
       run: s => goto(s, 'wall.ready') },
+    ...extraBreath(),
   ];
+}
+
+// ---------- the door: Foundation ----------
+defineScene({
+  id: 'fd.ready',
+  enter: s => {
+    say(s, 'You set the jade box on the floor in front of you and do not open it for a long time.');
+    say(s, layerOf(s) >= 15 ? 'Fifteen layers, full to the brim. If anyone was ever ready, you are.' : layerOf(s) === 14 ? 'Fourteen layers. One short of full. Most people try at thirteen.' : 'Thirteen layers. Most people try at thirteen, and most of them fail.');
+    say(s, feelDoor(s, establishChance(s)), 'sys');
+  },
+  choices: () => [
+    { id: 'go', style: 'force', text: 'Open the box and swallow it', run: s => beginFoundation(s) },
+    { id: 'wait', style: 'withdraw', text: 'Close the box. Not yet.', hint: canEstablishHint, run: s => { say(s, 'You put the box back in your sleeve. Your hands are shaking.'); home(s); } },
+  ],
+});
+const canEstablishHint = 'Another layer would mean another fire. If you live long enough to fill it.';
+function beginFoundation(s: GameState) {
+  const r = regret(s);
+  if (r && !s.flags[`demon:found:${r.key}`]) { goto(s, 'wall.demon', { found: true, key: r.key }); return; }
+  finishFoundation(s, 0);
+}
+function finishFoundation(s: GameState, demon: number) {
+  if (!canEstablish(s)) { home(s); return; }
+  const res = establish(s, demon);
+  if (s.dead) return;
+  if (res === 'established' && s.sect) {
+    const rank = ({ coldpine: 'inner disciple', crimson: 'furnace hall disciple', hollowbell: 'bell keeper', blacksilk: 'house hand' } as Record<string, string>)[s.sect.id] || 'inner disciple';
+    s.sect.rank = rank;
+    if (s.sect.id === 'crimson') { s.sect.debt = Math.floor(s.sect.debt / 2); say(s, 'Old Mao crosses out half your debt himself. "An investment that matured," he says. The other half stays.'); }
+    else say(s, 'By evening everyone who used to step over you steps around you. Nobody says anything. They do not need to.');
+    chronicle(s, `Became a ${rank}.`);
+  }
+  after(s, poolOf(s), 0.1);
 }
 
 // ---------- the push ----------
@@ -71,11 +106,12 @@ function finishPush(s: GameState, pill: boolean, demon: number) {
   after(s, poolOf(s), 0.15);
 }
 
+const resolve = (s: GameState, d: Record<string, any>, demon: number) => (d.found ? finishFoundation(s, demon) : finishPush(s, !!d.pill, demon));
 defineScene({
   id: 'wall.demon',
   enter: s => {
     const r = regret(s);
-    say(s, 'You push, and the wall is not where it should be. Something is standing in front of it.', 'head');
+    say(s, s.scene.data?.found ? 'You reach for the door, and something is standing in front of it.' : 'You push, and the wall is not where it should be. Something is standing in front of it.', 'head', 'demon');
     say(s, r ? r.text : 'A shape you almost know. It waits.');
     learnHere(s, 'cult.heart_demon', 'experience');
   },
@@ -83,12 +119,13 @@ defineScene({
     { id: 'face', style: 'mercy', text: 'Look at it. Do not look away.', hint: 'If you cannot bear it, it will stay.', run: s => {
       const d = s.scene.data || {};
       s.flags[`demon:${layerOf(s)}:${d.key}`] = true;
-      if (check(s, stat(s, 'daoHeart'), 55)) { say(s, 'You look. It hurts the way pressing a bruise hurts. After a long time it is only a memory again, and you can carry it. The wall is right behind it.', 'warm'); bump(s, 'daoHeart', 3); finishPush(s, !!d.pill, 0.1); }
-      else { say(s, 'You look, and it looks back, and you are the one who looks away. It follows you into the push.'); bump(s, 'daoHeart', -2); finishPush(s, !!d.pill, -0.15); }
+      if (d.found) s.flags[`demon:found:${d.key}`] = true;
+      if (check(s, stat(s, 'daoHeart'), 55)) { say(s, 'You look. It hurts the way pressing a bruise hurts. After a long time it is only a memory again, and you can carry it. The way is right behind it.', 'warm'); bump(s, 'daoHeart', 3); resolve(s, d, 0.1); }
+      else { say(s, 'You look, and it looks back, and you are the one who looks away. It follows you in.'); bump(s, 'daoHeart', -2); resolve(s, d, -0.15); }
     } },
     { id: 'through', style: 'force', text: 'Push straight through it', hint: 'It is only in your head. Probably.', run: s => {
       const d = s.scene.data || {};
-      say(s, 'You push through it as if it were smoke. It is not smoke.'); bump(s, 'daoHeart', -1); finishPush(s, !!d.pill, -0.06);
+      say(s, 'You push through it as if it were smoke. It is not smoke.'); bump(s, 'daoHeart', -1); resolve(s, d, -0.06);
     } },
     { id: 'stop', style: 'withdraw', text: 'Open your eyes and stop', run: s => { say(s, 'You open your eyes. Your face is wet. The wall will wait. So will it.'); pass(s, 1); if (s.dead) return; home(s); } },
   ],
@@ -164,7 +201,7 @@ defineScene({
     { id: 'yes', style: 'special', text: 'Let it ring', run: s => {
       const fam = Object.values(s.npcs).filter(n => n.family && !s.flags[`forgot:${n.id}`]);
       const n = fam.length ? pick(s, fam) : null;
-      say(s, 'It rings. It rings inside you. When it stops, the wall has a great crack across it, and something else is gone.');
+      say(s, 'It rings. It rings inside you. When it stops, the wall has a great crack across it, and something else is gone.', 'narr', 'deepbell');
       crack(s, 'You can feel the crack in the wall from across the room.', 2);
       if (n) { s.flags[`forgot:${n.id}`] = true; say(s, `Later you try to remember ${n.name}'s face. You remember that ${n.sex === 'female' ? 'she' : 'he'} had one.`, 'death'); chronicle(s, `Gave the deep bell the memory of ${n.name}'s face.`); }
       else { bump(s, 'daoHeart', -4); say(s, 'Later you try to remember why you wanted any of this. It takes you a long time.', 'death'); }

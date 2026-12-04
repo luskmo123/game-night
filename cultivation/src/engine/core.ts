@@ -4,6 +4,7 @@ import { clone, say, chronicle, ageYears, type GameState, type Npc, type Sex, ty
 import { rand, pick } from './rng';
 import { withAction } from './knowledge';
 import { SURNAMES, MALE, FEMALE } from '../data/names';
+import { portraitOf } from '../data/portraits';
 
 export type Style = 'force' | 'ruthless' | 'mercy' | 'deceive' | 'bargain' | 'observe' | 'withdraw' | 'special' | 'plain';
 export const STYLE_ICON: Record<Style, string> = { force: '⚔', ruthless: '🗡', mercy: '🕊', deceive: '🎭', bargain: '💰', observe: '👁', withdraw: '🏃', special: '🔮', plain: '' };
@@ -56,7 +57,10 @@ export function act(state: GameState, choiceId: string, input?: string): GameSta
   if (!sc.input) say(s, label, 'choice');
   s.actions += 1;
   // every choice is a player action: knowledge learned inside it records this action id
+  const metBefore = new Set(Object.values(s.npcs).filter(n => n.met).map(n => n.id));
   withAction(`${s.scene.id}:${c.id}#${s.actions}`, () => c.run(s, input));
+  // first meetings: the face of anyone who has a portrait
+  for (const n of Object.values(s.npcs)) if (n.met && !metBefore.has(n.id) && portraitOf(n.id)) say(s, n.name, 'portrait', portraitOf(n.id)!);
   return s;
 }
 

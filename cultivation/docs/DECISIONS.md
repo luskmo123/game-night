@@ -103,3 +103,49 @@ Newest at the bottom of each phase.
 **Test fix:** the "no unknown words inside sects" test built its regex from a template string with `\b`, which is a backspace character there, so it never matched. Fixed; it passes.
 
 Schema 3: `char.cracks`, `char.meridians`, `char.pills`, `combat`.
+
+## Update 4: Foundation, taint, arts, Black Marsh, the Sunken Ancestor Ruins
+
+The references in `futureGame/ForCultivationTextbase/Reference/` (Er Gen structure) are now the rule for world and cultivation structure. The World Bible was rewritten to match, with every idea labelled built / adopted / option.
+
+**Foundation**
+- Needs a Foundation Pill and Qi Refining 13+. Chance = 0.35 + 0.12 per layer above 13, ± root, Dao Heart, poison/150, taint/150, torn meridians, injury, old age, density, heart demon (clamped 3–90%). Three months. The pill is consumed either way.
+- Life fires = layer − 12 (13 → 1 … 15 → 3). +1 by luck (8%, +25% heavenly/mutated, +12% dual, +8% Dao Heart ≥ 70); −1 if poison > 40 or taint > 40. Clamped 1–5.
+- Foundation stages need 3000 / 4500 / 6500 / 9000 qi. Gain × 1.6 × (1 + 0.18 per fire). Combat strength 230 + 30 per stage + 25 per fire. Lifespan 200 + 15 per fire.
+- `layerOf()` returns 15 for anyone in Foundation, so Qi Refining code (walls, speed) treats them as past it.
+
+**Taint** (`char.taint`, 0–100, never decays)
+- Per month breathing: density × 0.035 (× 2.5 in Foundation). Breath pill +0.4, Vein-Opening +2, Foundation Pill +8, each spirit stone breathed +0.5, the ruins' grey pool +6–20, looking up at the sky +3.
+- Effects: gain × (1 − taint/250, at most −40%); pushes −taint/200; Foundation −taint/150; > 40 puts out a fire.
+- Events (pool `taint`, rolled in `after()` when taint ≥ 25): grey nails (learns `cult.taint`), eyes (NPC fear), night voices (≥ 65).
+- Kept separate from pill poison: poison is the body's and fades; taint is the qi's and stays.
+
+**Arts**: `char.scrolls` (owned) → practise (3 months × comprehension factor per success) → `char.arts`. Combat effects by kind: strike (× damage), guard (less damage), flee (+chance), sense (one head strike per fight), hide (fewer rogue and gate ambushes).
+
+**Black Marsh Market**: location `blackmarsh` (density 0.35). Non-sect lives can live there; sect members get a one-month `bm.trip` without changing location, so a sect member's location stays the sect.
+
+**Sunken Ancestor Ruins**: `world.ruinsT` (age 18–22 at birth, +360 months each opening) and `world.ruinsUntil` (open 2 months), driven by `worldMonth()`. A token is valid for the current opening only. A run lives in `flags.ru`; it is cleared on the way out (it can stay on a corpse). Fights started there pass `data` (`exit`, `altar`), which reaches `FoeDef.end(s, how, data)`.
+
+**Fix:** two choices on the village screen shared the id `study` (Teacher Cen and practising an art), which made one of them unreachable. The art is now `practise`, and the random-lives tests now fail on duplicate choice ids.
+
+Schema 4: `char.taint`, `char.fires`, `char.arts`, `char.scrolls`, `char.studying`, `world.ruinsT`, `world.ruinsUntil`.
+
+## Update 5: AI narrator, part 1 (docs/AI_NARRATOR.md steps 1–3, plus parseIntent)
+
+- **EventResult is built automatically** (`ai/context.ts: eventOf`) from the action's own template lines (`Line.a` now records the action number), the choice, and visible changes. No scene had to be rewritten. Character creation and fight rounds are not narrated.
+- **Quoted words:** a forbidden term may appear only inside quotes, and only if the template quoted it too. This matches the game's rule that people may say words the character doesn't know yet.
+- **Nothing new:** every number and every capitalised mid-sentence word in the AI text must already be in the facts (template, changes, choice, names, place, known terms).
+- **The cache** is `GameState.textCache[actionNumber]`. It is cosmetic: the engine never reads it, and `applyText` touches nothing else. A test plays 250 actions with and without AI and compares the states (except the cache).
+- **The key and settings** are stored under `ai:key`, `ai:settings` and `ai:usage` in the device store, never in GameState, so saves and exports can't carry the key.
+- **Providers:** Anthropic Messages API (browser header allowed because the key is the player's own, system prompt marked cacheable), Gemini generateContent (key in the `x-goog-api-key` header), OpenAI-compatible chat completions (custom base URL, optional key), and a mock for tests. A 429 backs off for 60 s. Default timeout 8 s.
+- **Cost** is estimated only for models with known prices (AI_NARRATOR.md §1 numbers, to be checked before release); other providers count tokens at $0.
+
+Schema 5: `textCache`, `Line.a`.
+
+## Update 6: pictures for places and people; AI narrator part 2
+
+- **Pictures:** 10 places and 21 portraits, FLUX schnell, the same ink-wash style. Portraits use `portraitStyle` (`"kind": "portrait"` in image-prompts.json, aspect 3:4) and forbid modern haircuts and clothes. Designs are original; no named shows in the prompts.
+- **Portraits** appear on the first meeting. `act()` compares `npc.met` before and after the choice and adds a `portrait` line for anyone in `data/portraits.ts`. This needs no per-scene code and catches every way of meeting someone. Randomly generated people (family, sweetheart, bully) have no portrait on purpose.
+- **NPC voices:** `safeContext(…, voices)` adds `speakers` for named people mentioned in the template: look and voice from `data/people.ts`, opinion as words, and the last 3 memories of the player. Never `npc.knows`.
+- **Chronicle:** `writeChronicle` runs once on the tomb screen, using `settings.chronicleModel` if set, with a 30 s timeout. It is checked by `validateChronicle` (forbidden terms as known at death, no new numbers or names) and stored as `textCache.chronicle` / `textCache.epitaph`. `bury()` updates the graveyard epitaph if it changed.
+- **Free text:** `parseIntent` now also returns `alternatives` (all must be on screen). It acts at confidence ≥ 0.6; otherwise it highlights the closest choices.

@@ -2,7 +2,7 @@
 import { defineScene } from '../../engine/core';
 import { knowsTerm } from '../../engine/knowledge';
 import { layerOf } from '../../engine/cultivation';
-import { FOES, strike, guard, trick, flee, talk, burn, mercy } from '../../engine/combat';
+import { FOES, strike, guard, trick, flee, talk, burn, mercy, soulStrike, art } from '../../engine/combat';
 import type { GameState } from '../../engine/state';
 
 const foe = (s: GameState) => FOES[s.combat!.foe];
@@ -14,7 +14,8 @@ defineScene({
     if (!s.combat) return [{ id: 'on', text: 'Go on', run: () => {} }];
     const f = foe(s), c = s.combat;
     return [
-      { id: 'strike', style: 'force', text: s => layerOf(s) ? `Strike with ${cold(s)} behind the blow` : 'Hit it with whatever you have', run: strike },
+      { id: 'strike', style: 'force', text: s => art(s, 'strike') ? 'Strike with the art you mastered' : layerOf(s) ? `Strike with ${cold(s)} behind the blow` : 'Hit it with whatever you have', run: strike },
+      { id: 'soul', style: 'special', text: 'Ring your spirit into its head', show: s => art(s, 'sense') > 0 && !c.data?.soul, hint: 'Once. It does not care how strong the body is.', run: soulStrike },
       { id: 'guard', style: 'observe', text: 'Keep your guard up and watch how it moves', hint: 'Take less. Hit harder next time.', run: guard },
       { id: 'trick', style: 'deceive', text: f.trick, show: () => !c.tricked, hint: 'Once. If it works, you get one free breath.', run: trick },
       { id: 'bribe', style: 'bargain', text: `Offer them ${f.bribe || 20} copper`, show: () => f.talk === 'bribe', run: talk },

@@ -45,7 +45,9 @@ export function importText(text: string): SlotData {
 export async function graveyard(): Promise<Grave[]> { return (await get<Grave[]>('graveyard')) || []; }
 export async function bury(s: GameState, date: string) {
   const list = await graveyard();
-  if (list.some(g => g.diedAt === s.t && g.name === s.char.name)) return;
-  list.unshift({ name: s.char.name, epitaph: s.epitaph || '', age: Math.floor(s.char.ageMonths / 12), date, diedAt: s.t, chronicle: s.chronicle.map(e => `Age ${e.age}: ${e.text}`) });
+  const epitaph = s.textCache?.epitaph || s.epitaph || '';
+  const old = list.find(g => g.diedAt === s.t && g.name === s.char.name);
+  if (old) { if (old.epitaph !== epitaph) { old.epitaph = epitaph; await set('graveyard', list); } return; }
+  list.unshift({ name: s.char.name, epitaph, age: Math.floor(s.char.ageMonths / 12), date, diedAt: s.t, chronicle: s.chronicle.map(e => `Age ${e.age}: ${e.text}`) });
   await set('graveyard', list.slice(0, 100));
 }

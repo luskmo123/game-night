@@ -132,3 +132,26 @@ h1, h2, h3 { font-family: var(--head); font-weight: 600; letter-spacing: .04em; 
 .jentry .jbtn { position: absolute; right: 0; top: 4px; padding: 1px 6px; font-size: 12px; opacity: 0; }
 .jentry:hover .jbtn { opacity: .8; }
 @media (hover: none) { .jentry .jbtn { opacity: .6; } }
+
+/* AI narration (optional): same look as narration, fades in when it replaces the template */
+.line.ai.fresh { animation: aiFade .9s ease; }
+@keyframes aiFade { from { opacity: .25; } to { opacity: 1; } }
+.settings { max-width: 620px; margin: 30px auto; padding: 0 16px; }
+.settings label { display: block; margin: 14px 0 4px; color: var(--bone2); }
+.settings input[type=text], .settings input[type=password], .settings input[type=number], .settings select { width: 100%; box-sizing: border-box; padding: 8px 10px; background: #0006; color: inherit; border: 1px solid var(--line); border-radius: 4px; font: inherit; }
+.settings .note { color: var(--muted); font-size: 14.5px; margin: 6px 0 0; }
+.settings .row2 { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
+.settings .check { display: flex; gap: 8px; align-items: center; }
+
+/* portraits: the first time you meet someone, and small in People */
+.portrait { display: inline-block; vertical-align: top; margin: 4px 12px 16px 0; width: 150px; }
+.portrait img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border: 1px solid var(--line); border-radius: 3px; display: block; }
+.portrait figcaption { color: var(--muted); font-size: 14px; font-style: italic; margin-top: 4px; }
+.portrait.old { opacity: .55; }
+.person .face { width: 44px; height: 58px; object-fit: cover; float: left; margin: 2px 10px 4px 0; border-radius: 3px; border: 1px solid var(--line); }
+.person { overflow: hidden; }
+
+.line.ai { }
+.tomb .told { line-height: 1.7; margin: 6px 0 18px; }
+.input-row.free input { width: 100%; box-sizing: border-box; margin-top: 8px; padding: 9px 12px; background: #0006; color: inherit; border: 1px solid var(--line); border-radius: 4px; font: inherit; font-style: italic; }
+.choice.suggest { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold) inset; }

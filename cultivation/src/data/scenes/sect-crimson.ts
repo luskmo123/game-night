@@ -10,6 +10,11 @@ import { takePill } from '../../engine/cultivation';
 import { learnHere, isConfirmed } from '../../engine/knowledge';
 import { joinSect, person, cultivateAction, giveManual, desertAction } from './sect-common';
 import { after } from './flow';
+import { ruinsSectActions } from './ruins';
+import { marshTrip } from './blackmarsh';
+import { giveArt } from './foundation';
+import { canEstablish, layerOf as lay } from '../../engine/cultivation';
+
 import { startFight, defineFoe, cultivatorStats } from '../../engine/combat';
 import { layerOf } from '../../engine/cultivation';
 
@@ -58,6 +63,12 @@ defineScene({
       } },
     { id: 'veinpill', text: 'Buy a pill "for the wall" on credit (adds 60 taels)', style: 'bargain', show: s => isConfirmed(s, 'cult.bottleneck'), hint: 'It does not break the wall. It makes you hit harder, once.',
       run: s => { addDebt(s, 60); s.char.pills.vein = (s.char.pills.vein || 0) + 1; say(s, `${s.npcs.mao.name} writes sixty taels before the pill is even in your hand. "Vein-Opening," he says. "Everyone buys one. Most buy three."`); learnHere(s, 'item.vein_pill', 'trade', { npcId: 'mao' }); back(s, 0); } },
+    { id: 'cinder', text: 'Buy a jade slip, Cinder Fist, on credit (adds 30 taels)', style: 'bargain', show: s => lay(s) >= 1 && !s.char.arts.includes('cinderFist') && !s.char.scrolls.includes('cinderFist'),
+      run: s => { addDebt(s, 30); giveArt(s, 'cinderFist', 'Old Mao writes thirty taels and hands you a slip, still warm from someone else\'s forehead.'); back(s, 0); } },
+    { id: 'foundpill', text: 'Buy a jade box on credit (adds 400 taels)', style: 'bargain', show: s => canEstablish(s), hint: 'Four hundred taels. If it fails, you will be sold for the rest of your life.',
+      run: s => { addDebt(s, 400); s.char.pills.foundation = (s.char.pills.foundation || 0) + 1; say(s, `${s.npcs.mao.name} writes for a long time. "Four hundred," he says. "I have written it in red. Red is for the ones we watch."`); learnHere(s, 'item.foundation_pill', 'trade', { npcId: 'mao' }); back(s, 0); } },
+    ...ruinsSectActions('crimson', ' (adds 40 taels)', s => addDebt(s, 40)),
+    marshTrip,
     { id: 'ledger', text: 'Ask Old Mao to read you your page of the ledger', style: 'observe',
       run: s => {
         const d = debt(s);
@@ -114,7 +125,7 @@ defineScene({
 defineEvent({ id: 'cfSold', scene: 'cf.sold', pool: 'sect:crimson', weight: 2, once: true, cond: s => s.t - (s.sect?.joinedT || 0) > 8 });
 defineScene({
   id: 'cf.sold',
-  enter: s => say(s, 'In the morning a boy from your hall is led out to the gate in chains, still in his apprentice robe. His debt reached three hundred taels. A man from a mine in the west paid it. The boy looks back once, at all of you. Nobody looks back at him.'),
+  enter: s => say(s, 'In the morning a boy from your hall is led out to the gate in chains, still in his apprentice robe. His debt reached three hundred taels. A man from a mine in the west paid it. The boy looks back once, at all of you. Nobody looks back at him.', 'narr', 'sold'),
   choices: () => [
     { id: 'watch', text: 'Watch until the cart is out of sight', style: 'observe', run: s => { learnHere(s, 'sect.crimson_debt', 'observation'); bump(s, 'daoHeart', 2); say(s, 'You watch. Afterwards you check your own page in the ledger. You don\'t sleep.'); back(s, 0); } },
     { id: 'bread', text: 'Run after the cart and give him your bread', style: 'mercy', run: s => { say(s, 'He takes it without thanks. The man from the mine watches you with interest, the way a buyer watches.'); learnHere(s, 'sect.crimson_debt', 'observation'); back(s, 0); } },
@@ -149,7 +160,7 @@ defineScene({
   id: 'cf.explode',
   enter: s => say(s, 'A furnace on the far side of the hall begins to whistle. Then to scream. Apprentices are already running.'),
   choices: () => [
-    { id: 'run', text: 'Run', style: 'withdraw', run: s => { say(s, 'The blast throws you through a paper screen. Three apprentices are carried out. The furnace is the first thing anyone checks.'); if (hurt(s, 6, 'A furnace explosion')) return; back(s, 0); } },
+    { id: 'run', text: 'Run', style: 'withdraw', run: s => { say(s, 'The blast throws you through a paper screen. Three apprentices are carried out. The furnace is the first thing anyone checks.', 'narr', 'explode'); if (hurt(s, 6, 'A furnace explosion')) return; back(s, 0); } },
     { id: 'lid', text: 'Throw a wet hide over the vent, the way Master Yan showed', style: 'force', show: s => skill(s) >= 6, run: s => { if (check(s, skill(s) * 3 + stat(s, 'luck') / 2, 60)) { say(s, 'The scream drops to a hiss. The furnace survives. Master Yan looks at you for a long moment and says, "Five taels off." It is the warmest thing she has ever said.'); addDebt(s, -5); remember(s, s.npcs.yan, 'saved a furnace', 20, 3); } else { say(s, 'You are too slow.'); if (hurt(s, 20, 'A furnace explosion')) return; } back(s, 0); } },
     { id: 'pull', text: 'Pull the apprentice who froze in front of it', style: 'mercy', run: s => { say(s, 'You both go down under the blast. Your back is burned for a month. The apprentice never thanks you, but leaves food on your mat twice a week for a year.'); if (hurt(s, 14, 'A furnace explosion')) return; bump(s, 'daoHeart', 2); back(s, 0); } },
   ],
@@ -168,7 +179,7 @@ defineScene({
   choices: () => [
     { id: 'fight', style: 'force', text: 'Go down to the pit', hint: 'Apprentices have died in the sand. It is written as an accident.', run: s => {
       const t = s.npcs.tielan, vsTie = !!t?.alive && chance(s, 0.4);
-      if (vsTie) say(s, `Your opponent steps into the ring. It is ${t.name}. She does not look surprised. She looks like she asked for this.`);
+      if (vsTie) say(s, `Your opponent steps into the ring. It is ${t.name}. She does not look surprised. She looks like she asked for this.`, 'narr', 'pit');
       startFight(s, 'pitApprentice', { ...cultivatorStats(Math.max(1, layerOf(s) + randInt(s, -1, 1))), name: vsTie ? t.name : 'a bought apprentice from the east hall', npcId: vsTie ? 'tielan' : undefined });
     } },
     { id: 'no', style: 'withdraw', text: 'Refuse', run: s => { addDebt(s, 5); say(s, '"Five taels," Old Mao says, "for the trouble of finding someone else." He writes it down.'); back(s, 0); } },

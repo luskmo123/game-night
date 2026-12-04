@@ -12,6 +12,8 @@ import { pickRumor } from '../rumors';
 export { HUB, home, after } from './flow';
 import { after } from './flow';
 import { breathActions } from './walls';
+import { marshTravel } from './blackmarsh';
+import { ruinsOpen } from '../../engine/world';
 
 const adult = (s: GameState) => ageYears(s) >= 16;
 const famLiving = (s: GameState) => living(s, n => n.family && n.place !== 'gone');
@@ -78,7 +80,7 @@ export const HOME_ACTIONS: ChoiceDef[] = [
           `You walk to the market with ${n.name}. Nothing is bought. Something is shared.`]), 'warm');
         for (const f of fam) remember(s, f, 'spent a month at home', 4);
         // family talk is how a child hears about the world
-        if (s.t >= s.world.testT - 6 && s.t <= s.world.testT && chance(s, 0.6)) { say(s, `${n.name} says, not looking at you: "The mountain people are coming to Qingli to look at the children. Before the new moon."`); learnHere(s, 'event.recruitment', 'conversation', { npcId: n.id, trusted: true }); }
+        if (s.t >= s.world.testT - 6 && s.t <= s.world.testT && chance(s, 0.6)) { say(s, `${n.name} says, not looking at you: "The mountain people are coming to Qingli to look at the children. Before the new moon."`, 'narr', 'notice'); learnHere(s, 'event.recruitment', 'conversation', { npcId: n.id, trusted: true }); }
       }
       if (chance(s, 0.2)) bump(s, 'daoHeart', 1);
       pass(s, 1); after(s);
@@ -142,7 +144,7 @@ export const HOME_ACTIONS: ChoiceDef[] = [
     show: s => knows(s, 'place.riverfork') && ageYears(s) >= 13,
     run: s => {
       for (const n of famLiving(s)) remember(s, n, 'left for Riverfork', -5, 2);
-      say(s, 'You go down the river on a reed barge, carrying its cargo for your passage. Seven days. Then roofs, more than you can count, and the smell of a thousand cooking fires.');
+      say(s, 'You go down the river on a reed barge, carrying its cargo for your passage. Seven days. Then roofs, more than you can count, and the smell of a thousand cooking fires.', 'narr', 'riverfork');
       pass(s, 1); if (s.dead) return;
       s.location = 'riverfork'; learnHere(s, 'place.riverfork', 'observation'); chronicle(s, 'Left home for Riverfork City.');
       after(s, 'riverfork', 0.2);
@@ -154,6 +156,8 @@ export const HOME_ACTIONS: ChoiceDef[] = [
       pass(s, 1); after(s, undefined, 0.2);
     } },
   ...breathActions(['You sit somewhere nobody looks and breathe the way the page shows.', 'You breathe behind the woodpile at night, where nobody comes.'], 'Alone. Slow. The air here is thin.'),
+  marshTravel,
+  { id: 'ruins', text: 'Walk west to the valley where the ruins are open', style: 'force', show: s => ruinsOpen(s) && s.flags.ruinsToken === s.flags.ruinsOpenings && s.char.realm === 'qi', hint: 'Seven in ten die.', run: s => goto(s, 'ru.gate') },
   { id: 'rest', text: 'Rest and let the wound close', show: s => s.char.health < s.char.maxHealth * 0.7,
     run: s => { say(s, 'You lie on the straw and listen to the rain.'); s.char.health = Math.min(s.char.maxHealth, s.char.health + 6); pass(s, 1); after(s, undefined, 0.15); } },
   { id: 'marry', text: s => `Ask ${sweet(s).name} to marry you`, style: 'mercy',

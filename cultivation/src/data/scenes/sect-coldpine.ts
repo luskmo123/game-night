@@ -11,6 +11,11 @@ import { startFight, defineFoe, cultivatorStats } from '../../engine/combat';
 import { learnHere, knows, knowsTerm, isConfirmed } from '../../engine/knowledge';
 import { joinSect, person, cultivateAction, giveManual, desertAction } from './sect-common';
 import { after } from './flow';
+import { ruinsSectActions } from './ruins';
+import { marshTrip } from './blackmarsh';
+import { giveArt } from './foundation';
+import { canEstablish, layerOf as lay } from '../../engine/cultivation';
+
 
 const back = (s: GameState, p = 0.3) => after(s, 'sect:coldpine', p);
 const servant = (s: GameState) => /servant/.test(s.sect?.rank || '');
@@ -29,7 +34,7 @@ defineScene({
     person(s, 'lu', 'Lu Heng', 'male', 38, 'senior brother', 'gentle', 95, 'coldpine');
     person(s, 'fan', 'Steward Fan', 'male', 61, 'steward', 'greedy', 110, 'coldpine');
     person(s, 'ding', 'Pockmark Ding', 'male', 15, 'servant', 'talkative', 60, 'coldpine');
-    if (servant(s)) say(s, 'The servants live in a long hut on the lowest peak, forty to a room. A boy with a pockmarked face shows you your mat. "Ding," he says. "Don\'t sleep by the door. The door is for the ones who won\'t be here long."');
+    if (servant(s)) say(s, 'The servants live in a long hut on the lowest peak, forty to a room. A boy with a pockmarked face shows you your mat. "Ding," he says. "Don\'t sleep by the door. The door is for the ones who won\'t be here long."', 'narr', 'longhut');
     else say(s, 'Outer disciples sleep four to a stone room on the third peak. Through the wall you can hear the servants\' hut below, coughing all night.');
     if (s.flags.chosenRank === 'medicine servant') learnHere(s, 'sect.firewood', 'overheard', { npcId: 'ding' });
     giveManual(s, 'pineBreath', 'On the third day a steward drops six thin pages on your mat.');
@@ -116,6 +121,13 @@ defineScene({
         say(s, `${s.npcs.fan?.name || 'The steward'} counts your merit twice and hands over one pill in red wax paper. "Vein-Opening," he says. "For the wall. It won't break it for you. Nothing will."`);
         learnHere(s, 'item.vein_pill', 'trade', { npcId: 'fan' }); pass(s, 1); back(s, 0.2);
       } },
+    { id: 'pineslip', style: 'bargain', text: 'Trade 40 merit for a jade slip: Falling Pine Palm', show: s => lay(s) >= 1 && !s.char.arts.includes('pinePalm') && !s.char.scrolls.includes('pinePalm'),
+      req: s => (s.sect?.contribution || 0) < 40 ? 'Requires: 40 merit' : null, run: s => { s.sect!.contribution -= 40; giveArt(s, 'pinePalm', 'The merit hall clerk presses a jade slip to your forehead without looking up.'); back(s, 0); } },
+    { id: 'foundpill', style: 'bargain', text: 'Trade 500 merit for a jade box from the inner treasury', show: s => canEstablish(s),
+      req: s => (s.sect?.contribution || 0) < 500 ? 'Requires: 500 merit' : null, hint: 'Ten years of merit. The hall gives three a generation this way.',
+      run: s => { s.sect!.contribution -= 500; s.char.pills.foundation = (s.char.pills.foundation || 0) + 1; say(s, 'An elder you have never seen brings the box himself and watches you take it. "Most people who buy one this way," he says, "are too old to use it well."'); learnHere(s, 'item.foundation_pill', 'trade', { npcId: 'coldpine:elder' }); back(s, 0); } },
+    ...ruinsSectActions('coldpine', '', () => {}),
+    marshTrip,
     { id: 'home', text: 'Ask leave to visit home (20 contribution)', style: 'mercy', show: s => ageYears(s) >= 15,
       req: s => (s.sect?.contribution || 0) < 20 ? 'Requires: 20 contribution' : null,
       run: s => { s.sect!.contribution -= 20; goto(s, 'cp.homevisit'); } },
@@ -131,7 +143,7 @@ defineScene({
   choices: () => [
     { id: 'swallow', text: 'Swallow it', run: s => firewood(s, false) },
     { id: 'cheek', text: 'Hold it in your cheek and pretend', style: 'deceive', run: s => {
-      if (check(s, stat(s, 'sense') + stat(s, 'luck') / 2, 70)) { say(s, 'You spit it into your sleeve while the boy next to you starts screaming and everyone looks at him. You report a warmth in the belly. The disciple writes it down.'); s.sect!.contribution += 10; learnHere(s, 'sect.firewood', 'observation'); pass(s, 1); back(s); }
+      if (check(s, stat(s, 'sense') + stat(s, 'luck') / 2, 70)) { say(s, 'You spit it into your sleeve while the boy next to you starts screaming and everyone looks at him. You report a warmth in the belly. The disciple writes it down.', 'narr', 'firewood'); s.sect!.contribution += 10; learnHere(s, 'sect.firewood', 'observation'); pass(s, 1); back(s); }
       else { say(s, 'Elder Qiu is beside you before you see him move. He puts two fingers under your jaw and your mouth opens by itself. "Again," he says, and hands you two.'); firewood(s, true); }
     } },
     { id: 'refuse', text: 'Stand up and say you have changed your mind', style: 'withdraw', run: s => { say(s, 'Elder Qiu does not look at you. "Then the next one will have two." The servant beside you looks at you with pure hatred. You leave. Your name is written down anyway.'); remember(s, s.npcs.elder, 'refused the pill', -10); pass(s, 1); back(s); } },
@@ -210,7 +222,7 @@ defineScene({
     } },
     { id: 'look', text: 'Go behind the alchemy hall at night and look', style: 'observe', hint: 'Servants are not allowed there.', run: s => {
       if (check(s, stat(s, 'sense') + stat(s, 'luck') / 2, 55)) {
-        say(s, 'Behind the hall, under a tarp, there are eleven shapes. One of them has Ding\'s pockmarked face. His lips are blue. In his hand there is still the twist of paper the pill came in.');
+        say(s, 'Behind the hall, under a tarp, there are eleven shapes. One of them has Ding\'s pockmarked face. His lips are blue. In his hand there is still the twist of paper the pill came in.', 'narr', 'dingbody');
         npcDies(s, s.npcs.ding, 'Firewood: a pill in the alchemy hall'); learnHere(s, 'sect.firewood', 'observation'); bump(s, 'daoHeart', 3);
         chronicle(s, `Found ${s.npcs.ding.name}'s body behind the alchemy hall.`);
       } else { say(s, 'A hand closes on the back of your neck. It is Elder Qiu. "Curious," he says. "Curious servants make good firewood." He lets go. You are not sure he will forget.'); remember(s, s.npcs.elder, 'caught snooping', -20, 4); npcDies(s, s.npcs.ding, 'Firewood: a pill in the alchemy hall'); }
@@ -240,7 +252,7 @@ defineScene({
   id: 'cp.sword',
   enter: s => say(s, 'A sword passes over the stairs at the height of a man\'s head, so fast it sings. Nobody is holding it. The wind of it lifts every servant on the stairs off their feet.'),
   choices: () => [
-    { id: 'flat', text: 'Throw yourself flat', style: 'withdraw', run: s => { say(s, 'You eat stone. The sword is already a glint on the far peak. Somebody\'s bucket rolls all the way down, nine hundred steps.'); learnHere(s, 'danger.cultivators', 'experience'); back(s, 0); } },
+    { id: 'flat', text: 'Throw yourself flat', style: 'withdraw', run: s => { say(s, 'You eat stone. The sword is already a glint on the far peak. Somebody\'s bucket rolls all the way down, nine hundred steps.', 'narr', 'sword'); learnHere(s, 'danger.cultivators', 'experience'); back(s, 0); } },
     { id: 'stand', text: 'Hold on to your buckets', style: 'force', run: s => { say(s, 'The wind takes you down eleven steps. You keep the buckets. You lose a tooth.'); learnHere(s, 'danger.cultivators', 'experience'); if (hurt(s, 10, 'Thrown down the stairs by a passing sword')) return; s.sect!.contribution += 1; back(s, 0); } },
     { id: 'watch', text: 'Watch where it goes', style: 'observe', run: s => { say(s, 'It lands in the hand of a man on the far peak. He does not look back at the stairs. He did not know they were there.'); learnHere(s, 'world.cultivators', 'observation'); bump(s, 'sense', 1); back(s, 0); } },
   ],
@@ -260,7 +272,7 @@ defineScene({
 defineEvent({ id: 'cpLuAsk', scene: 'cp.luask', pool: 'sect:coldpine', weight: 2, once: true, cond: s => !!s.npcs.lu?.alive && (s.flags.luDebt || 0) >= 2 && s.t - (s.sect?.joinedT || 0) > 18 });
 defineScene({
   id: 'cp.luask',
-  enter: s => { const lu = s.npcs.lu; say(s, `${lu.name} finds you at night. He has not slept; you can see it. "There is a pill," he says. "In Steward Fan's drawer. One pill that could take me past the wall. He would never miss it from a servant's mat. Do you understand what I'm asking?"`); },
+  enter: s => { const lu = s.npcs.lu; say(s, `${lu.name} finds you at night. He has not slept; you can see it. "There is a pill," he says. "In Steward Fan's drawer. One pill that could take me past the wall. He would never miss it from a servant's mat. Do you understand what I'm asking?"`, 'narr', 'luask'); },
   choices: () => [
     { id: 'yes', text: 'Steal it for him', style: 'ruthless', hint: 'If you are caught, it is your hand, not his.', run: s => {
       const lu = s.npcs.lu;
@@ -284,7 +296,7 @@ defineScene({
 // ---------- fights on the seven peaks ----------
 defineFoe({
   id: 'centipede', name: 'the thing in the mist', kind: 'beast', power: 70, hp: 70, speed: 50, lethal: true, human: false, fleesAt: 0.25,
-  trick: 'Swing the lantern into its eyes', deathCause: 'Eaten in the Misty Ravine',
+  trick: 'Swing the lantern into its eyes', deathCause: 'Eaten in the Misty Ravine', img: 'centipede',
   hits: ['Legs, dozens of them, close around you and squeeze.', 'Its jaws open your shoulder to the bone.', 'It goes over you like a river of knives.'],
   misses: ['It strikes where you were a moment ago.', 'Its jaws close on the rope instead of you.'],
   end: (s, how) => {

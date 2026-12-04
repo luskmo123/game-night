@@ -1,7 +1,7 @@
 // GameState: everything about one life, in one plain JSON-safe object.
 // Engine functions take a clone and change it; the UI only reads it.
 
-export const SCHEMA = 3;                 // 2: knowledge store, npc.knows, world, sect · 3: walls, pills, combat
+export const SCHEMA = 5;                 // 2: knowledge store, npc.knows, world, sect · 3: walls, pills, combat · 4: taint, fires, arts, ruins · 5: AI text cache
 export const EPOCH_YEAR = 4819;           // the year (by the dynasty calendar) the player is born
 
 export type Sex = 'male' | 'female';
@@ -25,6 +25,11 @@ export interface Char {
   cracks: number;                                // insight gathered against the current wall (0..4)
   meridians: number;                             // permanent damage from failed breakthroughs (each slows the breath)
   pills: Record<string, number>;                 // pills carried, by id (data/pills.ts)
+  taint: number;                                 // the Skywarden's mark in the qi, 0..100; does not fade by itself
+  fires: number;                                 // Foundation life fires (0 before Foundation)
+  arts: string[];                                // techniques mastered (data/arts.ts)
+  scrolls: string[];                             // techniques owned (slip, page, teacher) but not mastered yet
+  studying: { id: string; months: number } | null;   // practice put into the current one
   stats: Record<StatKey, number>;                // hidden 1..100
   martial: number; learning: number;             // trained mortal skills 0..100
   roots: Roots; rootTested: boolean;
@@ -70,6 +75,8 @@ export interface World {
   testHeld: boolean;
   villageBurned: boolean;
   events: string[];                              // world events that have happened (for rumours)
+  ruinsT: number;                                // month the Sunken Ancestor Ruins next open
+  ruinsUntil: number;                            // while s.t < ruinsUntil, they are open
 }
 
 /** A fight in progress (engine/combat.ts). The foe's behaviour lives in data/foes.ts under `foe`. */
@@ -84,8 +91,8 @@ export interface CombatState {
 
 export interface SectState { id: string; rank: string; contribution: number; joinedT: number; debt: number; deserted?: boolean }
 
-export type LineKind = 'narr' | 'sys' | 'head' | 'death' | 'warm' | 'choice' | 'journal';
-export interface Line { k: LineKind; t: string; img?: string }
+export type LineKind = 'narr' | 'sys' | 'head' | 'death' | 'warm' | 'choice' | 'journal' | 'portrait';
+export interface Line { k: LineKind; t: string; img?: string; a?: number }   // a: the action that wrote it (for AI narration)
 export interface ChronicleEntry { t: number; age: number; text: string }
 
 export interface GameState {
@@ -107,6 +114,7 @@ export interface GameState {
   sect: SectState | null;
   combat: CombatState | null;
   dead: boolean; epitaph?: string;
+  textCache: Record<string, string>;   // AI-written text by action number. Cosmetic only: the engine never reads it.
   playMonths: number;
   actions: number;
 }
@@ -127,21 +135,23 @@ export function emptyState(seed: number): GameState {
     char: {
       name: '', sex: 'male', birthplace: 'Ashen Reed Village', background: '',
       ageMonths: 0, lifespan: 65, health: 40, maxHealth: 40, injuredMonths: 0,
-      realm: 'mortal', stage: 0, qi: 0, toxicity: 0, coins: 0, stones: 0, herbs: [], items: [], manual: null, cracks: 0, meridians: 0, pills: {},
+      realm: 'mortal', stage: 0, qi: 0, toxicity: 0, coins: 0, stones: 0, herbs: [], items: [], manual: null, cracks: 0, meridians: 0, pills: {}, taint: 0, fires: 0, arts: [], scrolls: [], studying: null,
       stats: { comprehension: 50, constitution: 50, daoHeart: 50, luck: 50, sense: 50 },
       martial: 0, learning: 0, roots: { kind: 'none', purity: {} }, rootTested: false, karma: 0,
     },
     npcs: {}, location: 'village', scene: { id: 'create.name' }, log: [], chronicle: [], flags: {}, cooldowns: {},
     knowledge: emptyKnowledge(),
-    world: { testT: 0, testHeld: false, villageBurned: false, events: [] },
+    world: { testT: 0, testHeld: false, villageBurned: false, events: [], ruinsT: 0, ruinsUntil: 0 },
     sect: null, combat: null,
-    dead: false, playMonths: 0, actions: 0,
+    dead: false, textCache: {}, playMonths: 0, actions: 0,
   };
 }
 
 export const MAX_LOG = 400;
 export function say(s: GameState, t: string, k: LineKind = 'narr', img?: string) {
-  s.log.push(img ? { k, t, img } : { k, t });
+  const line: Line = { k, t, a: s.actions };
+  if (img) line.img = img;
+  s.log.push(line);
   if (s.log.length > MAX_LOG) s.log.splice(0, s.log.length - MAX_LOG);
 }
 export function chronicle(s: GameState, text: string) { s.chronicle.push({ t: s.t, age: ageYears(s), text }); }

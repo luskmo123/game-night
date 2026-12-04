@@ -1,3 +1,4 @@
+import { careerActions } from './careers';
 // BLACK MARSH MARKET — a town on stilts in a grey marsh, for those without a sect. No law inside the gate
 // except that you do not fight inside the gate. Outside the gate, everything is allowed, and people wait there.
 // Tone: Mortal's Journey caution. Everything can be bought. Nothing you buy is safe to carry home.
@@ -44,6 +45,7 @@ export const marshTrip: ChoiceDef = {
 defineScene({
   id: 'blackmarsh',
   choices: () => [
+    ...careerActions(),
     { id: 'shop', style: 'bargain', text: 'Walk the stalls', run: s => goto(s, 'bm.shop') },
     { id: 'sell', style: 'bargain', text: s => `Sell your herbs at the stalls that pay in ${st(s)}`, show: s => s.char.herbs.length > 0, run: s => { sellHerbs(s); back(s, 0.2); } },
     { id: 'reeds', text: 'Cut grey reed in the marsh for the stall-keepers', hint: 'Pays almost nothing. The water stings.', run: s => {

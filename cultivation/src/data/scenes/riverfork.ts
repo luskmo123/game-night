@@ -14,12 +14,14 @@ import { marshTravel } from './blackmarsh';
 import { learnHere, knows } from '../../engine/knowledge';
 import { pickRumor } from '../rumors';
 import { after } from './flow';
+import { careerActions } from './careers';
 
 const back = (s: GameState, p = 0.3) => after(s, 'riverfork', p);
 
 defineScene({
   id: 'riverfork',
   choices: () => [
+    ...careerActions(),
     { id: 'docks', text: 'Carry sacks on the docks', run: s => { say(s, pick(s, ['Salt sacks from dawn to dark. The foreman pays by the sack and cheats by the count.', 'A crate slips on the gangplank and takes a man\'s leg off at the knee. Work stops for the time it takes to drag him away.'])); coins(s, randInt(s, 3, 7)); if (chance(s, 0.12)) bump(s, 'constitution', 1); pass(s, 1); back(s); } },
     { id: 'beg', text: 'Beg at the temple gate', show: s => s.char.coins < 10, run: s => { say(s, pick(s, ['A merchant\'s wife drops two coppers without looking.', 'Older beggars move you along with their sticks.'])); coins(s, randInt(s, 0, 3)); pass(s, 1); back(s); } },
     { id: 'tea', text: 'Listen in the dockside tea houses', style: 'observe', run: s => {

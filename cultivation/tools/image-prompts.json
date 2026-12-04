@@ -666,6 +666,66 @@
       "id": "collectors",
       "aspect": "16:9",
       "prompt": "a covered black cart on a muddy road through grey reed marshes, children's faces at its small window, mothers standing in a line by the roadside watching it go, foreign officials in grey riding beside it"
+    },
+    {
+      "id": "npc-tan",
+      "aspect": "3:4",
+      "kind": "portrait",
+      "prompt": "a tiny bent old village herb-woman leaning on a stick, stained fingers, a basket of roots and bark on her arm, sharp scolding eyes, reed marsh behind her"
+    },
+    {
+      "id": "npc-shan",
+      "aspect": "3:4",
+      "kind": "portrait",
+      "prompt": "a weathered silent old hunter in patched furs with a long bow across his back, grey stubble, narrow watchful eyes, misty forested hills"
+    },
+    {
+      "id": "npc-ma",
+      "aspect": "3:4",
+      "kind": "portrait",
+      "prompt": "a wild bald old alchemist, completely hairless face with no beard and no eyebrows, shiny burn scars covering his chin and cheeks, crouching beside a cracked bronze pill furnace with green flames, grinning madly"
+    },
+    {
+      "id": "npc-zhu",
+      "aspect": "3:4",
+      "kind": "portrait",
+      "prompt": "a small fierce old woman with a calligraphy brush behind her ear and red cinnabar-stained fingers, yellow paper talismans hanging all around her stall"
+    },
+    {
+      "id": "npc-lou",
+      "aspect": "3:4",
+      "kind": "portrait",
+      "prompt": "a grave robber wearing a black eye patch over his left eye, the other eye squinting and friendly, a long iron shovel over his shoulder, dirty peasant clothes, holding a bowl of wine"
+    },
+    {
+      "id": "caravan",
+      "aspect": "16:9",
+      "prompt": "a merchant caravan of ox carts and armed guards with spears on a dusty mountain road between pine hills, an escort agency banner with an iron fist on black"
+    },
+    {
+      "id": "cargo",
+      "aspect": "16:9",
+      "prompt": "a long nailed wooden box on a cart at night by a campfire, a caravan guard sitting with his back to it, the box lid slightly lifted from inside, eerie moonlight"
+    },
+    {
+      "id": "market",
+      "aspect": "16:9",
+      "prompt": "a bustling riverside market of an ancient Chinese river city, stalls of salt and silk, a young peddler with a bamboo frame pack on his back, boats on the river"
+    },
+    {
+      "id": "plague",
+      "aspect": "16:9",
+      "prompt": "a reed village in sickness, straw mats with covered bodies outside doors, a lone healer with a cloth over her mouth carrying a basket of herbs through empty mud streets, smoke of burning"
+    },
+    {
+      "id": "bountyboard",
+      "aspect": "16:9",
+      "prompt": "a weathered wooden bounty board on a stilt-house over a grey marsh, covered in paper notices with names and prices, rough cultivators reading it at dusk, lanterns"
+    },
+    {
+      "id": "corpsemountains",
+      "aspect": "16:9",
+      "prompt": "endless grey hills made of ancient grave mounds and tombstones, dead trees growing from graves, open stone tomb doors, a lone figure with a lantern walking among them, no birds, oppressive mist"
     }
   ],
   "portraitStyle": "traditional Chinese ink wash painting (shui-mo) character portrait, xianxia, the cold, grim, cinematic mood of a dark cultivation donghua, half-length figure against a plain misty rice-paper background, ancient Chinese clothing only, nothing modern, expressive black ink brush strokes with grey washes, muted desaturated palette with only faint touches of jade green, dull gold and dried-blood red, realistic proportions, hairstyles and clothing strictly of ancient China, no modern haircuts, no buttons or zips, no bags, serious adult face drawn with care, quiet and solemn, no text, no seal stamps over the face"

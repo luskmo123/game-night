@@ -78,6 +78,8 @@ export const KNOWLEDGE: KnowledgeDef[] = [
     text: { rumor: 'Mo Ling is ruled by something called the Corpse Court. Devil cultivators, people say, and they do not deny it.', believed: 'The Corpse Court refines the dead into servants. They are cheerful about it, and they never lie.', confirmed: 'I have stood in the workshops of the Corpse Court.' } },
   { id: 'sect.hengcourt', tier: 3, section: 'places', name: 'Heng Sword Court', isTrue: true,
     text: { rumor: 'In Great Heng there is a sword sect whose outer disciples would be elders anywhere else.', believed: 'The Heng Sword Court takes people from lower nations only as servants. "Nines", they call us.', confirmed: 'I have lived in the Nines\' quarter of the Heng Sword Court.' } },
+  { id: 'place.corpse_mountains', tier: 2, section: 'places', name: 'the Ten Thousand Corpse Mountains', isTrue: true,
+    text: { rumor: 'Grave-robbers talk about hills made entirely of graves, where nobody goes twice.', believed: 'The Ten Thousand Corpse Mountains are real: the oldest graves in the country, and things in them that are not finished.', confirmed: 'I have walked the Ten Thousand Corpse Mountains, and come out.' } },
   { id: 'world.grading', tier: 3, section: 'world', name: 'the Grading Assembly', isTrue: true, requires: ['world.nation_tiers'],
     text: { rumor: 'They say a nation is graded by the strongest person in it, and nothing else.', believed: 'A nation is what its strongest person is. When the strongest dies, the nation can be taken.', confirmed: 'I have seen the Grading Assembly. Nations are weighed there like rice, one person at a time.' } },
   { id: 'world.planet_grades', tier: 4, section: 'world', isTrue: true, requires: ['world.nation_tiers'],

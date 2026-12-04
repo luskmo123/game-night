@@ -96,7 +96,7 @@ defineScene({
   enter: s => say(s, 'You notice your fingernails one morning. They have gone the colour of old ash, all ten of them, from the root out. They do not hurt. When you breathe in deeply, something faintly grey moves under them.', 'narr', 'greynails'),
   choices: () => [
     { id: 'look', style: 'observe', text: 'Sit and follow the grey back to where it comes from', run: s => {
-      say(s, 'It comes from the qi. All of it. Every breath you have ever taken in has had a little of it in it, the way river water has a little silt. It has been settling in you for years. It is not leaving.');
+      say(s, `It comes from ${knowsTerm(s, 'qi') ? 'the qi' : 'the cold you breathe in'}. All of it. Every breath you have ever taken in has had a little of it in it, the way river water has a little silt. It has been settling in you for years. It is not leaving.`);
       learnHere(s, 'cult.taint', 'experience'); pass(s, 1); if (s.dead) return; after(s, poolOf(s), 0);
     } },
     { id: 'hide', style: 'withdraw', text: 'Wear gloves. Tell nobody.', run: s => { say(s, 'You buy gloves. People notice the gloves instead.'); learnHere(s, 'cult.taint', 'experience'); after(s, poolOf(s), 0); } },

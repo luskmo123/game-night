@@ -9,6 +9,8 @@ import { happened } from '../../engine/world';
 import { layerOf } from '../../engine/cultivation';
 import { learnHere, knows } from '../../engine/knowledge';
 import { after } from './flow';
+import { careerActions } from './careers';
+import { startCareer } from '../careers';
 import { breathActions } from './walls';
 import { ouyangService } from './chances';
 import { westPass, hengRoad } from './abroad';
@@ -31,6 +33,7 @@ export const capitalTravel: ChoiceDef = {
 defineScene({
   id: 'capital',
   choices: () => [
+    ...careerActions(),
     { id: 'work', text: 'Find work in the lower city', run: s => { say(s, pick(s, ['You carry sedan chairs for officials who never look out of the curtains.', 'You wash dishes in a restaurant where one meal costs what your village makes in a year.'])); coins(s, randInt(s, 4, 9)); pass(s, 1); back(s); } },
     { id: 'avenue', style: 'observe', text: 'Walk the Avenue of Nine Gates and listen', run: s => {
       const lines = [
@@ -44,11 +47,10 @@ defineScene({
     } },
     { id: 'exam', style: 'plain', text: 'Sit the imperial examination', show: s => s.char.learning >= 30 && !s.flags.examPassed, hint: 'Three days in a cell with a brush. Most fail.', run: s => {
       pass(s, 1); if (s.dead) return;
-      if (check(s, s.char.learning + stat(s, 'comprehension') / 2, 85)) { s.flags.examPassed = true; coins(s, 80); say(s, 'Your name is on the wall, near the bottom. A clerk\'s post in a county office. A mortal\'s whole future, in one line of ink.', 'warm'); chronicle(s, 'Passed the imperial examination.'); }
+      if (check(s, s.char.learning + stat(s, 'comprehension') / 2, 85)) { s.flags.examPassed = true; startCareer(s, 'official'); coins(s, 80); say(s, 'Your name is on the wall, near the bottom. A clerk\'s post in a county office. A mortal\'s whole future, in one line of ink.', 'warm'); chronicle(s, 'Passed the imperial examination.'); }
       else say(s, 'Your name is not on the wall. Ten thousand names are not on the wall.');
       s.char.learning = Math.min(100, s.char.learning + 3); back(s, 0);
     } },
-    { id: 'office', style: 'plain', text: 'Copy documents at the county office (a year)', show: s => !!s.flags.examPassed, run: s => { coins(s, randInt(s, 60, 120)); pass(s, 12, { quiet: true }); if (s.dead) return; say(s, 'A year of other people\'s taxes in your handwriting. It is a good life, people tell you. Nobody flies over the office.'); back(s, 0.3); } },
     { id: 'palace', style: 'observe', text: 'Stand outside the Palace of Long Breath', run: s => {
       if (happened(s, 'ancestorDead')) say(s, 'The gates are open. Inside, the courtyards are empty, and somebody has already stolen the bronze cranes from the roof. Four sect banners are nailed over the door, one on top of another.');
       else say(s, 'A great cold comes off the walls, even in summer. Sometimes the air over the palace shivers, the way air shivers over a road in the heat. Guards in grey stand along the wall without moving all day.');

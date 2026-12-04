@@ -21,6 +21,7 @@ export function faceOf(s: GameState, n: Npc) {
 // Named people who have a portrait (public/img/npc-<id>.webp). The face belongs to the PERSON (npc.face),
 // so a successor who takes the same post does not wear the dead one's face.
 export const PORTRAITS = new Set(['lu', 'fan', 'elder', 'guo', 'ding', 'bao', 'yan', 'tielan', 'mao', 'kong', 'wu', 'shu', 'gu', 'nine', 'linque', 'boxer', 'teacher', 'rival', 'flea',
+  'tan', 'shan', 'ma', 'zhu', 'lou',
   'chiyang', 'pang', 'shiwu', 'he', 'kulou', 'shuang', 'wei', 'qingxue', 'liu']);
 export const faceFor = (id: string) => (PORTRAITS.has(id) ? `npc-${id}` : undefined);
 /** Named cultivators keep climbing while you live: [layer at first meeting, layers per year]. */

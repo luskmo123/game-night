@@ -29,5 +29,10 @@ export const PEOPLE: Record<string, PersonVoice> = {
   wei: { look: 'a thin steward in grey silk who never looks a Nine in the eye', voice: 'cold, exact, speaks to the air above you' },
   qingxue: { look: 'a young sword disciple in white with three fires behind her eyes', voice: 'polite, distant, condescending without meaning to be' },
   liu: { look: 'an old Qianyu man in servant\'s grey who has stopped hoping', voice: 'tired, gentle, full of advice nobody takes' },
+  tan: { look: 'a tiny old herb-woman with a crooked hip and stained fingers, a basket of roots', voice: 'sharp, scolding, names every root twice' },
+  shan: { look: 'a weathered silent hunter in furs with a bow across his back', voice: 'four words at a time, never five' },
+  ma: { look: 'an old alchemist with no eyebrows and burn scars for a beard, crouched by a cracked furnace', voice: 'cackling, mad, precise about fire' },
+  zhu: { look: 'a small fierce old woman with red-stained fingers and a brush behind her ear', voice: 'shouting, impatient, proud of her strokes' },
+  lou: { look: 'a one-eyed grave robber with a shovel over his shoulder and dirt under every nail', voice: 'friendly, greedy, always buying the wine' },
   flea: { look: 'small ragged street girl with quick eyes', voice: 'quick, wary, street words' },
 };

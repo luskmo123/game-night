@@ -11,6 +11,7 @@ import { pickRumor } from '../rumors';
 
 export { HUB, home, after } from './flow';
 import { after } from './flow';
+import { careerActions } from './careers';
 import { breathActions } from './walls';
 import { marshTravel } from './blackmarsh';
 import { ruinsOpen } from '../../engine/world';
@@ -172,7 +173,7 @@ export const HOME_ACTIONS: ChoiceDef[] = [
     run: s => quietYear(s) },
 ];
 
-defineScene({ id: 'village', choices: () => HOME_ACTIONS });
+defineScene({ id: 'village', choices: () => [...HOME_ACTIONS, ...careerActions()] });
 
 function addBoxer(s: GameState) {
   s.npcs.boxer = { id: 'boxer', name: 'Iron Arm Gao', sex: 'male', role: 'boxer', bornT: s.t - 46 * 12, lifespan: 66, alive: true, opinion: 0, fear: 0, memories: [], trait: 'blunt', family: false, met: true, place: 'county', knows: {}, face: 'npc-boxer' };

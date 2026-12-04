@@ -213,3 +213,12 @@ Schema 7: `npc.face`, `npc.heard`, `npc.layer`, `npc.growth`.
 - Consequences are once-only events: `rv.governed` (capital), `rv.children` (village), `rv.branch` (each Qianyu sect: −30% stones; stay, go east as a Nine, or leave) and `rv.kept` (sets `qianyuAncestor`). `rv.tribute` repeats every 12 months.
 - Sold soul: `die()` collects it. A deserter with `soulPromised` gets `cc.thread` (pool 'thread', checked in flow.after, ≥ 24 months apart).
 - New knowledge entry `world.grading` (tier 3, requires nation_tiers).
+
+## Update 14: careers
+
+- `GameState.careers` (schema 8; the migration seeds `official` for anyone who already passed the exam). Ladders live in data/careers.ts (`defineCareer`, `startCareer`, `gainXp`, `riseAction`, `alive`); scenes in careers-mortal.ts and careers-rogue.ts. `careers.ts` gathers the actions, and every rogue or mortal hub spreads `careerActions()`.
+- The rise button appears at 60% of the needed xp. A failed try keeps 80% of xp. Merchants pay copper instead of making a check.
+- Merchant prices: a good's base price × 0.6 in its home town, × 1.2 elsewhere, × a time wobble from 0.85 to 1.30. Capacity by rank: 8 / 20 / 50 / 120. Without escort rank 1+, there is a 12% chance of losing half the goods on the road.
+- Rogue roads to a Foundation Pill: master alchemist (three herbs of 60+ years, 30 stones, a year; 20% furnace explosion; check vs 95), trading house (3000 copper at Black Marsh), minister (steal the court's box).
+- The old capital `office` action was removed; the official career's "Serve the court" replaces it.
+- `bountyMark` flees at 12% hp; `foeFled` pays half. Targets are your layer −2 to +1 (+2 once feared).

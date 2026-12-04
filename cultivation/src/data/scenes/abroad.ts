@@ -14,6 +14,7 @@ import { startFight, defineFoe, cultivatorStats } from '../../engine/combat';
 import { MANUALS } from '../manuals';
 import { after } from './flow';
 import { hengGate } from './sect-hengcourt';
+import { careerActions } from './careers';
 import { breathActions } from './walls';
 import { stonesWord } from './foundation';
 
@@ -94,6 +95,7 @@ defineFoe({
 defineScene({
   id: 'sunfall',
   choices: () => [
+    ...careerActions(),
     { id: 'drill', style: 'force', text: 'Hire on as a drill-yard porter', run: s => { say(s, pick(s, ['You carry spears for men who practise killing people from your country. They pay well, for Sunfall.', 'A drill sergeant hits you with a staff for walking like a Qianyu farmer. Then he shows you how a soldier walks.'])); coins(s, randInt(s, 6, 12)); s.char.martial = Math.min(100, s.char.martial + 2); pass(s, 1); back(s); } },
     { id: 'army', style: 'force', text: 'Enlist with the Burning Sun Hall', show: s => !s.flags.sunSoldier && !s.sect && ageYears(s) <= 40, hint: 'Sunfall\'s soldier-cultivators. They train anyone who will fight for them, and send them first.', run: s => goto(s, 'ab.enlist') },
     { id: 'listen', style: 'observe', text: 'Drink in a soldiers\' tavern and listen', run: s => {
@@ -144,6 +146,7 @@ defineFoe({
 defineScene({
   id: 'moling',
   choices: () => [
+    ...careerActions(),
     { id: 'haul', text: 'Lead a dead porter for a corpse-master', run: s => { say(s, pick(s, ['The porter walks where you walk and stops where you stop. Its eyes follow you, a little late.', 'Your porter was a woman once. Her sandals are still good. Nobody else has noticed.'])); coins(s, randInt(s, 5, 10)); pass(s, 1); back(s); } },
     { id: 'apprentice', style: 'ruthless', text: 'Apprentice yourself to a corpse refiner', show: s => !s.flags.corpseApprentice, hint: 'The Corpse Court teaches anyone who pays, and keeps anyone who fails.', run: s => goto(s, 'ab.corpse') },
     { id: 'refine', style: 'ruthless', text: s => s.char.beast?.kind === 'refined corpse' ? `Refine ${s.char.beast.name} further (5 ${st(s)})` : 'Refine a corpse of your own', show: s => !!s.flags.corpseApprentice,
@@ -184,6 +187,7 @@ function apprentice(s: GameState) {
 defineScene({
   id: 'heng',
   choices: () => [
+    ...careerActions(),
     { id: 'dirt', text: 'Work as a Tier-Nine labourer', hint: 'Lowest pay, lowest street, no name.', run: s => { say(s, pick(s, ['You clean the gutters of a street where servants walk on the air. Your wage is a day\'s rice. Everybody calls you "Nine".', 'A Heng child throws a stone at you, and a Heng guard fines you for being hit by it.'])); coins(s, randInt(s, 2, 5)); bump(s, 'daoHeart', chance(s, 0.3) ? 1 : 0); pass(s, 1); back(s); } },
     { id: 'gate', style: 'observe', text: 'Watch the gate of the Heng Sword Court', run: s => {
       say(s, 'The outer disciples of the Heng Sword Court come and go on swords. Every one of them is past the layers. Every one of them is younger than you. One of them glances at you and you feel it in your bones, like the weight of a mountain leaning.', 'narr', 'hengcourt');

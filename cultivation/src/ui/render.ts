@@ -1,6 +1,7 @@
 // Pure HTML renderers for the game screen (no DOM access here, so they can be tested).
 // Rule (KNOWLEDGE §7): the status panel starts with Name, Age, Health, Coins and Location only,
 // and grows as Confirmed knowledge unlocks labels. Unknown things are described, never named.
+import { CAREERS } from '../data/careers';
 import { ageYears, npcAge, type GameState, type Npc } from '../engine/state';
 import { isConfirmed, hasUnlock, displayName, knowsTerm } from '../engine/knowledge';
 import { realmText } from '../data/realms';
@@ -42,6 +43,7 @@ export function statusPanel(s: GameState) {
   if (c.stones > 0) row(hasUnlock(s, { kind: 'ui_label', target: 'stones' }) ? 'Spirit stones' : 'Warm white stones', String(c.stones));
   if (s.sect) row(displayName(s, PLACE[s.sect.id][0], PLACE[s.sect.id][1]), s.sect.id === 'crimson' && isConfirmed(s, 'sect.crimson_debt') ? `${s.sect.rank} · owes ${s.sect.debt} taels` : s.sect.rank);
   if (s.sect && s.sect.contribution) row('Merit', String(s.sect.contribution));
+  for (const [id, c] of Object.entries(s.careers || {})) if (CAREERS[id]) row(CAREERS[id].name[0].toUpperCase() + CAREERS[id].name.slice(1), CAREERS[id].ranks[c.rank]);
   if (c.rootTested && isConfirmed(s, 'cult.my_root')) row('The stone', isConfirmed(s, 'cult.root_grades') ? ROOT_INFO[c.roots.kind].name : shortLight(s));
   if (isConfirmed(s, 'cult.qi')) {
     const layer = c.realm === 'mortal' ? 0 : c.stage + 1;

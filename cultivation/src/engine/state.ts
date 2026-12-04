@@ -1,7 +1,7 @@
 // GameState: everything about one life, in one plain JSON-safe object.
 // Engine functions take a clone and change it; the UI only reads it.
 
-export const SCHEMA = 7;                 // 2: knowledge store, npc.knows, world, sect · 3: walls, pills, combat · 4: taint, fires, arts, ruins · 5: AI text cache · 6: the Eye, enemies, peaks, talismans, beasts, Golden Core · 7: faces, heard, successors, npc layers
+export const SCHEMA = 8;                 // 2: knowledge store, npc.knows, world, sect · 3: walls, pills, combat · 4: taint, fires, arts, ruins · 5: AI text cache · 6: the Eye, enemies, peaks, talismans, beasts, Golden Core · 7: faces, heard, successors, npc layers · 8: careers
 export const EPOCH_YEAR = 4819;           // the year (by the dynasty calendar) the player is born
 
 export type Sex = 'male' | 'female';
@@ -12,6 +12,8 @@ export type StatKey = 'comprehension' | 'constitution' | 'daoHeart' | 'luck' | '
 
 export interface Roots { kind: RootKind; purity: Partial<Record<Element, number>> }
 export interface Herb { name: string; years: number; value: number }
+/** One way of making a living (data/careers.ts). `data` holds what the trade needs (a merchant's goods). */
+export interface Career { rank: number; xp: number; since: number; data?: Record<string, any> }
 
 export interface Char {
   name: string; sex: Sex; birthplace: string; background: string;
@@ -135,6 +137,7 @@ export interface GameState {
   sect: SectState | null;
   combat: CombatState | null;
   enemies: Enemy[];
+  careers: Record<string, Career>;      // ways of making a living, each with its own rank (data/careers.ts)
   dead: boolean; epitaph?: string;
   textCache: Record<string, string>;   // AI-written text by action number. Cosmetic only: the engine never reads it.
   playMonths: number;
@@ -164,7 +167,7 @@ export function emptyState(seed: number): GameState {
     npcs: {}, location: 'village', scene: { id: 'create.name' }, log: [], chronicle: [], flags: {}, cooldowns: {},
     knowledge: emptyKnowledge(),
     world: { testT: 0, testHeld: false, villageBurned: false, events: [], ruinsT: 0, ruinsUntil: 0, eye: null },
-    sect: null, combat: null, enemies: [],
+    sect: null, combat: null, enemies: [], careers: {},
     dead: false, textCache: {}, playMonths: 0, actions: 0,
   };
 }

@@ -48,6 +48,8 @@ const MIGRATIONS: Record<number, Migration> = {
     for (const n of Object.values(s.npcs || {}) as any[]) { if (faces.includes(n.id)) n.face ??= `npc-${n.id}`; if (!n.alive) n.heard ??= true; }
     s.schema = 7; return s;
   },
+  // 7 → 8: careers.
+  7: s => { s.careers ??= {}; if (s.flags?.examPassed) s.careers.official ??= { rank: 0, xp: 0, since: s.t }; s.schema = 8; return s; },
 };
 
 export function migrate(raw: any): GameState {

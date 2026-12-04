@@ -47,7 +47,7 @@ defineScene({
     { id: 'endure', style: 'force', text: 'Take it on your body', hint: 'Your bones against the sky.', run: s => strike(s, 'endure') },
     { id: 'stones', style: 'bargain', text: s => `Burn ten ${stonesWord(s)} around you as a shield`, show: s => s.char.stones >= 10, run: s => strike(s, 'stones') },
     { id: 'shield', style: 'special', text: 'Tear a stone-skin talisman', show: s => (s.char.talismans?.shield || 0) > 0, run: s => strike(s, 'shield') },
-    { id: 'formation', style: 'special', text: 'Wake the peak\'s formation', show: s => s.sect?.peak === 'formation' && s.location === 'coldpine' && !s.flags.formationUsed, hint: 'Once.', run: s => strike(s, 'formation') },
+    { id: 'formation', style: 'special', text: s => s.flags.arrayLore && !(s.sect?.peak === 'formation' && s.location === 'coldpine') ? 'Draw a Luoyan array around yourself' : 'Wake the peak\'s formation', show: s => ((s.sect?.peak === 'formation' && s.location === 'coldpine') || !!s.flags.arrayLore) && !s.flags.formationUsed, hint: 'Once.', run: s => strike(s, 'formation') },
   ],
 });
 // after the heart demons: a clear heart makes the sky's work harder; a crowded one calls more lightning

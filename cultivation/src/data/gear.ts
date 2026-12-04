@@ -1,0 +1,80 @@
+// EQUIPMENT (update 026; the slots idea from Tales of Immortal, our own items). Four places on the body:
+// a weapon, a robe, something at the neck, a ring. Each item changes attack, guard (less damage taken),
+// speed (getting away) or health. Owned-but-not-worn gear sits in the bag (char.kit) and takes room there.
+import type { GameState } from '../engine/state';
+import { knowsTerm } from '../engine/knowledge';
+
+/** Gear text says 'qi' only to someone who knows the word. */
+export const plain = (s: GameState, text: string) => (knowsTerm(s, 'qi') ? text : text.replace(/\bqi\b/g, 'the cold inside'));
+
+export type Slot = 'weapon' | 'body' | 'neck' | 'ring';
+export const SLOTS: Slot[] = ['weapon', 'body', 'neck', 'ring'];
+export const SLOT_NAME: Record<Slot, string> = { weapon: 'Weapon', body: 'Robe', neck: 'Neck', ring: 'Ring' };
+export interface GearDef {
+  id: string; name: string; slot: Slot; img: string; desc: string;
+  power?: number; guard?: number; speed?: number; health?: number;   // power/guard/speed are fractions (0.1 = +10%)
+  needsQi?: boolean;                                                   // useless to a mortal: it answers only to qi
+  price?: number; currency?: 'copper' | 'stones';                     // when sold in a shop
+}
+const G = (d: GearDef) => d;
+export const GEAR: Record<string, GearDef> = Object.fromEntries([
+  G({ id: 'ironbar', name: 'an iron bar', slot: 'weapon', img: 'item-ironbar', power: 0.08, price: 30, currency: 'copper', desc: 'A length of iron with a rag wound round one end. It does not care who swings it.' }),
+  G({ id: 'spiritSword', name: 'a spirit-steel sword', slot: 'weapon', img: 'item-spiritsword', power: 0.2, needsQi: true, price: 90, currency: 'stones', desc: 'Grey steel that hums when qi runs into the grip. In a mortal hand it is just a sword.' }),
+  G({ id: 'sunSpear', name: 'a Burning Sun spear', slot: 'weapon', img: 'item-sunspear', power: 0.18, desc: 'A red-shafted spear, the sun burned into the blade. Sunfall gives them to people it expects to die.' }),
+  G({ id: 'boneBlade', name: 'a bone blade', slot: 'weapon', img: 'item-boneblade', power: 0.18, desc: 'A blade grown, not forged, from someone\'s thigh bone. It is very sharp, and a little warm.' }),
+  G({ id: 'hengBlade', name: 'a Heng outer-disciple sword', slot: 'weapon', img: 'item-hengblade', power: 0.26, needsQi: true, price: 150, currency: 'stones', desc: 'Plain, perfect, white. In Heng it marks you as nobody much. Anywhere else, as someone to avoid.' }),
+  G({ id: 'flyingSword', name: 'your flying sword', slot: 'weapon', img: 'item-flyingsword', power: 0.35, speed: 0.1, needsQi: true, desc: 'Forged in Chiyuan, bound with your blood three times. It turns in the air to point away from your heart.' }),
+  G({ id: 'quilted', name: 'a quilted jacket', slot: 'body', img: 'item-quilted', guard: 0.05, price: 40, currency: 'copper', desc: 'Three layers of cotton and one of hope. It turns a dog\'s teeth, sometimes.' }),
+  G({ id: 'leather', name: 'a boiled-leather coat', slot: 'body', img: 'item-leather', guard: 0.1, speed: -0.03, price: 120, currency: 'copper', desc: 'Caravan guards wear these. It is hot, stiff, and it has kept men alive.' }),
+  G({ id: 'sectRobe', name: 'a sect robe', slot: 'body', img: 'item-sectrobe', guard: 0.08, desc: 'Grey cloth with threads of qi in the weave. Everyone who sees it knows whose you are.' }),
+  G({ id: 'spiritRobe', name: 'a spirit-silk robe', slot: 'body', img: 'item-spiritrobe', guard: 0.15, needsQi: true, price: 60, currency: 'stones', desc: 'Silk spun from something that was not a worm. It goes hard as horn where it is struck.' }),
+  G({ id: 'whaleHide', name: 'a cloud-whale hide coat', slot: 'body', img: 'item-whalehide', guard: 0.22, price: 160, currency: 'stones', desc: 'From a whale that died of old age, a mile up. It is light as a cloud, and nothing gets through it.' }),
+  G({ id: 'jadePendant', name: 'a jade pendant', slot: 'neck', img: 'item-jadependant', health: 20, price: 80, currency: 'copper', desc: 'Green jade on a red cord. Grandmothers say it keeps illness off. It does, a little.' }),
+  G({ id: 'tigerTooth', name: 'a tiger-tooth charm', slot: 'neck', img: 'item-tigertooth', power: 0.05, price: 50, currency: 'copper', desc: 'A hunter\'s charm. Wear the tooth of what tried to kill you.' }),
+  G({ id: 'drownedPearl', name: 'a Drowned pearl on a cord', slot: 'neck', img: 'item-drownedpearl', health: 60, desc: 'Cold against your throat, and faintly green at night. The Drowned stand aside for it.' }),
+  G({ id: 'blackPearl', name: 'the Sea Lord\'s black pearl', slot: 'neck', img: 'item-blackpearl', guard: 0.05, desc: 'A black pearl on a cord, so everyone on the isles knows whose you are. Some of them step aside. Some of them do the opposite.' }),
+  G({ id: 'ironRing', name: 'an iron ring', slot: 'ring', img: 'item-ironring', power: 0.04, price: 25, currency: 'copper', desc: 'A plain iron ring. It makes a fist a little worse to be hit by.' }),
+  G({ id: 'jadeRing', name: 'a warm jade ring', slot: 'ring', img: 'item-jadering', health: 40, needsQi: true, price: 40, currency: 'stones', desc: 'A ring that drinks a thread of your qi and gives it back as warmth in the blood.' }),
+].map(g => [g.id, g]));
+
+/** Shops: what a smith or stall sells, by place. */
+export const SHOP: Record<string, string[]> = {
+  county: ['ironbar', 'quilted', 'jadePendant', 'ironRing'],
+  riverfork: ['ironbar', 'quilted', 'leather', 'jadePendant', 'tigerTooth', 'ironRing'],
+  capital: ['ironbar', 'quilted', 'leather', 'jadePendant', 'ironRing'],
+  blackmarsh: ['spiritSword', 'spiritRobe', 'jadeRing', 'tigerTooth'],
+  heng: ['spiritSword', 'hengBlade', 'spiritRobe', 'jadeRing'],
+  jiulu: ['spiritSword', 'hengBlade', 'spiritRobe', 'jadeRing', 'leather'],
+  yunze: ['whaleHide', 'spiritRobe'],
+  wuya: ['leather', 'spiritRobe', 'jadeRing'],
+};
+const worn = (s: GameState) => (s.char.gear ||= {});
+/** Usable right now? Things that answer only to qi do nothing for a mortal. */
+export const works = (s: GameState, g: GearDef) => !g.needsQi || s.char.realm !== 'mortal';
+/** The sum of what you are wearing. */
+export function gearStats(s: GameState) {
+  const out = { power: 0, guard: 0, speed: 0, health: 0 };
+  for (const slot of SLOTS) { const id = s.char.gear?.[slot]; const g = id ? GEAR[id] : undefined; if (!g || !works(s, g)) continue; out.power += g.power || 0; out.guard += g.guard || 0; out.speed += g.speed || 0; out.health += g.health || 0; }
+  out.guard = Math.min(0.5, out.guard);
+  return out;
+}
+/** Into the bag (worn later). */
+export function giveGear(s: GameState, id: string) { if (GEAR[id]) (s.char.kit ||= []).push(id); }
+/** Put it on: anything already in that slot goes back in the bag. Health bonuses come and go with the item. */
+export function equip(s: GameState, id: string): boolean {
+  const kit = s.char.kit || [], i = kit.indexOf(id), g = GEAR[id];
+  if (i < 0 || !g) return false;
+  kit.splice(i, 1);
+  const old = worn(s)[g.slot]; if (old) unequip(s, g.slot);
+  worn(s)[g.slot] = id;
+  if (g.health) { s.char.maxHealth += g.health; s.char.health += g.health; }
+  return true;
+}
+export function unequip(s: GameState, slot: Slot): boolean {
+  const id = worn(s)[slot]; if (!id) return false;
+  const g = GEAR[id]; delete worn(s)[slot]; (s.char.kit ||= []).push(id);
+  if (g?.health) { s.char.maxHealth = Math.max(1, s.char.maxHealth - g.health); s.char.health = Math.min(s.char.health, s.char.maxHealth); }
+  return true;
+}
+/** What a defeated cultivator might have been carrying, by how deep they were. */
+export const lootTable = (layer: number) => layer >= 16 ? ['hengBlade', 'spiritRobe', 'jadeRing'] : layer >= 6 ? ['spiritSword', 'spiritRobe', 'jadeRing', 'leather'] : ['ironbar', 'quilted', 'leather', 'ironRing'];

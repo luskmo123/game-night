@@ -284,3 +284,48 @@ Schema 7: `npc.face`, `npc.heard`, `npc.layer`, `npc.growth`.
 - Power: 1400 + 200·soul + 50·grade.
 - Death: die() sets `flags.soulFlight` (unless the cause matches old age / lifespan / tribulation / soul). act() then revives you after the action runs (dead = false, combat cleared, health 1) and goes to `ns.flee`. Seize: +3 karma, body ×0.6, constitution −15. Corpse: uses your refined-corpse beast, +15 taint. Drift: 120 months, soul −1 (min 1), +1 meridian. soulPromised: the Corpse Court collects you; you join corpsecourt as 'bound soul'.
 - people.ways: spiritual sense reaches any region for a soul.
+
+## Update 22: balance pass
+
+- Measured with a diligent-disciple bot (now tests/balance.test.ts, 24 lives per root, loose bounds).
+- Changes: base gain 52 → 70; qiNeed exponent 1.2 → 1.12; wall depth penalty 0.06 → 0.045; a failed push loses a crack only 50% of the time; seclude() at a wall with ≥ 12 months rolls a crack at min(0.6, 0.25 + comprehension/300) per year.
+- Known: pseudo roots reach layer 13 at ~77 (target 45–60). Cultivation speed is fine; mid-life deaths (missions, events, failed pushes) are what hold them back. Left as a design decision for the owner.
+- enemies.due(): records are also marked done when a dead NPC has the record's name and no living NPC does (fight-made records use ids like 'spared:x:t').
+
+## Update 23: the Central Land
+
+- data/scenes/central.ts: Heng `eastRoad` → `jiulu` hub → NATIONS (luoyan T5, chiyuan T4, yunze T3, hanyue T2, xuanqiong T1). Gates use deep(): layer, 16+stage (Foundation), 22+stage (Core), 30+soul (Soul). Luoyan also allows an 80-stone writ. Densities run from 0.8 (Jiulu) to 2.5 (Xuanqiong). REGION 'central' for all six.
+- Effects: `flags.arrayLore` (breakChance +0.05; the tribulation 'formation' option once, anywhere); `flags.flyingSword` (×1.15 power); `flags.titleHolder` (×1.3 power), via combat.powerBonus.
+- Assembly: soul or core ≥ 7 → `flags.qianyuTier` = soul ? max(3, 7 − soul) : 8; fate becomes 'risen' (also restores an absorbed Qianyu and clears `governor`). Once per life (`qianyuApplied`).
+- Title: xq.title at soul ≥ 3 in Xuanqiong (cooldown 120); the 'titleRival' fight (power 1500–2100, hp 1300).
+- Knowledge: world.central_land, luoyan, chiyuan, yunze, hanyue, xuanqiong (tier 3); xuanqiong_title, cangwu_war (tier 4); world.alliance (tier 5, rumour only); place.frost_wastes (tier 3, the 024 hook).
+
+## Update 24: north, east, forbidden zones
+
+- data/scenes/north.ts. Hubs: `frost` (from Hanyue, density 1.3) and `thunder` (from Jiulu, needs deep ≥ 16, density 1.5); REGION 'wilds'.
+- `flags.iceTribe` → frostBreath (grade 1.6, element ice; switching keeps 75% qi). fw.burial: the blood check (constitution + daoHeart/2 + deep vs 85) gives +200 maxHealth, +10 constitution, +10 taint (once; `ruinBlood`); otherwise 70% of max health in damage. `ruinNoticed` is a hook.
+- `flags.thunderTemper` 0–3: wave damage × (1 − 0.05·temper). `flags.ancientArray`: the gate off-world, found and asleep (the hook for leaving the planet).
+- Forbidden zones: weeping (from moling), lake (from yunze), severed (from chiyuan/luoyan), each unlocked by a tavern rumour event. Severed gives the severingSword art (strike 0.6).
+
+## Update 25: the hidden worlds
+
+- data/scenes/courts.ts. Doors (`courtDoors`, gathered into careerActions and added to the yunze/xuanqiong hubs): bells (village, after hollowBellFell), moon (yunze), emperor (xuanqiong, titleHolder or soul ≥ 4), and zangjing (xuanqiong). Courts need inCore. One visit each (`court:<id>`).
+- Bells: free gives +8 dao heart and −3 karma; take gives +5 karma, +20 taint, and either soul qi +80k or 300 stones. Moon: 'truth' gives moonBreath (grade 2.0, the best). Emperor: `flags.arrayKey` plus an item (the key to the array from 024).
+- Tomb (`tomb` hub, density 3.0, REGION 'tomb'): seek a dead met or family NPC once each (`shade:<id>`). If fond (opinion ≥ 30) it settles the spouse/lost demon owed to them. `tombMonths` +3 per river walk or breath; at 120 → `tw.keep` (dao heart check vs 70, or death).
+- WORLD_BIBLE §7.1/§7.3 marked (built). Info/10-Cangwu-Map.md is the whole planet as built.
+
+## Update 26: gear, phone, illness, walls
+
+- Walls: the `lean` breath action at a wall (seclude 12 months, which rolls the wear crack); `ins.any` is a general insight event at any wall (weight 2, cooldown 24).
+- Phone: the left panel shows `.mini` (name, age, health bar, Stats, Journal) at ≤ 760px; `.full` opens as a fixed overlay with a close button. The right drawer has a close button, plus a `.backdrop` (data-a closeall). Panels open one at a time.
+- Illness: time.ts `closeTo()`. Close NPCs get `npc.ailing` {cause, left 2–8 months, hidden (25%, or 60% for proud/cold/silent/stubborn), told, treated} instead of sudden death; old age starts 12 months before the lifespan. Recovery chance = min(0.85, 0.15 + 0.3·treated), except old age. illness.ts: `ail.see` (here, not hidden), `ail.word` (far away; family, spouse or bonded), the p.talk sign line and the 'askill' chat option. flow.after: world catastrophes first, then homecoming/mail/bag/illness.
+- Gear: data/gear.ts (schema 10: `char.gear` slots weapon/body/neck/ring, `char.kit` unworn). gearStats: power, guard (cap 0.5), speed, health; needsQi gear does nothing for mortals. combat: power × (1 + power), speed × (1 + speed), incoming damage × (1 − guard); cultivator loot 25% from lootTable(layer). joinSect gives a sectRobe (+ sunSpear for sunhall / boneBlade for corpsecourt). The Chiyuan sword is item 'flyingSword' (migration converts the old flag). `plain()` hides 'qi' in gear text until the word is known. wearItem/takeOff are meta actions (no time passes, not in a fight).
+- Startup bug: village HOME_ACTIONS was an eager array spreading breathActions → extraBreath → condenseAction (core.ts), which hit a TDZ in the browser bundle only. It is now a function. tools/smoke-browser.mjs runs a CDP check of the real page.
+
+## Update 27: people's lives, the item card, the item audit
+
+- engine/npclife.ts `npcLifeYear` (yearly, after npcsClimb): each met or family NPC aged 15+ may marry (`partner`), have children, gain or lose fortune, move within their country (not family, faces or ROLES holders), or become friends/rivals (`rel`); the dead are mourned. Events go to `npc.life` (last 14). `sinceLastSeen` reports news since `seenT` (on p.talk) and `lastNews` is shown in the People tab. Family other than brother/sister/cousin is "settled" (no new marriage or children).
+- data/temper.ts: a TEMPER line per trait (shown on p.talk); `wantOf(n)` is a stable hash of id + wantsMet. It is revealed by 'chat' (`wantKnown`), and met by a matching gift (react(..., key) → meetWant: +12 memory) or, for 'company', by talking.
+- Item audit: bagOf derives fixed entries from flags (ruinsToken, rentedVein, governor, bodies; 0 slots, cannot be dropped). Items are pushed for luNotes and the Sunfall pass; gear blackPearl (Sea Lord); careers `onRise` gives the escort knife, Shan's arrow and Lou's map. 9 item images.
+- Belongings item card: UI-only `sel` in app.ts; data-sel tiles/slots → itemCard (picture, description, gearLine, Wear / Take off / Leave it behind → dropItem meta action).
+- The Foundation pill shows its true name only once cult.foundation is known too.

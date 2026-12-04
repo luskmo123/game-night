@@ -1,7 +1,7 @@
 // GameState: everything about one life, in one plain JSON-safe object.
 // Engine functions take a clone and change it; the UI only reads it.
 
-export const SCHEMA = 9;                 // 2: knowledge store, npc.knows, world, sect · 3: walls, pills, combat · 4: taint, fires, arts, ruins · 5: AI text cache · 6: the Eye, enemies, peaks, talismans, beasts, Golden Core · 7: faces, heard, successors, npc layers · 8: careers · 9: the bag
+export const SCHEMA = 10;                 // 2: knowledge store, npc.knows, world, sect · 3: walls, pills, combat · 4: taint, fires, arts, ruins · 5: AI text cache · 6: the Eye, enemies, peaks, talismans, beasts, Golden Core · 7: faces, heard, successors, npc layers · 8: careers · 9: the bag · 10: gear
 export const EPOCH_YEAR = 4819;           // the year (by the dynasty calendar) the player is born
 
 export type Sex = 'male' | 'female';
@@ -24,6 +24,8 @@ export interface Char {
   coins: number; stones: number;                 // copper coins; spirit stones (named only once known)
   herbs: Herb[]; items: string[];
   container?: string;                            // what you carry things in (data/items.ts); a cloth bundle if unset
+  gear?: Partial<Record<'weapon' | 'body' | 'neck' | 'ring', string>>;   // what you wear (data/gear.ts)
+  kit?: string[];                                // gear you own but are not wearing (in the bag)
   manual: string | null;                         // breathing method the character can use
   cracks: number;                                // insight gathered against the current wall (0..4)
   meridians: number;                             // permanent damage from failed breakthroughs (each slows the breath)
@@ -58,6 +60,8 @@ export interface Npc {
   heard?: boolean;                               // the player knows they are dead
   layer?: number;                                // for cultivators: how far they have climbed (16+ = Foundation)
   growth?: number;                               // layers a year, off-screen
+  /** Falling ill (update 026): people close to you do not die out of nowhere. Months left; hidden = they will not say. */
+  ailing?: { cause: string; left: number; hidden: boolean; told?: boolean; treated?: number };
 }
 
 // ---------- knowledge (docs/KNOWLEDGE_AND_DISCOVERY.md §12.3) ----------

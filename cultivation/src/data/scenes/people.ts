@@ -2,6 +2,9 @@
 // give, ask, spar, travel together, or worse. Anyone somewhere else can only be reached by sending word:
 // a letter from a town (slow, can be lost), a sound-transmission talisman (same region, at once), or, at
 // the Golden Core, your own spiritual sense. People act too: friends visit, send gifts, ask favours.
+import { temperOf, wantOf, giftKey } from '../temper';
+import { sinceLastSeen } from '../../engine/npclife';
+import { signOf } from './illness';
 import { defineScene, goto, check, bump, coins, remember, stat, living } from '../../engine/core';
 import { say, chronicle, clone, ageYears, type GameState, type Npc } from '../../engine/state';
 import { pick, chance, randInt } from '../../engine/rng';
@@ -21,7 +24,7 @@ import { HUB, after } from './flow';
 // ---------- where people are, and who can be reached ----------
 export const REGION: Record<string, string> = {
   village: 'qianyu', county: 'qianyu', riverfork: 'qianyu', capital: 'qianyu', blackmarsh: 'qianyu', coldpine: 'qianyu', crimson: 'qianyu', hollowbell: 'qianyu', blacksilk: 'qianyu',
-  sunfall: 'sunfall', sunhall: 'sunfall', moling: 'moling', corpsecourt: 'moling', heng: 'heng', hengcourt: 'heng', wuya: 'sea', isles: 'sea',
+  sunfall: 'sunfall', sunhall: 'sunfall', moling: 'moling', corpsecourt: 'moling', heng: 'heng', hengcourt: 'heng', wuya: 'sea', isles: 'sea', jiulu: 'central', luoyan: 'central', chiyuan: 'central', yunze: 'central', hanyue: 'central', xuanqiong: 'central', frost: 'wilds', thunder: 'wilds', tomb: 'tomb',
 };
 const here = (s: GameState, n: Npc) => n.alive && n.place === s.location;
 const poolOf = (s: GameState) => (s.sect ? `sect:${s.sect.id}` : s.location === 'county' ? 'village' : s.location);
@@ -55,6 +58,8 @@ export function sendWord(state: GameState, id: string, how: string): GameState {
 // ---------- what they are like, what they know ----------
 const who = (s: GameState) => s.npcs[s.scene.data!.id];
 const look = (n: Npc) => PEOPLE[n.id]?.look;
+const him = (n: Npc) => (n.sex === 'female' ? 'her' : 'him');
+const heOf = (n: Npc) => (n.sex === 'female' ? 'she' : 'he');
 const mood = (n: Npc) => n.opinion >= 60 ? 'is glad to see you, and does not hide it' : n.opinion >= 25 ? 'nods to you, warmly enough' : n.opinion > -10 ? 'looks at you the way one looks at weather' : n.opinion > -40 ? 'does not want you here' : 'would like you dead';
 const isCultivator = (n: Npc) => (n.layer || 0) >= 1;
 const adult = (s: GameState, n: Npc) => (s.t - n.bornT) / 12 >= 16;
@@ -91,6 +96,12 @@ defineScene({
   enter: s => {
     const n = who(s);
     say(s, `${n.name}${look(n) ? `: ${look(n)}` : ''}. ${n.name} ${mood(n)}.`, 'narr', n.face ? faceOf(s, n) : undefined);
+    if (n.ailing && !n.ailing.told) say(s, signOf(n));   // they may not say. You can still see.
+    // what they are like, what has happened to them since you last saw them, and what they remember of you
+    const news = sinceLastSeen(s, n);
+    say(s, `${n.name} ${temperOf(n)}.${news.length ? ` Since you last saw ${him(n)}, ${heOf(n)} ${news.join('; ')}.` : ''}`);
+    const mem = n.memories.slice(-3).map(m => m.text).filter(Boolean);
+    if (mem.length) say(s, `What ${n.name} remembers of you: ${mem.map(m => `"${m}"`).join(', ')}.`, 'sys');
   },
   choices: s => {
     const n = who(s);
@@ -108,6 +119,8 @@ defineScene({
   },
 });
 const back = (s: GameState) => after(s, poolOf(s), 0);
+/** A want met: worth far more than a gift of the same price. Then they want something else. */
+function meetWant(s: GameState, n: Npc, line: string) { const x: any = n; x.wantsMet = (x.wantsMet || 0) + 1; remember(s, n, 'gave me what I needed', 12, 5); say(s, line, 'warm'); }
 /** Talking is free the first time in a month; after that it does not help (time is the real currency). */
 const fresh = (s: GameState, n: Npc, what: string) => { const k = `${what}T:${n.id}`; const ok = s.t - (s.flags[k] ?? -99) >= 1; if (ok) s.flags[k] = s.t; return ok; };
 
@@ -120,7 +133,14 @@ defineScene({
         const n = who(s), a = Math.floor((s.t - n.bornT) / 12);
         const lines = n.opinion >= 40 ? [`"Better, now you are here," ${n.name} says, and seems to mean it.`, `${n.name} tells you about the year: small things, a roof, a quarrel, a good harvest. It is the most anyone has told you in a long time.`] : [`"Well enough," ${n.name} says. That is all.`, `${n.name} talks about the weather for a while, and then stops.`];
         say(s, a >= 60 ? `${pick(s, lines)} ${n.name} is ${a} now, and slower than you remember.` : pick(s, lines));
-        if (fresh(s, n, 'chat')) remember(s, n, 'sat and talked', 3); pass(s, 0); goto(s, 'p.chat', s.scene.data);
+        if (fresh(s, n, 'chat')) { remember(s, n, 'sat and talked', 3); if (wantOf(n).id === 'company' && n.opinion >= 20) meetWant(s, n, 'Being asked was what was missing.'); }
+        if (n.opinion > -10 && wantOf(n).id !== 'company') { const x: any = n; if (x.wantKnown !== (x.wantsMet || 0)) { x.wantKnown = x.wantsMet || 0; say(s, `Somewhere in the talk you understand that ${n.name} ${wantOf(n).text}.`); } }
+        pass(s, 0); goto(s, 'p.chat', s.scene.data);
+      } },
+      { id: 'askill', style: 'mercy', text: 'Ask what is wrong', show: () => !!n.ailing && !n.ailing.told, hint: 'They have not said anything. They may not want to.', run: s => {
+        const n = who(s);
+        if (n.opinion >= 30 || n.family) { n.ailing!.told = true; say(s, `${n.name} is quiet for a long time. Then: "${n.ailing!.cause}," ${n.name} says. "Since the spring. I didn't want you to worry."`); goto(s, 'ail.see', { id: n.id }); }
+        else { say(s, `"Nothing," ${n.name} says. "It's nothing." It is not nothing.`); goto(s, 'p.chat', s.scene.data); }
       } },
       { id: 'heard', style: 'observe', text: 'Ask what they have heard lately', run: s => {
         const n = who(s), k = n.opinion > -10 ? hearsay(s, n) : null;
@@ -152,19 +172,20 @@ defineScene({
   enter: s => say(s, `What do you give ${who(s).name}?`, 'sys'),
   choices: s => [
     ...bagOf(s).filter(e => e.giftable).slice(0, 10).map(e => ({ id: `give:${e.key}`, style: 'bargain' as const, text: `${e.name}${e.n > 1 ? ' (one)' : ''}`, run: (s: GameState) => giveItem(s, e.key, e.name) })),
-    { id: 'copper', style: 'bargain', text: 'Ten copper', show: s => s.char.coins >= 10, run: s => { coins(s, -10); react(s, 10, 'ten copper'); } },
-    { id: 'stones', style: 'bargain', text: 'Five stones', show: s => s.char.stones >= 5, run: s => { s.char.stones -= 5; react(s, 60, 'five stones'); } },
+    { id: 'copper', style: 'bargain', text: 'Ten copper', show: s => s.char.coins >= 10, run: s => { coins(s, -10); react(s, 10, 'ten copper', 'copper'); } },
+    { id: 'stones', style: 'bargain', text: 'Five stones', show: s => s.char.stones >= 5, run: s => { s.char.stones -= 5; react(s, 60, 'five stones', 'stones'); } },
     { id: 'back', text: 'Nothing, after all', run: s => goto(s, 'p.talk', s.scene.data) },
   ],
 });
 function giveItem(s: GameState, key: string, name: string) {
-  const n = who(s), worth = giftWorth(s, n, key);
+  const n = who(s), worth = giftWorth(s, n, key), gk = giftKey(s, key);
   takeOut(s, key, 1);
   (n as any).has = [...((n as any).has || []), name].slice(-12);
-  react(s, worth, name);
+  react(s, worth, name, gk);
 }
-function react(s: GameState, worth: number, name: string) {
+function react(s: GameState, worth: number, name: string, key = '') {
   const n = who(s), station = isCultivator(n) ? 200 : 40;
+  if (key && wantOf(n).meets(key)) meetWant(s, n, `It is exactly what ${n.name} needed. ${n.name} does not say so. ${n.name} does not have to.`);
   const fresh1 = fresh(s, n, 'gift');
   const gain = Math.round(Math.min(25, 3 + Math.sqrt(worth) * 1.5)) * (fresh1 ? 1 : 0.3);
   if (worth > station * 15 && !isCultivator(n) && n.trait === 'greedy') { remember(s, n, `gave me ${name}`, gain, 4); s.flags[`covets:${n.id}`] = true; say(s, `${n.name} takes ${name} very quickly, and thanks you, and looks at your bag a moment too long.`); }

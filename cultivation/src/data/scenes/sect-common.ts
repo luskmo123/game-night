@@ -7,6 +7,7 @@ import { breathActions } from './walls';
 import { learnHere, knowsTerm } from '../../engine/knowledge';
 import { MANUALS } from '../manuals';
 import { after } from './flow';
+import { GEAR, giveGear, equip } from '../gear';
 
 /** Every sect's proper name, and the town you end up in if you leave it. */
 export const SECT_NAME: Record<string, string> = {
@@ -18,6 +19,8 @@ export function joinSect(s: GameState, id: string, rank: string, debt = 0) {
   s.sect = { id, rank, contribution: 0, joinedT: s.t, debt };
   s.location = id;
   chronicle(s, `Entered the ${SECT_NAME[id]} as a ${rank}.`);
+  // the sect dresses you, and some of them arm you
+  for (const g of ['sectRobe', ...(({ sunhall: ['sunSpear'], corpsecourt: ['boneBlade'] } as Record<string, string[]>)[id] || [])]) if (!(s.char.kit || []).includes(g) && !Object.values(s.char.gear || {}).includes(g)) { giveGear(s, g); if (!s.char.gear?.[GEAR[g].slot]) equip(s, g); }
 }
 /** Create a sect person (once), at that sect. */
 export function person(s: GameState, id: string, name: string, sex: Sex, age: number, role: string, trait: string, lifespan: number, sect: string) {

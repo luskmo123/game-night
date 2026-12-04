@@ -12,6 +12,7 @@ import { happened } from '../../engine/world';
 import { startFight, defineFoe, foundationStats } from '../../engine/combat';
 import { stonesWord } from './foundation';
 import { after } from './flow';
+import { giveGear } from '../gear';
 
 interface Dive { depth: number; stones: number; pearls: number; seen: string[] }
 const dive = (s: GameState): Dive => (s.flags.dp ??= { depth: 0, stones: 0, pearls: 0, seen: [] });
@@ -124,7 +125,7 @@ defineScene({
   choices: () => [
     { id: 'word', style: 'mercy', text: 'Say the word the old woman on the beach gave you', show: s => !!s.flags.drownedWord, run: s => {
       say(s, 'You say it. The Queen closes her eyes. "Yes," she says. "Yes. That was it." She takes off her crown of pearls and puts the largest pearl in your hand, and then, quite slowly, she is not there. All over the palace, the lamps begin to go out.', 'warm');
-      s.flags.queenPearl = true; dive(s).pearls += 2; chronicle(s, 'Told the Drowned Queen the name of her kingdom.'); bump(s, 'daoHeart', 6); learnHere(s, 'race.drowned', 'experience'); leave(s, true);
+      s.flags.queenPearl = true; dive(s).pearls += 2; giveGear(s, 'drownedPearl'); chronicle(s, 'Told the Drowned Queen the name of her kingdom.'); bump(s, 'daoHeart', 6); learnHere(s, 'race.drowned', 'experience'); leave(s, true);
     } },
     { id: 'guess', style: 'deceive', text: 'Guess', run: s => { say(s, 'You say a name. She looks at you with ten thousand years of patience. "No," she says. "No one remembers." The lamps flicker.'); bump(s, 'daoHeart', -2); goto(s, 'dp.wrath'); } },
     { id: 'kneel', style: 'withdraw', text: 'Kneel, and say no one remembers', run: s => { say(s, '"No," she says. "No one does." She lets you go. As you reach the stair she says, to nobody, "Thank you for not lying."'); dive(s).pearls += 1; leave(s, true); } },

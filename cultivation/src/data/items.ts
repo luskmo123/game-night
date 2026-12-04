@@ -7,6 +7,7 @@ import { isConfirmed } from '../engine/knowledge';
 import { PILLS } from './pills';
 import { TALISMANS } from './talismans';
 import { ARTS } from './arts';
+import { GEAR, SLOT_NAME, works, plain } from './gear';
 
 /** What you carry things in. A cultivator's pouch needs qi to open; a ring needs much more. */
 export interface Container { id: string; name: string; slots: number; img: string; desc: string }
@@ -19,7 +20,7 @@ export const CONTAINERS: Record<string, Container> = {
 export const containerOf = (s: GameState) => CONTAINERS[s.char.container || 'bundle'] || CONTAINERS.bundle;
 
 /** One line in the bag. `key` says where it lives, so it can be taken out again. */
-export interface BagEntry { key: string; name: string; note: string; n: number; slots: number; img: string; desc: string; giftable: boolean }
+export interface BagEntry { key: string; name: string; note: string; n: number; slots: number; img: string; desc: string; giftable: boolean; fixed?: boolean }   // fixed: cannot simply be put down
 
 const HERB_IMG = (name: string) => /ginseng/.test(name) ? 'item-ginseng' : /moss/.test(name) ? 'item-moss' : /^grey/.test(name) ? 'item-greyherb' : /root|solomon|seal/.test(name) ? 'item-root' : /mushroom/.test(name) ? 'item-mushroom' : 'item-herb';
 /** Things in char.items, by their text. `mark` means it is a mark on your body, not something you carry. */
@@ -30,6 +31,12 @@ const ITEM_INFO: { re: RegExp; img: string; desc: string; mark?: boolean }[] = [
   { re: /feather/i, img: 'item-feather', desc: 'A crane feather whose edge glows like a coal. Warm, always.' },
   { re: /pouch that will not open/i, img: 'item-greypouch', desc: 'A small grey cloth pouch, tied with nothing, that will not open however you pull.' },
   { re: /stone with half a character/i, img: 'item-greystone', desc: 'A grey pebble with half of a character cut into it. You keep looking for the other half.' },
+  { re: /map of the Ten Thousand/i, img: 'item-map', desc: 'Drawn by someone who never went. The worst places are marked with a little skull, and there are a great many skulls.' },
+  { re: /arrow/i, img: 'item-arrow', desc: 'A hunter\'s arrow, fletched with grey goose feathers. Among hunters it means: you are one of us.' },
+  { re: /better knife/i, img: 'item-knife', desc: 'The agency gives these to people it expects to keep. It is a very good knife.' },
+  { re: /paper with a sun/i, img: 'item-pass', desc: 'A Sunfall pass, stamped with a falling sun. Patrols let you through. Qianyu people spit at it.' },
+  { re: /black stone with one line/i, img: 'item-blackstone', desc: 'Warm, always. The line on it matches a line on a ring of stones in the Thundering Mountains. The Last Emperor said: not yet.' },
+  { re: /forty years of notes/i, img: 'item-notes', desc: 'Forty years in a careful Qianyu hand. Which disciples are kind. Which pools are richest at night. On the last page: I hoped anyway.' },
   { re: /torn page/i, img: 'item-page', desc: 'A page of drawings: a person sitting, lines through their body, arrows.' },
   { re: /scrap of paper/i, img: 'item-scrap', desc: '"The sky looks back," in a child\'s hand.' },
   { re: /bracers/i, img: 'item-bracers', desc: 'Scarred old leather, shaped to someone else\'s arms. Yours now.' },
@@ -49,14 +56,19 @@ export function bagOf(s: GameState): BagEntry[] {
   const c = s.char, out: BagEntry[] = [];
   c.herbs.forEach((h, i) => out.push({ key: `herb:${i}`, name: h.name, note: `${h.years} years`, n: 1, slots: 1, img: HERB_IMG(h.name), desc: h.years >= 100 ? 'Old. Older than anyone you know. People would kill for it.' : 'Dried, wrapped, smelling of the hills.', giftable: true }));
   for (const [id, n] of Object.entries(c.pills || {})) if (n > 0 && PILLS[id]) {
-    const known = isConfirmed(s, PILLS[id].know);
+    const known = isConfirmed(s, PILLS[id].know) && (id !== 'foundation' || isConfirmed(s, 'cult.foundation'));   // the pill's name says the realm's word
     out.push({ key: `pill:${id}`, name: known ? PILLS[id].name : PILLS[id].unknown, note: '', n, slots: stacks(n, 10), img: PILL_IMG[id] || 'item-keepsake', desc: known ? PILLS[id].desc : 'You do not know what it does. You know it is worth something.', giftable: true });
   }
   for (const [id, n] of Object.entries(c.talismans || {})) if (n > 0 && TALISMANS[id]) out.push({ key: `tal:${id}`, name: TALISMANS[id].name, note: '', n, slots: stacks(n, 10), img: TAL_IMG[id] || 'item-keepsake', desc: TALISMANS[id].hint, giftable: true });
   c.scrolls.forEach((id, i) => ARTS[id] && out.push({ key: `scroll:${i}`, name: `Slip: ${ARTS[id].name}`, note: c.studying?.id === id ? 'practising' : 'unread', n: 1, slots: 1, img: 'item-slip', desc: ARTS[id].desc, giftable: c.studying?.id !== id }));
   c.items.forEach((t, i) => { const f = info(t); if (f?.mark) return; out.push({ key: `item:${i}`, name: t, note: '', n: 1, slots: 1, img: f?.img || 'item-keepsake', desc: f?.desc || 'You keep it. You are not always sure why.', giftable: true }); });
+  (c.kit || []).forEach((id, i) => { const g = GEAR[id]; if (g) out.push({ key: `gear:${i}`, name: g.name, note: plain(s, `${SLOT_NAME[g.slot].toLowerCase()}${works(s, g) ? '' : ' · needs qi'}`), n: 1, slots: 1, img: g.img, desc: plain(s, g.desc), giftable: true }); });
   if ((s.flags.beastCores || 0) > 0) out.push({ key: 'cores', name: 'beast cores', note: '', n: s.flags.beastCores, slots: stacks(s.flags.beastCores, 5), img: 'item-core', desc: 'Pale and warm, the size of a fist. They sell in Wuya.', giftable: true });
   if ((s.flags.drownedPearls || 0) > 0) out.push({ key: 'pearls', name: 'pearls that glow in the dark', note: '', n: s.flags.drownedPearls, slots: stacks(s.flags.drownedPearls, 10), img: 'item-pearl', desc: 'From the Drowned. Cold, round, and faintly green at night.', giftable: true });
+  if ((s.flags.bodies || 0) > 0) out.push({ key: 'bodies', name: 'bodies for the Court', note: 'in the cold room', n: s.flags.bodies, slots: 0, img: 'item-body', desc: 'Wrapped, labelled, waiting on a cold shelf under Mo Ling to be refined. They are very patient.', giftable: false, fixed: true });
+  if (typeof s.flags.ruinsToken === 'number' && s.flags.ruinsToken >= 0) out.push({ key: 'ruinstoken', name: 'a bronze token with a number', note: s.flags.ruinsToken === s.flags.ruinsOpenings ? 'for the valley in the west' : 'the valley has closed', n: 1, slots: 0, img: 'item-bronzetoken', desc: 'One way into the ruins in the west, while the valley is open. A clerk wrote your name in a book with a great many crossed-out names.', giftable: false, fixed: true });
+  if (s.flags.rentedVein) out.push({ key: 'veinkey', name: 'the key to a leased vein cave', note: '', n: 1, slots: 0, img: 'item-key', desc: 'An iron key on a string. The landlord keeps the other one. You have learned not to keep anything there you cannot carry.', giftable: false, fixed: true });
+  if (s.flags.governor) out.push({ key: 'seal', name: 'the governor\'s jade seal', note: 'Qianyu Province', n: 1, slots: 0, img: 'item-seal', desc: 'Warm jade. The emperor kneels to it. Heng clerks stand behind your chair and correct your arithmetic.', giftable: false, fixed: true });
   if (typeof s.flags.beastEgg === 'number' && !s.char.beast) out.push({ key: 'egg', name: 'a grey egg', note: '', n: 1, slots: 1, img: 'item-egg', desc: 'Warm against your skin. Something in it is listening.', giftable: false });
   return out;
 }
@@ -74,6 +86,7 @@ export function takeOut(s: GameState, key: string, n = 1): boolean {
   if (kind === 'cores') { if (!(s.flags.beastCores > 0)) return false; s.flags.beastCores = Math.max(0, s.flags.beastCores - n); return true; }
   if (kind === 'pearls') { if (!(s.flags.drownedPearls > 0)) return false; s.flags.drownedPearls = Math.max(0, s.flags.drownedPearls - n); return true; }
   if (kind === 'egg') { delete s.flags.beastEgg; return true; }
+  if (kind === 'gear') { const i = +id; if (!c.kit?.[i]) return false; c.kit.splice(i, 1); return true; }
   return false;
 }
 /** How many units to put down to free one slot (a stack of ten pills is one slot). */

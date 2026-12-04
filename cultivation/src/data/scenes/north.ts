@@ -1,0 +1,176 @@
+// THE NORTH, THE EAST, AND THE FORBIDDEN ZONES (WORLD_BIBLE §7.1). Part 2 of finishing Cangwu.
+//  · The Frost Wastes (north of Hanyue): ice tribes, and the sealed Ruin-Beast burial ground.
+//  · The Thundering Mountains (east of Jiulu): thunder cultivators, and an ancient teleport array off-planet,
+//    found here but dead for now (the hook for leaving the world, much later).
+//  · Forbidden zones: the Weeping Valley (souls sing), the Inverted Lake (the sky is below you), the Severed
+//    Peak (a mountain cut in half by one sword 50,000 years ago; the intent still kills).
+import { defineScene, goto, check, bump, hurt, stat, type ChoiceDef } from '../../engine/core';
+import { say, chronicle, type GameState } from '../../engine/state';
+import { pick, chance } from '../../engine/rng';
+import { pass } from '../../engine/time';
+import { defineEvent } from '../../engine/events';
+import { layerOf, inFoundation, inCore, inSoul, crack, atWall, addTaint, cultivate, monthlyGain } from '../../engine/cultivation';
+import { learnHere, knows } from '../../engine/knowledge';
+import { startFight, defineFoe } from '../../engine/combat';
+import { breathActions } from './walls';
+import { after } from './flow';
+
+const back = (s: GameState, p = 0.3) => after(s, s.location, p);
+const deep = (s: GameState) => (inSoul(s) ? 30 + (s.char.soul || 0) : inCore(s) ? 22 + s.char.stage : inFoundation(s) ? 16 + s.char.stage : layerOf(s));
+const arrive = (s: GameState, to: string, months: number, head: string, img: string, line: string, k: string) => {
+  pass(s, months); if (s.dead) return; s.location = to;
+  if (!s.flags[`seen:${to}`]) { s.flags[`seen:${to}`] = true; say(s, head, 'head', img); chronicle(s, `Came to ${head[0]}${head.slice(1).toLowerCase()}.`); }
+  say(s, line); learnHere(s, k, 'observation'); back(s, 0.2);
+};
+
+// ---------- the roads ----------
+export const northGate: ChoiceDef = {
+  id: 'frost', style: 'withdraw', text: 'Go out through the northern gate into the Frost Wastes', show: s => s.location === 'hanyue' && knows(s, 'place.frost_wastes'),
+  hint: 'The cold out there kills Foundation cultivators in a night.', run: s => arrive(s, 'frost', 1, 'THE FROST WASTES', 'frost', 'White, to the end of the world, and a wind with teeth. Out here the snow does not fall; it is already everywhere, and it moves. Far off, a column of smoke: people live here, somehow.', 'place.frost_wastes'),
+};
+export const thunderRoad: ChoiceDef = {
+  id: 'thunder', style: 'withdraw', text: 'Take the road east into the Thundering Mountains (two months)', show: s => s.location === 'jiulu' && knows(s, 'place.thunder_mountains'),
+  req: s => deep(s) >= 16 ? null : 'The lightning there kills anyone below the layers.', run: s => arrive(s, 'thunder', 2, 'THE THUNDERING MOUNTAINS', 'thunder', 'Black peaks under a sky that never stops. Lightning walks the ridges like a living thing, looking for something. The cultivators who live here have scars like branches all over their skin, and are proud of them.', 'place.thunder_mountains'),
+};
+
+// ---------- the Frost Wastes ----------
+defineScene({
+  id: 'frost',
+  choices: () => [
+    { id: 'tribe', style: 'mercy', text: 'Winter with an ice tribe', hint: 'They live in houses of snow, and breathe the cold.', run: s => {
+      pass(s, 6); if (s.dead) return;
+      if (!s.flags.iceTribe) { s.flags.iceTribe = true; say(s, 'A tribe of the ice takes you in for no reason you can see. They feed you seal fat and say nothing for a month. Then an old woman sits behind you and breathes, and you learn that the cold is not your enemy. It is only waiting to be asked.', 'warm', 'frosttribe'); learnHere(s, 'place.frost_wastes', 'experience'); if (s.char.roots.kind !== 'none') { s.flags.frostBreathOffered = true; } }
+      else say(s, pick(s, ['A winter of seal fat and silence. The children have stopped staring at you.', 'You help bury an old man under the ice, standing up, facing north. They do not say why. You do not ask.']));
+      bump(s, 'constitution', 1); back(s, 0.2);
+    } },
+    { id: 'frostbreath', style: 'special', text: 'Ask the old woman to teach you the ice breathing', show: s => !!s.flags.frostBreathOffered && s.char.manual !== 'frostBreath', hint: 'A new way to breathe. Changing costs some of what you built.', run: s => {
+      s.char.manual = 'frostBreath'; s.char.qi = Math.floor(s.char.qi * 0.75);
+      say(s, 'She breathes, and you breathe with her, and the cold comes in like a guest who knows where everything is.', 'warm'); chronicle(s, 'Learned the ice breathing of the Frost Wastes.'); back(s, 0);
+    } },
+    { id: 'hunt', style: 'force', text: 'Hunt the white beasts on the ice', run: s => { pass(s, 1); if (s.dead) return; startFight(s, 'frostBeast', { power: Math.max(260, deep(s) * 24), hp: Math.max(220, deep(s) * 15), speed: Math.max(140, deep(s) * 8), data: { cores: 2 } }); } },
+    { id: 'burial', style: 'force', text: 'Go to the burial ground nobody goes near', show: s => !!s.flags.iceTribe, hint: 'The tribe will not take you. They will point.', run: s => goto(s, 'fw.burial') },
+    ...breathActions(['You breathe on the open ice. The cold comes in, clean and enormous, and does not ask your permission.']),
+    { id: 'home', style: 'withdraw', text: 'Go back south to Hanyue', run: s => { pass(s, 1); if (s.dead) return; s.location = 'hanyue'; back(s, 0.2); } },
+  ],
+});
+defineFoe({
+  id: 'frostBeast', name: 'the white thing on the ice', kind: 'beast', power: 300, hp: 240, speed: 150, lethal: true, human: false, fleesAt: 0.2,
+  trick: 'Lead it onto thin ice', deathCause: 'Killed by a beast on the Frost Wastes',
+  hits: ['Claws like icicles, and as many.', 'It comes out of the snow under your feet.', 'Its breath freezes your arm to your side.'],
+  misses: ['It is white on white; so, now, are you.', 'The wind takes its charge sideways.'],
+  end: (s, how, data) => { if (how === 'won') { s.flags.beastCores = (s.flags.beastCores || 0) + (data?.cores || 1); say(s, 'Its cores are blue and so cold they burn.'); } back(s, 0); },
+});
+defineScene({
+  id: 'fw.burial',
+  enter: s => { say(s, 'THE RUIN-BEAST BURIAL GROUND', 'head', 'burial'); say(s, 'A valley of ribs. Each rib is the size of a hall. Something died here before there were nations, and was buried under the ice by somebody who wanted it to stay buried: there are seals cut into every bone, still faintly warm. In the middle, frozen in the ice, an eye the size of a lake. Closed. Mostly.'); learnHere(s, 'place.ruin_burial', 'observation'); },
+  choices: () => [
+    { id: 'blood', style: 'force', text: 'Cut into a bone where the seal is broken, and drink what is inside', show: s => !s.flags.ruinBlood, hint: 'Old blood. Very old. It may remake you, or unmake you.', run: s => {
+      pass(s, 1); if (s.dead) return;
+      if (check(s, stat(s, 'constitution') + stat(s, 'daoHeart') / 2 + deep(s), 85)) { s.flags.ruinBlood = true; s.char.maxHealth += 200; s.char.stats.constitution = Math.min(100, s.char.stats.constitution + 10); addTaint(s, 10); say(s, 'It goes down like molten iron. For nine days you are something else, something very large, lying in the ice, remembering being alive. When you come back to yourself your bones are heavier and your skin does not cut.', 'warm'); chronicle(s, 'Drank the blood of a Ruin-Beast under the Frost Wastes.'); }
+      else if (hurt(s, Math.floor(s.char.maxHealth * 0.7), 'Unmade by the blood of a Ruin-Beast')) return;
+      else say(s, 'It is too much. You vomit black ice for a month. You live. That is all.', 'death');
+      back(s, 0);
+    } },
+    { id: 'eye', style: 'observe', text: 'Look into the eye', hint: 'It is closed. Mostly.', run: s => { say(s, 'You look. Far down in the ice, behind the lid, something moves. You get the feeling, very clearly, that it has noticed you, and that it is patient, and that it has been patient for a long time.', 'death'); s.flags.ruinNoticed = true; bump(s, 'sense', 3); back(s, 0); } },
+    { id: 'leave', style: 'withdraw', text: 'Leave the bones as they are', run: s => back(s, 0) },
+  ],
+});
+
+// ---------- the Thundering Mountains ----------
+defineScene({
+  id: 'thunder',
+  choices: () => [
+    { id: 'temper', style: 'force', text: 'Stand on a ridge in the storm and let it strike you (a season)', hint: 'Your body learns lightning. Heaven\'s will hurt less.', run: s => {
+      pass(s, 3); if (s.dead) return;
+      if (hurt(s, Math.floor(s.char.maxHealth * (0.2 + (s.char.roots.kind === 'mutated' ? 0 : 0.15))), 'Struck down on a ridge of the Thundering Mountains')) return;
+      s.flags.thunderTemper = Math.min(3, (s.flags.thunderTemper || 0) + 1);
+      say(s, ['The first time, it knocks you off the ridge. You climb back up.', 'The lightning knows you now. It still hurts. It hurts in a way your body has started to understand.', 'You stand in the storm and it goes through you like a river through a gorge, and out the other side. Your skin is all branches.'][s.flags.thunderTemper - 1], 'warm');
+      if (s.flags.thunderTemper === 3) chronicle(s, 'Tempered my body in the Thundering Mountains.');
+      back(s, 0.2);
+    } },
+    { id: 'temple', style: 'observe', text: 'Sit with the scarred cultivators in their storm temple', run: s => {
+      const lines = [
+        { t: '"Somewhere in these peaks is a gate older than the world\'s grading," an old thunder-cultivator says. "It leads off the world. It has not opened in thirty thousand years."', k: 'place.ancient_array' },
+        { t: '"Lightning is heaven\'s judgement in a hurry," a young woman says. "Here it has all the time in the world. We learn to answer it."', k: 'cult.tribulation' },
+      ];
+      const l = pick(s, lines); say(s, l.t); learnHere(s, l.k, 'conversation', { npcId: `thunder:${l.k}` }); pass(s, 1); back(s, 0.3);
+    } },
+    { id: 'array', style: 'force', text: 'Search the deepest peaks for the old gate', show: s => knows(s, 'place.ancient_array') && !s.flags.ancientArray, hint: 'Where the lightning is thickest.', run: s => goto(s, 'tm.array') },
+    ...breathActions(['You breathe in the lee of a peak while the storm walks overhead. Every breath tastes of iron and ozone.']),
+    { id: 'home', style: 'withdraw', text: 'Go back west to the Nine Roads', run: s => { pass(s, 2); if (s.dead) return; s.location = 'jiulu'; back(s, 0.2); } },
+  ],
+});
+defineScene({
+  id: 'tm.array',
+  enter: s => say(s, 'A month of climbing toward the place where the lightning never stops. At the top: a ring of black stones a hundred paces across, each one carved with characters no one on this world can read. The lightning strikes the ring, over and over, and the ring drinks it, and does nothing.', 'narr', 'thunderarray'),
+  choices: () => [
+    { id: 'study', style: 'observe', text: 'Study the ring until you understand what it is', run: s => {
+      pass(s, 2); if (s.dead) return; s.flags.ancientArray = true;
+      say(s, 'It is a gate. You are almost sure of it. A gate to somewhere that is not this world, built by people who could move between worlds. It is dead, or sleeping: it needs something to wake it that this world does not have any more. You memorise every line of it, for later.', 'warm');
+      learnHere(s, 'place.ancient_array', 'observation'); chronicle(s, 'Found the ancient array in the Thundering Mountains. It leads off the world. It is asleep.'); back(s, 0);
+    } },
+    { id: 'wake', style: 'force', text: 'Pour your own qi into the ring', hint: 'It drinks lightning. What will it do with you?', run: s => {
+      if (hurt(s, Math.floor(s.char.maxHealth * 0.45), 'Drained by the ancient array in the Thundering Mountains')) return;
+      s.flags.ancientArray = true; say(s, 'The ring takes everything you give it, and more, and for one heartbeat a line of it glows. Far away, past the sky, something answers. Then nothing. You lie on the black stone for a day before you can stand. It is not dead. It is waiting for something much stronger than you.', 'death');
+      learnHere(s, 'place.ancient_array', 'experience'); chronicle(s, 'Woke one line of the ancient array, for one heartbeat.'); back(s, 0);
+    } },
+  ],
+});
+
+// ---------- the forbidden zones (excursions from nearby places) ----------
+export const forbiddenRoads: ChoiceDef[] = [
+  { id: 'weeping', style: 'force', text: 'Go into the Weeping Valley', show: s => ['moling', 'corpsecourt'].includes(s.location) && knows(s, 'place.weeping_valley'), hint: 'The souls there sing. Some people stay to listen.', run: s => goto(s, 'fz.weeping') },
+  { id: 'lake', style: 'force', text: 'Go out to the Inverted Lake', show: s => s.location === 'yunze' && knows(s, 'place.inverted_lake'), hint: 'The sky is below you there.', run: s => goto(s, 'fz.lake') },
+  { id: 'severed', style: 'force', text: 'Climb the Severed Peak', show: s => ['chiyuan', 'luoyan'].includes(s.location) && knows(s, 'place.severed_peak'), hint: 'A mountain cut in half by one sword. The cut still cuts.', run: s => goto(s, 'fz.severed') },
+];
+defineScene({
+  id: 'fz.weeping',
+  enter: s => { say(s, 'THE WEEPING VALLEY', 'head', 'weeping'); say(s, 'A narrow valley of grey grass, and the sound. Thousands of voices, singing, very softly, a song with no words that is the saddest thing you have ever heard. You cannot see them. The singing is coming from the grass, the stones, the air in your own mouth.'); learnHere(s, 'place.weeping_valley', 'observation'); },
+  choices: () => [
+    { id: 'listen', style: 'observe', text: 'Sit down and listen', hint: 'Some people never get up.', run: s => {
+      pass(s, 1); if (s.dead) return;
+      if (check(s, stat(s, 'daoHeart') + (inSoul(s) ? 25 : 0), 65)) { if (inSoul(s)) { s.char.qi += 20000; say(s, 'The song goes into the small thing inside you that has your face, and it sings back, and grows.', 'warm'); } else { bump(s, 'comprehension', 3); say(s, 'You listen until you understand that it is not sad. It is only very, very old. You get up, eventually.', 'warm'); } }
+      else { bump(s, 'daoHeart', -6); s.char.ageMonths += 60; say(s, 'You sit and listen. When you get up, five years have gone, and your hair has grey in it, and you cannot remember the faces of the people you loved. They come back, slowly. Not all of them.', 'death'); }
+      back(s, 0);
+    } },
+    { id: 'leave', style: 'withdraw', text: 'Put your fingers in your ears and walk out', run: s => { say(s, 'It follows you for a mile, inside your head.'); back(s, 0); } },
+  ],
+});
+defineScene({
+  id: 'fz.lake',
+  enter: s => { say(s, 'THE INVERTED LAKE', 'head', 'invertedlake'); say(s, 'A lake as still as glass. In it, perfectly reflected, the sky. Then you look up, and the sky is not there: there is water, hanging above you, with fish in it. You are standing on the sky. If you fall, you will fall up, forever.'); learnHere(s, 'place.inverted_lake', 'observation'); },
+  choices: () => [
+    { id: 'sit', style: 'observe', text: 'Sit on the sky and breathe', run: s => {
+      pass(s, 3); if (s.dead) return;
+      if (chance(s, 0.12)) { say(s, 'You lose your balance. You fall upward for a very long time, through water, through cloud, through cold, and land, somehow, on the shore, a year later, with no memory of the year.', 'death'); pass(s, 12, { quiet: true }); if (s.dead) return; back(s, 0); return; }
+      if (atWall(s)) crack(s, 'Upside down, your wall is upside down too, and from this side you can see where it was never finished.', 2);
+      else cultivate(s, 0, monthlyGain(s) * 3 * 2);
+      back(s, 0);
+    } },
+    { id: 'leave', style: 'withdraw', text: 'Walk back to the shore very carefully', run: s => back(s, 0) },
+  ],
+});
+defineScene({
+  id: 'fz.severed',
+  enter: s => { say(s, 'THE SEVERED PEAK', 'head', 'severedpeak'); say(s, 'A mountain, cut in half from summit to root by a single stroke, fifty thousand years ago. The two halves lean apart. The cut between them is smooth as a mirror, and the air in the cut is still sharp: a bird that flies through it comes out the other side in two pieces.'); learnHere(s, 'place.severed_peak', 'observation'); },
+  choices: () => [
+    { id: 'walk', style: 'force', text: 'Walk into the cut, and feel the intent', hint: 'It killed a mountain. It can kill you.', run: s => {
+      pass(s, 1); if (s.dead) return;
+      if (check(s, stat(s, 'comprehension') + s.char.martial / 2 + deep(s), 95)) { if (!s.char.scrolls.includes('severingSword') && !s.char.arts.includes('severingSword')) s.char.scrolls.push('severingSword'); say(s, 'You walk into the cut, and the intent of the stroke goes through you, and you do not die. For one moment you understand exactly what the swordsman understood: that there was only one stroke, and it was always going to land. You carry the understanding out like a coal in your hands.', 'warm'); chronicle(s, 'Walked the cut of the Severed Peak and understood the stroke.'); }
+      else if (hurt(s, Math.floor(s.char.maxHealth * 0.6), 'Cut in half by the intent in the Severed Peak')) return;
+      else say(s, 'Three steps in, the intent finds you, and opens your arm from shoulder to wrist without touching it. You get out. You do not try again for a long time.', 'death');
+      back(s, 0);
+    } },
+    { id: 'leave', style: 'withdraw', text: 'Look, and leave', run: s => { bump(s, 'sense', 1); back(s, 0); } },
+  ],
+});
+// the forbidden zones are rumoured where their neighbours drink
+const ZONE_RUMORS = [
+  ['moling', 'place.weeping_valley', '"North of the desert there is a valley where the dead sing," a corpse-master says. "Bad for business. Nobody can work there."'],
+  ['yunze', 'place.inverted_lake', '"Our whales will not fly over the Inverted Lake," a herder says. "The sky is the wrong way up there."'],
+  ['chiyuan', 'place.severed_peak', '"The best swords ever made were made to answer the Severed Peak," an old smith says. "None of them could."'],
+] as const;
+for (const [pool, k, line] of ZONE_RUMORS) {
+  defineEvent({ id: `fzRumor:${pool}`, scene: `fz.rumor:${pool}`, pool, weight: 3, once: true, cond: s => !knows(s, k) });
+  defineScene({ id: `fz.rumor:${pool}`, enter: s => { say(s, line); learnHere(s, k, 'overheard', { npcId: `fz:${k}` }); }, choices: () => [{ id: 'ok', text: 'Remember it', run: s => back(s, 0) }] });
+}

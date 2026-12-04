@@ -16,6 +16,8 @@ export const layerNow = (s: GameState, e: Enemy) => Math.min(22, Math.round(e.la
 export const yearsSince = (s: GameState, e: Enemy) => Math.floor((s.t - e.since) / 12);
 /** The one whose time has come, if any (oldest first). */
 export function due(s: GameState, grudge: boolean, minYears: number, warned?: boolean) {
-  for (const e of s.enemies || []) if (!e.done && s.npcs[e.id] && !s.npcs[e.id].alive) e.done = true;   // the dead send nothing
+  // the dead send nothing (records made in fights are keyed like 'spared:x:t', so match the person by name too)
+  const deadNames = new Set(Object.values(s.npcs).filter(n => !n.alive).map(n => n.name)), liveNames = new Set(Object.values(s.npcs).filter(n => n.alive).map(n => n.name));
+  for (const e of s.enemies || []) if (!e.done && ((s.npcs[e.id] && !s.npcs[e.id].alive) || (deadNames.has(e.name) && !liveNames.has(e.name)))) e.done = true;
   return (s.enemies || []).find(e => !e.done && e.grudge === grudge && yearsSince(s, e) >= minYears && (warned === undefined || e.warned === warned));
 }

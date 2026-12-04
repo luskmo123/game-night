@@ -22,7 +22,8 @@ const sweet = (s: GameState) => s.npcs.sweetheart;
 export const placeWord = (s: GameState) => (s.location === 'county' ? 'the back lanes' : 'the village');
 const testWindow = (s: GameState) => s.t >= s.world.testT - 1 && s.t <= s.world.testT && !s.flags.wentToTest;
 
-export const HOME_ACTIONS: ChoiceDef[] = [
+/** Built when asked for, not when this file loads: it includes actions defined in files that load later. */
+export const HOME_ACTIONS = (): ChoiceDef[] => [
   { id: 'work', text: s => bgById(s.char.background).work.label + (adult(s) && s.char.background !== 'orphan' ? ' (a full share now)' : ''),
     show: s => !s.flags.familyGone,
     run: s => {
@@ -173,7 +174,7 @@ export const HOME_ACTIONS: ChoiceDef[] = [
     run: s => quietYear(s) },
 ];
 
-defineScene({ id: 'village', choices: () => [...HOME_ACTIONS, ...careerActions()] });
+defineScene({ id: 'village', choices: () => [...HOME_ACTIONS(), ...careerActions()] });
 
 function addBoxer(s: GameState) {
   s.npcs.boxer = { id: 'boxer', name: 'Iron Arm Gao', sex: 'male', role: 'boxer', bornT: s.t - 46 * 12, lifespan: 66, alive: true, opinion: 0, fear: 0, memories: [], trait: 'blunt', family: false, met: true, place: 'county', knows: {}, face: 'npc-boxer' };

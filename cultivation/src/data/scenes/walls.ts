@@ -26,6 +26,10 @@ export function breathActions(flavor: string[], hint = 'Three months. Nothing el
     { id: 'seclude', style: 'withdraw', text: 'Close the door and breathe for a whole year',
       show: s => can(s) && isConfirmed(s, 'cult.qi') && !atWall(s) && !atPeak(s), hint: 'A year. The world goes on without you, and does not wait.',
       run: s => { say(s, 'You close the door. You eat what is pushed under it. The seasons are a change in the light.'); seclude(s, 12); if (s.dead) return; after(s, poolOf(s), 0.5); } },
+    // at a wall: a year of leaning on it wears it down (engine/cultivation.ts seclude), so nobody is stuck forever
+    { id: 'lean', style: 'withdraw', text: 'Close the door and lean on the wall for a whole year',
+      show: s => can(s) && atWall(s) && isConfirmed(s, 'cult.bottleneck') && s.char.cracks < 4, hint: 'Slow. Seams come from patience too.',
+      run: s => { say(s, 'You close the door and sit with your attention pressed against the same place, day after day, the way water sits against a dam.'); seclude(s, 12); if (s.dead) return; after(s, poolOf(s), 0.5); } },
     { id: 'push', style: 'special', text: 'Push against the wall inside you',
       show: s => can(s) && atWall(s) && isConfirmed(s, 'cult.bottleneck'), hint: 'If it does not break, something else will.',
       run: s => goto(s, 'wall.ready') },
@@ -184,6 +188,17 @@ defineScene({
   choices: () => [
     { id: 'watch', style: 'observe', text: 'Watch it build, all night', run: s => { pass(s, 1); if (s.dead) return; contemplate(s, 'It never builds the web the same way twice. It only looks the same. Around dawn you understand that you have been pushing at your wall in the same place every time.', `It builds. You watch. In the morning, ${nameOf(s, 'nine', 'Uncle Nine')} walks through it.`); sit(s); } },
     { id: 'kill', style: 'ruthless', text: 'Kill it', run: s => { say(s, 'One less thing in the house that watches you.'); sit(s); } },
+  ],
+});
+
+// anywhere at all: a wall can be cracked by an ordinary day, if you are looking (so no place is a dead end)
+defineEvent({ id: 'insAny', scene: 'ins.any', pool: 'insight', weight: 2, cooldown: 24, cond: s => atWall(s) });
+defineScene({
+  id: 'ins.any',
+  enter: s => say(s, pick(s, ['A potter at the roadside throws the same pot three times, and the third time it stands. You watch the whole thing without knowing why you cannot look away.', 'You dream of a door you have walked past every day of your life. In the dream, it is open.', 'An old woman splits a log with one blow, not at its thickest point but along a line only she can see.'])),
+  choices: () => [
+    { id: 'think', style: 'observe', text: 'Sit with it until you understand', run: s => { pass(s, 1); if (s.dead) return; contemplate(s, 'It was never about strength. It was about where. Back in your room, you put your attention on one place in the wall, and feel it give, a hair.', 'You turn it over all night. It stays a pot, a dream, a log.', 50); sit(s); } },
+    { id: 'go', text: 'Go on with your day', run: s => sit(s) },
   ],
 });
 

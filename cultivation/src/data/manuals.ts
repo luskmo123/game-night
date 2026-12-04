@@ -12,6 +12,8 @@ export const MANUALS: Record<string, Manual> = {
   marshBreath: { id: 'marshBreath', name: 'A marsh-stall breathing page', desc: 'Grey paper, cheap ink, a drawing of a sitting man with arrows. The stall-keeper swears it works. It mostly does.', grade: 0.7 },
   sunBreath: { id: 'sunBreath', name: 'Burning Sun Breathing', desc: 'Soldiers\' breathing: short, hot, in time with marching feet. It is built for fighting, not for living long.', grade: 1.1, element: 'fire' },
   corpseBreath: { id: 'corpseBreath', name: 'Corpse-Qi Breathing', desc: 'You breathe as the dead would, slow and cold, and something old and grey comes in with it. It is fast. It is very fast.', grade: 1.5, element: 'water', taint: 3 },
+  frostBreath: { id: 'frostBreath', name: 'Ice Breathing of the Wastes', desc: 'An old woman\'s breath on the back of your neck, and the cold coming in like a guest who knows where everything is.', grade: 1.6, element: 'ice' },
+  moonBreath: { id: 'moonBreath', name: 'Jade Moon Breathing', desc: 'The best of what the old rulers kept, given back by one of them: breathe the way the moon pulls the sea, slowly, and all of it.', grade: 2.0 },
   tideBreath: { id: 'tideBreath', name: 'Tide Breathing', desc: 'A slip from the Drowned Palace. The sea breathes once an age; you learn to breathe a little like that: slow, deep, and very much.', grade: 1.7, element: 'water' },
   hengBreath: { id: 'hengBreath', name: 'Heng Sword Court outer method', desc: 'Every Heng outer disciple learns this at twelve. In Qianyu it would found a sect.', grade: 1.5, element: 'metal' },
   tornPage: { id: 'tornPage', name: 'A torn page', desc: 'Half a page from a dead man\'s pouch. Breathing, positions, and then the tear.', grade: 0.5 },

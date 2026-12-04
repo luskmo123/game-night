@@ -1067,6 +1067,261 @@
       "id": "soulflee",
       "aspect": "16:9",
       "prompt": "a body lying dead on a dusty road at dusk, and above it a small pale translucent glowing figure with the same face drifting upward on the wind, alone and cold"
+    },
+    {
+      "id": "jiulu",
+      "aspect": "16:9",
+      "prompt": "an enormous crossroads market in an open plain where nine wide stone roads meet, caravans with banners of many nations, flying carriages above, crowds of merchants, dust and distance"
+    },
+    {
+      "id": "luoyan",
+      "aspect": "16:9",
+      "prompt": "an ancient Chinese city laid out as one giant glowing formation array seen from above, streets as lines, squares as nodes, lanterns forming a pattern, faint golden lines connecting them"
+    },
+    {
+      "id": "chiyuan",
+      "aspect": "16:9",
+      "prompt": "red iron mountains with rivers of glowing slag, countless forges with fire and smoke, a smith lifting a sword that floats above the anvil"
+    },
+    {
+      "id": "yunze",
+      "aspect": "16:9",
+      "prompt": "three gigantic whales floating in the sky among clouds like ships, ropes and tiny tents on their broad backs, small human herders standing on them, marshland far below"
+    },
+    {
+      "id": "hanyue",
+      "aspect": "16:9",
+      "prompt": "white palaces on white snow mountains under a pale moon that never sets, long staircases, banners frozen stiff, a vast white wasteland beyond the walls"
+    },
+    {
+      "id": "xuanqiong",
+      "aspect": "16:9",
+      "prompt": "a vast ancient city lying entirely in the shadow of one immense unmoving black cloud, a dark palace at its centre, people walking calmly in the gloom, a single beam of light on a throne hall"
+    },
+    {
+      "id": "flyingsword",
+      "aspect": "16:9",
+      "prompt": "a slender gleaming sword floating above a glowing anvil in a dark forge, pointing upward, sparks hanging in the air, a smith stepping back in awe"
+    },
+    {
+      "id": "frost",
+      "aspect": "16:9",
+      "prompt": "an endless white frozen wasteland under a pale sky, wind-driven snow, a lone figure walking, far off a column of smoke rising from a camp, and in the distance a dark shape the size of a hill moving"
+    },
+    {
+      "id": "frosttribe",
+      "aspect": "16:9",
+      "prompt": "a camp of snow-block houses on the ice, fur-clad people around a small fire, an old woman sitting behind a young stranger with her hand on their back, breath steaming"
+    },
+    {
+      "id": "burial",
+      "aspect": "16:9",
+      "prompt": "a vast frozen valley of gigantic ancient ribs rising out of the ice like the pillars of a hall, carved seals glowing faintly on the bones, and in the ice in the centre an enormous closed eye"
+    },
+    {
+      "id": "thunder",
+      "aspect": "16:9",
+      "prompt": "jagged black mountain peaks under a permanent storm, lightning walking along the ridges, a scarred cultivator standing on a ridge with arms open as a bolt strikes"
+    },
+    {
+      "id": "thunderarray",
+      "aspect": "16:9",
+      "prompt": "a ring of tall ancient black standing stones on a storm-lashed summit, carved with unknown characters, lightning striking the ring and being drawn into it"
+    },
+    {
+      "id": "weeping",
+      "aspect": "16:9",
+      "prompt": "a grey valley filled with hundreds of pale translucent ghostly faces and figures rising from the grass like mist, mouths open singing, eyes closed, a single small traveller standing among them, eerie and sorrowful"
+    },
+    {
+      "id": "invertedlake",
+      "aspect": "16:9",
+      "prompt": "a perfectly still lake reflecting the sky, and above it, hanging upside down where the sky should be, another lake of water with fish swimming in it, a tiny figure sitting on the surface between"
+    },
+    {
+      "id": "severedpeak",
+      "aspect": "16:9",
+      "prompt": "one single tall mountain sliced perfectly in two by a vertical cut from peak to base, the two halves separated by a narrow straight gap with smooth mirror-like faces, light shining through the gap"
+    },
+    {
+      "id": "courtbells",
+      "aspect": "16:9",
+      "prompt": "a dead palace under a grey still sky inside a pocket world, nine enormous bronze bells hanging in a hall, faint ghostly figures trapped inside the bells like moths in lanterns"
+    },
+    {
+      "id": "courtmoon",
+      "aspect": "16:9",
+      "prompt": "a quiet garden under a huge jade-green moon, an elegant woman in ancient flowing robes pruning a long-dead twisted tree, otherworldly stillness"
+    },
+    {
+      "id": "courtemperor",
+      "aspect": "16:9",
+      "prompt": "a throne room with a ceiling open to a sky full of strange unfamiliar stars, a very old emperor on a stone throne holding a small black stone, a single visitor before him"
+    },
+    {
+      "id": "tombmountain",
+      "aspect": "16:9",
+      "prompt": "a vast grey mountain with one enormous dark doorway as wide as a valley, a slow wind drawing mist and leaves into it, bowls of rice and offerings left on the steps"
+    },
+    {
+      "id": "tombworld",
+      "aspect": "16:9",
+      "prompt": "an inner world inside a mountain, a pewter-coloured sky with a pale heatless sun, silent rivers, and crowds of pale people walking slowly doing everyday things, eerie and sad"
+    },
+    {
+      "id": "shade",
+      "aspect": "16:9",
+      "prompt": "a pale translucent figure sitting by a silent river in a grey world, doing a simple task with their hands, a living visitor sitting beside them, tender and sorrowful"
+    },
+    {
+      "id": "item-ironbar",
+      "aspect": "1:1",
+      "kind": "item",
+      "prompt": "a crude iron bar weapon with a rag wrapped around one end as a grip"
+    },
+    {
+      "id": "item-spiritsword",
+      "aspect": "1:1",
+      "kind": "item",
+      "prompt": "an elegant straight Chinese jian sword of grey steel with faint blue light along the blade, in its scabbard"
+    },
+    {
+      "id": "item-sunspear",
+      "aspect": "1:1",
+      "kind": "item",
+      "prompt": "a red-shafted Chinese spear with a sun emblem burned into its broad blade"
+    },
+    {
+      "id": "item-boneblade",
+      "aspect": "1:1",
+      "kind": "item",
+      "prompt": "a pale curved blade carved from a single long bone, wrapped grip, eerie"
+    },
+    {
+      "id": "item-hengblade",
+      "aspect": "1:1",
+      "kind": "item",
+      "prompt": "a plain perfect white-steel Chinese sword with a white hilt and scabbard, pristine"
+    },
+    {
+      "id": "item-flyingsword",
+      "aspect": "1:1",
+      "kind": "item",
+      "prompt": "a slender gleaming Chinese sword floating horizontally in the air with a faint trail of light"
+    },
+    {
+      "id": "item-quilted",
+      "aspect": "1:1",
+      "kind": "item",
+      "prompt": "a folded ancient Chinese peasant cross-collar robe made of padded cotton with visible stitch lines, faded indigo, no zips, no buttons, no hood"
+    },
+    {
+      "id": "item-leather",
+      "aspect": "1:1",
+      "kind": "item",
+      "prompt": "a complete ancient Chinese lamellar leather armour vest laid flat, brown lacquered leather plates laced together, the whole garment visible"
+    },
+    {
+      "id": "item-sectrobe",
+      "aspect": "1:1",
+      "kind": "item",
+      "prompt": "a folded grey cultivator sect robe with subtle silver thread patterns"
+    },
+    {
+      "id": "item-spiritrobe",
+      "aspect": "1:1",
+      "kind": "item",
+      "prompt": "a flowing robe of pale shimmering spirit silk, faintly iridescent"
+    },
+    {
+      "id": "item-whalehide",
+      "aspect": "1:1",
+      "kind": "item",
+      "prompt": "a folded ancient Chinese long cross-collar coat made of smooth pale grey whale hide with cloud markings, tied with a sash, no zips, no buttons"
+    },
+    {
+      "id": "item-jadependant",
+      "aspect": "1:1",
+      "kind": "item",
+      "prompt": "a green jade pendant carved as a coin on a red silk cord"
+    },
+    {
+      "id": "item-tigertooth",
+      "aspect": "1:1",
+      "kind": "item",
+      "prompt": "a large tiger tooth charm bound with leather cord and red thread"
+    },
+    {
+      "id": "item-drownedpearl",
+      "aspect": "1:1",
+      "kind": "item",
+      "prompt": "a single large pale-green glowing pearl on a dark cord necklace"
+    },
+    {
+      "id": "item-ironring",
+      "aspect": "1:1",
+      "kind": "item",
+      "prompt": "a plain heavy iron ring"
+    },
+    {
+      "id": "item-jadering",
+      "aspect": "1:1",
+      "kind": "item",
+      "prompt": "a smooth warm green jade ring with a faint inner glow"
+    },
+    {
+      "id": "item-blackpearl",
+      "aspect": "1:1",
+      "kind": "item",
+      "prompt": "a single lustrous black pearl hanging on a plain dark cord"
+    },
+    {
+      "id": "item-map",
+      "aspect": "1:1",
+      "kind": "item",
+      "prompt": "a creased old hand-drawn paper map of jagged mountains, many tiny skull marks inked on it"
+    },
+    {
+      "id": "item-arrow",
+      "aspect": "1:1",
+      "kind": "item",
+      "prompt": "a single wooden hunting arrow with grey goose-feather fletching and an iron head"
+    },
+    {
+      "id": "item-pass",
+      "aspect": "1:1",
+      "kind": "item",
+      "prompt": "a single folded sheet of rough old paper with brush calligraphy and one round red seal showing a sun sinking, nothing else, no latin letters"
+    },
+    {
+      "id": "item-blackstone",
+      "aspect": "1:1",
+      "kind": "item",
+      "prompt": "a smooth palm-sized black stone with one carved straight line across it"
+    },
+    {
+      "id": "item-body",
+      "aspect": "1:1",
+      "kind": "item",
+      "prompt": "a long bundle wrapped in pale cloth and tied with cord, lying on a cold stone shelf, with a paper label"
+    },
+    {
+      "id": "item-bronzetoken",
+      "aspect": "1:1",
+      "kind": "item",
+      "prompt": "an old bronze token, round, with a number engraved on it and a hole for a string"
+    },
+    {
+      "id": "item-key",
+      "aspect": "1:1",
+      "kind": "item",
+      "prompt": "an antique chinese brass lock and its long flat key lying side by side on a table, the key has a ring at one end and notched teeth at the other"
+    },
+    {
+      "id": "item-seal",
+      "aspect": "1:1",
+      "kind": "item",
+      "prompt": "a square carved jade seal with a crouching beast handle, red ink on its base"
     }
   ],
   "portraitStyle": "traditional Chinese ink wash painting (shui-mo) character portrait, xianxia, the cold, grim, cinematic mood of a dark cultivation donghua, half-length figure against a plain misty rice-paper background, ancient Chinese clothing only, nothing modern, expressive black ink brush strokes with grey washes, muted desaturated palette with only faint touches of jade green, dull gold and dried-blood red, realistic proportions, hairstyles and clothing strictly of ancient China, no modern haircuts, no buttons or zips, no bags, serious adult face drawn with care, quiet and solemn, no text, no seal stamps over the face",

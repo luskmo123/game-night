@@ -1,4 +1,5 @@
 // Where a life goes after an action that spends time. Kept apart from the scenes so any scene file can use it.
+import { illnessCheck } from './illness';
 import { companionFollows, mailDue } from './people';
 import { bagCheck } from './bag';
 import { noticeHome } from './home';
@@ -13,7 +14,7 @@ export const eyeHere = (s: GameState) => { const r = s.world.eye?.region; return
 
 export const HUB: Record<string, string> = { village: 'village', county: 'village', riverfork: 'riverfork',
   coldpine: 'sect.coldpine', crimson: 'sect.crimson', hollowbell: 'sect.hollowbell', blacksilk: 'sect.blacksilk', blackmarsh: 'blackmarsh', capital: 'capital', sunfall: 'sunfall', moling: 'moling', heng: 'heng',
-  wuya: 'wuya', isles: 'isles',
+  wuya: 'wuya', isles: 'isles', jiulu: 'jiulu', luoyan: 'luoyan', chiyuan: 'chiyuan', yunze: 'yunze', hanyue: 'hanyue', xuanqiong: 'xuanqiong', frost: 'frost', thunder: 'thunder', tomb: 'tomb',
   sunhall: 'sect.sunhall', corpsecourt: 'sect.corpsecourt', hengcourt: 'sect.hengcourt' };
 export const home = (s: GameState) => goto(s, HUB[s.location] || 'village');
 
@@ -21,13 +22,6 @@ export const home = (s: GameState) => goto(s, HUB[s.location] || 'village');
 export function after(s: GameState, pool?: string, p = 0.3) {
   if (s.dead) return;
   noticeHome(s);
-  // home after years away: who waited, and who grew up without you
-  if (s.flags.homecoming && !s.combat) { goto(s, 'fam.home'); return; }
-  // a companion keeps up with you; letters on the road arrive
-  companionFollows(s);
-  if (!s.combat && mailDue(s)) return;
-  // too much to carry (or the grey pouch finally opens)
-  if (bagCheck(s)) return;
   if (s.flags.raidPending === 'present' && (s.location === 'village' || s.location === 'county')) { delete s.flags.raidPending; goto(s, 'ev.raid'); return; }
   if (s.flags.raidPending === 'away' && (s.location === 'village' || s.location === 'county')) { delete s.flags.raidPending; goto(s, 'ev.ashes'); return; }
   // the Eye opened over where you are, or over home while you were away
@@ -36,6 +30,16 @@ export function after(s: GameState, pool?: string, p = 0.3) {
   // you are back where someone you knew lived: you find out they are gone, and who holds their post now
   // the Grading Assembly: you said you would stand for Qianyu, and the day has come
   if (s.flags.assemblyPending && !s.flags.qianyuFate && !s.combat) { goto(s, 'rv.assembly'); return; }
+  // world catastrophes come first (above); then your own life:
+  // home after years away: who waited, and who grew up without you
+  if (s.flags.homecoming && !s.combat) { goto(s, 'fam.home'); return; }
+  // a companion keeps up with you; letters on the road arrive
+  companionFollows(s);
+  if (!s.combat && mailDue(s)) return;
+  // too much to carry (or the grey pouch finally opens)
+  if (bagCheck(s)) return;
+  // someone close to you is ill: here, or word comes from far away
+  if (illnessCheck(s, p)) return;
   // the soul you sold to the Corpse Court: the thread is tested now and then
   if (p > 0 && s.flags.soulPromised && s.flags.deserter === 'corpsecourt' && !s.sect && s.t - (s.flags.threadT || 0) >= 24 && rollEvent(s, 'thread', 0.2)) return;
   if (pendingPost(s)) { goto(s, 'news.post'); return; }

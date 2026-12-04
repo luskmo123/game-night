@@ -4,6 +4,7 @@
 import type { GameState } from './state';
 import { rand, chance } from './rng';
 import { npcDies, living } from './core';
+import { npcLifeYear } from './npclife';
 
 export const WORLD_EVENTS = {
   ancestorDead: { name: 'The old one in the capital died', around: 25 },
@@ -40,6 +41,7 @@ function npcsClimb(s: GameState) {
 export function worldYear(s: GameState) {
   const y = yearsSinceBirth(s);
   npcsClimb(s);
+  npcLifeYear(s);   // the people you know live their own year
   if (!s.world.testHeld && s.t > s.world.testT + 1) s.world.testHeld = true;
   const maybe = (id: WorldEventId, spread: number, after?: WorldEventId) => {
     if (happened(s, id) || (after && !happened(s, after))) return;

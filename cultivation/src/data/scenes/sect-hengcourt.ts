@@ -175,7 +175,7 @@ defineScene({
   choices: () => [{ id: 'open', style: 'mercy', text: 'Open the bundle', run: s => {
     const l = s.npcs.liu; l.alive = false; l.deathT = s.t; l.deathCause = 'Forty years of being a Nine'; l.heard = true;
     say(s, 'Inside: forty years of notes in a careful Qianyu hand. Which disciples are kind. Which pools have the richest air at night. Which shelf in the library the stewards never check. And on the last page: "I hoped anyway. Don\'t tell anyone."', 'warm');
-    s.flags.luNotes = true; s.char.learning = Math.min(100, s.char.learning + 5); chronicle(s, 'Inherited Old Nine Liu\'s forty years of notes.');
+    s.flags.luNotes = true; s.char.items.push('Old Nine Liu\'s forty years of notes'); s.char.learning = Math.min(100, s.char.learning + 5); chronicle(s, 'Inherited Old Nine Liu\'s forty years of notes.');
     back(s, 0);
   } }],
 });

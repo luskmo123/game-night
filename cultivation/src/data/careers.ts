@@ -14,6 +14,7 @@ export interface CareerDef {
   riseText: (rank: string, s: GameState) => string;  // what happens when you rise
   places: string[];                                  // where you can work at it
   cost?: number[];                                   // copper to pay for the next rank (merchants rent stalls)
+  onRise?: (s: GameState, rank: number) => void;     // something you are given when you rise
 }
 export const CAREERS: Record<string, CareerDef> = {};
 export const defineCareer = (d: CareerDef) => (CAREERS[d.id] = d);
@@ -42,7 +43,7 @@ export function riseAction(id: string, done: (s: GameState) => void): ChoiceDef 
       const d = CAREERS[id], c = career(s, id)!;
       if (d.cost) s.char.coins -= d.cost[c.rank];
       if (d.cost || check(s, d.rise(s) + (c.xp - d.need[c.rank]) * 2, 60)) {
-        c.rank += 1; say(s, d.riseText(d.ranks[c.rank], s), 'warm'); chronicle(s, `Became a ${d.ranks[c.rank]}.`);
+        c.rank += 1; say(s, d.riseText(d.ranks[c.rank], s), 'warm'); chronicle(s, `Became a ${d.ranks[c.rank]}.`); d.onRise?.(s, c.rank);
       } else { c.xp = Math.floor(c.xp * 0.8); say(s, 'Not this time. People who are better at it than you are say so, and they are right.'); }
       done(s);
     },

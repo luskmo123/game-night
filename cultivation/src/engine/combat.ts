@@ -10,6 +10,7 @@ import { crack, layerOf, inFoundation, inCore } from './cultivation';
 import { remembered } from './enemies';
 import { TALISMANS } from '../data/talismans';
 import { ARTS, type ArtKind } from '../data/arts';
+import { gearStats, giveGear, lootTable, GEAR } from '../data/gear';
 
 export type FightEnd = 'killed' | 'spared' | 'robbed' | 'won' | 'foeFled' | 'fled' | 'talked' | 'lost';
 export interface FoeDef {
@@ -50,9 +51,11 @@ export function playerPower(s: GameState) {
   p -= (c.meridians || 0) * 5;
   if (c.injuredMonths > 0) p *= 0.85;
   if (s.combat?.burning) p *= 1.7;
-  return Math.max(4, p);
+  return (Math.max(4, p)) * powerBonus(s);
 }
-export const playerSpeed = (s: GameState) => 20 + s.char.martial * 0.3 + s.char.stats.sense * 0.1 + layerOf(s) * 6 + (inCore(s) ? 160 + s.char.stage * 15 : inFoundation(s) ? 60 + s.char.stage * 10 : 0);
+/** Things that carry over every fight: a flying sword (Chiyuan), the Xuanqiong title. */
+export const powerBonus = (s: GameState) => (1 + gearStats(s).power) * (s.flags.titleHolder ? 1.3 : 1);   // what you wear, and the title
+export const playerSpeed = (s: GameState) => (20 + s.char.martial * 0.3 + s.char.stats.sense * 0.1 + layerOf(s) * 6 + (inCore(s) ? 160 + s.char.stage * 15 : inFoundation(s) ? 60 + s.char.stage * 10 : 0)) * (1 + gearStats(s).speed);
 const qiWord = (s: GameState) => (knowsTerm(s, 'qi') ? 'qi' : 'the cold');
 
 function damage(s: GameState, atk: number, def: number) {
@@ -119,6 +122,7 @@ function foeTurn(s: GameState, guarding = false): boolean {
   let d = damage(s, c.power, playerPower(s));
   if (guarding) d = Math.ceil(d * 0.45 * (1 - art(s, 'guard')));
   else d = Math.ceil(d * (1 - art(s, 'guard') / 3));
+  d = Math.ceil(d * (1 - gearStats(s).guard));   // what you are wearing
   say(s, `${pick(s, f.hits)}${guarding ? ' Your guard takes the worst of it.' : ''}`);
   s.char.health = Math.max(0, s.char.health - d);
   s.char.injuredMonths = Math.max(s.char.injuredMonths, Math.ceil(d / 6));
@@ -243,6 +247,8 @@ export function mercy(s: GameState, how: 'killed' | 'spared' | 'robbed') {
     s.char.container = 'pouch';
     say(s, 'At their belt, a small grey storage pouch. It opens to your qi now that its owner\'s is gone. You tip your own things into it.', 'warm', 'item-pouch');
   }
+  // what they were carrying
+  if ((how === 'killed' || how === 'robbed') && f.kind === 'cultivator' && chance(s, 0.25)) { const g = pick(s, lootTable(layer)); giveGear(s, g); say(s, `Among their things: ${GEAR[g].name}. You take it.`); }
   if (how === 'robbed') { s.char.karma += 0.5; if (f.kind === 'cultivator') remembered(s, { id: `robbed:${f.id}:${s.t}`, name: c.name, why: 'you beat them and took everything they carried', grudge: true, layer, growth: 1.2 }); }
   // the spared: some never forgive the humiliation, some never forget the mercy
   if (how === 'spared' && f.kind === 'cultivator') remembered(s, { id: `spared:${f.id}:${s.t}`, name: c.name, why: 'you had them on the ground and walked away', grudge: rand(s) < 0.5, layer, growth: 1.3 });

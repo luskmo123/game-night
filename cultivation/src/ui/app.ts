@@ -1,4 +1,8 @@
 // The UI only reads state and sends choices (CLAUDE.md §0.3). All rules live in src/engine.
+import { wearItem, takeOff, dropItem } from '../data/scenes/bag';
+/** The item tapped in the Belongings tab (UI only; never saved). */
+let sel = '';
+import type { Slot } from '../data/gear';
 import { goToPerson, sendWord, hearReply } from '../data/scenes/people';
 import { newGame, act, choicesOf, SCENES } from '../engine/game';
 import { STYLE_ICON } from '../engine/core';
@@ -160,15 +164,18 @@ async function chronicleLater(s: GameState) {
 
 // ---------- the game screen ----------
 function sidePanel(s: GameState) {
-  return `${statusPanel(s)}
+  const c = s.char;
+  // on a phone: one slim line above the story; the full panel opens over it and closes again
+  const mini = c.background ? `<div class="mini"><b>${esc(c.name)}</b><span>${Math.floor(c.ageMonths / 12)}</span><span class="hp"><i style="width:${Math.max(0, Math.min(100, 100 * c.health / c.maxHealth))}%"></i></span><button data-a="stats">Stats ▾</button><button data-a="panel">Journal ☰</button></div>` : '';
+  return `${mini}<div class="full"><button class="closebtn" data-a="stats">✕ Close</button>${statusPanel(s)}
     <div class="label">&nbsp;</div>
-    <div style="display:flex;gap:6px;flex-wrap:wrap"><button data-a="save">Save</button><button data-a="export">Export</button><button data-a="title">Title</button></div>`;
+    <div style="display:flex;gap:6px;flex-wrap:wrap"><button data-a="save">Save</button><button data-a="export">Export</button><button data-a="title">Title</button></div></div>`;
 }
 function rightPanel(s: GameState) {
   const unseen = Object.values(s.knowledge.records).filter(r => !r.seen).length;
-  const body = tab === 'journal' ? journalPanel(s, jf) : tab === 'people' ? peoplePanel(s) : tab === 'chronicle' ? chroniclePanel(s) : belongingsPanel(s);
+  const body = tab === 'journal' ? journalPanel(s, jf) : tab === 'people' ? peoplePanel(s) : tab === 'chronicle' ? chroniclePanel(s) : belongingsPanel(s, sel);
   const names = { journal: `Journal${unseen ? ` (${unseen})` : ''}`, people: 'People', chronicle: 'Chronicle', items: 'Belongings' };
-  return `<div class="tabs">${(['journal', 'people', 'chronicle', 'items'] as const).map(t => `<button data-tab="${t}" class="${tab === t ? 'on' : ''}">${names[t]}</button>`).join('')}</div>${body}`;
+  return `<button class="closebtn" data-a="closeall">✕ Close</button><div class="tabs">${(['journal', 'people', 'chronicle', 'items'] as const).map(t => `<button data-tab="${t}" class="${tab === t ? 'on' : ''}">${names[t]}</button>`).join('')}</div>${body}`;
 }
 
 function game() {
@@ -177,7 +184,7 @@ function game() {
   if (!document.getElementById('log')) {
     app.innerHTML = `<div class="game"><aside class="side left" id="left"></aside>
       <main class="main"><div class="topbar"><button data-a="panel">☰ Journal &amp; People</button></div><div class="log" id="log"></div><div class="choices" id="choices"></div></main>
-      <aside class="side right" id="right"></aside></div>`;
+      <aside class="side right" id="right"></aside></div><div class="backdrop" id="backdrop" data-a="closeall"></div>`;
     app.onclick = onGameClick;
   }
   document.getElementById('left')!.innerHTML = sidePanel(s);
@@ -235,6 +242,11 @@ async function onGameClick(e: MouseEvent) {
   const t = e.target as HTMLElement;
   const c = t.closest('[data-c]'); if (c) return choose(c.getAttribute('data-c')!);
   // the People tab: going to someone, or sending word, is an action like a choice
+  // the Belongings tab: tap to look closely; put on, take off, leave behind (free; no time passes)
+  const sl = t.closest('[data-sel]'); if (sl && run) { const v = sl.getAttribute('data-sel')!; sel = sel === v ? '' : v; document.getElementById('right')!.innerHTML = rightPanel(run.state); return; }
+  const dr = t.closest('[data-drop]'); if (dr) { sel = ''; return meta(st => dropItem(st, dr.getAttribute('data-drop')!)); }
+  const wr = t.closest('[data-wear]'); if (wr) sel = ''; if (wr) return meta(st => wearItem(st, wr.getAttribute('data-wear')!));
+  const tk = t.closest('[data-takeoff]'); if (tk) sel = ''; if (tk) return meta(st => takeOff(st, tk.getAttribute('data-takeoff') as Slot));
   const pv = t.closest('[data-visit]'); if (pv) return meta(st => goToPerson(st, pv.getAttribute('data-visit')!));
   const pw = t.closest('[data-word]'); if (pw) return meta(st => sendWord(st, pw.getAttribute('data-word')!, pw.getAttribute('data-how')!));
   const chipEl = t.closest('[data-jf]'); if (chipEl) { jf.status = chipEl.getAttribute('data-jf') as JournalFilter['status']; document.querySelectorAll('[data-jf]').forEach(b => b.classList.toggle('on', b === chipEl)); redrawJournalList(); return; }
@@ -259,7 +271,12 @@ async function onGameClick(e: MouseEvent) {
   if (a === 'save') { await persist(); toast('Saved.'); }
   if (a === 'export' && run) download({ state: run.state, prev: run.prev, savedAt: Date.now(), playSeconds: secondsNow() });
   if (a === 'title') { await persist(); title(); }
-  if (a === 'panel') { document.getElementById('right')!.classList.toggle('open'); document.getElementById('left')!.classList.toggle('open'); }
+  // the side panels on small screens: open one at a time, and always closable (button, or tap the dark backdrop)
+  const L = document.getElementById('left'), R = document.getElementById('right'), B = document.getElementById('backdrop');
+  const sync = () => B?.classList.toggle('on', !!(L?.classList.contains('open') || R?.classList.contains('open')));
+  if (a === 'panel') { L?.classList.remove('open'); R?.classList.toggle('open'); sync(); }
+  if (a === 'stats') { R?.classList.remove('open'); L?.classList.toggle('open'); sync(); }
+  if (a === 'closeall') { L?.classList.remove('open'); R?.classList.remove('open'); sync(); }
 }
 
 /** Run an action that is not one of the scene's choices (from the People tab), with the same saving and undo. */

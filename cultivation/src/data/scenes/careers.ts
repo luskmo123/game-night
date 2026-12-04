@@ -3,4 +3,5 @@ import type { ChoiceDef } from '../../engine/core';
 import { MORTAL_CAREER_ACTIONS } from './careers-mortal';
 import { ROGUE_CAREER_ACTIONS } from './careers-rogue';
 import { bagActions } from './bag';
-export const careerActions = (): ChoiceDef[] => [...MORTAL_CAREER_ACTIONS, ...ROGUE_CAREER_ACTIONS, ...bagActions()];
+import { courtDoors } from './courts';
+export const careerActions = (): ChoiceDef[] => [...MORTAL_CAREER_ACTIONS, ...ROGUE_CAREER_ACTIONS, ...bagActions(), ...courtDoors];

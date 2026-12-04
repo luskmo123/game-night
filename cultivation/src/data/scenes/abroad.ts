@@ -16,6 +16,8 @@ import { after } from './flow';
 import { hengGate } from './sect-hengcourt';
 import { careerActions } from './careers';
 import { southRoad, flySouth } from './sea';
+import { eastRoad } from './central';
+import { forbiddenRoads } from './north';
 import { breathActions } from './walls';
 import { stonesWord } from './foundation';
 
@@ -126,7 +128,7 @@ defineScene({
   id: 'ab.spy',
   enter: s => say(s, 'They tie your hands to a horse and walk you to a fort. An officer asks you, very politely, which sect sent you. You say none. He does not believe you, because nobody would come here for no reason.'),
   choices: () => [
-    { id: 'talk', style: 'deceive', text: 'Tell him you came to enlist', run: s => { if (check(s, s.char.learning + stat(s, 'luck') / 2, 55)) { say(s, 'He laughs, and lets you go, and gives you a paper with a sun on it. "Then enlist," he says. "Or I will find you again."'); s.location = 'sunfall'; back(s, 0); } else { say(s, 'He does not believe that either. They keep you for a season, then throw you back over the passes without your boots.'); pass(s, 3); if (s.dead) return; s.location = 'capital'; if (hurt(s, 12, 'Died in a Sunfall fort')) return; back(s, 0); } } },
+    { id: 'talk', style: 'deceive', text: 'Tell him you came to enlist', run: s => { if (check(s, s.char.learning + stat(s, 'luck') / 2, 55)) { say(s, 'He laughs, and lets you go, and gives you a paper with a sun on it. "Then enlist," he says. "Or I will find you again."'); s.char.items.push('A paper with a sun on it'); s.location = 'sunfall'; back(s, 0); } else { say(s, 'He does not believe that either. They keep you for a season, then throw you back over the passes without your boots.'); pass(s, 3); if (s.dead) return; s.location = 'capital'; if (hurt(s, 12, 'Died in a Sunfall fort')) return; back(s, 0); } } },
     { id: 'break', style: 'force', text: 'Break free in the night', run: s => startFight(s, 'enemyOfficer', cultivatorStats(Math.max(2, layerOf(s) + 2))) },
   ],
 });
@@ -147,7 +149,7 @@ defineFoe({
 defineScene({
   id: 'moling',
   choices: () => [
-    ...careerActions(),
+    ...careerActions(), ...forbiddenRoads,
     { id: 'haul', text: 'Lead a dead porter for a corpse-master', run: s => { say(s, pick(s, ['The porter walks where you walk and stops where you stop. Its eyes follow you, a little late.', 'Your porter was a woman once. Her sandals are still good. Nobody else has noticed.'])); coins(s, randInt(s, 5, 10)); pass(s, 1); back(s); } },
     { id: 'apprentice', style: 'ruthless', text: 'Apprentice yourself to a corpse refiner', show: s => !s.flags.corpseApprentice, hint: 'The Corpse Court teaches anyone who pays, and keeps anyone who fails.', run: s => goto(s, 'ab.corpse') },
     { id: 'refine', style: 'ruthless', text: s => s.char.beast?.kind === 'refined corpse' ? `Refine ${s.char.beast.name} further (5 ${st(s)})` : 'Refine a corpse of your own', show: s => !!s.flags.corpseApprentice,
@@ -198,7 +200,7 @@ defineScene({
       pass(s, 1); back(s, 0.2);
     } },
     hengGate,
-    southRoad, flySouth,
+    southRoad, flySouth, eastRoad,
     { id: 'cave', style: 'bargain', text: s => `Rent a cave on a Heng spirit vein (a season, 6 ${st(s)})`, show: s => !!s.char.manual && s.char.roots.kind !== 'none' && isConfirmed(s, 'cult.qi'),
       req: s => s.char.stones < 6 ? 'Requires: 6' : null, hint: 'Air richer than any peak in Qianyu. The landlord treats you like a stray dog.', run: s => {
         s.char.stones -= 6; say(s, 'A cave on a real vein. The air is so rich it makes your teeth ache. A sign on the door says: NINES PAY DOUBLE.');
@@ -215,6 +217,7 @@ defineScene({
         { t: '"Cangwu is a Grade Three planet," a scholar says to his students, as if it were nothing. "It was Grade Seven once, before the war. Nobody out there remembers it now."', k: 'world.planet_grades' },
         { t: '"There is one nation that rules the whole planet," a merchant says. "When its envoys come, even our old ancestor stands up."', k: 'world.planet_grades' },
         { t: '"The valley in the west, the Sunken Ruins? A children\'s game," a young disciple says. "Our ruins eat Foundation cultivators."', k: 'place.sunken_ruins' },
+        { t: '"East of us is the Central Land," a merchant says. "Hundreds of nations, all of them above us, all of them graded. And over all of them, one that rules the world."', k: 'world.central_land' },
         { t: '"South of us the land just stops," an old sailor says. "Then the Abyssal Sea. No nation, no law. Our disciples go there to hunt, and to die where nobody will report it."', k: 'place.abyssal_sea' },
       ].filter(l => !isConfirmed(s, l.k));
       const l = pick(s, lines.length ? lines : [{ t: 'They are talking about a war between two nations whose names you have never heard. It is a small war, they say.', k: '' }]); say(s, l.t); if (l.k) learnHere(s, l.k, 'overheard', { npcId: `heng:${l.k}` });

@@ -87,7 +87,7 @@ defineScene({
 });
 
 // ================= CARAVAN ESCORT =================
-defineCareer({ id: 'escort', name: 'escort', ranks: ['porter', 'caravan guard', 'escort captain', 'agency master'], need: [5, 14, 30],
+defineCareer({ onRise: (s, r) => { if (r === 1) s.char.items.push('The agency\'s better knife'); }, id: 'escort', name: 'escort', ranks: ['porter', 'caravan guard', 'escort captain', 'agency master'], need: [5, 14, 30],
   rise: s => s.char.martial + stat(s, 'daoHeart') / 3, places: ['riverfork', 'capital'],
   riseText: r => r === 'agency master' ? 'You hang your own banner over a gate in Riverfork: an iron fist on black. Men who used to carry your water now ask you for work.' : `"${r[0].toUpperCase()}${r.slice(1)}," the agency master says, and gives you a better knife.` });
 const ESCORT: ChoiceDef[] = [
@@ -198,7 +198,7 @@ defineScene({
 });
 
 // ================= HUNTER =================
-defineCareer({ id: 'hunter', name: 'hunter', ranks: ['trap-setter', 'hunter', 'tracker', 'beast-master'], need: [5, 14, 28],
+defineCareer({ onRise: (s, r) => { if (r <= 2 && s.npcs.shan?.alive && !s.char.items.includes('Old Shan\'s arrow')) s.char.items.push('Old Shan\'s arrow'); }, id: 'hunter', name: 'hunter', ranks: ['trap-setter', 'hunter', 'tracker', 'beast-master'], need: [5, 14, 28],
   rise: s => stat(s, 'sense') + s.char.martial / 2, places: ['village', 'county'],
   riseText: (r, s) => r === 'beast-master' ? 'The animals in the hills know your smell now. Some of them get out of the way. Some of them come closer.' : alive(s, 'shan') ? `Old Shan gives you one of his arrows. That means "${r}".` : `The other hunters start calling you "${r}". Nobody gives you an arrow; the man who would have is dead.` });
 defineEvent({ id: 'crShan', scene: 'cr.shan', pool: 'village', weight: 3, once: true, cond: s => free(s) && ageYears(s) >= 12 && !career(s, 'hunter') });

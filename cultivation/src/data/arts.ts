@@ -34,6 +34,8 @@ export const ARTS: Record<string, ArtDef> = {
     desc: 'A sword that moves the way water settles: it was always going to end up where it ends up.' },
   abyssPalm: { id: 'abyssPalm', name: 'Abyss-Rising Palm', kind: 'strike', months: 12, hard: 65, power: 0.55, from: 'the prisoner of the Drowned Palace',
     desc: 'A palm that strikes the way the bottom of the sea would rise, if it rose. It was taught to you by someone a queen chained for ten thousand years.' },
+  severingSword: { id: 'severingSword', name: 'Severing Stroke', kind: 'strike', months: 14, hard: 70, power: 0.6, from: 'the cut of the Severed Peak',
+    desc: 'There is only one stroke, and it was always going to land. You understood it once, standing in a cut through a mountain.' },
   sunkenSword: { id: 'sunkenSword', name: 'Sunken Sword Intent', kind: 'strike', months: 12, hard: 65, power: 0.5, from: 'the Sunken Ancestor Ruins',
     desc: 'Not a sword. The memory of one, from a dead man who used it for three hundred years. When you strike, his strike comes out with yours.' },
 };

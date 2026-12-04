@@ -3,6 +3,10 @@ import { say, ageYears, npcAge, type GameState } from './state';
 import { rand, chance, pick } from './rng';
 import { die, npcDies, living } from './core';
 import { asTick } from './knowledge';
+
+/** Family, spouses, sworn bonds, a master or disciple, or anyone who likes you and whom you have met. */
+export const closeTo = (s: GameState, n: { family: boolean; role: string; met: boolean; opinion: number; id: string; bonds?: string[] } & Record<string, any>) =>
+  n.family || n.role === 'spouse' || (n.met && n.opinion >= 40) || s.flags.master === n.id || ((n as any).bonds || []).length > 0;
 import { worldYear, worldMonth } from './world';
 
 /** Advance time month by month. Stops early if the player dies. Returns months actually passed. */
@@ -34,13 +38,23 @@ function monthTick(s: GameState, quiet: boolean) {
     c.health = Math.max(1, c.health - 8);
     if (!quiet) say(s, 'The winter is long. You sleep against a dog for warmth. Some mornings you are not sure you will stand up.');
   }
-  // the people around you age and die
+  // the people around you age and die. Those close to you fall ill first, so there is time to see it coming
   for (const n of living(s, () => true)) {
     const a = npcAge(s, n);
+    if (n.ailing) {
+      n.ailing.left -= 1;
+      if (n.ailing.left > 0) continue;
+      const curable = n.ailing.cause !== 'Old age';
+      if (curable && rand(s) < Math.min(0.85, 0.15 + (n.ailing.treated || 0) * 0.3)) { delete n.ailing; continue; }   // they get better
+      const cause = n.ailing.cause; delete n.ailing;
+      npcDies(s, n, cause, n.family ? `${n.name} dies. ${cause}.` : undefined); continue;
+    }
+    if (closeTo(s, n) && a >= n.lifespan - 1) { n.ailing = { cause: 'Old age', left: 12, hidden: false }; continue; }
     if (a >= n.lifespan) { npcDies(s, n, 'Old age', n.family ? `${n.name} does not wake one morning. ${pronoun(n)} was ${a}.` : undefined); continue; }
     const risk = a < 30 ? 0.0003 : a < 45 ? 0.0007 : a < 60 ? 0.0018 : 0.006;
     if (rand(s) < risk) {
       const cause = pick(s, ['A fever', 'A cough that would not stop', 'A fall', 'Bad water', 'A wound that festered']);
+      if (closeTo(s, n)) { n.ailing = { cause, left: 2 + Math.floor(rand(s) * 7), hidden: rand(s) < (['proud', 'cold', 'silent', 'stubborn'].includes(n.trait) ? 0.6 : 0.25) }; continue; }
       npcDies(s, n, cause, n.family ? `${n.name} dies. ${cause}. It took eleven days.` : undefined);
     }
   }

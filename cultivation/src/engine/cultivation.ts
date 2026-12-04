@@ -14,8 +14,8 @@ import { learnHere, isConfirmed, knowsTerm, knows } from './knowledge';
 
 export const WALLS = [3, 6, 9, 12];
 export const PEAK = 15;                                                          // the last layer of the first step
-export const qiNeed = (layer: number) => Math.round(60 * Math.pow(layer, 1.2));   // qi to fill layer `layer`
-export const DENSITY: Record<string, number> = { village: 0.25, county: 0.2, riverfork: 0.15, coldpine: 1.0, crimson: 0.9, hollowbell: 0.8, blacksilk: 0.5, blackmarsh: 0.35, capital: 0.12, sunfall: 0.3, moling: 0.45, heng: 0.7, wuya: 0.4, isles: 0.9, sunhall: 0.6, corpsecourt: 0.9, hengcourt: 1.2, road: 0.25 };
+export const qiNeed = (layer: number) => Math.round(60 * Math.pow(layer, 1.12));  // qi to fill layer `layer` (balance pass: exponent was 1.2)
+export const DENSITY: Record<string, number> = { village: 0.25, county: 0.2, riverfork: 0.15, coldpine: 1.0, crimson: 0.9, hollowbell: 0.8, blacksilk: 0.5, blackmarsh: 0.35, capital: 0.12, sunfall: 0.3, moling: 0.45, heng: 0.7, wuya: 0.4, isles: 0.9, jiulu: 0.8, luoyan: 1.1, chiyuan: 1.2, yunze: 1.4, hanyue: 1.6, xuanqiong: 2.5, frost: 1.3, thunder: 1.5, tomb: 3.0, sunhall: 0.6, corpsecourt: 0.9, hengcourt: 1.2, road: 0.25 };
 const ORD = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth', 'eleventh', 'twelfth', 'thirteenth', 'fourteenth', 'fifteenth'];
 
 export const inFoundation = (s: GameState) => s.char.realm === 'foundation';
@@ -44,7 +44,7 @@ export function monthlyGain(s: GameState) {
   const torn = Math.max(0.25, 1 - 0.15 * (c.meridians || 0));
   const grey = 1 - Math.min(0.4, c.taint / 250);
   const found = inSoul(s) ? 6 * (1 + 0.08 * c.core) : inCore(s) ? 4 * (1 + 0.08 * c.core) : inFoundation(s) ? 1.6 * (1 + 0.18 * c.fires) : 1;              // a Foundation body draws harder; each fire more
-  return 52 * root * m.grade * fit * (DENSITY[s.location] ?? 0.25) * poison * hurt * torn * grey * found * (0.7 + c.stats.comprehension / 160);
+  return 70 * root * m.grade * fit * (DENSITY[s.location] ?? 0.25) * poison * hurt * torn * grey * found * (0.7 + c.stats.comprehension / 160);
 }
 
 /** Sit and breathe for `months`. Must be called from a player action (it may teach things). */
@@ -104,9 +104,13 @@ export function seclude(s: GameState, months: number) {
   const alive = Object.values(s.npcs).filter(n => n.alive && (n.met || n.family)).map(n => n.id);
   cultivate(s, months);
   if (s.dead) return;
+  // years pressed against the same place wear it down: patience cracks walls too, slowly (balance pass, update 022)
+  if (atWall(s) && months >= 12 && s.char.cracks < 4 && chance(s, Math.min(0.6, 0.25 + s.char.stats.comprehension / 300) * Math.floor(months / 12)))
+    crack(s, pickWear(s));
   for (const id of alive) { const n = s.npcs[id]; if (!n.alive) say(s, `When you open the door, ${n.name} is dead. ${n.deathCause}. Nobody thought to knock.`, 'death'); }
 }
 
+const pickWear = (s: GameState) => ['A year of pressing against the same place. At the end of it, a seam, thin as a hair.', 'Somewhere in the second winter of sitting, the wall gives a little, the way ice gives before it breaks.', 'You have stared at it so long you can see its grain now. And along the grain, a crack.'][Math.floor(rand(s) * 3)];
 // ---------- cracks: what breaks a wall ----------
 /** Something shook you. If you stand at a wall, it cracks a little. Call from a player action. */
 export function crack(s: GameState, line: string, n = 1) {
@@ -122,7 +126,7 @@ export function crack(s: GameState, line: string, n = 1) {
 export function breakChance(s: GameState, pill = false, demon = 0) {
   const c = s.char, depth = Math.max(0, WALLS.indexOf(layerOf(s)));
   let p = [0.06, 0.28, 0.5, 0.68, 0.8][Math.min(4, c.cracks)];
-  p -= depth * 0.06;
+  p -= depth * 0.045;   // deeper walls are harder (balance pass: was 0.06)
   p += (ROOT_INFO[c.roots.kind].speed - 0.4) * 0.12;
   p += (c.stats.daoHeart - 50) / 300;
   p -= c.toxicity / 220 + c.taint / 200;
@@ -131,7 +135,8 @@ export function breakChance(s: GameState, pill = false, demon = 0) {
   if (ageYears(s) >= c.lifespan * 0.9) p -= 0.1;
   if ((DENSITY[s.location] ?? 0.25) >= 0.8) p += 0.04;
   if (pill) p += 0.18;
-  if (s.flags.luNotes) p += 0.05;                                                 // twenty years of someone else's failing
+  if (s.flags.luNotes) p += 0.05;
+  if (s.flags.arrayLore) p += 0.05;                                                // you can see the wall's lines (Luoyan)                                                 // twenty years of someone else's failing
   if (s.sect?.peak === 'formation' && s.location === 'coldpine') p += 0.05;
   p += demon;
   return Math.max(0.02, Math.min(0.95, p));
@@ -186,7 +191,7 @@ export function push(s: GameState, opts: { pill?: boolean; demon?: number } = {}
     { w: 6, v: 'qi' }, { w: 3 + bad, v: 'injury' }, { w: 1 + bad, v: 'meridian' }, { w: 0.6 + bad * 0.6, v: 'regress' },
     { w: 0.6 + bad * 0.5, v: 'deviation' }, { w: 0.15 + bad * 0.35 + (ageYears(s) >= c.lifespan * 0.9 ? 1 : 0), v: 'death' },
   ]);
-  c.cracks = Math.max(0, c.cracks - 1);
+  if (rand(s) < 0.5) c.cracks = Math.max(0, c.cracks - 1);   // a failed push sometimes keeps the seams it found
   learnHere(s, 'cult.breakthrough_failure', 'experience');
   chronicle(s, `Failed to break the wall at ${layerName(s, layer)}.`);
   switch (kind) {
@@ -375,7 +380,7 @@ export type WaveChoice = 'endure' | 'stones' | 'shield' | 'formation';
 export function wave(s: GameState, n: number, how: WaveChoice): boolean {
   const c = s.char;
   // each wave takes a share of you; more for later waves and heavier karma; heaven is not exact
-  let d = Math.round(c.maxHealth * (0.27 + n * 0.045 + Math.max(0, c.karma) * 0.04) * (0.6 + rand(s) * 0.8));
+  let d = Math.round(c.maxHealth * (0.27 + n * 0.045 + Math.max(0, c.karma) * 0.04) * (0.6 + rand(s) * 0.8) * (1 - 0.05 * (s.flags.thunderTemper || 0)));   // a body tempered in the Thundering Mountains
   if (how === 'endure') d = Math.round(d * (1.1 - c.stats.constitution / 200));
   if (how === 'stones') { c.stones = Math.max(0, c.stones - 10); d = Math.round(d * 0.65); }
   if (how === 'shield') { c.talismans.shield = Math.max(0, (c.talismans.shield || 0) - 1); d = Math.round(d * 0.45); }

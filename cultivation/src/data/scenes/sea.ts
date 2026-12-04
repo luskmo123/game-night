@@ -16,6 +16,7 @@ import { stonesWord } from './foundation';
 import { careerActions } from './careers';
 import { palaceActions } from './palace';
 import { after } from './flow';
+import { giveGear } from '../gear';
 
 const back = (s: GameState, p = 0.3) => after(s, s.location, p);
 const st = (s: GameState) => stonesWord(s);
@@ -213,7 +214,7 @@ defineScene({
   id: 'sea.lord',
   enter: s => say(s, 'A black ship with nine sails comes for you. On its deck, on a chair made of a whale\'s jaw, sits the Sea Lord of Black Reef: a woman, very old, very beautiful, with eyes like a shark\'s, deciding whether you are useful.', 'narr', 'sealord'),
   choices: () => [
-    { id: 'serve', style: 'ruthless', text: 'Kneel and be her hand on the isles', run: s => { s.flags.reefHand = true; s.flags.lordFavour = true; s.char.stones += 40; s.char.karma += 1; say(s, `"Good," she says, and gives you forty ${st(s)} and a black pearl to wear, so everyone on the isles knows whose you are.`); chronicle(s, 'Knelt to the Sea Lord of Black Reef.'); back(s, 0); } },
+    { id: 'serve', style: 'ruthless', text: 'Kneel and be her hand on the isles', run: s => { s.flags.reefHand = true; s.flags.lordFavour = true; s.char.stones += 40; s.char.karma += 1; giveGear(s, 'blackPearl'); say(s, `"Good," she says, and gives you forty ${st(s)} and a black pearl to wear, so everyone on the isles knows whose you are.`); chronicle(s, 'Knelt to the Sea Lord of Black Reef.'); back(s, 0); } },
     { id: 'refuse', style: 'force', text: 'Bow, and say you belong to no one', run: s => { if (check(s, stat(s, 'daoHeart') + deep(s) * 2, 65)) { say(s, 'She laughs, delighted. "Then belong to no one," she says, "far from my reef." The ship sails on. Nobody follows you. Yet.'); } else { say(s, 'She stops laughing. "Then no one will miss you," she says.'); remembered(s, { id: `sealord:${s.t}`, name: 'the Sea Lord of Black Reef', why: 'you would not kneel', grudge: true, layer: Math.max(18, deep(s) + 3), growth: 1 }); } back(s, 0); } },
   ],
 });

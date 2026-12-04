@@ -160,7 +160,7 @@ defineScene({
 });
 
 // ================= TOMB ROBBER =================
-defineCareer({ id: 'tomb', name: 'tomb robber', ranks: ['grave digger', 'grave robber', 'tomb breaker'], need: [5, 14],
+defineCareer({ onRise: (s, r) => { if (r === 2) s.char.items.push('One-Eyed Lou\'s map of the Ten Thousand Corpse Mountains'); }, id: 'tomb', name: 'tomb robber', ranks: ['grave digger', 'grave robber', 'tomb breaker'], need: [5, 14],
   rise: s => stat(s, 'sense') + stat(s, 'luck') / 2, places: ['village', 'county', 'riverfork'],
   riseText: (r, s) => r === 'tomb breaker' ? (alive(s, 'lou') ? 'One-Eyed Lou gives you his map of the Ten Thousand Corpse Mountains. "I never went," he says. "That is why I still have one eye."' : 'In a dead grave-robber\'s pack you find a map of the Ten Thousand Corpse Mountains. Nobody ever went, it says in the margin. That is why they are still alive.') : 'You can tell an old grave from a new one by the smell now. That is the whole trade.' });
 defineEvent({ id: 'crLou', scene: 'cr.lou', pool: 'riverfork', weight: 3, once: true, cond: s => free(s) && ageYears(s) >= 14 && !career(s, 'tomb') });

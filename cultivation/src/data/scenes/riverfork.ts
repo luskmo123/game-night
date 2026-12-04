@@ -5,10 +5,10 @@ import { say, ageYears, chronicle, type GameState } from '../../engine/state';
 import { pick, randInt, chance } from '../../engine/rng';
 import { pass } from '../../engine/time';
 import { defineEvent } from '../../engine/events';
-import { cultivate } from '../../engine/cultivation';
+import { breathActions } from './walls';
 import { learnHere, knows } from '../../engine/knowledge';
 import { pickRumor } from '../rumors';
-import { after } from './village';
+import { after } from './flow';
 
 const back = (s: GameState, p = 0.3) => after(s, 'riverfork', p);
 
@@ -37,7 +37,7 @@ defineScene({
       say(s, 'The monk at the river temple looks at you for a long time. "You hear things," he says. "Come."');
       goto(s, 'hb.arrive');
     } },
-    { id: 'cultivate', text: 'Sit in a corner and breathe the way the torn page shows', show: s => !!s.char.manual && s.char.roots.kind !== 'none', hint: 'A dead man\'s method, half of it missing.', run: s => { say(s, 'The city is loud and the air here is thin. You breathe anyway.'); cultivate(s, 3); if (s.dead) return; back(s, 0.25); } },
+    ...breathActions(['The city is loud and the air here is thin. You breathe anyway, in a corner of the flophouse.', 'You breathe on a warehouse roof at night, above the smell of fish.'], 'The air in a city is thin. Three months.'),
     { id: 'page', text: 'Try to follow the drawings on the torn page', style: 'special', show: s => !!s.flags.tornPage && !s.char.manual, run: s => {
       if (s.char.roots.kind === 'none') { say(s, 'You sit the way the drawing sits. You breathe the way the arrows go. Nothing happens. Nothing will ever happen. You understand that, finally, in the middle of a month of trying.'); bump(s, 'daoHeart', 2); }
       else { s.char.manual = 'tornPage'; say(s, 'You sit the way the drawing sits. You breathe the way the arrows go. On the ninth night, something cold follows your breath in.'); learnHere(s, 'world.cultivators', 'book', { itemId: 'torn-page' }); }

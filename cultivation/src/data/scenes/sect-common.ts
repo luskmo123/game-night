@@ -2,12 +2,11 @@
 // only the plumbing lives here (joining, cultivating, deserting).
 import { goto, addNpc, meet, check, type ChoiceDef } from '../../engine/core';
 import { say, chronicle, type GameState, type Sex } from '../../engine/state';
-import { pick } from '../../engine/rng';
 import { pass } from '../../engine/time';
-import { cultivate } from '../../engine/cultivation';
-import { learnHere, knowsTerm, isConfirmed } from '../../engine/knowledge';
+import { breathActions } from './walls';
+import { learnHere, knowsTerm } from '../../engine/knowledge';
 import { MANUALS } from '../manuals';
-import { after } from './village';
+import { after } from './flow';
 
 export function joinSect(s: GameState, id: string, rank: string, debt = 0) {
   s.sect = { id, rank, contribution: 0, joinedT: s.t, debt };
@@ -22,15 +21,8 @@ export function person(s: GameState, id: string, name: string, sex: Sex, age: nu
 export const qiWord = (s: GameState) => (knowsTerm(s, 'qi') ? 'qi' : 'the cold');
 export const rankOf = (s: GameState) => s.sect?.rank || '';
 
-/** The standard "sit and breathe" action, if the character has a method and something inside to use it with. */
-export function cultivateAction(id: string, flavor: string[]): ChoiceDef {
-  return {
-    id: 'cultivate', text: s => isConfirmed(s, 'cult.qi') ? `Sit and breathe ${qiWord(s)} in (a season)` : 'Sit and breathe the way you were shown (a season)',
-    show: s => !!s.char.manual && s.char.roots.kind !== 'none',
-    hint: 'Three months. Nothing else gets done.',
-    run: s => { say(s, pick(s, flavor)); cultivate(s, 3); if (s.dead) return; after(s, `sect:${id}`, 0.35); },
-  };
-}
+/** Sitting, closing the door for a year, and pushing against the wall (data/scenes/walls.ts). */
+export const cultivateAction = (_id: string, flavor: string[]): ChoiceDef[] => breathActions(flavor);
 export function giveManual(s: GameState, manual: string, how: string) {
   if (s.char.roots.kind === 'none' || s.char.manual) return;
   s.char.manual = manual;

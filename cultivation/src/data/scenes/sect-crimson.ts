@@ -9,7 +9,9 @@ import { defineEvent } from '../../engine/events';
 import { takePill } from '../../engine/cultivation';
 import { learnHere, isConfirmed } from '../../engine/knowledge';
 import { joinSect, person, cultivateAction, giveManual, desertAction } from './sect-common';
-import { after } from './village';
+import { after } from './flow';
+import { startFight, defineFoe, cultivatorStats } from '../../engine/combat';
+import { layerOf } from '../../engine/cultivation';
 
 const back = (s: GameState, p = 0.3) => after(s, 'sect:crimson', p);
 const debt = (s: GameState) => s.sect?.debt || 0;
@@ -26,7 +28,7 @@ defineScene({
     const startDebt = rank === 'bought apprentice' ? (s.flags.genius ? 300 : 100) : 30;
     joinSect(s, 'crimson', rank, startDebt);
     person(s, 'bao', 'Master Bao', 'male', 170, 'buyer', 'greedy', 260, 'crimson');
-    person(s, 'yan', 'Furnace Mistress Yan', 'female', 120, 'teacher', 'cold', 240, 'crimson');
+    person(s, 'yan', 'Furnace Master Yan', 'female', 120, 'teacher', 'cold', 240, 'crimson');
     person(s, 'tielan', 'Tie Lan', 'female', 15, 'apprentice', 'proud', 110, 'crimson');
     person(s, 'mao', 'Old Mao', 'male', 88, 'ledger keeper', 'patient', 100, 'crimson');
     say(s, `On the first morning an old man with ink-black fingernails opens a ledger the size of a door and writes your name in it. "${s.npcs.mao.name}," he says. "I keep the book. You owe ${startDebt} taels for the carriage, the robe, the rice and the honour. Interest at the new year." He smiles with no teeth at all.`);
@@ -47,20 +49,22 @@ defineScene({
         if (chance(s, 0.1)) { s.char.toxicity = Math.min(100, s.char.toxicity + 4); say(s, 'The cinnabar dust gets into your lungs. You cough red.'); }
         pass(s, 1); back(s);
       } },
-    cultivateAction('crimson', ['You breathe beside a furnace, the way the copper plate says. The heat goes in with the cold.', 'You cultivate in the apprentices\' hall. Everyone else has bought better pills than you. You can smell them.']),
+    ...cultivateAction('crimson', ['You breathe beside a furnace, the way the copper plate says. The heat goes in with the cold.', 'You cultivate in the apprentices\' hall. Everyone else has bought better pills than you. You can smell them.']),
     { id: 'credit', text: 'Buy a pill on credit (adds 15 taels)', style: 'bargain', show: s => !!s.char.manual, hint: 'Everyone else is buying.',
       run: s => {
         addDebt(s, 15);
         say(s, `${s.npcs.mao.name} writes it down before you have even swallowed it. The pill is red and tastes of rust and honey.`);
         takePill(s, 35, 12); pass(s, 1); back(s, 0.3);
       } },
+    { id: 'veinpill', text: 'Buy a pill "for the wall" on credit (adds 60 taels)', style: 'bargain', show: s => isConfirmed(s, 'cult.bottleneck'), hint: 'It does not break the wall. It makes you hit harder, once.',
+      run: s => { addDebt(s, 60); s.char.pills.vein = (s.char.pills.vein || 0) + 1; say(s, `${s.npcs.mao.name} writes sixty taels before the pill is even in your hand. "Vein-Opening," he says. "Everyone buys one. Most buy three."`); learnHere(s, 'item.vein_pill', 'trade', { npcId: 'mao' }); back(s, 0); } },
     { id: 'ledger', text: 'Ask Old Mao to read you your page of the ledger', style: 'observe',
       run: s => {
         const d = debt(s);
         say(s, `Old Mao runs a black fingernail down a column. "${d} taels," he says. "${d > 200 ? 'They will want to sell your contract soon.' : d > 80 ? 'You are a slow investment.' : 'Nearly free. Nobody is ever free.'}" Below your name, crossed out in red, are the names of the apprentice who had your bed before you.`);
         learnHere(s, 'sect.crimson_debt', 'observation'); pass(s, 1); back(s, 0.2);
       } },
-    { id: 'watch', text: 'Watch Furnace Mistress Yan refine a batch', style: 'observe',
+    { id: 'watch', text: 'Watch Furnace Master Yan refine a batch', style: 'observe',
       run: s => {
         say(s, pick(s, ['She refines with her eyes closed. Nine herbs go in at nine different moments, each one by a sound only she can hear. The pills come out smelling of rain.', 'A batch fails. She does not shout. She takes the apprentice\'s hand and holds it flat on the hot furnace lid for a count of three. "Again," she says.']));
         s.flags.alchemy = skill(s) + 2; bump(s, 'comprehension', chance(s, 0.2) ? 1 : 0);
@@ -71,7 +75,7 @@ defineScene({
         const roll = randInt(s, 0, 30) + skill(s) / 2 + (stat(s, 'comprehension') - 50) / 5;
         if (roll < 12) { say(s, 'The furnace lid lifts off with a sound like a slap. Fire comes after it.'); if (hurt(s, 15, 'A furnace explosion')) return; addDebt(s, 20); chronicle(s, 'Blew up a furnace in the Crimson Furnace.'); }
         else if (roll < 26) { say(s, 'Seven grey pills, lumpy, smelling of smoke. They sell anyway. Everything sells here.'); addDebt(s, -12); s.flags.alchemy = skill(s) + 2; }
-        else { say(s, 'Nine smooth pills with a faint red sheen. Furnace Mistress Yan picks one up, smells it, and puts it in her own sleeve. That is praise.'); addDebt(s, -30); s.flags.alchemy = skill(s) + 3; remember(s, s.npcs.yan, 'refined well', 10); }
+        else { say(s, 'Nine smooth pills with a faint red sheen. Furnace Master Yan picks one up, smells it, and puts it in her own sleeve. That is praise.'); addDebt(s, -30); s.flags.alchemy = skill(s) + 3; remember(s, s.npcs.yan, 'refined well', 10); }
         pass(s, 1); back(s, 0.3);
       } },
     { id: 'gallery', text: 'Walk the buyers\' gallery where clans come to look at apprentices', style: 'observe',
@@ -123,8 +127,8 @@ defineScene({
   id: 'cf.sabotage',
   enter: s => say(s, `Your batch of herbs for the furnace has been switched: the dried ginseng is bitter-root. If you put it in, the furnace will crack. ${s.npcs.tielan.name} is working at the next bench, humming.`),
   choices: () => [
-    { id: 'confront', text: 'Confront her in front of everyone', style: 'force', run: s => { if (check(s, stat(s, 'daoHeart') + stat(s, 'sense') / 2, 60)) { say(s, 'You hold up the bitter-root. The hall goes quiet. She shrugs. "Better you learn to check now than in front of Mistress Yan." She is not ashamed. You find you almost respect it.'); remember(s, s.npcs.tielan, 'caught me', 10, 3); } else { say(s, '"Prove it," she says. You can\'t. You are fined for accusing a clan daughter.'); addDebt(s, 5); remember(s, s.npcs.tielan, 'accused me', -10); } back(s, 0); } },
-    { id: 'switch', text: 'Quietly switch it with her batch', style: 'ruthless', run: s => { say(s, 'Her furnace cracks at noon. Mistress Yan holds her hand on the lid for a count of five. She looks at you over Yan\'s shoulder, and she knows.'); remember(s, s.npcs.tielan, 'switched my herbs', -40, 5); s.flags.alchemy = skill(s) + 1; back(s, 0); } },
+    { id: 'confront', text: 'Confront her in front of everyone', style: 'force', run: s => { if (check(s, stat(s, 'daoHeart') + stat(s, 'sense') / 2, 60)) { say(s, 'You hold up the bitter-root. The hall goes quiet. She shrugs. "Better you learn to check now than in front of Master Yan." She is not ashamed. You find you almost respect it.'); remember(s, s.npcs.tielan, 'caught me', 10, 3); } else { say(s, '"Prove it," she says. You can\'t. You are fined for accusing a clan daughter.'); addDebt(s, 5); remember(s, s.npcs.tielan, 'accused me', -10); } back(s, 0); } },
+    { id: 'switch', text: 'Quietly switch it with her batch', style: 'ruthless', run: s => { say(s, 'Her furnace cracks at noon. Master Yan holds her hand on the lid for a count of five. She looks at you over Yan\'s shoulder, and she knows.'); remember(s, s.npcs.tielan, 'switched my herbs', -40, 5); s.flags.alchemy = skill(s) + 1; back(s, 0); } },
     { id: 'fix', text: 'Fetch the right herb yourself and say nothing', style: 'mercy', run: s => { say(s, 'It costs you a night. Your batch comes out clean. She watches you all week, trying to understand why.'); remember(s, s.npcs.tielan, 'did not report me', 15, 3); pass(s, 1); if (s.dead) return; back(s, 0); } },
   ],
 });
@@ -135,7 +139,7 @@ defineScene({
   enter: s => say(s, 'A woman from the Tie clan stops in front of you in the buyers\' gallery. She takes your wrist, presses two fingers to it, and her eyebrows rise a little. "How much is this one\'s contract?" she asks Master Bao. Master Bao names a number twice your debt.'),
   choices: () => [
     { id: 'still', text: 'Stand still and let them bargain', run: s => { if (chance(s, 0.5)) { say(s, 'They don\'t agree on a price. She walks on. Master Bao looks at you afterwards like a man who has just learned his horse is worth more than he thought. Your debt goes up by ten, for the appraisal.'); addDebt(s, 10); } else { say(s, 'They don\'t agree on a price. Master Bao is pleased anyway. "Demand," he says, to nobody.'); } back(s, 0); } },
-    { id: 'speak', text: 'Speak up: say you want to stay with Mistress Yan', style: 'force', run: s => { say(s, 'Master Bao\'s smile does not change at all. That night your rice has sand in it, and the next night, and the next.'); remember(s, s.npcs.bao, 'spoke out of turn', -15); remember(s, s.npcs.yan, 'wanted to stay', 10); back(s, 0); } },
+    { id: 'speak', text: 'Speak up: say you want to stay with Master Yan', style: 'force', run: s => { say(s, 'Master Bao\'s smile does not change at all. That night your rice has sand in it, and the next night, and the next.'); remember(s, s.npcs.bao, 'spoke out of turn', -15); remember(s, s.npcs.yan, 'wanted to stay', 10); back(s, 0); } },
     { id: 'charm', text: 'Bow to the Tie woman and ask her name', style: 'bargain', run: s => { if (check(s, s.char.learning + stat(s, 'luck') / 2, 60)) { say(s, 'She looks at you as if a chair had spoken. Then she laughs and tells you. Weeks later a small gift arrives for you from the Tie clan: a pill, and a note with one word. "Later."'); takePill(s, 20, 4); s.flags.tieInterest = true; } else say(s, 'She does not answer chairs.'); back(s, 0); } },
   ],
 });
@@ -146,10 +150,43 @@ defineScene({
   enter: s => say(s, 'A furnace on the far side of the hall begins to whistle. Then to scream. Apprentices are already running.'),
   choices: () => [
     { id: 'run', text: 'Run', style: 'withdraw', run: s => { say(s, 'The blast throws you through a paper screen. Three apprentices are carried out. The furnace is the first thing anyone checks.'); if (hurt(s, 6, 'A furnace explosion')) return; back(s, 0); } },
-    { id: 'lid', text: 'Throw a wet hide over the vent, the way Mistress Yan showed', style: 'force', show: s => skill(s) >= 6, run: s => { if (check(s, skill(s) * 3 + stat(s, 'luck') / 2, 60)) { say(s, 'The scream drops to a hiss. The furnace survives. Mistress Yan looks at you for a long moment and says, "Five taels off." It is the warmest thing she has ever said.'); addDebt(s, -5); remember(s, s.npcs.yan, 'saved a furnace', 20, 3); } else { say(s, 'You are too slow.'); if (hurt(s, 20, 'A furnace explosion')) return; } back(s, 0); } },
+    { id: 'lid', text: 'Throw a wet hide over the vent, the way Master Yan showed', style: 'force', show: s => skill(s) >= 6, run: s => { if (check(s, skill(s) * 3 + stat(s, 'luck') / 2, 60)) { say(s, 'The scream drops to a hiss. The furnace survives. Master Yan looks at you for a long moment and says, "Five taels off." It is the warmest thing she has ever said.'); addDebt(s, -5); remember(s, s.npcs.yan, 'saved a furnace', 20, 3); } else { say(s, 'You are too slow.'); if (hurt(s, 20, 'A furnace explosion')) return; } back(s, 0); } },
     { id: 'pull', text: 'Pull the apprentice who froze in front of it', style: 'mercy', run: s => { say(s, 'You both go down under the blast. Your back is burned for a month. The apprentice never thanks you, but leaves food on your mat twice a week for a year.'); if (hurt(s, 14, 'A furnace explosion')) return; bump(s, 'daoHeart', 2); back(s, 0); } },
   ],
 });
 
 export const crimsonRank = (s: GameState) => (isConfirmed(s, 'sect.crimson_debt') ? `${s.sect?.rank} · debt ${debt(s)} taels` : s.sect?.rank);
 export { chronicle };
+
+// ---------- the debt pit ----------
+// Below the apprentices' hall there is a ring of sand. Two apprentices go in. The winner's page in the
+// ledger gets lighter. The loser's gets heavier, and the clans watching from the gallery place bets.
+defineEvent({ id: 'cfPit', scene: 'cf.pit', pool: 'sect:crimson', weight: 2, cooldown: 12, cond: s => layerOf(s) >= 1 || s.char.martial >= 25 });
+defineScene({
+  id: 'cf.pit',
+  enter: s => say(s, `${s.npcs.mao?.name || 'The ledger keeper'} finds you at the furnace. "The pit, tonight," he says. "Win, and I take thirty taels off your page. Lose, and I add ten for the sand they have to rake." He is already writing something down.`),
+  choices: () => [
+    { id: 'fight', style: 'force', text: 'Go down to the pit', hint: 'Apprentices have died in the sand. It is written as an accident.', run: s => {
+      const t = s.npcs.tielan, vsTie = !!t?.alive && chance(s, 0.4);
+      if (vsTie) say(s, `Your opponent steps into the ring. It is ${t.name}. She does not look surprised. She looks like she asked for this.`);
+      startFight(s, 'pitApprentice', { ...cultivatorStats(Math.max(1, layerOf(s) + randInt(s, -1, 1))), name: vsTie ? t.name : 'a bought apprentice from the east hall', npcId: vsTie ? 'tielan' : undefined });
+    } },
+    { id: 'no', style: 'withdraw', text: 'Refuse', run: s => { addDebt(s, 5); say(s, '"Five taels," Old Mao says, "for the trouble of finding someone else." He writes it down.'); back(s, 0); } },
+  ],
+});
+defineFoe({
+  id: 'pitApprentice', name: 'the other apprentice', kind: 'cultivator', power: 60, hp: 50, speed: 50, layer: 2, lethal: false, human: true, talk: 'plead',
+  trick: 'Throw a fistful of sand', deathCause: 'Killed in the debt pit',
+  hits: ['A heel into your stomach. The sand comes up to meet you.', 'Fingers hook into your eye socket and pull.', 'They hit you with an elbow and the gallery cheers.'],
+  misses: ['You twist away in the sand.', 'They slip. So nearly do you.'],
+  end: (s, how) => {
+    if (how === 'won' || how === 'spared' || how === 'robbed' || how === 'killed' || how === 'foeFled') {
+      addDebt(s, -30); say(s, 'The gallery pays out. Old Mao crosses out thirty taels with a very thin line.');
+      if (how === 'killed') { say(s, 'They rake the sand over the place. The ledger writes "accident". The clan who bought the dead apprentice sends a bill for the loss, and Old Mao adds it to your page.'); addDebt(s, 40); }
+      if (how === 'spared') say(s, 'You step back and let them crawl out of the ring. The gallery boos. Old Mao writes that down too.');
+      chronicle(s, 'Won a fight in the Crimson Furnace debt pit.');
+    } else if (how === 'lost' || how === 'talked') { addDebt(s, 10); say(s, 'Someone pours water on your face. The gallery has already gone back upstairs.'); }
+    else { addDebt(s, 10); say(s, 'You climb out of the pit. The gallery throws peach stones at you. Old Mao adds ten taels for cowardice. It is a real line in the ledger.'); }
+    back(s, 0);
+  },
+});

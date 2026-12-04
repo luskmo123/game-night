@@ -19,6 +19,13 @@ const MIGRATIONS: Record<number, Migration> = {
     s.schema = 2;
     return s;
   },
+  // 2 → 3: walls and insight, meridian damage, pills carried, fights in progress.
+  2: s => {
+    if (s.char) { s.char.cracks ??= 0; s.char.meridians ??= 0; s.char.pills ??= {}; }
+    s.combat ??= null;
+    s.schema = 3;
+    return s;
+  },
 };
 
 export function migrate(raw: any): GameState {

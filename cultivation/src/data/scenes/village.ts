@@ -4,25 +4,14 @@ import { defineScene, goto, check, bump, hurt, coins, living, remember, meet, ty
 import { say, ageYears, chronicle, type GameState } from '../../engine/state';
 import { pick, randInt, chance } from '../../engine/rng';
 import { pass } from '../../engine/time';
-import { rollEvent } from '../../engine/events';
-import { cultivate } from '../../engine/cultivation';
 import { learnHere, knows, hasUnlock } from '../../engine/knowledge';
 import { bgById } from '../backgrounds';
 import { HERBS } from '../herbs';
 import { pickRumor } from '../rumors';
 
-export const HUB: Record<string, string> = { village: 'village', county: 'village', riverfork: 'riverfork',
-  coldpine: 'sect.coldpine', crimson: 'sect.crimson', hollowbell: 'sect.hollowbell', blacksilk: 'sect.blacksilk' };
-export const home = (s: GameState) => goto(s, HUB[s.location] || 'village');
-
-/** After an action that spends time: world things that reached you first, then maybe a situational event, else back to where you are. */
-export function after(s: GameState, pool?: string, p = 0.3) {
-  if (s.dead) return;
-  if (s.flags.raidPending === 'present' && (s.location === 'village' || s.location === 'county')) { delete s.flags.raidPending; goto(s, 'ev.raid'); return; }
-  if (s.flags.raidPending === 'away' && (s.location === 'village' || s.location === 'county')) { delete s.flags.raidPending; goto(s, 'ev.ashes'); return; }
-  if (rollEvent(s, pool || (s.location === 'county' ? 'village' : s.location), p)) return;
-  home(s);
-}
+export { HUB, home, after } from './flow';
+import { after } from './flow';
+import { breathActions } from './walls';
 
 const adult = (s: GameState) => ageYears(s) >= 16;
 const famLiving = (s: GameState) => living(s, n => n.family && n.place !== 'gone');
@@ -128,9 +117,8 @@ export const HOME_ACTIONS: ChoiceDef[] = [
         say(s, 'The keeper looks at the old root for a long time, then at your face.');
         learnHere(s, 'item.old_herbs', 'observation');
         if (!hasUnlock(s, { kind: 'choice', choiceTag: 'hide_wealth' }) && chance(s, 0.5)) {
-          say(s, 'Two men from the shop follow you out of town. On the empty stretch of road past the ferry, they stop following and start running.');
-          coins(s, -Math.floor(got * 0.8)); if (hurt(s, 8, 'Robbed on the county road')) return;
-          learnHere(s, 'danger.greed', 'experience');
+          s.char.herbs = []; coins(s, got); pass(s, 1); if (s.dead) return;
+          goto(s, 'ev.robbers', { got }); return;
         }
       }
       s.char.herbs = []; coins(s, got);
@@ -165,8 +153,7 @@ export const HOME_ACTIONS: ChoiceDef[] = [
       else { s.char.manual = 'tornPage'; say(s, 'You sit the way the drawing sits. You breathe the way the arrows go. On the ninth night, something cold follows your breath in.'); learnHere(s, 'world.cultivators', 'book', { itemId: 'torn-page' }); }
       pass(s, 1); after(s, undefined, 0.2);
     } },
-  { id: 'cultivate', text: 'Sit somewhere nobody looks and breathe the way the page shows (a season)', show: s => !!s.char.manual && s.char.roots.kind !== 'none', hint: 'Alone. Slow. The air here is thin.',
-    run: s => { cultivate(s, 3); if (s.dead) return; after(s, undefined, 0.3); } },
+  ...breathActions(['You sit somewhere nobody looks and breathe the way the page shows.', 'You breathe behind the woodpile at night, where nobody comes.'], 'Alone. Slow. The air here is thin.'),
   { id: 'rest', text: 'Rest and let the wound close', show: s => s.char.health < s.char.maxHealth * 0.7,
     run: s => { say(s, 'You lie on the straw and listen to the rain.'); s.char.health = Math.min(s.char.maxHealth, s.char.health + 6); pass(s, 1); after(s, undefined, 0.15); } },
   { id: 'marry', text: s => `Ask ${sweet(s).name} to marry you`, style: 'mercy',

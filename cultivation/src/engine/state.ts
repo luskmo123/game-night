@@ -1,7 +1,7 @@
 // GameState: everything about one life, in one plain JSON-safe object.
 // Engine functions take a clone and change it; the UI only reads it.
 
-export const SCHEMA = 2;                 // 2: knowledge store, npc.knows, world, sect
+export const SCHEMA = 3;                 // 2: knowledge store, npc.knows, world, sect · 3: walls, pills, combat
 export const EPOCH_YEAR = 4819;           // the year (by the dynasty calendar) the player is born
 
 export type Sex = 'male' | 'female';
@@ -22,6 +22,9 @@ export interface Char {
   coins: number; stones: number;                 // copper coins; spirit stones (named only once known)
   herbs: Herb[]; items: string[];
   manual: string | null;                         // breathing method the character can use
+  cracks: number;                                // insight gathered against the current wall (0..4)
+  meridians: number;                             // permanent damage from failed breakthroughs (each slows the breath)
+  pills: Record<string, number>;                 // pills carried, by id (data/pills.ts)
   stats: Record<StatKey, number>;                // hidden 1..100
   martial: number; learning: number;             // trained mortal skills 0..100
   roots: Roots; rootTested: boolean;
@@ -69,6 +72,16 @@ export interface World {
   events: string[];                              // world events that have happened (for rumours)
 }
 
+/** A fight in progress (engine/combat.ts). The foe's behaviour lives in data/foes.ts under `foe`. */
+export interface CombatState {
+  foe: string; name: string;
+  hp: number; maxHp: number; power: number; speed: number;
+  round: number; footing: number;               // footing: bonus from guarding, used by the next strike
+  stunned: number; tricked: boolean; burning: boolean; scared: boolean;
+  startHealth: number; playerPower: number;      // to judge afterwards whether this was a real fight
+  npcId?: string; data?: Record<string, any>;
+}
+
 export interface SectState { id: string; rank: string; contribution: number; joinedT: number; debt: number; deserted?: boolean }
 
 export type LineKind = 'narr' | 'sys' | 'head' | 'death' | 'warm' | 'choice' | 'journal';
@@ -92,6 +105,7 @@ export interface GameState {
   knowledge: KnowledgeStore;
   world: World;
   sect: SectState | null;
+  combat: CombatState | null;
   dead: boolean; epitaph?: string;
   playMonths: number;
   actions: number;
@@ -113,14 +127,14 @@ export function emptyState(seed: number): GameState {
     char: {
       name: '', sex: 'male', birthplace: 'Ashen Reed Village', background: '',
       ageMonths: 0, lifespan: 65, health: 40, maxHealth: 40, injuredMonths: 0,
-      realm: 'mortal', stage: 0, qi: 0, toxicity: 0, coins: 0, stones: 0, herbs: [], items: [], manual: null,
+      realm: 'mortal', stage: 0, qi: 0, toxicity: 0, coins: 0, stones: 0, herbs: [], items: [], manual: null, cracks: 0, meridians: 0, pills: {},
       stats: { comprehension: 50, constitution: 50, daoHeart: 50, luck: 50, sense: 50 },
       martial: 0, learning: 0, roots: { kind: 'none', purity: {} }, rootTested: false, karma: 0,
     },
     npcs: {}, location: 'village', scene: { id: 'create.name' }, log: [], chronicle: [], flags: {}, cooldowns: {},
     knowledge: emptyKnowledge(),
     world: { testT: 0, testHeld: false, villageBurned: false, events: [] },
-    sect: null,
+    sect: null, combat: null,
     dead: false, playMonths: 0, actions: 0,
   };
 }

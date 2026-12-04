@@ -9,7 +9,9 @@ import { defineEvent } from '../../engine/events';
 import { learnHere, knowsTerm } from '../../engine/knowledge';
 import { happened } from '../../engine/world';
 import { joinSect, person, cultivateAction, giveManual, desertAction } from './sect-common';
-import { after } from './village';
+import { after } from './flow';
+import { startFight, defineFoe } from '../../engine/combat';
+import { bellHelp } from './walls';
 
 const back = (s: GameState, p = 0.3) => after(s, 'sect:hollowbell', p);
 const temple = (s: GameState) => (knowsTerm(s, 'Hollow Bell') ? 'Hollow Bell' : 'the temple');
@@ -42,7 +44,7 @@ defineScene({
       say(s, pick(s, ['Two hundred voices, one sound. After an hour you stop hearing your own voice. After two you stop hearing anything at all, and something hears you.', 'You chant for a magistrate\'s mother. Her family paid in silver. The magistrate sits at the back and yawns.']));
       bump(s, 'daoHeart', 1); if (chance(s, 0.3)) bump(s, 'sense', 1); s.sect!.contribution += 2; pass(s, 1); back(s, 0.3);
     } },
-    cultivateAction('hollowbell', ['You sit in the silence between two bells, as Sister Wu said. It is never quite silent.', 'You breathe in the bell cave. The deep bell rings once, from somewhere below, and the cold in your belly moves toward it like a dog to its master.']),
+    ...cultivateAction('hollowbell', ['You sit in the silence between two bells, as Sister Wu said. It is never quite silent.', 'You breathe in the bell cave. The deep bell rings once, from somewhere below, and the cold in your belly moves toward it like a dog to its master.']),
     { id: 'listen', text: 'Sit by yourself and listen to the deep bell', style: 'observe', show: s => s.char.roots.kind === 'none' || !s.char.manual, run: s => {
       say(s, 'You have nothing inside you for the words to move. But you can listen. The deep bell has more than one voice. Some of them are screaming, very far away.');
       bump(s, 'sense', 2); s.flags.heardBellVoices = (s.flags.heardBellVoices || 0) + 1;
@@ -64,6 +66,7 @@ defineScene({
       say(s, pick(s, ['Villagers kneel to the grey robe, not to you. They give rice, eggs, and once a child, which you are told to bring back.', 'An old woman fills your bowl and asks you to chant for her son. You don\'t know the words for a son. You make them up. She cries anyway.']));
       learnHere(s, 'sect.hollowbell', 'observation'); pass(s, 1); back(s, 0.2);
     } },
+    bellHelp,
     { id: 'lower', text: 'Carry rice down to the lower hall', style: 'observe', hint: 'Novices are not allowed past the second door.', run: s => goto(s, 'hb.lower') },
     { id: 'rest', text: 'Rest', show: s => s.char.health < s.char.maxHealth * 0.7, run: s => { say(s, 'A monk brings you broth without being asked. Nobody here is ever unkind. You are beginning to find that frightening.'); s.char.health = Math.min(s.char.maxHealth, s.char.health + 8); pass(s, 1); back(s, 0.1); } },
     desertAction('hollowbell', 'Walk out through the mist one night and keep walking'),
@@ -158,4 +161,34 @@ defineScene({
     { id: 'kong', text: 'Go back for Brother Kong', style: 'mercy', run: s => { say(s, `${s.npcs.kong.name} is in the courtyard, sweeping, as the roof burns. "Toward the gorge," he says, and pushes you that way with his three-fingered hand.`, 'warm'); npcDies(s, s.npcs.kong, 'Died sweeping as the temple burned'); s.sect = null; s.location = 'riverfork'; pass(s, 1); if (s.dead) return; goto(s, 'riverfork'); } },
     { id: 'bells', text: 'Smash the corridor of small bells', style: 'force', run: s => { say(s, 'You break them one by one with a broom handle. With each one, something rushes past you in the smoke, cold, and gone. The last one is Shu\'s. Then the corridor collapses behind you.'); bump(s, 'daoHeart', 6); s.char.karma = Math.max(0, s.char.karma - 5); chronicle(s, 'Broke the small bells as the temple burned.'); s.sect = null; s.location = 'riverfork'; if (hurt(s, 12, 'Burned in the bell corridor')) return; pass(s, 1); if (s.dead) return; goto(s, 'riverfork'); } },
   ],
+});
+
+// ---------- something gets out of a bell ----------
+defineEvent({ id: 'hbLoose', scene: 'hb.loose', pool: 'sect:hollowbell', weight: 1.5, cooldown: 30, cond: s => !s.world.events.includes('hollowBellFell') });
+defineScene({
+  id: 'hb.loose',
+  enter: s => say(s, 'In the night one of the small bells in the lower corridor falls. You hear it hit the stone and crack. Then you hear something in the corridor that is not walking, coming up the stairs toward the novices\' hall.'),
+  choices: () => [
+    { id: 'stand', style: 'force', text: 'Stand in the doorway with a lamp', hint: 'There are children asleep behind you.', run: s => { s.char.karma = Math.max(0, s.char.karma - 0.5); startFight(s, 'looseSoul'); } },
+    { id: 'wu', style: 'withdraw', text: 'Run for Sister Wu', run: s => {
+      if (check(s, s.char.martial / 2 + stat(s, 'sense'), 55)) { say(s, 'You find her already on the stairs, as if she had been waiting. She puts a hand on your shoulder, moves you aside, and walks down into the dark, humming. In the morning the corridor has a new small bell. You do not ask where the old one\'s person went.'); learnHere(s, 'sect.hollowbell_souls', 'observation'); }
+      else { say(s, 'It passes through you on the stairs. It is like being drowned for a moment in someone else\'s worst day. When you can stand again, it is gone, and so is a year of your memories. You only notice later, when you reach for them.'); bump(s, 'daoHeart', -3); s.char.health = Math.max(1, s.char.health - 8); }
+      back(s, 0);
+    } },
+    { id: 'hide', style: 'withdraw', text: 'Pull the blanket over your head', run: s => { say(s, 'It passes the door. In the morning, one of the younger novices does not wake up. The monks are very gentle with the others all day.'); back(s, 0); } },
+  ],
+});
+defineFoe({
+  id: 'looseSoul', name: 'the thing from the bell', kind: 'beast', power: 62, hp: 45, speed: 70, lethal: true, human: false, fleesAt: 0.2,
+  trick: 'Ring the hand bell from the shrine at it', deathCause: 'Taken by a soul that got out of a bell',
+  hits: ['It goes through you, cold as a river, and takes something with it.', 'A hand that is not a hand closes around your heart and squeezes.', 'You see its face. It was a man once. It screams in your ear without a sound.'],
+  misses: ['The lamp flares and it flinches.', 'It passes beside you, not through you.'],
+  end: (s, how) => {
+    if (how === 'won' || how === 'foeFled') {
+      say(s, 'It comes apart like smoke in wind, or goes back down the stairs. Sister Wu is suddenly beside you. She looks at you for a long time. "You are braver than is useful," she says, and there is something new in her voice. In the morning the corridor has a new small bell.');
+      remember(s, s.npcs.wu, 'stood against a loose soul', 15); learnHere(s, 'sect.hollowbell_souls', 'experience'); s.sect!.contribution += 15;
+      chronicle(s, 'Stood in a doorway against a soul that got out of a bell.');
+    } else say(s, 'You run, and it does not follow you. It goes into the novices\' hall instead. In the morning one of the youngest does not wake up. Nobody blames you. Nobody needs to.');
+    back(s, 0);
+  },
 });

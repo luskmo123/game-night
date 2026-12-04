@@ -9,6 +9,8 @@ import '../data/scenes/sect-coldpine';
 import '../data/scenes/sect-crimson';
 import '../data/scenes/sect-hollowbell';
 import '../data/scenes/sect-blacksilk';
+import '../data/scenes/walls';
+import '../data/scenes/fight';
 import '../data/scenes/endings';
 import { emptyState, emptyKnowledge, ageYears, dateText, clone, type GameState } from './state';
 import { goto, act, choicesOf } from './core';

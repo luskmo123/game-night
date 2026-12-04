@@ -5,7 +5,8 @@ import { ageYears, npcAge, type GameState, type Npc } from '../engine/state';
 import { isConfirmed, hasUnlock, displayName, knowsTerm } from '../engine/knowledge';
 import { realmText } from '../data/realms';
 import { ROOT_INFO } from '../data/roots';
-import { qiNeed } from '../engine/cultivation';
+import { qiNeed, atWall, atPeak } from '../engine/cultivation';
+import { PILLS } from '../data/pills';
 import { rootLight } from '../data/scenes/recruit';
 
 export const esc = (s: unknown) => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
@@ -39,8 +40,11 @@ export function statusPanel(s: GameState) {
   if (isConfirmed(s, 'cult.qi')) {
     const layer = c.realm === 'mortal' ? 0 : c.stage + 1;
     const label = hasUnlock(s, { kind: 'ui_label', target: 'realm' }) && layer > 0 ? realmText(c.realm, c.stage) : layer > 0 ? `the ${ORD[layer - 1]} wall broken` : 'something cold below the navel';
-    html += `<div class="label">${knowsTerm(s, 'qi') ? 'Qi' : 'The cold inside'}</div><div>${esc(label)}</div><div class="bar"><i style="width:${Math.min(100, 100 * c.qi / qiNeed(layer + 1))}%"></i></div>`;
+    const wall = atWall(s) && isConfirmed(s, 'cult.bottleneck') ? ` <span class="muted">· at a wall${c.cracks ? `, ${c.cracks === 1 ? 'one seam' : `${c.cracks} seams`}` : ''}</span>` : atPeak(s) ? ' <span class="muted">· the last layer</span>' : '';
+    html += `<div class="label">${knowsTerm(s, 'qi') ? 'Qi' : 'The cold inside'}</div><div>${esc(label)}${wall}</div><div class="bar"><i style="width:${Math.min(100, 100 * c.qi / qiNeed(layer + 1))}%"></i></div>`;
   }
+  if (c.meridians > 0 && isConfirmed(s, 'cult.meridian_damage')) row('Torn inside', c.meridians === 1 ? 'one path' : `${c.meridians} paths`);
+  if (s.combat) row('Fighting', `${s.combat.name} (${s.combat.hp / s.combat.maxHp > 0.8 ? 'unhurt' : s.combat.hp / s.combat.maxHp > 0.55 ? 'bleeding' : s.combat.hp / s.combat.maxHp > 0.3 ? 'badly hurt' : 'barely standing'})`);
   if (c.toxicity >= 1 && hasUnlock(s, { kind: 'ui_label', target: 'toxicity' })) row('Pill poison', c.toxicity >= 60 ? 'heavy' : c.toxicity >= 25 ? 'noticeable' : 'faint');
   return `${html}<div class="more">${rows.join('')}</div>`;
 }
@@ -61,8 +65,9 @@ export function belongingsPanel(s: GameState) {
   return `<div class="row"><span>Copper coins</span><b>${c.coins}</b></div>${stones}
     ${c.herbs.map(h => `<div class="row"><span>${esc(h.name)}</span><b>${h.years} yrs</b></div>`).join('')}
     ${c.items.map(i => `<div class="row"><span>${esc(i)}</span><b></b></div>`).join('')}
+    ${Object.entries(c.pills || {}).filter(([, n]) => n > 0).map(([id, n]) => `<div class="row"><span>${esc(isConfirmed(s, PILLS[id].know) ? PILLS[id].name : PILLS[id].unknown)}</span><b>${n}</b></div>`).join('')}
     ${c.manual ? `<div class="row"><span>${c.manual === 'tornPage' ? 'A torn page of drawings' : 'The pages you were given'}</span><b></b></div>` : ''}
-    ${!c.herbs.length && !c.items.length && !c.stones ? '<p class="muted">Empty hands.</p>' : ''}`;
+    ${!c.herbs.length && !c.items.length && !c.stones && !Object.values(c.pills || {}).some(n => n > 0) ? '<p class="muted">Empty hands.</p>' : ''}`;
 }
 export function chroniclePanel(s: GameState) {
   return s.chronicle.slice().reverse().map(e => `<div class="chron"><span>Age ${e.age}</span> · ${esc(e.text)}</div>`).join('') || '<p class="muted">Nothing worth writing down. Yet.</p>';

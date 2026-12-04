@@ -10,7 +10,7 @@ export interface Rumor { who: string; speaker: string; text: string; teaches?: s
 const near = (s: GameState) => s.world.testT - s.t;
 export const RUMORS: Record<'teashed' | 'riverfork', Rumor[]> = {
   teashed: [
-    { who: 'Old Lame Bo', speaker: 'bo', text: '"An immortal drank tea right here, forty years ago. Paid with a silver leaf." He still has the leaf. He shows it to anyone.', teaches: 'world.immortals' },
+    { who: 'Lame Bo', speaker: 'bo', text: '"An immortal drank tea right here, forty years ago. Paid with a silver leaf." He still has the leaf. He shows it to anyone.', teaches: 'world.immortals' },
     { who: 'a basket weaver', speaker: 'weaver', text: '"The immortals come down sometimes and take children. The ones they take, you never see again."', teaches: 'world.immortals_take' },
     { who: 'the old women by the well', speaker: 'well', text: '"Don\'t look up too long," they tell the children. "The sky looks back." Nobody remembers who said it first.', teaches: 'mystery.sky_saying' },
     { who: 'a tinker', speaker: 'tinker', text: '"My grandfather caught fish in this marsh as long as a man. Now look at them." He holds up his hand.' },
@@ -18,7 +18,7 @@ export const RUMORS: Record<'teashed' | 'riverfork', Rumor[]> = {
     { who: 'a pedlar\'s boy', speaker: 'pedlarboy', text: '"My master once sold a thousand-year ginseng to a magistrate," he boasts. "It raised his mother from the dead."', teaches: 'item.thousand_ginseng' },
     { who: 'a carter', speaker: 'carter', text: '"There\'s a man in the Qingli market, Iron Arm Gao. Breaks bricks with his arm. Teaches anyone with coin."', teaches: 'people.boxer' },
     { who: 'a boatman', speaker: 'boatman', text: '"Riverfork," he says, as if it tastes good. "A week down the river. Work for anyone who can carry a sack."', teaches: 'place.riverfork' },
-    { who: 'Old Lame Bo', speaker: 'bo2', text: '"Never show your money on the road. My cousin did. They found his shoes."', teaches: 'danger.greed' },
+    { who: 'Lame Bo', speaker: 'bo2', text: '"Never show your money on the road. My cousin did. They found his shoes."', teaches: 'danger.greed' },
     { who: 'a woman selling eggs', speaker: 'eggs', text: '"The immortals are coming to Qingli again," she says. "To test the children. I heard it from my sister\'s husband."', teaches: 'event.recruitment', when: s => near(s) <= 10 && near(s) >= -1, weight: 4 },
     { who: 'the headman\'s wife', speaker: 'headwife', text: '"Before the new moon," she says. "In the county square. Any child twelve to sixteen."', teaches: 'event.recruitment', when: s => near(s) <= 4 && near(s) >= -1, weight: 4 },
     { who: 'a carter', speaker: 'carter2', text: '"Eleven taken out of six hundred," he says. "Eleven. And a rich boy with a red stone."', when: s => s.world.testHeld && !s.flags.wentToTest },

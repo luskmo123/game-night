@@ -4,7 +4,7 @@ import { say, chronicle, type GameState } from '../../engine/state';
 import { chance, randInt } from '../../engine/rng';
 import { pass } from '../../engine/time';
 import { learnHere } from '../../engine/knowledge';
-import { home } from './village';
+import { home } from './flow';
 
 const toHome = (s: GameState) => goto(s, 'village');
 

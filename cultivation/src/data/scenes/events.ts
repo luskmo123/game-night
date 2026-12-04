@@ -5,7 +5,9 @@ import { pick, randInt, chance } from '../../engine/rng';
 import { pass, pronoun } from '../../engine/time';
 import { defineEvent } from '../../engine/events';
 import { learnHere, disproveHere, knows, knowsTerm } from '../../engine/knowledge';
-import { after } from './village';
+import { after } from './flow';
+import { startFight, defineFoe, cultivatorStats } from '../../engine/combat';
+import { layerOf } from '../../engine/cultivation';
 
 const done = (s: GameState) => after(s, undefined, 0);
 const parents = (s: GameState) => living(s, n => n.role === 'father' || n.role === 'mother');
@@ -144,7 +146,7 @@ defineScene({
       if (check(s, stat(s, 'luck') + stat(s, 'sense') / 2, 65)) { s.char.karma += 1; say(s, 'He sleeps under the cart. You take the box.'); if (s.scene.data!.real) { s.char.herbs.push({ name: 'blood-vein ginseng', years: 140, value: 160 }); say(s, 'In the morning you see it is real. You do not sleep the next night either.'); } else { say(s, 'In the morning you see the knife marks. You stole a carrot.'); disproveHere(s, 'item.thousand_ginseng', 'observation'); } }
       else { say(s, 'He was not asleep. The pot he breaks over your head is the only thing he sells that night.'); if (hurt(s, 12, 'Caught robbing a pedlar')) return; }
       done(s); } },
-    { id: 'ignore', text: 'Walk on', style: 'withdraw', run: s => { say(s, 'Old Lame Bo buys it. He boils it for his wife. Her teeth turn orange.'); done(s); } },
+    { id: 'ignore', text: 'Walk on', style: 'withdraw', run: s => { say(s, 'Lame Bo buys it. He boils it for his wife. Her teeth turn orange.'); done(s); } },
   ],
 });
 
@@ -285,10 +287,7 @@ defineScene({
   choices: () => [
     { id: 'tree', text: 'Climb the nearest pine', style: 'withdraw', run: s => { if (check(s, stat(s, 'constitution') + 10, 50)) say(s, 'You climb. The wolf circles until dusk, then leaves. You climb down in the dark with numb hands.'); else { say(s, 'The branch breaks.'); if (hurt(s, 14, 'Killed by a wolf in the hills')) return; } learnHere(s, 'danger.wolves', 'experience'); done(s); } },
     { id: 'herbs', text: 'Throw down your basket and back away', style: 'withdraw', show: s => s.char.herbs.length > 0, run: s => { s.char.herbs.pop(); say(s, 'The wolf noses the basket. You back away down the path, one step at a time, and do not run until the bend.'); learnHere(s, 'danger.wolves', 'experience'); done(s); } },
-    { id: 'fight', text: 'Draw your knife', style: 'force', hint: 'Wolves do not come alone.', run: s => {
-      if (check(s, s.char.martial + stat(s, 'constitution') / 2, 72)) { say(s, 'It comes at your throat. Your knife goes in under its jaw. You sit next to it for a long time afterwards, shaking.'); coins(s, 8); s.char.martial += 2; chronicle(s, 'Killed a wolf in the hills with a knife.'); }
-      else { say(s, 'It is faster than you. Its teeth meet in your arm.'); if (hurt(s, randInt(s, 14, 26), 'Killed by a wolf in the hills')) return; }
-      learnHere(s, 'danger.wolves', 'experience'); done(s); } },
+    { id: 'fight', text: 'Draw your knife', style: 'force', hint: 'Wolves do not come alone.', run: s => startFight(s, 'wolf') },
     { id: 'still', text: 'Stand very still and meet its eyes', style: 'observe', run: s => { if (check(s, stat(s, 'daoHeart'), 55)) say(s, 'You do not move. It does not move. After a long time it turns and walks into the trees, as if you were not worth the trouble.'); else { say(s, 'It decides you are food.'); if (hurt(s, 16, 'Killed by a wolf in the hills')) return; } learnHere(s, 'danger.wolves', 'experience'); done(s); } },
   ],
 });
@@ -401,4 +400,99 @@ defineScene({
     { id: 'river', text: 'Go down the river to Riverfork', style: 'withdraw', run: s => { s.location = 'riverfork'; learnHere(s, 'place.riverfork', 'observation'); for (const n of living(s, x => x.family)) n.place = 'riverfork'; pass(s, 1); if (s.dead) return; goto(s, 'riverfork'); } },
     { id: 'county', text: 'Walk to Qingli and beg', style: 'withdraw', show: s => s.location === 'village', run: s => { s.location = 'county'; learnHere(s, 'place.qingli', 'observation'); for (const n of living(s, x => x.family)) n.place = 'county'; pass(s, 1); if (s.dead) return; goto(s, 'village'); } },
   ],
+});
+
+// ---------- fights on the road ----------
+defineFoe({
+  id: 'wolf', name: 'the grey wolf', kind: 'beast', power: 30, hp: 30, speed: 45, lethal: true, human: false, fleesAt: 0.3,
+  trick: 'Throw your basket in its face', deathCause: 'Killed by a wolf in the hills',
+  hits: ['Its teeth meet in your arm.', 'It hits you in the chest and you go down with it on top of you.', 'It tears your calf open and backs away to watch you bleed.'],
+  misses: ['It snaps at the air beside your throat.', 'You get the knife between you and it backs off.'],
+  end: (s, how) => {
+    learnHere(s, 'danger.wolves', 'experience');
+    if (how === 'won') { say(s, 'It goes still at last. You sit next to it for a long time afterwards, shaking. The pelt sells in Qingli for eight copper.'); coins(s, 8); s.char.martial = Math.min(100, s.char.martial + 2); chronicle(s, 'Killed a wolf in the hills with a knife.'); }
+    else if (how === 'foeFled') say(s, 'It limps off into the trees. You go home the long way, holding your knife until your fingers cramp.');
+    else say(s, 'You run downhill through the bracken and do not stop until you see roofs.');
+    done(s);
+  },
+});
+
+defineScene({
+  id: 'ev.robbers',
+  enter: s => say(s, `Two men from the herb shop follow you out of town. On the empty stretch of road past the ferry, they stop following and start walking faster. One of them has a hatchet. "The money," the other says, quite politely. "And then you can keep walking."`),
+  choices: () => [
+    { id: 'pay', style: 'bargain', text: 'Give them the money', run: s => { coins(s, -Math.floor((s.scene.data?.got || 0) * 0.8)); say(s, 'They count it in front of you, take most of it, and give you back a few coins "for the road". You walk on. Your legs shake for a mile.'); learnHere(s, 'danger.greed', 'experience'); done(s); } },
+    { id: 'fight', style: 'force', text: 'Fight', hint: 'Two of them. One has a hatchet.', run: s => startFight(s, 'robbers', { data: { got: s.scene.data?.got || 0 } }) },
+    { id: 'run', style: 'withdraw', text: 'Run for the ferry', run: s => {
+      if (check(s, s.char.martial / 2 + stat(s, 'sense') + layerOf(s) * 10, 55)) { say(s, 'You are faster than men who sit in a shop all day. The ferryman pushes off with you on board and does not ask why.'); }
+      else { say(s, 'The hatchet catches you across the back as you run. When you wake up in the ditch, the money is gone.'); coins(s, -Math.floor((s.scene.data?.got || 0) * 0.8)); if (hurt(s, 10, 'Robbed on the county road')) return; }
+      learnHere(s, 'danger.greed', 'experience'); done(s);
+    } },
+  ],
+});
+defineFoe({
+  id: 'robbers', name: 'the two men from the shop', kind: 'mortal', power: 26, hp: 45, speed: 30, lethal: false, human: true, talk: 'bribe', bribe: 20, fleesAt: 0.25,
+  trick: 'Throw a handful of road dust in their eyes', deathCause: 'Robbed and killed on the county road',
+  hits: ['The hatchet handle cracks against your skull.', 'One holds you while the other hits you.', 'A boot in the ribs. Another.'],
+  misses: ['The hatchet bites the road where your foot was.', 'You duck the wild swing.'],
+  end: (s, how) => {
+    learnHere(s, 'danger.greed', 'experience');
+    if (how === 'lost') { coins(s, -s.char.coins); say(s, 'They take everything, including your sandals. You walk home barefoot with your head ringing.'); }
+    else if (how === 'killed') { say(s, 'The road is empty. The ditch is deep. You walk home with your money and the hatchet, and you throw the hatchet in the river.'); }
+    else if (how === 'robbed') { coins(s, 12); say(s, 'Their purses have more in them than yours did. You leave them in the ditch and walk on.'); }
+    else if (how === 'fled') { coins(s, -Math.floor(s.char.coins * 0.5)); say(s, 'You run. You drop half the money doing it.'); }
+    else if (how === 'talked') say(s, 'They take the coins and let you go. Robbery is cheaper than murder, for everyone.');
+    else say(s, 'They pick each other up and go back the way they came. One of them looks back at you twice.');
+    done(s);
+  },
+});
+
+// A lone cultivator on the road. Every death needs a warning (CLAUDE.md §13): he looks at you too long.
+defineEvent({ id: 'rogue', scene: 'ev.rogue', pool: 'village', weight: 1.2, cooldown: 30, cond: s => layerOf(s) >= 1 && !s.sect });
+defineEvent({ id: 'rogueHills', scene: 'ev.rogue', pool: 'hills', weight: 1.5, cooldown: 30, cond: s => layerOf(s) >= 1 });
+defineEvent({ id: 'rogueCity', scene: 'ev.rogue', pool: 'riverfork', weight: 1.2, cooldown: 30, cond: s => layerOf(s) >= 1 && !s.sect });
+defineScene({
+  id: 'ev.rogue',
+  enter: s => {
+    const layer = Math.max(1, layerOf(s) + randInt(s, -2, 3));
+    s.scene.data = { layer };
+    say(s, `A man in a patched grey robe is sitting on a milestone by the road, eating a pear. He has no sword and no bundle. As you pass, he stops chewing. His eyes go to your belly, below the navel, and stay there a moment too long. Then he smiles at you with the pear in his mouth.`);
+  },
+  choices: () => [
+    { id: 'walk', style: 'plain', text: 'Keep walking, eyes down', hint: 'Maybe he was only looking.', run: s => {
+      if (check(s, stat(s, 'luck') + (s.char.stones || 0) * -5 + 10, 55)) { say(s, 'You feel him watching you all the way to the bend in the road. At the bend you look back. The milestone is empty.'); done(s); return; }
+      say(s, 'Footsteps behind you, unhurried. "Friend," he says. "Let me see what\'s in your sleeves."');
+      startFight(s, 'rogue', { ...cultivatorStats(s.scene.data!.layer), layer: s.scene.data!.layer });
+    } },
+    { id: 'turn', style: 'withdraw', text: 'Turn around and walk back the way you came, now', hint: 'Before anything starts is the best time.', run: s => {
+      if (check(s, playerSpeedLike(s) + stat(s, 'sense') / 2, 50 + s.scene.data!.layer * 3)) { say(s, 'You turn around at once and walk, then run, and do not stop. Whatever he wanted, he does not want it enough to chase you through a village.'); learnHere(s, 'danger.rogues', 'experience'); done(s); return; }
+      say(s, 'You have taken ten steps when he is in front of you, still holding the pear.');
+      startFight(s, 'rogue', { ...cultivatorStats(s.scene.data!.layer), layer: s.scene.data!.layer });
+    } },
+    { id: 'first', style: 'ruthless', text: 'Walk past him, then strike first', hint: 'If he is what you think, he will not expect a junior to try.', run: s => {
+      say(s, 'You walk past him, and turn, and hit him in the back of the head with everything you have.');
+      const st = cultivatorStats(s.scene.data!.layer);
+      startFight(s, 'rogue', { ...st, hurt: 0.4, layer: s.scene.data!.layer });
+    } },
+  ],
+});
+const playerSpeedLike = (s: GameState) => s.char.martial * 0.3 + layerOf(s) * 6 + 20;
+defineFoe({
+  id: 'rogue', name: 'the man in the grey robe', kind: 'cultivator', power: 65, hp: 50, speed: 58, layer: 2, lethal: true, human: true, talk: 'plead', fleesAt: 0.2,
+  trick: 'Throw the dust of the road in his face', deathCause: 'Killed on the road for whatever was in a sleeve',
+  hits: ['He flicks two fingers and something cuts you from shoulder to hip.', 'His palm lands on your chest and the cold inside you goes out like a lamp.', 'He hits you once, almost lazily, and you hear your arm break.'],
+  misses: ['You throw yourself sideways and it misses.', 'He is slower than he looks. Not by much.'],
+  end: (s, how) => {
+    learnHere(s, 'danger.rogues', 'experience');
+    if (how === 'killed' || how === 'robbed') {
+      const stones = randInt(s, 1, 6); s.char.stones += stones;
+      say(s, `His sleeve holds ${stones} warm white stone${stones > 1 ? 's' : ''}, half a pear, and a letter to someone called "Fourth Brother" that he never sent.`);
+      if (chance(s, 0.35)) { s.char.pills.vein = (s.char.pills.vein || 0) + 1; say(s, 'And a pill in red wax paper. He was saving it for his own wall.'); }
+      if (how === 'killed') { say(s, 'You drag him into the reeds. Nobody will look for a man like that. Probably.'); s.flags.rogueKilled = (s.flags.rogueKilled || 0) + 1; }
+    } else if (how === 'spared') say(s, 'You leave him on the road. He watches you go with no expression at all. You will think about that face for years.');
+    else if (how === 'foeFled') say(s, 'He goes off through the fields, holding his side, faster than a horse. He will remember you.');
+    else if (how === 'talked') say(s, 'He takes everything and pats your head. "Good," he says. "You\'ll live longer than most." He is right.');
+    else say(s, 'You run until the road is empty behind you. You do not use that road again.');
+    done(s);
+  },
 });

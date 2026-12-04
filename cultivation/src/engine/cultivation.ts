@@ -1,16 +1,28 @@
-// The first steps of cultivation (CLAUDE.md §6.2): breathing the cold in, layer by layer.
-// Monthly gain = base × root × manual × place density × (poison, injury). Walls (bottlenecks) at
-// layers 3, 6, 9 and 12 cannot be broken by sitting alone. Everything above is data for later phases.
-import { say, chronicle, type GameState } from './state';
-import { chance } from './rng';
+// Cultivation (CLAUDE.md §6.2, §6.3): breathing the cold in, layer by layer, and the walls.
+// Monthly gain = base × root × manual × place density × (poison, injury, torn meridians).
+// Walls stand at layers 3, 6, 9 and 12. Sitting fills you to the wall and no further. A wall breaks only
+// when you push against it, and pushing only works if something has cracked it first: a fight you barely
+// survived, a death you watched, a thing you finally understood (each is a "crack", char.cracks).
+// A failed push costs qi, blood, the meridians themselves, a layer, your mind, or your life.
+import { say, chronicle, ageYears, type GameState } from './state';
+import { chance, rand, weighted, randInt } from './rng';
 import { pass } from './time';
+import { die, bump } from './core';
 import { ROOT_INFO } from '../data/roots';
 import { MANUALS } from '../data/manuals';
 import { learnHere, isConfirmed, knowsTerm, knows } from './knowledge';
 
 export const WALLS = [3, 6, 9, 12];
-export const qiNeed = (layer: number) => Math.round(60 * Math.pow(layer, 1.4));   // qi to fill layer `layer`
-export const DENSITY: Record<string, number> = { village: 0.15, county: 0.12, riverfork: 0.1, coldpine: 1.0, crimson: 0.9, hollowbell: 0.8, blacksilk: 0.5, road: 0.2 };
+export const PEAK = 15;                                                          // the last layer of the first step
+export const qiNeed = (layer: number) => Math.round(60 * Math.pow(layer, 1.2));   // qi to fill layer `layer`
+export const DENSITY: Record<string, number> = { village: 0.25, county: 0.2, riverfork: 0.15, coldpine: 1.0, crimson: 0.9, hollowbell: 0.8, blacksilk: 0.5, road: 0.25 };
+const ORD = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth', 'eleventh', 'twelfth', 'thirteenth', 'fourteenth', 'fifteenth'];
+
+export const layerOf = (s: GameState) => (s.char.realm === 'mortal' ? 0 : s.char.stage + 1);
+/** Standing at a wall: full, and the next layer will not come by sitting. */
+export const atWall = (s: GameState) => { const l = layerOf(s); return WALLS.includes(l) && s.char.qi >= qiNeed(l + 1); };
+export const atPeak = (s: GameState) => layerOf(s) >= PEAK;
+const layerName = (s: GameState, layer: number) => (knowsTerm(s, 'Qi Refining') ? `Qi Refining, layer ${layer}` : `the ${ORD[layer - 1] || `${layer}th`} layer`);
 
 export function monthlyGain(s: GameState) {
   const c = s.char, m = c.manual ? MANUALS[c.manual] : null;
@@ -19,7 +31,8 @@ export function monthlyGain(s: GameState) {
   const fit = m.element && c.roots.purity[m.element] ? 1.25 : 1;
   const poison = 1 - Math.min(0.6, c.toxicity / 160);
   const hurt = c.injuredMonths > 0 ? 0.5 : 1;
-  return 10 * root * m.grade * fit * (DENSITY[s.location] ?? 0.2) * poison * hurt * (0.7 + c.stats.comprehension / 160);
+  const torn = Math.max(0.25, 1 - 0.15 * (c.meridians || 0));
+  return 52 * root * m.grade * fit * (DENSITY[s.location] ?? 0.25) * poison * hurt * torn * (0.7 + c.stats.comprehension / 160);
 }
 
 /** Sit and breathe for `months`. Must be called from a player action (it may teach things). */
@@ -27,43 +40,169 @@ export function cultivate(s: GameState, months: number) {
   const c = s.char;
   const gain = monthlyGain(s);
   if (!gain) { pass(s, months); say(s, 'You sit with your legs crossed and breathe the way the page says. Nothing gathers. Nothing comes.'); return; }
-  const before = c.qi;
+  const before = c.qi, wasWall = atWall(s);
   pass(s, months);
   if (s.dead) return;
-  c.qi += gain * months;
   const first = !isConfirmed(s, 'cult.qi');
   if (first) {
     say(s, 'On the third night something answers. A thread of cold slides in with your breath and settles below your navel, and stays.');
     learnHere(s, 'cult.qi', 'experience');
   }
-  const layer = c.realm === 'mortal' ? 0 : c.stage + 1;
-  const need = qiNeed(layer + 1);
-  if (c.qi < need) {
-    if (!first) say(s, c.qi - before < need / 20 ? 'Months go by. The cold below your navel grows by a hair, if it grows at all.' : 'The cold below your navel is thicker than it was. Not much. Enough to keep going.');
-    return;
+  let layer = layerOf(s);
+  if (layer >= PEAK) { c.qi = qiNeed(PEAK); say(s, 'Fifteen layers. Above the last one there is no wall. There is a door, and you have nothing to open it with.'); learnHere(s, 'cult.qr_peak', 'experience'); return; }
+  c.qi += gain * months;
+  if (wasWall) { c.qi = qiNeed(layer + 1); say(s, pick3(s, ['You sit. The cold has nowhere to go. It presses against the wall and goes back the way it came.', 'Months of breathing, and none of it stays. You are a full jar. Pouring more in only wets the table.', 'You sit until your knees go numb. The wall does not care how long you sit.'])); return; }
+  let broke = 0;
+  // fill layers until a wall stops you (a season can be enough for more than one low layer)
+  while (c.qi >= qiNeed(layer + 1) && layer < PEAK) {
+    if (WALLS.includes(layer)) {
+      c.qi = qiNeed(layer + 1);
+      say(s, 'You are full. The cold presses against something inside you that does not give. You push for a month. It does not give.');
+      if (!isConfirmed(s, 'cult.bottleneck')) learnHere(s, 'cult.bottleneck', 'experience');
+      break;
+    }
+    c.qi -= qiNeed(layer + 1);
+    riseOne(s, layer);
+    layer += 1; broke += 1;
   }
-  // a layer breaks
-  if (layer > 0 && WALLS.includes(layer) && !s.flags[`insight:${layer}`]) {
-    c.qi = need;
-    say(s, 'You are full. The cold presses against something inside you that does not give. You push for a month. It does not give.', 'narr');
-    learnHere(s, 'cult.bottleneck', 'experience');
-    return;
-  }
-  c.qi -= need;
+  if (!broke && !first && !atWall(s)) say(s, c.qi - before < qiNeed(layer + 1) / 20 ? 'Months go by. The cold below your navel grows by a hair, if it grows at all.' : 'The cold below your navel is thicker than it was. Not much. Enough to keep going.');
+}
+
+/** One layer gained (by sitting, or by breaking a wall). `from` is the layer you were at. */
+function riseOne(s: GameState, from: number, wall = false) {
+  const c = s.char;
   if (c.realm === 'mortal') { c.realm = 'qi'; c.stage = 0; } else c.stage += 1;
+  const now = from + 1;
   c.maxHealth += 4; c.health = Math.min(c.maxHealth, c.health + 4);
-  c.lifespan = Math.max(c.lifespan, layer + 1 >= 3 ? 75 + layer * 2 : c.lifespan);
-  const label = knowsTerm(s, 'Qi Refining') ? `Qi Refining, layer ${layer + 1}` : `a ${['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth', 'eleventh', 'twelfth', 'thirteenth', 'fourteenth', 'fifteenth'][layer]} layer`;
-  say(s, layer === 0 ? 'Something gives way inside you, like a dam in spring. The cold floods out through paths you did not know you had. When you open your eyes, you can hear a beetle walking on the far wall.'
-    : `Another wall gives way. ${label}. Your body feels lighter and your ears sharper. Nobody notices. Nobody is meant to.`, 'warm');
-  chronicle(s, `Broke through to ${knowsTerm(s, 'Qi Refining') ? `Qi Refining, layer ${layer + 1}` : `the ${['first', 'second', 'third'][layer] || `${layer + 1}th`} layer`} at age ${Math.floor(c.ageMonths / 12)}.`);
+  c.lifespan = Math.max(c.lifespan, Math.round(65 + now * 3.6));                 // hidden: the first step adds decades, slowly
+  if (!wall) say(s, from === 0 ? 'Something gives way inside you, like a dam in spring. The cold floods out through paths you did not know you had. When you open your eyes, you can hear a beetle walking on the far wall.'
+    : `Another layer fills. ${knowsTerm(s, 'Qi Refining') ? `Qi Refining, layer ${now}.` : ''} Your body feels lighter and your ears sharper. Nobody notices. Nobody is meant to.`, 'warm');
+  chronicle(s, `Reached ${layerName(s, now)} at age ${ageYears(s)}.`);
   if (knows(s, 'cult.qi_refining')) learnHere(s, 'cult.qi_refining', 'experience');
 }
 
+/** Close the door for a year. Returns names of the people who died meanwhile. */
+export function seclude(s: GameState, months: number) {
+  const alive = Object.values(s.npcs).filter(n => n.alive && (n.met || n.family)).map(n => n.id);
+  cultivate(s, months);
+  if (s.dead) return;
+  for (const id of alive) { const n = s.npcs[id]; if (!n.alive) say(s, `When you open the door, ${n.name} is dead. ${n.deathCause}. Nobody thought to knock.`, 'death'); }
+}
+
+// ---------- cracks: what breaks a wall ----------
+/** Something shook you. If you stand at a wall, it cracks a little. Call from a player action. */
+export function crack(s: GameState, line: string, n = 1) {
+  if (!atWall(s) || s.char.cracks >= 4) return false;
+  s.char.cracks = Math.min(4, s.char.cracks + n);
+  say(s, line, 'warm');
+  learnHere(s, 'cult.wall_insight', 'experience');
+  return true;
+}
+
+// ---------- the push ----------
+/** Chance a push against the current wall succeeds (0..1). Never shown as a number. */
+export function breakChance(s: GameState, pill = false, demon = 0) {
+  const c = s.char, depth = Math.max(0, WALLS.indexOf(layerOf(s)));
+  let p = [0.06, 0.28, 0.5, 0.68, 0.8][Math.min(4, c.cracks)];
+  p -= depth * 0.06;
+  p += (ROOT_INFO[c.roots.kind].speed - 0.4) * 0.12;
+  p += (c.stats.daoHeart - 50) / 300;
+  p -= c.toxicity / 220;
+  p -= c.meridians * 0.05;
+  if (c.injuredMonths > 0) p -= 0.15;
+  if (ageYears(s) >= c.lifespan * 0.9) p -= 0.1;
+  if ((DENSITY[s.location] ?? 0.25) >= 0.8) p += 0.04;
+  if (pill) p += 0.18;
+  p += demon;
+  return Math.max(0.02, Math.min(0.95, p));
+}
+/** How the push feels (CLAUDE.md §6.3: only roughly, unless spiritual sense is high). */
+export function feel(s: GameState, p: number) {
+  const text = p < 0.15 ? 'The wall feels like the side of a mountain. You can find no seam in it anywhere.'
+    : p < 0.35 ? 'You feel unsure. Somewhere in the wall there might be a seam. You cannot find it.'
+      : p < 0.6 ? 'You sense a sliver of hope. There is a seam, thin as a hair.'
+        : p < 0.8 ? 'The wall feels thin. Something has worn it from the other side.'
+          : 'You can almost hear it cracking already.';
+  if (s.char.stats.sense < 70) return text;
+  const odds = p < 0.1 ? 'one chance in ten, or worse' : p < 0.25 ? 'one chance in four' : p < 0.45 ? 'one chance in three' : p < 0.65 ? 'about even' : p < 0.85 ? 'better than even' : 'close to certain';
+  return `${text} Your senses are sharp enough to weigh it: ${odds}.`;
+}
+
+export type PushResult = 'broke' | 'qi' | 'injury' | 'meridian' | 'regress' | 'deviation' | 'death';
+/** Push against the wall. One month. Must be called from a player action. */
+export function push(s: GameState, opts: { pill?: boolean; demon?: number } = {}): PushResult {
+  const c = s.char, layer = layerOf(s), depth = Math.max(0, WALLS.indexOf(layer));
+  if (opts.pill) { c.pills.vein = Math.max(0, (c.pills.vein || 0) - 1); c.toxicity = Math.min(100, c.toxicity + 8); learnHere(s, 'item.vein_pill', 'experience'); }
+  const p = breakChance(s, !!opts.pill, opts.demon || 0);
+  pass(s, 1);
+  if (s.dead) return 'death';
+  learnHere(s, 'cult.bottleneck', 'experience');
+  if (rand(s) < p) {
+    c.qi = 0; c.cracks = 0;
+    say(s, pick3(s, [
+      'You push. The wall pushes back. You push again, and something on the far side gives, all at once, like river ice in spring. The cold pours through. For a long time you can only sit and shake.',
+      'There is no sound. There is only a moment when the wall is there and a moment when it is not. Your whole body is wet with sweat that smells of iron.',
+      'It breaks the way a bone breaks: you feel it before you hear it. Then the cold rushes into places that were never open, and you are bigger inside than you were.',
+    ]), 'warm');
+    riseOne(s, layer, true);
+    say(s, `${layerName(s, layer + 1)}.`, 'sys');
+    chronicle(s, `Broke the wall at ${layerName(s, layer)}.`);
+    return 'broke';
+  }
+  // failure: what it costs depends on how deep the wall is, how poisoned and torn you are, and how little cracked it was
+  const bad = depth + (c.cracks === 0 ? 1.5 : 0) + c.toxicity / 40 + c.meridians * 0.5;
+  const kind = weighted<PushResult>(s, [
+    { w: 6, v: 'qi' }, { w: 3 + bad, v: 'injury' }, { w: 1 + bad, v: 'meridian' }, { w: 0.6 + bad * 0.6, v: 'regress' },
+    { w: 0.6 + bad * 0.5, v: 'deviation' }, { w: 0.15 + bad * 0.35 + (ageYears(s) >= c.lifespan * 0.9 ? 1 : 0), v: 'death' },
+  ]);
+  c.cracks = Math.max(0, c.cracks - 1);
+  learnHere(s, 'cult.breakthrough_failure', 'experience');
+  chronicle(s, `Failed to break the wall at ${layerName(s, layer)}.`);
+  switch (kind) {
+    case 'qi':
+      c.qi = Math.floor(c.qi * (0.4 + rand(s) * 0.2));
+      say(s, 'The wall does not move. The cold you pushed with has to go somewhere. It goes out through your skin, all at once, like water from a split bucket. Years of sitting, gone in a breath.');
+      break;
+    case 'injury':
+      c.qi = Math.floor(c.qi * 0.7);
+      say(s, 'The cold turns back on you. It goes through your insides like a fist through paper. You cough blood onto your knees and keep coughing.');
+      c.health = Math.max(1, c.health - randInt(s, 10, 20)); c.injuredMonths = Math.max(c.injuredMonths, randInt(s, 4, 8));
+      break;
+    case 'meridian':
+      c.qi = Math.floor(c.qi * 0.5); c.meridians += 1; bump(s, 'constitution', -3);
+      say(s, 'Something inside you tears. Not flesh. One of the paths the cold walks along. You feel it go like a rope snapping in the dark, and you know at once that it will not grow back.', 'death');
+      learnHere(s, 'cult.meridian_damage', 'experience');
+      c.health = Math.max(1, c.health - 8); c.injuredMonths = Math.max(c.injuredMonths, 6);
+      break;
+    case 'regress':
+      if (c.stage > 0) c.stage -= 1; else c.realm = 'mortal';
+      c.qi = 0; c.maxHealth = Math.max(30, c.maxHealth - 4); c.health = Math.min(c.health, c.maxHealth);
+      say(s, `The wall does not break. You do. The cold pours back down, through the layer below, and keeps falling. When it stops, you are at ${layerOf(s) ? layerName(s, layerOf(s)) : 'nothing'}. Years, undone.`, 'death');
+      break;
+    case 'deviation': {
+      const months = randInt(s, 3, 7);
+      say(s, `The cold goes the wrong way. After that you remember very little. They tell you later that you sat for ${months} months, laughing at nothing, and bit the hand of anyone who brought you rice.`, 'death');
+      pass(s, months); if (s.dead) return 'death';
+      c.qi = Math.floor(c.qi * 0.5); bump(s, 'daoHeart', -5); c.health = Math.max(1, c.health - 10);
+      chronicle(s, `Lost ${months} months to madness after a failed push.`);
+      break;
+    }
+    case 'death':
+      die(s, 'Broke against a wall inside', 'The cold goes the wrong way and does not stop. It goes into your heart and stays there. You are found sitting up, very straight, frost in your eyebrows, in the middle of summer.');
+      break;
+  }
+  return kind;
+}
+
+const pick3 = (s: GameState, l: string[]) => l[Math.floor(rand(s) * l.length)];
+
 /** Swallow a pill: cold now, poison later. */
 export function takePill(s: GameState, qi: number, poison: number) {
-  s.char.qi += qi; s.char.toxicity = Math.min(100, s.char.toxicity + poison);
-  if (s.char.toxicity > 50 && chance(s, 0.5)) {
+  const c = s.char;
+  c.toxicity = Math.min(100, c.toxicity + poison);
+  const l = layerOf(s);
+  if (!atWall(s) && l < PEAK) c.qi += qi;                                        // at a wall, the pill's cold has nowhere to go
+  if (c.toxicity > 50 && chance(s, 0.5)) {
     say(s, 'The pill goes down like a hot coal and then like lead. Something heavy settles under your ribs and does not leave.');
     learnHere(s, 'cult.pill_poison', 'experience');
   }

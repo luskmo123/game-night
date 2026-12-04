@@ -77,3 +77,29 @@ Newest at the bottom of each phase.
 **Cultivation (first slice)**
 - Monthly gain = 10 × root speed × manual grade × element fit × place density × poison × injury × comprehension. Walls at layers 3, 6, 9 and 12 can't be broken by sitting alone (insight events come later), so for now every life stops at layer 3. Pills add qi and poison; poison fades by 0.5 a month.
 - The realm name "Qi Refining" appears only after the character has heard it *and* broken a layer.
+
+## Update 3: walls, breakthroughs and fights
+
+**Walls**
+- Sitting fills you to the walls at layers 3, 6, 9 and 12 and stops there. Breaking one takes a push (`engine/cultivation.ts: push`), and a push depends on "seams" (`char.cracks`, 0–4). Seams come from insight events (pool `insight`, rolled in `after()` only while at a wall, 22%), from surviving a real fight (enemy ≥ 0.9× your strength, or ending below 35% health), and from Hollow Bell's deep bell (2 seams, costs a memory).
+- Push chance by seams: 6 / 28 / 50 / 68 / 80%. Then −6% per wall depth, ± root, Dao Heart, poison, torn meridians, injury, old age, density, +18% with a Vein-Opening Pill, ± heart demon. Clamped to 2–95%. Shown only as a feeling; rough odds when sense ≥ 70.
+- Failure is weighted by depth, by having no seams, by poison and by torn meridians: lose qi, injury, a torn meridian (permanent −15% gain, −3 constitution), regress a layer, qi deviation (3–7 lost months), or death. Each failure also removes one seam.
+- Heart demons appear at layer 6+ when the life has a regret (family died while away, a betrayal in the chronicle, karma ≥ 2, family left behind with low opinion). Each is met once per wall.
+- Layer 15 is the end of Qi Refining for now (no Foundation yet).
+- Pace: the qi curve was flattened to 60 × layer^1.2, and the base gain raised from 10 to 52, so a four-element root at a sect reaches layer 13 around 57 in an idealised simulation (CLAUDE.md §13 target: 45–60). The village is 0.25 density.
+- At a wall, pill qi is wasted (there is nowhere for it to go); the poison still lands.
+
+**Fights**
+- `engine/combat.ts`, fight state in `s.combat` (JSON). Enemies are defined with `defineFoe` next to their events; `end(s, how)` routes the life onward.
+- Strength scale: mortal 8 + 0.45 × martial (± constitution); Qi Refining 45 + 10 per layer. Damage = (4 + 0.15 × power) × (gap^1.3, clamped 0.08–8) × 0.75–1.25. Fleeing = 0.55 × (speed ratio)^1.2, +0.2 in round 1.
+- Lethal enemies (beasts, killers) kill on a loss; others beat and rob you (health 1, months injured).
+- Burning qi costs 2–5 years of lifespan for 1.7× strength.
+- Fights are added to existing events (wolf, robbers after selling herbs, Guo Bing, the Misty Ravine) plus new ones (the road rogue, the practice ledge, the debt pit, a loose soul, the Black Silk bodyguard).
+
+**Naming:** English names that read oddly were changed: "Old Lame Bo" → "Lame Bo", "Furnace Mistress Yan" → "Furnace Master Yan". New names stay plain English where it reads naturally (Vein-Opening Pill, Misty Ravine).
+
+**Code layout:** `after()`, `home()` and `HUB` moved to `data/scenes/flow.ts` so scene files don't import each other in a circle. `village.ts` re-exports them.
+
+**Test fix:** the "no unknown words inside sects" test built its regex from a template string with `\b`, which is a backspace character there, so it never matched. Fixed; it passes.
+
+Schema 3: `char.cracks`, `char.meridians`, `char.pills`, `combat`.

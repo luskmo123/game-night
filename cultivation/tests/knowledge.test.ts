@@ -1,7 +1,7 @@
 // The 10 required tests (docs/KNOWLEDGE_AND_DISCOVERY.md §12.7), plus a few engine-rule checks.
 import { describe, it, expect } from 'vitest';
 import { newGame, act, choicesOf, SCENES, reincarnate } from '../src/engine/game';
-import { emptyState, clone, type KnowledgeSource } from '../src/engine/state';
+import { emptyState, clone, SCHEMA, type KnowledgeSource } from '../src/engine/state';
 import { learn, disprove, computeStatus, knowsTerm, statusOf, isConfirmed, learnIn, withAction } from '../src/engine/knowledge';
 import { pass } from '../src/engine/time';
 import { rand } from '../src/engine/rng';
@@ -125,7 +125,7 @@ describe('knowledge store', () => {
     for (const n of Object.values(old.npcs) as any[]) { delete n.knows; delete n.met; delete n.place; }
     old.scene = { id: 'chapter.end' };
     const s = migrate(old);
-    expect(s.schema).toBe(2);
+    expect(s.schema).toBe(SCHEMA);
     expect(s.knowledge).toEqual({ records: {}, knownTerms: [], mysteries: [], log: [] });
     expect(s.scene.id).not.toBe('chapter.end');
     expect(() => choicesOf(s)).not.toThrow();
@@ -150,7 +150,7 @@ describe('engine rules', () => {
 
 describe('every sect can be lived in', () => {
   const terms = [...new Set(KNOWLEDGE.filter(d => d.tier >= 1).flatMap(d => d.revealsTerms || []))];
-  const pattern = (t: string) => new RegExp(`\b${t}\b`, /^[a-z]/.test(t) && t !== 'qi' ? 'i' : '');
+  const pattern = (t: string) => new RegExp(`\\b${t.replace(/[-]/g, '\\-')}\\b`, /^[a-z]/.test(t) && t !== 'qi' ? 'i' : '');
   const strip = (x: string) => x.replace(/"[^"]*"/g, '');
   for (const [sect, arrive, rank] of [['coldpine', 'cp.arrive', 'servant'], ['coldpine', 'cp.arrive', 'medicine servant'], ['coldpine', 'cp.arrive', 'outer disciple'], ['crimson', 'cf.arrive', 'bought apprentice'], ['hollowbell', 'hb.arrive', 'novice'], ['blacksilk', 'bs.arrive', 'apprentice']] as const) {
     it(`${sect} (${rank}): years of life with no crash, no dead end, no unknown words`, () => {

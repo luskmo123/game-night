@@ -1,15 +1,16 @@
 // THE COLD PINE SECT — righteous in name. Seven grey peaks, black pines, nine hundred steps.
 // Tone: cold order and polite cruelty. Juniors pay seniors. Weak-rooted servants are "firewood":
 // they swallow the alchemy hall's new pills so the elders can see what kills.
-import { defineScene, goto, check, bump, hurt, coins, remember, npcDies, stat, living } from '../../engine/core';
+import { defineScene, goto, check, bump, hurt, coins, remember, npcDies, stat, living, die } from '../../engine/core';
 import { say, chronicle, ageYears, type GameState } from '../../engine/state';
 import { pick, chance, randInt } from '../../engine/rng';
 import { pass } from '../../engine/time';
 import { defineEvent } from '../../engine/events';
-import { takePill } from '../../engine/cultivation';
+import { takePill, layerOf } from '../../engine/cultivation';
+import { startFight, defineFoe, cultivatorStats } from '../../engine/combat';
 import { learnHere, knows, knowsTerm, isConfirmed } from '../../engine/knowledge';
 import { joinSect, person, cultivateAction, giveManual, desertAction } from './sect-common';
-import { after } from './village';
+import { after } from './flow';
 
 const back = (s: GameState, p = 0.3) => after(s, 'sect:coldpine', p);
 const servant = (s: GameState) => /servant/.test(s.sect?.rank || '');
@@ -51,7 +52,7 @@ defineScene({
         if (chance(s, 0.15)) bump(s, 'constitution', 1);
         pass(s, 1); back(s);
       } },
-    cultivateAction('coldpine', ['You sit on the cold stone of the meditation ledge with the others, breathing like a pine in winter.', 'You cultivate in the long hut at night, while forty people snore and one cries.']),
+    ...cultivateAction('coldpine', ['You sit on the cold stone of the meditation ledge with the others, breathing like a pine in winter.', 'You cultivate in the long hut at night, while forty people snore and one cries.']),
     { id: 'pill', text: 'Queue at Steward Fan\'s window for the month\'s pill', show: s => !!s.char.manual,
       run: s => {
         const fan = s.npcs.fan;
@@ -104,9 +105,16 @@ defineScene({
         pass(s, 1); if (s.dead) return;
         const r = randInt(s, 0, 2);
         if (r === 0) { say(s, 'You come back with a basket of glow-moss and a scratch you don\'t remember getting.'); s.sect!.contribution += 12; }
-        else if (r === 1) { say(s, 'Something with too many legs takes the disciple at the back of the rope. You do not see it. You only feel the rope go slack, then go away.'); s.sect!.contribution += 8; if (hurt(s, 8, 'Killed in the Misty Ravine')) return; }
+        else if (r === 1) { say(s, 'Something with too many legs takes the disciple at the back of the rope. You only feel the rope go slack, then go away. Then the mist in front of you moves, and it is coming back for the rest of the rope.'); startFight(s, 'centipede'); return; }
         else { say(s, 'The disciple ahead of you finds a hundred-year herb and does not tell you. You see him put it in his sleeve. He sees you see.'); remember(s, s.npcs.lu, 'heard about the ravine', 0); s.flags.ravineWitness = s.t; s.sect!.contribution += 6; }
         back(s, 0.2);
+      } },
+    { id: 'veinpill', style: 'bargain', text: s => `Trade ${servant(s) ? 80 : 60} merit at the merit hall for a pill "for the wall"`, show: s => isConfirmed(s, 'cult.bottleneck'),
+      req: s => (s.sect?.contribution || 0) < (servant(s) ? 80 : 60) ? `Requires: ${servant(s) ? 80 : 60} merit` : null, hint: 'The steward says it like a joke. It is not a joke to anyone in the queue.',
+      run: s => {
+        s.sect!.contribution -= servant(s) ? 80 : 60; s.char.pills.vein = (s.char.pills.vein || 0) + 1;
+        say(s, `${s.npcs.fan?.name || 'The steward'} counts your merit twice and hands over one pill in red wax paper. "Vein-Opening," he says. "For the wall. It won't break it for you. Nothing will."`);
+        learnHere(s, 'item.vein_pill', 'trade', { npcId: 'fan' }); pass(s, 1); back(s, 0.2);
       } },
     { id: 'home', text: 'Ask leave to visit home (20 contribution)', style: 'mercy', show: s => ageYears(s) >= 15,
       req: s => (s.sect?.contribution || 0) < 20 ? 'Requires: 20 contribution' : null,
@@ -171,7 +179,7 @@ defineScene({
 });
 
 // ---------- events on the seven peaks ----------
-defineEvent({ id: 'cpExtort', scene: 'cp.extort', pool: 'sect:coldpine', weight: 3, cooldown: 8 });
+defineEvent({ id: 'cpExtort', scene: 'cp.extort', pool: 'sect:coldpine', weight: 3, cooldown: 8, cond: s => !s.flags.guoBeaten || !s.npcs.guo?.alive });
 defineScene({
   id: 'cp.extort',
   enter: s => { const g = person(s, 'guo', 'Guo Bing', 'male', 22, 'senior', 'cruel', 100, 'coldpine'); say(s, `${g.name}, an outer disciple with a burn scar across his chin, is waiting in the corridor. He holds out his hand without looking at you. "Your share of the month. Juniors pay for the air on this peak."`); },
@@ -186,6 +194,7 @@ defineScene({
       else { say(s, `"Lu Heng?" ${s.npcs.guo.name} laughs. "The man who's been dying at layer nine since before you were born?" He takes double.`); s.sect!.contribution = Math.floor(s.sect!.contribution / 3); }
       back(s, 0);
     } },
+    { id: 'fight', text: 'Hit him', style: 'force', hint: 'Fighting on the peak is forbidden. Killing on the peak is death.', run: s => { say(s, `${s.npcs.guo.name} looks almost pleased. "Good," he says. "I was bored."`); startFight(s, 'guo', { npcId: 'guo', ...cultivatorStats(Math.max(4, layerOf(s) + 2)) }); } },
     { id: 'report', text: 'Report him to the discipline hall', style: 'plain', run: s => { say(s, 'The discipline hall listens politely and writes nothing down. That night your mat is soaked in urine. Everyone knows who reported whom.'); remember(s, s.npcs.guo, 'reported me', -40, 4); back(s, 0); } },
   ],
 });
@@ -270,4 +279,66 @@ defineScene({
     { id: 'name', text: 'Say Lu Heng\'s name', style: 'ruthless', run: s => { say(s, 'He lets go. Lu Heng is sent to a mine in the north. Steward Fan pats your cheek. "Good," he says. "Honest."'); remember(s, s.npcs.lu, 'gave my name', -90, 6); s.npcs.lu.place = 'gone'; chronicle(s, 'Gave up Lu Heng\'s name under the steward\'s hand.'); back(s, 0); } },
     { id: 'silent', text: 'Say nothing', style: 'mercy', run: s => { say(s, 'He breaks the fourth finger. Then he lets you go. "Loyal," he says. "Loyal servants are rare. Rare things get used up." Lu Heng never knows what you did.'); if (hurt(s, 8, 'Beaten by Steward Fan')) return; remember(s, s.npcs.fan, 'kept silent', 5); bump(s, 'daoHeart', 4); back(s, 0); } },
   ],
+});
+
+// ---------- fights on the seven peaks ----------
+defineFoe({
+  id: 'centipede', name: 'the thing in the mist', kind: 'beast', power: 70, hp: 70, speed: 50, lethal: true, human: false, fleesAt: 0.25,
+  trick: 'Swing the lantern into its eyes', deathCause: 'Eaten in the Misty Ravine',
+  hits: ['Legs, dozens of them, close around you and squeeze.', 'Its jaws open your shoulder to the bone.', 'It goes over you like a river of knives.'],
+  misses: ['It strikes where you were a moment ago.', 'Its jaws close on the rope instead of you.'],
+  end: (s, how) => {
+    if (how === 'won' || how === 'foeFled') {
+      say(s, how === 'won' ? 'It stops moving one section at a time. The other disciple stares at you. On the way back he carries your basket without being asked.' : 'It pours itself back into the mist. You find what is left of the disciple at the back of the rope, and bring back his token for the hall.');
+      s.sect!.contribution += how === 'won' ? 25 : 14;
+      chronicle(s, how === 'won' ? 'Killed a ravine centipede in the Misty Ravine.' : 'Drove off a ravine centipede in the Misty Ravine.');
+    } else { say(s, 'You run with the mist in your mouth and the sound of legs behind you, and then not behind you. You come back alone. The hall gives you four merit for the herbs. Nobody asks about the others.'); s.sect!.contribution += 4; }
+    back(s, 0);
+  },
+});
+defineFoe({
+  id: 'guo', name: 'Guo Bing', kind: 'cultivator', power: 85, hp: 60, speed: 64, layer: 4, lethal: false, human: true, talk: 'plead',
+  trick: 'Kick grit from the stair into his face', deathCause: 'Beaten to death on the stairs',
+  hits: ['His palm hits your chest and the stairs come up to meet you.', 'He hits you without seeming to move.', 'He kicks your knee sideways. Something in it says no.'],
+  misses: ['You get your arm up in time. Barely.', 'He feints. You do not fall for it, for once.'],
+  end: (s, how) => {
+    const g = s.npcs.guo;
+    if (how === 'killed') {
+      say(s, 'Nobody saw. You tell yourself nobody saw.');
+      if (chance(s, 0.55)) { say(s, 'Three days later the discipline hall comes for you. Someone always sees.', 'death'); die(s, 'Executed by the discipline hall for killing a fellow disciple', 'They do it in the courtyard of the first peak, in front of the servants, so everyone can learn. It is quick. That is the only mercy in it.'); return; }
+      s.flags.guoBeaten = true; say(s, 'His body is found at the bottom of a ravine. The hall writes "fell". You do not sleep well for a year.');
+    } else if (how === 'spared' || how === 'robbed') {
+      s.flags.guoBeaten = true; remember(s, g, how === 'robbed' ? 'beat me and robbed me' : 'beat me', -50, 6); if (g) g.fear += 40;
+      if (how === 'robbed') coins(s, randInt(s, 5, 20));
+      say(s, `${g?.name || 'He'} does not ask for your share again. He does not forget, either. You see him watching you on the stairs, doing sums.`);
+    } else if (how === 'lost' || how === 'talked') {
+      s.sect!.contribution = 0; remember(s, g, 'put me in my place', 5);
+      say(s, 'He takes everything. Then he takes his time. Juniors watch from the doorways and learn.'); learnHere(s, 'danger.seniors', 'experience');
+    } else if (how === 'fled') say(s, 'You run down the stairs. Behind you, he laughs. Next month he will want double.');
+    else say(s, 'He walks away.');
+    back(s, 0);
+  },
+});
+
+defineEvent({ id: 'cpSpar', scene: 'cp.spar', pool: 'sect:coldpine', weight: 2, cooldown: 12, cond: s => layerOf(s) >= 1 });
+defineScene({
+  id: 'cp.spar',
+  enter: s => say(s, 'On the practice ledge the seniors are "teaching" juniors: one blow each, then another, until one side stops getting up. A senior with a shaved head points at you. "You. Come and learn something."'),
+  choices: () => [
+    { id: 'fight', style: 'force', text: 'Step onto the ledge', hint: 'Win and the hall notices you. Lose and everyone does.', run: s => startFight(s, 'sparSenior', cultivatorStats(layerOf(s) + randInt(s, 0, 2))) },
+    { id: 'bow', style: 'withdraw', text: 'Bow and say you are not worthy', run: s => { say(s, '"No," he agrees, "you aren\'t," and picks someone else. The someone else is carried off the ledge an hour later.'); back(s, 0); } },
+  ],
+});
+defineFoe({
+  id: 'sparSenior', name: 'the shaved senior', kind: 'cultivator', power: 70, hp: 55, speed: 56, layer: 3, lethal: false, human: false,
+  trick: 'Feint low, then go high', deathCause: 'Killed on the practice ledge',
+  hits: ['His knuckles find your ribs.', 'He throws you onto the stone without effort.', 'A palm to the ear. The world rings.'],
+  misses: ['You slip it.', 'He overreaches. You see it.'],
+  end: (s, how) => {
+    if (how === 'won') { say(s, 'He goes down and stays down a moment too long. When he gets up, he bows to you, very slightly. Someone in the crowd asks your name.'); s.sect!.contribution += 15; chronicle(s, 'Beat a senior on the practice ledge.'); }
+    else if (how === 'lost') say(s, 'You are carried off the ledge. Nobody is unkind about it. Nobody is kind, either.');
+    else if (how === 'foeFled') { say(s, 'He steps back and bows, as if that had been the lesson.'); s.sect!.contribution += 5; }
+    else say(s, 'You step off the ledge. The crowd jeers. It is cheaper than bleeding.');
+    back(s, 0);
+  },
 });

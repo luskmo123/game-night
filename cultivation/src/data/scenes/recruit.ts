@@ -6,7 +6,7 @@ import { pick } from '../../engine/rng';
 import { pass, pronoun } from '../../engine/time';
 import { learnHere, isConfirmed } from '../../engine/knowledge';
 import { ROOT_INFO, ELEMENT_COLOR } from '../roots';
-import { home } from './village';
+import { home } from './flow';
 
 const fam = (s: GameState) => living(s, n => n.family && n.role !== 'child' && n.role !== 'spouse' && n.place === s.location);
 export const rootLight = (s: GameState) => {

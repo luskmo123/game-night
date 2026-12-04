@@ -1,0 +1,200 @@
+// Fights (CLAUDE.md §7): text, turn by turn. The realm gap is brutal: one layer is a fight, three is
+// a beating, a step above is death. Fleeing is a first-class choice, and usually the right one.
+// The fight itself lives in s.combat (JSON-safe). What a foe is and what happens afterwards lives in
+// FOES, defined next to the events that start each fight (like defineEvent).
+import { say, chronicle, type GameState, type CombatState } from './state';
+import { rand, chance, pick, randInt } from './rng';
+import { goto, die, check, npcDies } from './core';
+import { learnHere, knowsTerm } from './knowledge';
+import { crack, layerOf } from './cultivation';
+
+export type FightEnd = 'killed' | 'spared' | 'robbed' | 'won' | 'foeFled' | 'fled' | 'talked' | 'lost';
+export interface FoeDef {
+  id: string;
+  name: string;                                    // as the character would call it ("the grey wolf", "the man at the ferry")
+  kind: 'beast' | 'mortal' | 'cultivator';
+  power: number; hp: number; speed: number;        // see playerPower() for the scale
+  layer?: number;                                  // for cultivators: how deep they are (for the sense read)
+  lethal: boolean;                                 // losing means dying (beasts, killers) or only being beaten and robbed
+  human: boolean;                                  // a beaten human can be killed, spared or robbed
+  fleesAt?: number;                                // fraction of hp at which it runs
+  talk?: 'bribe' | 'plead';                        // what talking can do
+  bribe?: number;                                  // copper it takes
+  trick: string;                                   // the dirty-trick choice, in words that fit the place
+  hits: string[]; misses: string[];                // its blows
+  deathCause: string;
+  end: (s: GameState, how: FightEnd) => void;      // must move the scene on
+}
+export const FOES: Record<string, FoeDef> = {};
+export function defineFoe(f: FoeDef) { FOES[f.id] = f; return f; }
+
+/** A cultivator of a given layer, on the same scale as the player. */
+export const cultivatorStats = (layer: number) => ({ power: 45 + layer * 10, hp: 40 + layer * 5, speed: 40 + layer * 6, layer });
+
+// ---------- the player's side ----------
+export function playerPower(s: GameState) {
+  const c = s.char, layer = layerOf(s);
+  let p = layer > 0 ? 45 + layer * 10 + c.martial * 0.15 : 8 + c.martial * 0.45 + (c.stats.constitution - 50) * 0.15;
+  p -= (c.meridians || 0) * 5;
+  if (c.injuredMonths > 0) p *= 0.85;
+  if (s.combat?.burning) p *= 1.7;
+  return Math.max(4, p);
+}
+export const playerSpeed = (s: GameState) => 20 + s.char.martial * 0.3 + s.char.stats.sense * 0.1 + layerOf(s) * 6;
+const qiWord = (s: GameState) => (knowsTerm(s, 'qi') ? 'qi' : 'the cold');
+
+function damage(s: GameState, atk: number, def: number) {
+  const gap = Math.max(0.08, Math.min(8, Math.pow(atk / def, 1.3)));
+  return Math.max(1, Math.round((4 + atk * 0.15) * gap * (0.75 + rand(s) * 0.5)));
+}
+const hitChance = (mine: number, theirs: number) => Math.max(0.2, Math.min(0.92, 0.72 + (mine - theirs) / 120));
+
+/** What the character can tell about the foe before the first blow. The warning sign (CLAUDE.md §13). */
+export function readFoe(s: GameState, f: FoeDef, power: number) {
+  const r = power / playerPower(s);
+  const gap = r < 0.6 ? 'weaker than you' : r < 0.9 ? 'a little weaker than you' : r < 1.15 ? 'about your equal' : r < 1.6 ? 'stronger than you'
+    : r < 2.5 ? 'much stronger than you. Running would be sensible' : 'not something you can fight. If you stay, you die';
+  if (f.kind !== 'cultivator') return `It is ${gap}.`;
+  const me = layerOf(s);
+  if (!me) return `You cannot tell what this is. Only that the air around it is wrong, and that it is ${gap}.`;
+  if (knowsTerm(s, 'Qi Refining') && f.layer && check(s, s.char.stats.sense, 45 + f.layer * 3)) {
+    const guess = Math.max(1, f.layer + (s.char.stats.sense >= 70 ? 0 : randInt(s, -1, 1)));
+    return `You let your senses brush against it. Qi Refining, layer ${guess}${s.char.stats.sense >= 70 ? '' : ', or near it'}. It is ${gap}.`;
+  }
+  return `Its ${qiWord(s)} is unclear to you, like a shape under water. It is ${gap}.`;
+}
+
+// ---------- starting and ending ----------
+export function startFight(s: GameState, foeId: string, opts: { npcId?: string; name?: string; power?: number; hp?: number; hurt?: number; speed?: number; layer?: number; data?: Record<string, any> } = {}) {
+  const f = FOES[foeId];
+  if (!f) throw new Error(`Unknown foe ${foeId}`);
+  const power = opts.power ?? f.power, hp = opts.hp ?? f.hp;
+  s.combat = {
+    foe: foeId, name: opts.name || f.name, hp: Math.max(1, Math.round(hp * (1 - (opts.hurt || 0)))), maxHp: hp, power, speed: opts.speed ?? f.speed,
+    round: 1, footing: 0, stunned: 0, tricked: false, burning: false, scared: false,
+    startHealth: s.char.health, playerPower: playerPower(s), npcId: opts.npcId, data: { ...(opts.data || {}), layer: opts.layer ?? f.layer },
+  };
+  say(s, readFoe(s, { ...f, layer: opts.layer ?? f.layer }, power), 'sys');
+  goto(s, 'fight');
+}
+const foeOf = (s: GameState) => FOES[s.combat!.foe];
+const foeState = (c: CombatState) => { const r = c.hp / c.maxHp; return r > 0.8 ? 'unhurt' : r > 0.55 ? 'bleeding' : r > 0.3 ? 'badly hurt' : 'barely standing'; };
+
+function finish(s: GameState, how: FightEnd) {
+  const c = s.combat!, f = foeOf(s);
+  const real = c.power >= c.playerPower * 0.9 || s.char.health < s.char.maxHealth * 0.35;
+  if (c.power >= c.playerPower * 1.5) learnHere(s, 'danger.realm_gap', 'experience');
+  s.combat = null;
+  if (s.dead) return;
+  if (real && how !== 'talked') crack(s, 'Later, in the dark, your hands still shaking, you notice the wall inside you has a seam in it that was not there this morning. Fear did that.');
+  f.end(s, how);
+}
+
+function lose(s: GameState) {
+  const f = foeOf(s);
+  if (f.lethal) { s.combat = null; die(s, f.deathCause, `${pick(s, f.hits).replace(/\.$/, '')}. You do not get up.`); return; }
+  s.char.health = 1; s.char.injuredMonths = Math.max(s.char.injuredMonths, 4);
+  say(s, 'You are on the ground and cannot get up. The rest happens to you.', 'death');
+  finish(s, 'lost');
+}
+
+/** The foe's half of a round. Returns true if the fight ended. */
+function foeTurn(s: GameState, guarding = false): boolean {
+  const c = s.combat!, f = foeOf(s);
+  if (c.stunned > 0) { c.stunned -= 1; return false; }
+  if (f.fleesAt && c.hp / c.maxHp <= f.fleesAt) { say(s, f.kind === 'beast' ? 'It turns and is gone into the trees, leaving a trail of blood.' : `${cap(c.name)} backs away, then runs.`); finish(s, 'foeFled'); return true; }
+  if (!chance(s, hitChance(c.speed, playerSpeed(s)))) { say(s, pick(s, f.misses)); return false; }
+  let d = damage(s, c.power, playerPower(s));
+  if (guarding) d = Math.ceil(d * 0.45);
+  say(s, `${pick(s, f.hits)}${guarding ? ' Your guard takes the worst of it.' : ''}`);
+  s.char.health = Math.max(0, s.char.health - d);
+  s.char.injuredMonths = Math.max(s.char.injuredMonths, Math.ceil(d / 6));
+  if (s.char.health <= 0) { lose(s); return true; }
+  return false;
+}
+
+function after(s: GameState) {
+  if (!s.combat || s.dead) return;
+  const c = s.combat;
+  c.round += 1;
+  say(s, `${cap(c.name)}: ${foeState(c)}. You: ${s.char.health} of ${s.char.maxHealth}.`, 'sys');
+}
+/** The foe goes down. Beasts die; people are at your mercy. */
+function foeDown(s: GameState) {
+  const f = foeOf(s);
+  if (f.human) { say(s, `${cap(s.combat!.name)} is on the ground and not getting up.`); goto(s, 'fight.mercy'); return; }
+  finish(s, 'won');
+}
+
+// ---------- the player's choices ----------
+export function strike(s: GameState) {
+  const c = s.combat!;
+  if (chance(s, hitChance(playerSpeed(s) + (c.stunned ? 40 : 0), c.speed))) {
+    const d = Math.round(damage(s, playerPower(s), c.power) * (1 + c.footing));
+    c.hp -= d; c.footing = 0;
+    say(s, layerOf(s) ? pick(s, [`You put ${qiWord(s)} into your fist and hit. Something gives.`, 'You strike, and the cold goes out with the blow.', 'You hit it where it is soft.'])
+      : pick(s, ['You hit it as hard as you can.', 'You land one. It is not enough. It is something.', 'Your blow lands.']));
+    if (c.hp <= 0) { foeDown(s); return; }
+  } else { c.footing = 0; say(s, pick(s, ['You miss.', 'It is not where you struck.', 'You swing at air.'])); }
+  if (!foeTurn(s)) after(s);
+}
+export function guard(s: GameState) {
+  const c = s.combat!;
+  say(s, 'You keep your guard up and watch how it moves.');
+  c.footing = Math.min(0.8, c.footing + 0.4);
+  if (!foeTurn(s, true)) after(s);
+}
+export function trick(s: GameState) {
+  const c = s.combat!; c.tricked = true;
+  if (check(s, s.char.stats.sense + s.char.stats.luck / 2 + (layerOf(s) ? 10 : 0), 55 + (c.data?.layer || 0) * 4)) {
+    c.stunned = 1; say(s, 'It works. For one breath, it cannot see you.');
+  } else say(s, 'It does not work. It was ready for that.');
+  if (!foeTurn(s)) after(s);
+}
+export function flee(s: GameState) {
+  const c = s.combat!, f = foeOf(s);
+  const p = Math.max(0.05, Math.min(0.92, 0.55 * Math.pow(playerSpeed(s) / c.speed, 1.2) + (c.round === 1 ? 0.2 : 0) + (c.stunned ? 0.3 : 0) + (f.kind === 'beast' ? -0.05 : 0)));
+  if (chance(s, p)) { say(s, pick(s, ['You run. You do not look back until your lungs give out.', 'You run, and keep running, and it does not follow far.', 'You are gone before it understands you are going.'])); finish(s, 'fled'); return; }
+  say(s, 'You turn to run. It is faster than you.');
+  if (!foeTurn(s)) after(s);
+}
+export function talk(s: GameState) {
+  const c = s.combat!, f = foeOf(s);
+  if (f.talk === 'bribe') {
+    const want = f.bribe || 20;
+    if (s.char.coins >= want) { s.char.coins -= want; say(s, `You hold out ${want} copper. ${cap(c.name)} takes it and looks at you a moment longer than you like. Then the moment is over.`); finish(s, 'talked'); return; }
+    say(s, 'You hold out what you have. It is not enough, and now they know it.');
+  } else if (f.talk === 'plead') {
+    if (check(s, s.char.stats.daoHeart / 2 + s.char.stats.luck / 2, 50 + (c.hp / c.maxHp) * 10)) {
+      say(s, 'You kneel and put everything you own on the ground in front of you. It looks at it, and at you, and decides you are not worth the effort of killing.');
+      s.char.coins = 0; s.char.stones = 0; s.char.herbs = []; s.char.pills = {};
+      finish(s, 'talked'); return;
+    }
+    say(s, 'You kneel. It does not care.');
+  }
+  if (!foeTurn(s)) after(s);
+}
+export function burn(s: GameState) {
+  const c = s.combat!, years = randInt(s, 2, 5);
+  c.burning = true; s.char.lifespan = Math.max(1, s.char.lifespan - years);
+  s.char.health = Math.max(1, s.char.health - 5);
+  say(s, `You stop guarding ${qiWord(s)} and set it on fire, all of it, through the blood instead of the paths. It feels like being skinned from the inside. Somewhere far off, years of your life go up like dry grass.`, 'death');
+  learnHere(s, 'cult.blood_burning', 'experience');
+  chronicle(s, 'Burned years of life in a fight.');
+  if (!foeTurn(s)) after(s);
+}
+
+// ---------- after a human foe goes down ----------
+export function mercy(s: GameState, how: 'killed' | 'spared' | 'robbed') {
+  const c = s.combat!;
+  if (how === 'killed') {
+    s.char.karma += 1;
+    if (c.npcId && s.npcs[c.npcId]) npcDies(s, s.npcs[c.npcId], 'Killed by you');
+    chronicle(s, `Killed ${c.name}.`);
+  }
+  if (how === 'robbed') s.char.karma += 0.5;
+  finish(s, how);
+}
+
+const cap = (t: string) => t[0].toUpperCase() + t.slice(1);
+export { cap };

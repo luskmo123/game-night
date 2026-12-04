@@ -108,6 +108,18 @@ export const KNOWLEDGE: KnowledgeDef[] = [
     text: { rumor: 'The old servants say pills leave something behind. "The furnace leaves ash in you."', believed: 'Pills help, then they poison. Too many and the body turns grey.', confirmed: 'Pills leave poison in the body. I can feel mine, heavy under the ribs.' } },
   { id: 'cult.bottleneck', tier: 2, section: 'cultivation', isTrue: true, experienceOnly: true, requires: ['cult.qi'],
     text: same('There are walls. You can fill yourself to bursting and the next layer will not come. Time alone does not break them.') },
+  { id: 'cult.wall_insight', tier: 2, section: 'cultivation', isTrue: true, requires: ['cult.qi'],
+    text: { rumor: 'Someone who has sat at a wall for years says it is not broken by sitting. Something has to shake you first.', believed: 'Walls do not break from sitting. They crack when something shakes you: a fight, a death, something understood.', confirmed: 'A wall cracks when something shakes me: a fight I barely lived through, a grave, a thing I finally understood. Then I can push.' } },
+  { id: 'cult.breakthrough_failure', tier: 2, section: 'dangers', isTrue: true, requires: ['cult.qi'],
+    text: { rumor: 'They say a push that fails can cripple you, or worse.', believed: 'Pushing against a wall too early tears things inside.', confirmed: 'I have pushed and failed. It cost me. It could have cost everything.' } },
+  { id: 'cult.meridian_damage', tier: 2, section: 'cultivation', isTrue: true, experienceOnly: true,
+    text: same('Something inside me tore when a push failed. One of the paths the cold walks along. It has never grown back. I breathe slower now, forever.') },
+  { id: 'cult.heart_demon', tier: 3, section: 'mysteries', isTrue: true, experienceOnly: true, mystery: true,
+    text: same('When I pushed against the wall, something was standing in front of it, wearing a face from my life. It knew things only I know.') },
+  { id: 'cult.blood_burning', tier: 3, section: 'cultivation', isTrue: true, experienceOnly: true,
+    text: same('In a fight you can stop guarding the cold and burn it all at once, through the blood. It makes you terrible for a little while. It costs years you never get back.') },
+  { id: 'cult.qr_peak', tier: 3, section: 'cultivation', isTrue: true, experienceOnly: true,
+    text: same('Above the fifteenth layer there is no wall. There is a door, and something is needed to open it. A pill, people say. The one they all kill each other for.') },
 
   // ---------- items ----------
   { id: 'item.white_stone', tier: 1, section: 'mysteries', isTrue: true, mystery: true,
@@ -118,6 +130,8 @@ export const KNOWLEDGE: KnowledgeDef[] = [
     text: { rumor: 'They say an old root is worth more than a young one, the way old wine is.', believed: 'Herb age matters. A hundred-year root is not ten ten-year roots.', confirmed: 'Old roots are worth a great deal. I have seen a shopkeeper\'s face change.' } },
   { id: 'item.thousand_ginseng', tier: 0, section: 'items', isTrue: false,
     text: { rumor: 'A thousand-year ginseng can raise the dead. Everyone knows the story.', believed: 'There are thousand-year roots, somewhere.', confirmed: 'There are thousand-year roots.', false: 'Pedlars sell "thousand-year ginseng". It is a carrot and tea dye.' } },
+  { id: 'item.vein_pill', tier: 2, section: 'items', name: 'Vein-Opening Pill', isTrue: true,
+    text: { rumor: 'There is a pill "for the wall". Seniors save for years to buy one.', believed: 'A Vein-Opening Pill: swallowed before a push, it makes the push harder. It does not break the wall for you.', confirmed: 'Vein-Opening Pills. I have swallowed one before a push. It tastes like a struck match. It poisons, a little.' } },
 
   // ---------- dangers ----------
   { id: 'danger.wolves', tier: 0, section: 'dangers', isTrue: true,
@@ -132,6 +146,10 @@ export const KNOWLEDGE: KnowledgeDef[] = [
     text: same('Some tea tastes faintly of almonds. Some does not, and is worse. My tongue has learned the difference.') },
   { id: 'danger.seniors', tier: 1, section: 'dangers', isTrue: true,
     text: { rumor: 'The servants whisper that seniors take what they want from juniors.', believed: 'Juniors pay. That is how the peak works.', confirmed: 'Seniors take. I have paid, and I know their faces.' } },
+  { id: 'danger.realm_gap', tier: 2, section: 'dangers', isTrue: true,
+    text: { rumor: 'They say a single layer is a fight, three layers is a beating, and a whole step above is just dying.', believed: 'Fighting someone far above you is not fighting.', confirmed: 'I have stood in front of someone far above me. It was not a fight. It was weather.' } },
+  { id: 'danger.rogues', tier: 1, section: 'dangers', isTrue: true,
+    text: { rumor: 'They say there are lone ones on the roads, with no mountain and no rules, who kill for whatever is in a sleeve.', believed: 'Lone ones on the roads kill for a sleeve. If one looks at you too long, leave.', confirmed: 'A man on the road looked at me a moment too long. I know now what that look means.' } },
   { id: 'danger.deserters', tier: 2, section: 'dangers', isTrue: true,
     text: { rumor: 'They say servants who run from a sect are hunted down.', believed: 'Nobody leaves a sect without permission. Those who do are brought back, or not brought back.', confirmed: 'They hunt those who leave. I know. I left.' } },
 

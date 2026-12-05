@@ -363,3 +363,9 @@ Schema 7: `npc.face`, `npc.heard`, `npc.layer`, `npc.growth`.
 - engine/palaces.ts: char.palaces [{anchor, name, t}]; cap = min(8, fires × 2); qi cost = 8000 + 4000 × count. anchorBoost multiplies an anchored art in art() (×1.5), the manual in monthlyGain (×1.12) and an anchored worn gear's stats (×1.5); anchored gear cannot be unequipped. A beast gets power ×1.5 once; a herb (300+ years) gives +60 max health; the memory of a dead loved person (heard) gives daoHeart +6. Each palace: +25 max health, +15 lifespan; combat +60 (core) / +70 (soul) per palace; shatterChance +0.03 each; playerLevel + count.
 - data/scenes/core.ts: palaceAction (in extraBreath) → gc.palace → openPalace (12 months; p = 0.6 + 0.03 × core + daoHeart − taint − meridians; failure costs half the qi, 40 hp and an injury). Knowledge 'cult.palaces' reveals 'heavenly palace(s)'.
 - The breathing anchor is always called 'the way you breathe' (a manual name can carry an unknown sect term).
+
+## Update 33: orifices and dao infants
+
+- data/scenes/orifices.ts: char.orifices (unset = fires × 30) and char.firesLit (set at establish). The 'orifice' action: 3 months, 500 qi, opens randInt(2,5) + constitution/25 (doubled with a vein pill); tear chance 8% (16% with the pill) gives a meridian. Fires = min(fireLimit, floor(orifices/30)), where fireLimit = min(4, firesLit + 1). 'lastOrifice' (4 fires, 120 open, once): 12 months; p = 0.3 + daoHeart/150 + con/200 − taint − meridians; success gives 5 fires, +40 lifespan, +60 hp; otherwise a 45% chance of death, else thrown back to 110 with +2 meridians. Combat adds 0.5 per orifice beyond firesLit × 30.
+- Dao infants: char.infants; cap = soul + floor(palaces/4); 'infant' action: 24 months, 30,000 qi, p ≈ 0.55. die() consumes an infant for any cause except old age or lifespan (25% hp, injured). combat.lose restores the fight to end as a loss when an infant saved you.
+- Knowledge: cult.orifices ('orifice'), cult.dao_infants ('dao infant').

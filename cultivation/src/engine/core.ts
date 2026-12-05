@@ -162,6 +162,13 @@ export const nameOf = (s: GameState, id: string, fallback = '') => s.npcs[id]?.n
 // ---------- death ----------
 export function die(s: GameState, cause: string, line?: string) {
   if (s.dead) return;
+  // a spare dao infant takes the blow, and is gone (update 034). Age and spent lifespan cannot be cheated this way.
+  if ((s.char.infants || 0) > 0 && !/old age|lifespan/i.test(cause)) {
+    s.char.infants! -= 1; s.char.health = Math.max(1, Math.round(s.char.maxHealth * 0.25)); s.char.injuredMonths = Math.max(s.char.injuredMonths, 6);
+    say(s, `It should have killed you. ${cause}. Instead, one of the small figures that sit inside you stands up, steps in front of it, and is gone. ${s.char.infants ? `${s.char.infants} left.` : 'That was the last one.'}`, 'death');
+    chronicle(s, `Should have died at ${ageYears(s)} (${cause.toLowerCase()}). A spare infant died instead.`);
+    return;
+  }
   s.dead = true;
   s.char.health = 0;
   say(s, line || `You die. ${cause}.`, 'death');

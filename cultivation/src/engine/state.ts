@@ -38,6 +38,9 @@ export interface Char {
   talismans: Record<string, number>;             // one-use talismans carried (data/talismans.ts)
   beast: { name: string; kind: string; power: number; bornT: number } | null;   // a spirit beast companion
   core: number;                                  // Golden Core grade 1–9 (0 before)
+  infants?: number;                              // spare dao infants at Nascent Soul: each takes one killing blow (data/scenes/soul.ts)
+  orifices?: number;                             // Foundation orifices open, of 121 (data/scenes/orifices.ts); unset = fires × 30
+  firesLit?: number;                             // the fires the Foundation breakthrough itself lit
   palaces?: { anchor: string; name: string; t: number }[];   // heavenly palaces opened in the core (engine/palaces.ts)
   soul?: number;                                 // Nascent Soul: tribulations survived, 1–5 (0 or unset before). Still realm 'core'.
   stats: Record<StatKey, number>;                // hidden 1..100

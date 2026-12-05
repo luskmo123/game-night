@@ -74,10 +74,12 @@ export function statusPanel(s: GameState) {
     html += `<div class="label">${knowsTerm(s, 'qi') ? 'Qi' : 'The cold inside'}</div><div>${esc(label)}${wall}</div><div class="bar"><i style="width:${Math.min(100, 100 * c.qi / ((c.soul || 0) >= 1 ? SOUL_NEED[c.soul!] : inCore(s) ? CORE_NEED[c.stage] : inFoundation(s) ? FOUNDATION_NEED[c.stage] : qiNeed(layer + 1)))}%"></i></div>`;
   }
   if (c.core > 0) row(isConfirmed(s, 'cult.golden_core') ? 'Core grade' : 'The round thing inside', String(c.core));
+  if ((c.infants || 0) > 0) row(isConfirmed(s, 'cult.dao_infants') ? 'Spare dao infants' : 'Small selves inside', String(c.infants));
   if (c.core > 0 && (c.palaces?.length || isConfirmed(s, 'cult.palaces'))) row(isConfirmed(s, 'cult.palaces') ? 'Heavenly palaces' : 'Rooms of light inside', `${c.palaces?.length || 0} / ${palaceCap(s)}`);
   if (s.char.beast) row('Beast', `${s.char.beast.name} (${s.char.beast.kind})`);
   if (Object.values(c.talismans || {}).some(n => n > 0)) row('Talismans', Object.entries(c.talismans).filter(([, n]) => n > 0).map(([k, n]) => `${n} ${k}`).join(', '));
   if (c.fires > 0) row(isConfirmed(s, 'cult.life_fires') ? 'Life fires' : 'Fires inside', String(c.fires));
+  if (c.realm === 'foundation' && (c.orifices ?? 0) > (c.firesLit ?? c.fires) * 30) row(isConfirmed(s, 'cult.orifices') ? 'Orifices open' : 'Closed places opened', `${c.orifices} / 121`);
   if (c.taint >= 1 && isConfirmed(s, 'cult.taint')) row(knowsTerm(s, 'qi') ? 'Grey in the qi' : 'Grey inside', c.taint >= 65 ? 'deep' : c.taint >= 40 ? 'heavy' : c.taint >= 20 ? 'showing' : 'faint');
   if (c.arts.length) row('Arts', c.arts.map(a => ARTS[a].name).join(', '));
   if (c.meridians > 0 && isConfirmed(s, 'cult.meridian_damage')) row('Torn inside', c.meridians === 1 ? 'one path' : `${c.meridians} paths`);

@@ -47,7 +47,7 @@ export function playerPower(s: GameState) {
   const c = s.char, layer = layerOf(s);
   let p = inCore(s) && (c.soul || 0) >= 1 ? 1400 + (c.soul || 1) * 200 + c.core * 50 + palaceCount(s) * 70 + c.martial * 0.15
     : inCore(s) ? 600 + c.core * 40 + c.stage * 60 + palaceCount(s) * 60 + c.martial * 0.15
-    : inFoundation(s) ? 230 + c.stage * 30 + c.fires * 25 + c.martial * 0.15
+    : inFoundation(s) ? 230 + c.stage * 30 + c.fires * 25 + Math.max(0, (c.orifices ?? 0) - (c.firesLit ?? c.fires) * 30) * 0.5 + c.martial * 0.15
     : layer > 0 ? 45 + layer * 10 + c.martial * 0.15 : 8 + c.martial * 0.45 + (c.stats.constitution - 50) * 0.15;
   p -= (c.meridians || 0) * 5;
   if (c.injuredMonths > 0) p *= 0.85;
@@ -108,7 +108,11 @@ function finish(s: GameState, how: FightEnd) {
 
 function lose(s: GameState) {
   const f = foeOf(s);
-  if (f.lethal) { s.combat = null; die(s, f.deathCause, `${pick(s, f.hits).replace(/\.$/, '')}. You do not get up.`); return; }
+  if (f.lethal) {
+    const fight = s.combat; s.combat = null; die(s, f.deathCause, `${pick(s, f.hits).replace(/\.$/, '')}. You do not get up.`);
+    if (s.dead) return;
+    s.combat = fight;   // a spare infant took it: the fight ends as a loss, not a death
+  }
   s.char.health = 1; s.char.injuredMonths = Math.max(s.char.injuredMonths, 4);
   say(s, 'You are on the ground and cannot get up. The rest happens to you.', 'death');
   finish(s, 'lost');

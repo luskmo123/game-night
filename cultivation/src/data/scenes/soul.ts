@@ -4,6 +4,8 @@
 import { defineScene, goto, bump, type ChoiceDef } from '../../engine/core';
 import { say, chronicle, type GameState } from '../../engine/state';
 import { pass } from '../../engine/time';
+import { rand } from '../../engine/rng';
+const rngOk = (s: GameState, p: number) => rand(s) < Math.max(0.1, Math.min(0.9, p));
 import { canShatter, shatter, shatterChance, soulTribReady, soulWaves, soulRise, wave, addTaint, inSoul, type WaveChoice } from '../../engine/cultivation';
 import { learnHere, knowsTerm } from '../../engine/knowledge';
 import { startTrial, TRIAL_DONE } from './heartdemons';
@@ -16,7 +18,23 @@ const named = (s: GameState) => knowsTerm(s, 'Nascent Soul');
 const ORD = ['', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth'];
 
 /** On the breathing menu at the core's peak, and when the soul is full. */
+/** Spare dao infants (update 034, from Beyond the Timescape): one per tribulation survived, one more per four palaces. */
+export const infantCap = (s: GameState) => (s.char.soul || 0) + Math.floor((s.char.palaces?.length || 0) / 4);
+const INFANT_QI = 30000;
+const infantWord = (s: GameState) => (knowsTerm(s, 'dao infant') ? 'a spare dao infant' : 'a second small self');
 export const soulActions: ChoiceDef[] = [
+  { id: 'infant', style: 'special', text: s => `Close the door and condense ${infantWord(s)} (two years)`, show: s => inSoul(s) && (s.char.infants || 0) < infantCap(s),
+    req: s => s.char.qi < INFANT_QI ? `Requires: ${INFANT_QI} in the soul` : null, hint: 'Each one can take a death meant for you. Once.',
+    run: s => {
+      const c = s.char; pass(s, 24); if (s.dead) return;
+      c.qi -= INFANT_QI;
+      if (rngOk(s, 0.55 + (c.stats.daoHeart - 50) / 150 - c.taint / 200)) {
+        c.infants = (c.infants || 0) + 1;
+        say(s, 'Two years of pouring yourself out, very slowly, into a shape. At the end of them there is another small figure sitting inside you, eyes closed, with your face. It is not you. It would die for you. That is all it is for.', 'warm');
+        learnHere(s, 'cult.dao_infants', 'experience'); chronicle(s, `Condensed a spare infant at ${Math.floor(c.ageMonths / 12)}. ${c.infants} now.`);
+      } else { c.health = Math.max(1, c.health - 60); say(s, 'The shape will not hold. It comes apart in your hands like wet sand, and the qi you poured into it goes with it.', 'death'); }
+      after(s, poolOf(s), 0.1);
+    } },
   { id: 'shatter', style: 'special', text: s => named(s) ? 'Shatter the core, and give birth to a Nascent Soul' : 'Break the core open, and see what is inside', show: s => canShatter(s), hint: 'Most who try lose the core. Some lose more.', run: s => goto(s, 'ns.ready') },
   { id: 'soultrib', style: 'force', text: s => `Go up to meet the soul's ${ORD[(s.char.soul || 1)]} tribulation`, show: s => soulTribReady(s), hint: 'The sky has been waiting.', run: s => goto(s, 'ns.tribready') },
 ];

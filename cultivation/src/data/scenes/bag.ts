@@ -10,6 +10,9 @@ import { GEAR, SHOP, SLOT_NAME, giveGear, equip, unequip, whyNot, plain, type Sl
 import { withAction } from '../../engine/knowledge';
 import { stonesWord } from './foundation';
 import { after } from './flow';
+import { gearGrade } from '../items';
+import { chance } from '../../engine/rng';
+import { wordActions } from './words';
 
 const poolOf = (s: GameState) => (s.sect ? `sect:${s.sect.id}` : s.location === 'county' ? 'village' : s.location);
 const pastQi = (s: GameState) => inFoundation(s) || inCore(s);
@@ -61,6 +64,7 @@ export const bagActions = (): ChoiceDef[] => [
   buy('pouch', 30, 'stones', ['blackmarsh', 'heng', 'wuya', 'isles'], s => layerOf(s) >= 1 || pastQi(s), 'A grey pouch the size of your palm. You put a little qi into it, and it opens on a dark room. You put your whole life in it, and it is still light.'),
   buy('ring', 400, 'stones', ['heng', 'isles'], s => pastQi(s), 'A plain iron ring. Inside it, a hall. You turn it on your finger for a long time, and think about who you would have killed for this when you were young.'),
   { id: 'stalls', style: 'bargain', text: s => ['blackmarsh', 'heng', 'jiulu', 'yunze', 'wuya', 'luoyan', 'chiyuan', 'hanyue', 'xuanqiong'].includes(s.location) ? 'Look at the stalls that sell things to wear and wield' : 'Visit the smith and the clothier', show: s => !s.sect && !!SHOP[s.location], run: s => goto(s, 'gear.shop') },
+  ...wordActions(),
   { id: 'sort', style: 'plain', text: 'Go through your bag', show: s => bagOf(s).length > 0, run: s => goto(s, 'bag.sort') },
 ];
 
@@ -72,12 +76,32 @@ defineScene({
   choices: s => [
     ...(SHOP[s.location] || []).filter(id => !owns(s, id)).map(id => { const g = GEAR[id]; const cur = g.currency === 'stones' ? stonesWord(s) : 'copper'; return {
       id: `buy:${id}`, style: 'bargain' as const, text: `${g.name[0].toUpperCase()}${g.name.slice(1)} (${SLOT_NAME[g.slot].toLowerCase()}, ${g.price} ${cur})`,
-      hint: plain(s, `${g.desc}${whyNot(s, g) === 'needs qi' ? ' It answers only to qi.' : ''}`), req: (s: GameState) => g.minLevel && playerLevel(s) < g.minLevel ? 'Your base is too shallow to wear it' : (g.currency === 'stones' ? s.char.stones : s.char.coins) < (g.price || 0) ? `Requires: ${g.price}` : null,
+      hint: plain(s, `${g.desc}${whyNot(s, g) === 'needs qi' ? ' It answers only to qi.' : ''}${told(s)[id] ? ` ${told(s)[id].by === 'the seller' ? 'The seller says' : 'The appraiser says'}: ${told(s)[id].grade}.` : ''}`), req: (s: GameState) => g.minLevel && playerLevel(s) < g.minLevel ? 'Your base is too shallow to wear it' : (g.currency === 'stones' ? s.char.stones : s.char.coins) < (g.price || 0) ? `Requires: ${g.price}` : null,
       run: (s: GameState) => { if (g.currency === 'stones') s.char.stones -= g.price!; else coins(s, -g.price!); giveGear(s, id); if (!s.char.gear?.[g.slot]) { equip(s, id); say(s, `You put it on there and then. ${g.name[0].toUpperCase()}${g.name.slice(1)}.`); } else say(s, `It goes in your bag. ${g.name[0].toUpperCase()}${g.name.slice(1)}.`); goto(s, 'gear.shop'); },
     }; }),
+    { id: 'askseller', style: 'observe', text: 'Ask the seller what these things are', show: s => (SHOP[s.location] || []).some(id => !owns(s, id) && !told(s)[id]), hint: 'Sellers say what sells.', run: (s: GameState) => {
+      const sly = ['blackmarsh', 'isles', 'wuya', 'kuquan'].includes(s.location);
+      for (const id of (SHOP[s.location] || []).filter(id => !owns(s, id) && !told(s)[id])) {
+        const g = GEAR[id], up = sly && (g.rank ?? 0) < 4 && chance(s, 0.6);
+        const grade = gearGrade({ ...g, rank: (g.rank ?? 0) + (up ? 1 : 0) });
+        told(s)[id] = { grade, by: 'the seller', true: !up };
+        say(s, `"${g.name[0].toUpperCase()}${g.name.slice(1)}," the seller says. "${grade[0].toUpperCase()}${grade.slice(1)}.${up ? ' Better than it looks.' : ''}"`);
+      }
+      goto(s, 'gear.shop');
+    } },
+    { id: 'appraise', style: 'bargain', text: 'Pay an appraiser to look them over (30 copper)', show: s => APPRAISERS.includes(s.location) && (SHOP[s.location] || []).some(id => !owns(s, id) && !told(s)[id]?.true), hint: 'Someone who has nothing to sell you.', req: s => (s.char.coins < 30 ? 'Requires: 30 copper' : null), run: (s: GameState) => {
+      coins(s, -30);
+      const lied = (SHOP[s.location] || []).filter(id => told(s)[id] && !told(s)[id].true);
+      for (const id of SHOP[s.location] || []) told(s)[id] = { grade: gearGrade(GEAR[id]), by: 'an appraiser', true: true };
+      say(s, `An old woman with a loupe goes along the cloth, touching nothing. She tells you what each thing is.${lied.length ? ` When she comes to ${GEAR[lied[0]].name}, she looks at the seller, and the seller looks away.` : ''}`);
+      goto(s, 'gear.shop');
+    } },
     { id: 'done', text: 'Leave the stalls', run: (s: GameState) => after(s, poolOf(s), 0) },
   ],
 });
+/** What you have been told each thing for sale is (update 041): a seller may lie; an appraiser does not. */
+const told = (s: GameState): Record<string, { grade: string; by: string; true: boolean }> => ((s.knowledge as any).itemTold ||= {});
+const APPRAISERS = ['blackmarsh', 'heng', 'jiulu', 'xuanqiong', 'isles', 'luoyan'];
 /** Put something on, or take it off (from the Belongings tab). No time passes; not in the middle of a fight. */
 export function wearItem(state: GameState, id: string): GameState {
   const s = clone(state); if (s.combat || s.dead) throw new Error('Not now');

@@ -23,6 +23,7 @@ import { bagOf, takeOut } from '../items';
 import { PLACE_NAMES } from '../../engine/game';
 import { faceOf } from '../portraits';
 import { HUB, after } from './flow';
+import { askable } from '../../engine/words';
 
 // ---------- where people are, and who can be reached ----------
 export const REGION: Record<string, string> = Object.fromEntries(Object.entries(ATLAS).map(([id, p]) => [id, p.region]));   // data/atlas.ts
@@ -145,6 +146,7 @@ defineScene({
         if (regardOf(s, n) >= 30 || n.family) { n.ailing!.told = true; say(s, `${n.name} is quiet for a long time. Then: "${n.ailing!.cause}," ${n.name} says. "Since the spring. I didn't want you to worry."`); goto(s, 'ail.see', { id: n.id }); }
         else { say(s, `"Nothing," ${n.name} says. "It's nothing." It is not nothing.`); goto(s, 'p.chat', s.scene.data); }
       } },
+      { id: 'words', style: 'observe', text: 'Ask what a word means', show: () => askable(s).length > 0, hint: 'A word you have heard. They may know it, or think they do.', run: s => goto(s, 'p.words', s.scene.data) },
       { id: 'heard', style: 'observe', text: 'Ask what they have heard lately', run: s => {
         const n = who(s), k = regardOf(s, n) > -10 ? hearsay(s, n) : null;
         if (!k) say(s, regardOf(s, n) <= -10 ? `${n.name} does not tell you anything. Not to you.` : `${n.name} thinks, and shrugs. Nothing you have not heard.`);

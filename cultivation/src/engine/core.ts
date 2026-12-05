@@ -1,5 +1,6 @@
 // The scene machine. Every situation is a scene with 3–7 choices (NPCS_AND_CHOICES B1).
 // act(state, choiceId) → new state. Pure: it clones, never touches the DOM.
+import { hearWords, overhear } from './words';
 import { attireOf } from '../data/attire';
 import { markVisit } from '../data/places';
 import { clone, say, chronicle, ageYears, type GameState, type Npc, type Sex, type StatKey } from './state';
@@ -66,6 +67,7 @@ export function act(state: GameState, choiceId: string, input?: string): GameSta
   // the body died, but a Nascent Soul does not die with it (data/scenes/soul.ts)
   if (s.dead && s.flags.soulFlight) { const cause = s.flags.soulFlight; delete s.flags.soulFlight; s.dead = false; s.combat = null; s.char.health = 1; withAction(`soul:flee#${s.actions}`, () => goto(s, 'ns.flee', { cause })); }
   markVisit(s, wasAt);   // the places this life has been (data/places.ts)
+  overhear(s); hearWords(s);   // words you heard and do not know (engine/words.ts)
   // first meetings: the face of anyone who has a portrait
   // first meetings: their face. Meeting someone again after their face has changed: the new face.
   const written = s.log.filter(l => l.a === s.actions).map(l => l.t).join(' ');

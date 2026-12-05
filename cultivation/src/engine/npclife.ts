@@ -5,7 +5,7 @@
 // learning here, only the world changing.
 import type { GameState, Npc } from './state';
 import { rand, pick } from './rng';
-import { makeName } from './core';
+import { makeName, npcDies, markNpc } from './core';
 import { ROLES } from '../data/roles';
 
 export interface LifeEvent { t: number; text: string }
@@ -52,14 +52,66 @@ export function npcLifeYear(s: GameState) {
     if (other) {
       const kin = !!n.family && !!other.family;                     // family do not become friends; they quarrel, and it is worse
       const good = !kin && rand(s) < 0.6; relOf(n)[other.id] = good ? 1 : -1; relOf(other)[n.id] = relOf(n)[other.id];
-      add(s, n, good ? `became close friends with ${other.name}` : `fell out with ${other.name}, over ${pick(s, kin ? ['money', 'the old house', 'something said at New Year', 'you'] : ['money', 'a field boundary', 'something said at a wedding', 'nothing anyone can remember'])}`);
+      const why = good ? '' : pick(s, kin ? ['money', 'the old house', 'something said at New Year', 'you'] : (n.layer || 0) > 0 && (other.layer || 0) > 0 ? ['a spirit herb both of them found', 'a seat in the rich air', 'a pill both of them wanted', 'a slight at the sect gate'] : ['money', 'a field boundary', 'a debt', 'something said at a wedding', 'a woman', 'a man']);
+      if (why) whyOf(n)[other.id] = whyOf(other)[n.id] = why;
+      add(s, n, good ? `became close friends with ${other.name}` : `fell out with ${other.name}, over ${why}`);
       add(s, other, good ? `became close friends with ${n.name}` : `fell out with ${n.name}`);
     }
   }
+  grudgesYear(s, people);
+  robberyYear(s, people);
   // grief: those who knew someone who died this year
   for (const d of Object.values(s.npcs).filter(n => !n.alive && (n.deathT || -999) > s.t - 12 && !(n as any).mourned)) {
     (d as any).mourned = true;
     for (const n of people) if (n.alive && (relOf(n)[d.id] > 0 || (n.place === d.place && n.family === d.family && n.family) || (n as any).partnerOf === d.id)) { add(s, n, `mourned ${d.name}`); (n as any).griefT = s.t; }
+  }
+}
+// ---------- WHY PEOPLE KILL EACH OTHER (update 034) ----------
+// Nobody dies for no reason. A grudge between two people deepens or cools a little each year; only a deep one
+// turns violent, and even then it is usually a beating. The stronger or more ruthless one strikes. Desperate,
+// greedy people rob those who are doing well, and sometimes kill them for it. Every killing remembers who and why.
+const whyOf = (n: Npc) => ((n as any).why ||= {}) as Record<string, string>;
+const RUTHLESS = ['cruel', 'bitter', 'greedy', 'proud', 'harsh', 'mad'];
+/** Who strikes first: the stronger; between equals, the more ruthless. */
+const strikerOf = (a: Npc, b: Npc) => ((a.layer || 0) !== (b.layer || 0) ? ((a.layer || 0) > (b.layer || 0) ? a : b) : RUTHLESS.includes(b.trait) && !RUTHLESS.includes(a.trait) ? b : a);
+export function killedBy(s: GameState, victim: Npc, killer: Npc, reason: string) {
+  npcDies(s, victim, `Killed by ${killer.name}, over ${reason}`);
+  (victim as any).killedBy = killer.id;
+  add(s, killer, `killed ${victim.name}, over ${reason}`);
+  ((killer as any).killed ||= []).push(victim.id);   // never forgotten, however long the life
+  if ((killer.layer || 0) >= 1) markNpc(killer, 'demon');   // a cultivator who kills carries it
+  const c = countryOf(killer.place);
+  if (c && !killer.family && !killer.face && !ROLES[killer.id] && rand(s) < 0.5 && MOVES[c].length > 1) { killer.place = pick(s, MOVES[c].filter(p => p !== killer.place)); add(s, killer, 'left in a hurry, and did not say where'); }
+}
+function grudgesYear(s: GameState, people: Npc[]) {
+  const seen = new Set<string>();
+  for (const a of people) for (const [bid, v] of Object.entries(relOf(a))) {
+    const b = s.npcs[bid], key = [a.id, bid].sort().join(':');
+    if (v >= 0 || !b?.alive || seen.has(key) || b.place !== a.place) continue;
+    seen.add(key);
+    const why = whyOf(a)[bid] || 'an old quarrel';
+    const r = rand(s);
+    if (r < 0.2 && v < 0) { relOf(a)[bid] = relOf(b)[a.id] = v + 1; if (v + 1 === 0) { delete relOf(a)[bid]; delete relOf(b)[a.id]; add(s, a, `made up with ${b.name}`); add(s, b, `made up with ${a.name}`); } continue; }
+    if (r < 0.5) { relOf(a)[bid] = relOf(b)[a.id] = Math.max(-4, v - 1); continue; }
+    // only a deep grudge turns to violence, and not often
+    if (v > -3 || rand(s) > 0.15) continue;
+    const hit = strikerOf(a, b), hurt = hit === a ? b : a;
+    const kin = !!a.family && !!b.family;
+    const lethal = !kin && rand(s) < 0.25 + (hit.trait === 'cruel' ? 0.25 : 0) + ((hit.layer || 0) > (hurt.layer || 0) + 3 ? 0.3 : 0);
+    if (lethal) killedBy(s, hurt, hit, why);
+    else { if ((hurt.layer || 0) >= 1) markNpc(hurt, 'wound'); add(s, hurt, `was beaten by ${hit.name}, over ${why}`); add(s, hit, `beat ${hurt.name}, over ${why}`); (hurt as any).fortune = ((hurt as any).fortune || 0) - 1; }
+  }
+}
+function robberyYear(s: GameState, people: Npc[]) {
+  for (const thief of people) {
+    const x: any = thief;
+    if (!['greedy', 'cruel'].includes(thief.trait) || (x.fortune || 0) >= 0 || thief.family || rand(s) > 0.05) continue;
+    const mark = people.find(o => o !== thief && o.alive && o.place === thief.place && ((o as any).fortune || 0) > 0 && !o.family);
+    if (!mark) continue;
+    (mark as any).fortune -= 1; x.fortune = (x.fortune || 0) + 1;
+    relOf(mark)[thief.id] = relOf(thief)[mark.id] = -2; whyOf(mark)[thief.id] = whyOf(thief)[mark.id] = 'what was stolen';
+    if (rand(s) < 0.25 + ((thief.layer || 0) > (mark.layer || 0) ? 0.25 : 0)) killedBy(s, mark, thief, 'a full purse');
+    else { add(s, mark, `was robbed by ${thief.name}`); add(s, thief, `robbed ${mark.name}`); }
   }
 }
 /** Life events since the player last saw this person (and mark them seen now). */

@@ -2,7 +2,7 @@
 // for months. Most tell you. Some do not want to, and you only see it if you visit and look (people.ts).
 // You can sit with them, send for a doctor, treat them, give them a pill or an old root, or risk your qi.
 // Old age cannot be treated. It can only be sat with.
-import { defineScene, goto, check, coins, remember, npcDies, stat, living } from '../../engine/core';
+import { defineScene, goto, check, coins, remember, npcDies, stat, living, ENDS, QI_ILLS } from '../../engine/core';
 import { say, type GameState, type Npc } from '../../engine/state';
 import { pass, closeTo } from '../../engine/time';
 import { layerOf, inFoundation, inCore } from '../../engine/cultivation';
@@ -18,7 +18,16 @@ const cultivating = (s: GameState) => layerOf(s) >= 1 || inFoundation(s) || inCo
 /** What you can see, before anyone says anything. */
 export const signOf = (n: Npc) => {
   const c = n.ailing?.cause || '';
-  return /fever/i.test(c) ? `${n.name} is flushed, and too warm to the touch, and pretends not to be.`
+  return /end of their years/i.test(c) ? `${n.name}'s hair has gone white in a season. ${n.name} sits facing the wall more than not, and speaks of a last seclusion.`
+    : /heart demon/i.test(c) ? `${n.name} answers people who are not there, and goes quiet when you look.`
+    : /grey/i.test(c) ? `There is a grey sheen on ${n.name}'s skin, and ${n.name} flinches at the sky.`
+    : /curse/i.test(c) ? `${n.name}'s shadow is a little late following ${n.name}, and the dogs will not go near.`
+    : /corpse poison/i.test(c) ? `${n.name}'s nails have gone black, and there is a smell of cold earth that does not wash off.`
+    : /deviation/i.test(c) ? `${n.name}'s eyes are bloodshot at the corners, and the air near ${n.name} is too hot, then too cold.`
+    : /grey in the qi/i.test(c) ? `There is a grey sheen on ${n.name}'s skin, and ${n.name} flinches at the sky.`
+    : /never closed/i.test(c) ? `${n.name} keeps a hand pressed to an old scar, and it is bleeding again under the robe.`
+    : /breakthrough/i.test(c) ? `${n.name} moves carefully, like someone carrying a full bowl inside, and coughs blood into a cloth.`
+    : /fever/i.test(c) ? `${n.name} is flushed, and too warm to the touch, and pretends not to be.`
     : /cough/i.test(c) ? `${n.name} coughs into a sleeve, and folds the sleeve over before you can see it.`
     : /fall/i.test(c) ? `${n.name} walks with a stick that was not there before, and does not mention it.`
     : /water/i.test(c) ? `${n.name} is thin and grey, and leaves most of the rice.`
@@ -37,9 +46,9 @@ export function illnessCheck(s: GameState, p: number): boolean {
 
 defineScene({
   id: 'ail.see',
-  enter: s => { const n = who(s); say(s, n.ailing?.cause === 'Old age' ? `${signOf(n)} The old women look at ${n.name}, and then at you, and do not say anything. They do not need to.` : `${signOf(n)} "${n.ailing?.cause}," ${n.name} says at last, when you ask. "It will pass." It may not.`, 'narr', 'sickbed'); },
+  enter: s => { const n = who(s); say(s, ENDS.test(n.ailing?.cause || '') ? `${signOf(n)} The old women look at ${n.name}, and then at you, and do not say anything. They do not need to.` : `${signOf(n)} "${n.ailing?.cause}," ${n.name} says at last, when you ask. "It will pass." It may not.`, 'narr', 'sickbed'); },
   choices: s => {
-    const n = who(s), old = n.ailing?.cause === 'Old age';
+    const n = who(s), old = ENDS.test(n.ailing?.cause || ''), qiIll = QI_ILLS.includes(n.ailing?.cause || '');
     return [
       { id: 'sit', style: 'mercy', text: `Stay with ${n.name} for a while`, hint: old ? 'There is no medicine for this. There is company.' : 'Company does more than people think.', run: s => {
         pass(s, 1); if (s.dead) return; const n = who(s); if (!n.alive) { back(s); return; }
@@ -47,8 +56,8 @@ defineScene({
         remember(s, n, 'stayed with me when I was ill', 10, 5);
         say(s, old ? `You stay. You talk about the old days, and some of the new ones. ${n.name} falls asleep in the middle of a sentence, holding your sleeve.` : `You stay, and fetch water, and say stupid things until ${n.name} laughs and coughs at the same time.`, 'warm'); back(s);
       } },
-      { id: 'doctor', style: 'bargain', text: 'Send for a doctor (40 copper)', show: () => !old, req: s => s.char.coins < 40 ? 'Requires: 40 copper' : null, run: s => { coins(s, -40); const n = who(s); if (n.ailing) n.ailing.treated = (n.ailing.treated || 0) + 1; say(s, 'The doctor comes, frowns, leaves bitter packets and a bill. It is something.'); back(s); } },
-      { id: 'treat', style: 'plain', text: 'Treat them yourself', show: () => !old && rankOf(s, 'physician') >= 1, run: s => { const n = who(s); if (n.ailing) n.ailing.treated = (n.ailing.treated || 0) + 1.5; pass(s, 1); if (s.dead) return; say(s, 'You know this. You have seen it go both ways. You do everything right, and wait.'); back(s); } },
+      { id: 'doctor', style: 'bargain', text: 'Send for a doctor (40 copper)', show: () => !old && !qiIll, req: s => s.char.coins < 40 ? 'Requires: 40 copper' : null, run: s => { coins(s, -40); const n = who(s); if (n.ailing) n.ailing.treated = (n.ailing.treated || 0) + 1; say(s, 'The doctor comes, frowns, leaves bitter packets and a bill. It is something.'); back(s); } },
+      { id: 'treat', style: 'plain', text: 'Treat them yourself', show: () => !old && !qiIll && rankOf(s, 'physician') >= 1, run: s => { const n = who(s); if (n.ailing) n.ailing.treated = (n.ailing.treated || 0) + 1.5; pass(s, 1); if (s.dead) return; say(s, 'You know this. You have seen it go both ways. You do everything right, and wait.'); back(s); } },
       { id: 'pill', style: 'special', text: 'Give them a pill from your bag', show: () => !old && ((s.char.pills.purge || 0) > 0 || (s.char.pills.vein || 0) > 0), run: s => {
         const n = who(s), k = (s.char.pills.purge || 0) > 0 ? 'purge' : 'vein'; s.char.pills[k] -= 1;
         if (n.ailing) n.ailing.treated = (n.ailing.treated || 0) + 1.5; say(s, `A pill meant for someone who breathes the cold, in a body that does not. ${n.name} sweats for two days, and then sleeps for three.`); back(s);
@@ -69,7 +78,7 @@ defineScene({
 });
 defineScene({
   id: 'ail.word',
-  enter: s => { const n = who(s); say(s, `Word reaches you from ${n.place === 'village' ? 'home' : 'far away'}: ${n.name} is ill. ${n.ailing?.cause === 'Old age' ? 'Very old, the message says, and getting no younger.' : `${n.ailing?.cause}. It has been a month already.`}`, 'narr'); },
+  enter: s => { const n = who(s); say(s, `Word reaches you from ${n.place === 'village' ? 'home' : 'far away'}: ${n.name} is ill. ${ENDS.test(n.ailing?.cause || '') ? 'Very old, the message says, and getting no younger.' : `${n.ailing?.cause}. It has been a month already.`}`, 'narr'); },
   choices: s => {
     const n = who(s), canGo = !s.sect && REGION[n.place] === REGION[s.location];
     return [

@@ -47,7 +47,7 @@ describe('people close to you fall ill before they die', () => {
   it('a close friend who catches a fever does not die that month: they fall ill, and you are shown it', () => {
     let seen = false;
     for (let seed = 1; seed < 400 && !seen; seed++) {
-      const s = life(seed); const n = close(s); n.bornT = s.t - 70 * 12; n.lifespan = 200;
+      const s = life(seed); const n = close(s); n.bornT = s.t - 70 * 12; n.lifespan = 80;
       withAction('t', () => pass(s, 12, { quiet: true }));
       if (n.ailing) { expect(n.alive).toBe(true); seen = true; }
     }
@@ -69,13 +69,11 @@ describe('people close to you fall ill before they die', () => {
     withAction('t', () => after(s, 'riverfork', 0.3));
     expect(s.scene.id).toBe('ail.word'); expect(choicesOf(s).map(c => c.id)).toEqual(expect.arrayContaining(['go', 'money', 'cannot'])); void m;
   });
-  it('strangers still die suddenly', () => {
-    let sudden = false;
-    for (let seed = 1; seed < 400 && !sudden; seed++) {
-      const s = life(seed); const n = addNpc(s, 'stranger', 'male', 70, 'kind', false, 'Nobody', 'nobody', 'capital'); n.lifespan = 200;
-      withAction('t', () => pass(s, 12, { quiet: true }));
-      if (!n.alive) { expect(n.ailing).toBeUndefined(); sudden = true; }
+  it('nobody healthy dies suddenly, stranger or not (update 034): they fall ill first', () => {
+    for (let seed = 1; seed < 200; seed++) {
+      const s = life(seed); const n = addNpc(s, 'stranger', 'male', 70, 'kind', false, 'Nobody', 'nobody', 'capital'); n.lifespan = 80;
+      withAction('t', () => pass(s, 1, { quiet: true }));
+      expect(n.alive).toBe(true);
     }
-    expect(sudden).toBe(true);
   });
 });

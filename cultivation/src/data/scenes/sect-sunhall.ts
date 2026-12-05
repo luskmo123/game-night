@@ -149,7 +149,7 @@ defineScene({
       else { say(s, 'The patrol is waiting at the first ridge. They hang him. They make you watch, and then they give you twenty merit for "bringing him back".', 'death'); npcDies(s, s.npcs.shiwu, 'Hanged as a deserter'); s.sect!.contribution += 20; bump(s, 'daoHeart', -4); back(s, 0); }
     } },
     { id: 'silent', style: 'mercy', text: 'Turn over and say nothing', run: s => { say(s, 'In the morning his mat is empty. Nobody asks you. A month later a merchant from Qianyu mentions a boy who came home with a sun on his hand. You choose to believe it was him.'); s.npcs.shiwu.place = 'gone'; back(s, 0); } },
-    { id: 'tell', style: 'ruthless', text: 'Tell Sergeant Pang', run: s => { say(s, 'They hang him at dawn. You get forty merit. He looks for you in the crowd, at the end, and finds you.', 'death'); npcDies(s, s.npcs.shiwu, 'Hanged as a deserter'); s.sect!.contribution += 40; s.char.karma += 2; chronicle(s, `Gave ${nameOf(s, 'shiwu', 'Shi Wu')} to the rope.`); back(s, 0); } },
+    { id: 'tell', style: 'ruthless', text: s => `Tell ${nameOf(s, 'pang', 'Sergeant Pang')}`, show: s => !!s.npcs.pang?.alive, run: s => { say(s, 'They hang him at dawn. You get forty merit. He looks for you in the crowd, at the end, and finds you.', 'death'); npcDies(s, s.npcs.shiwu, 'Hanged as a deserter'); s.sect!.contribution += 40; s.char.karma += 2; chronicle(s, `Gave ${nameOf(s, 'shiwu', 'Shi Wu')} to the rope.`); back(s, 0); } },
   ],
 });
 defineEvent({ id: 'shDuel', scene: 'sh.duel', pool: 'sect:sunhall', weight: 2, cooldown: 18, cond: s => layerOf(s) >= 1 });

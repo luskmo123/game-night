@@ -1,7 +1,9 @@
 // Time is the real enemy (Tone pillar 2): months pass, everyone ages, people die while you are busy.
 import { say, ageYears, npcAge, type GameState } from './state';
 import { rand, chance, pick } from './rng';
-import { die, npcDies, living } from './core';
+import { die, npcDies, living, livesTo, ENDS, markNpc, MARK_ILL, type Mark } from './core';
+/** Places that leave something in a cultivator who lives there. */
+const PLACE_MARK: Record<string, Mark> = { frost: 'grey', thunder: 'grey', tomb: 'grey', moling: 'corpse', corpsecourt: 'corpse', blackmarsh: 'curse' };
 import { asTick } from './knowledge';
 
 /** Family, spouses, sworn bonds, a master or disciple, or anyone who likes you and whom you have met. */
@@ -44,18 +46,44 @@ function monthTick(s: GameState, quiet: boolean) {
     if (n.ailing) {
       n.ailing.left -= 1;
       if (n.ailing.left > 0) continue;
-      const curable = n.ailing.cause !== 'Old age';
-      if (curable && rand(s) < Math.min(0.85, 0.15 + (n.ailing.treated || 0) * 0.3)) { delete n.ailing; continue; }   // they get better
-      const cause = n.ailing.cause; delete n.ailing;
+      const cause0 = n.ailing.cause;
+      if (!ENDS.test(cause0) && rand(s) < Math.min(0.85, 0.15 + (n.ailing.treated || 0) * 0.3)) { delete n.ailing; continue; }   // they get better
+      // a cultivator at the end of their years makes one last try for the next realm, and a few make it
+      if (cause0 === 'The end of their years') {
+        delete n.ailing;
+        const L = n.layer || 0;
+        if (rand(s) < 0.15 + (n.growth || 0) * 0.1) {
+          if (L >= 13 && L < 16) n.layer = 16; else if (L >= 16 && L < 26 && rand(s) < 0.3) n.layer = 26; else { n.layer = L + 1; n.lifespan = livesTo(n) + 10; }
+          ((n as any).life ||= []).push({ t: s.t, text: 'went into seclusion at the end of their years, and came out again, younger' });
+          continue;
+        }
+        npcDies(s, n, 'Died in seclusion, trying to break through before the years ran out', n.family ? `${n.name} does not come out of seclusion. When they open the door, ${pronoun(n).toLowerCase()} is sitting upright, and has been dead some time.` : undefined); continue;
+      }
+      const cause = cause0; delete n.ailing;
       npcDies(s, n, cause, n.family ? `${n.name} dies. ${cause}.` : undefined); continue;
     }
-    if (closeTo(s, n) && a >= n.lifespan - 1) { n.ailing = { cause: 'Old age', left: 12, hidden: false }; continue; }
-    if (a >= n.lifespan) { npcDies(s, n, 'Old age', n.family ? `${n.name} does not wake one morning. ${pronoun(n)} was ${a}.` : undefined); continue; }
-    const risk = a < 30 ? 0.0003 : a < 45 ? 0.0007 : a < 60 ? 0.0018 : 0.006;
+    // nobody simply drops dead (update 034). Age comes as a last year of decline; illness has a course and signs,
+    // and may pass. Killings come from what happens between people (engine/npclife.ts), never from a dice roll here.
+    const cult = (n.layer || 0) >= 1;
+    if (a >= livesTo(n) - 1) { n.ailing = { cause: cult ? 'The end of their years' : 'Old age', left: 12, hidden: cult && rand(s) < 0.5 }; continue; }
+    // a cultivator's body does not catch fevers. It fails only from what their life put into it (marks), and rarely.
+    if (cult) {
+      const where = PLACE_MARK[n.place]; if (where && rand(s) < 0.01) markNpc(n, where);
+      const marks = Object.entries(((n as any).marks || {}) as Record<string, number>).filter(([, v]) => v > 0);
+      const total = marks.reduce((t, [, v]) => t + v, 0);
+      if (total && rand(s) < 0.002 * total) {
+        let r = rand(s) * total, m = marks[0][0];
+        for (const [k, v] of marks) { if ((r -= v) <= 0) { m = k; break; } }
+        (n as any).marks[m] -= 1;
+        n.ailing = { cause: MARK_ILL[m as Mark], left: 3 + Math.floor(rand(s) * 9), hidden: rand(s) < (['proud', 'cold', 'silent', 'stubborn'].includes(n.trait) ? 0.7 : 0.4) };
+      }
+      continue;
+    }
+    const poor = ((n as any).fortune || 0) < 0 ? 1.5 : 1, part = a / livesTo(n);
+    const risk = (part < 0.4 ? 0.0002 : part < 0.6 ? 0.0004 : part < 0.8 ? 0.001 : 0.003) * poor;
     if (rand(s) < risk) {
-      const cause = pick(s, ['A fever', 'A cough that would not stop', 'A fall', 'Bad water', 'A wound that festered']);
-      if (closeTo(s, n)) { n.ailing = { cause, left: 2 + Math.floor(rand(s) * 7), hidden: rand(s) < (['proud', 'cold', 'silent', 'stubborn'].includes(n.trait) ? 0.6 : 0.25) }; continue; }
-      npcDies(s, n, cause, n.family ? `${n.name} dies. ${cause}. It took eleven days.` : undefined);
+      const cause = pick(s, ['A fever', 'A cough that would not stop', 'Bad water', 'A wound that festered', 'A growth in the belly']);
+      n.ailing = { cause, left: 2 + Math.floor(rand(s) * 7), hidden: rand(s) < (['proud', 'cold', 'silent', 'stubborn'].includes(n.trait) ? 0.6 : 0.25) };
     }
   }
   // old age: the last tenth of a lifespan is twilight

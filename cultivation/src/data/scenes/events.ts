@@ -1,5 +1,5 @@
 // Home and hill events, written from what the character knows. Knowledge only comes from the choice taken.
-import { defineScene, check, bump, hurt, coins, living, remember, npcDies, stat, addNpc, makeName, meet, goto, nameOf } from '../../engine/core';
+import { defineScene, check, bump, hurt, coins, living, remember, npcDies, stat, addNpc, meet, goto, nameOf, freshName } from '../../engine/core';
 import { say, chronicle, ageYears, npcAge, type GameState, type Npc } from '../../engine/state';
 import { pick, randInt, chance } from '../../engine/rng';
 import { pass, pronoun } from '../../engine/time';
@@ -342,7 +342,7 @@ defineScene({
 });
 defineScene({
   id: 'ev.child',
-  enter: s => { const sex = chance(s, 0.5) ? 'male' : 'female'; const kid = addNpc(s, 'child', sex, 0, 'new', true, makeName(s, sex, s.char.name.split(' ')[0]), `child-${s.t}`); kid.opinion = 60; s.scene.data = { id: kid.id }; say(s, `A ${sex === 'male' ? 'son' : 'daughter'} is born in the house that leans east.`, 'warm', 'birth'); chronicle(s, `A ${sex === 'male' ? 'son' : 'daughter'} was born.`); },
+  enter: s => { const sex = chance(s, 0.5) ? 'male' : 'female'; const kid = addNpc(s, 'child', sex, 0, 'new', true, freshName(s, sex, s.char.name.split(' ')[0]), `child-${s.t}`); kid.opinion = 60; s.scene.data = { id: kid.id }; say(s, `A ${sex === 'male' ? 'son' : 'daughter'} is born in the house that leans east.`, 'warm', 'birth'); chronicle(s, `A ${sex === 'male' ? 'son' : 'daughter'} was born.`); },
   choices: () => [
     { id: 'name', text: 'Hold the child', style: 'mercy', run: s => { say(s, `You name the child ${s.npcs[s.scene.data!.id].name}. Small hands. Loud. You did not know you could be this afraid.`, 'warm'); bump(s, 'daoHeart', 1); done(s); } },
     { id: 'away', text: 'Go back out to work', style: 'withdraw', run: s => { say(s, 'There is another mouth now. You go back out before the sun is up.'); coins(s, 3); done(s); } },

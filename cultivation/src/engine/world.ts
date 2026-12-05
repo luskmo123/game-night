@@ -3,7 +3,7 @@
 // the world only changes, and the player learns of it by acting (going, asking, listening).
 import type { GameState } from './state';
 import { rand, chance } from './rng';
-import { npcDies, living } from './core';
+import { npcDies, living, markNpc } from './core';
 import { npcLifeYear } from './npclife';
 
 export const WORLD_EVENTS = {
@@ -33,8 +33,9 @@ function npcsClimb(s: GameState) {
   for (const n of Object.values(s.npcs)) {
     if (!n.alive || n.layer === undefined || !n.growth) continue;
     const wall = [3, 6, 9, 12].includes(Math.floor(n.layer)) && rand(s) < (n.growth >= 0.5 ? 0.3 : 0.6);   // walls stop them too; less so the gifted
+    if (wall && rand(s) < 0.1) markNpc(n, 'deviation');   // some push too hard against it
     if (!wall) n.layer = Math.min(20, n.layer + n.growth * (0.5 + rand(s)));
-    if (n.layer >= 15 && n.layer < 16 && rand(s) < 0.15) { n.layer = 16; n.lifespan = Math.max(n.lifespan, 200); }   // Foundation, at last
+    if (n.layer >= 15 && n.layer < 16 && rand(s) < 0.15) n.layer = 16;   // Foundation, at last (its years come with it: core.livesTo)
   }
 }
 /** Called once per in-game year from time.pass (inside a tick: no learning allowed here). */
@@ -74,7 +75,7 @@ export function worldYear(s: GameState) {
       s.world.eye = { t: s.t, region }; s.world.events.push('eye');
       const here = region === 'hills' ? ['village', 'county'].includes(s.location) : region === s.location;
       if (region !== 'far') s.flags.eyePending = here ? 'present' : 'away';
-      if (here) for (const n of living(s, x => x.place === s.location && !x.family)) if (chance(s, 0.25)) npcDies(s, n, 'Died in the blood rain');
+      if (here) for (const n of living(s, x => x.place === s.location && !x.family)) { if (chance(s, 0.25)) npcDies(s, n, 'Died in the blood rain'); else if ((n.layer || 0) >= 1) markNpc(n, 'grey', 2); }
     }
   }
   // the war reaches the reed country: raids, burning, conscription

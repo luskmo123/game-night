@@ -103,9 +103,11 @@ export function makeName(s: GameState, sex: Sex, surname?: string) {
   for (let i = 0; i < 5 && PLACE_LIKE.includes(name); i++) name = `${sur} ${given()}`;   // a person should not share a name with a country
   return name;
 }
+/** A name nobody else in this life already has: two people with one name confuse the living with the dead. */
+export function freshName(s: GameState, sex: Sex, surname?: string) { const taken = new Set([...Object.values(s.npcs).map(n => n.name), s.char?.name]); let nm = makeName(s, sex, surname); for (let i = 0; i < 20 && taken.has(nm); i++) nm = makeName(s, sex, surname); return nm; }
 export function addNpc(s: GameState, role: string, sex: Sex, ageYearsNow: number, trait: string, family: boolean, name?: string, id?: string, place?: string): Npc {
   const n: Npc = {
-    id: id || `${role}-${Object.keys(s.npcs).length}`, name: name || makeName(s, sex), sex, role,
+    id: id || `${role}-${Object.keys(s.npcs).length}`, name: name || freshName(s, sex), sex, role,
     bornT: s.t - ageYearsNow * 12 - Math.floor(rand(s) * 12), lifespan: 55 + Math.floor(rand(s) * 20), alive: true,
     opinion: family ? 40 : 0, fear: 0, memories: [], trait, family,
     met: family, place: place || s.location, knows: {},
@@ -124,6 +126,20 @@ export function remember(s: GameState, n: Npc | undefined, text: string, opinion
   n.memories.push({ t: s.t, text, weight });
   n.opinion = Math.max(-100, Math.min(100, n.opinion + opinion));
 }
+/** Years an NPC can live: a mortal span, or what their realm gives (Qi Refining up to ~120, Foundation ~250, Core ~500, Soul ~1000). */
+export const realmYears = (layer = 0) => layer >= 36 ? 1000 : layer >= 26 ? 500 : layer >= 16 ? 250 : layer >= 1 ? Math.round(70 + layer * 3.5) : 0;
+export const livesTo = (n: Npc) => Math.max(n.lifespan, realmYears(n.layer || 0));
+/** The afflictions of a body that holds qi: no fevers, no bad water. */
+/** What a cultivator's life leaves in them (update 035). A mark is not an illness: it may become one, years later. */
+export type Mark = 'deviation' | 'wound' | 'demon' | 'grey' | 'curse' | 'corpse';
+export const MARK_ILL: Record<Mark, string> = {
+  deviation: 'Qi deviation', wound: 'An old wound from a fight that never closed', demon: 'A heart demon',
+  grey: 'Corruption from the grey', curse: 'A curse', corpse: 'Corpse poison',
+};
+export const QI_ILLS = [...Object.values(MARK_ILL), 'A breakthrough that went wrong'];
+export function markNpc(n: Npc, m: Mark, w = 1) { const x = ((n as any).marks ||= {}) as Record<string, number>; x[m] = (x[m] || 0) + w; }
+/** Old age, and a cultivator's end of years: neither can be cured. */
+export const ENDS = /^(Old age|The end of their years)$/;
 export function npcDies(s: GameState, n: Npc, cause: string, line?: string) {
   if (!n.alive) return;
   n.alive = false; n.deathT = s.t; n.deathCause = cause;

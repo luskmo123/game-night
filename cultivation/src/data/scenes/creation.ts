@@ -1,6 +1,6 @@
 // Character creation (CLAUDE.md §4), written from a child's ignorance (KNOWLEDGE §2).
 // The narrator only uses words a reed-country child knows.
-import { defineScene, goto, addNpc, makeName } from '../../engine/core';
+import { defineScene, goto, addNpc, makeName, freshName } from '../../engine/core';
 import { say, chronicle, EPOCH_YEAR, dateText, type GameState, type Element } from '../../engine/state';
 import { bell, weighted, rand, randInt, pick } from '../../engine/rng';
 import { learnHere } from '../../engine/knowledge';
@@ -83,7 +83,7 @@ function begin(s: GameState) {
   for (const f of b.family) {
     const kin = ['father', 'mother', 'brother', 'sister'].includes(f.role);
     addNpc(s, f.role, f.sex, randInt(s, f.age[0], f.age[1]), f.trait, kin || f.role === 'friend',
-      f.role === 'master' ? 'Old Gou' : kin && f.role !== 'mother' ? makeName(s, f.sex, sur) : undefined, f.role, s.location);
+      f.role === 'master' ? 'Old Gou' : kin && f.role !== 'mother' ? freshName(s, f.sex, sur) : undefined, f.role, s.location);
   }
   addNpc(s, 'sweetheart', c.sex === 'male' ? 'female' : 'male', 12, 'stubborn', false, undefined, 'sweetheart', s.location);
   const t = addNpc(s, 'teacher', 'male', 61, 'bitter', false, 'Teacher Cen', 'teacher', s.location); t.lifespan = 72;

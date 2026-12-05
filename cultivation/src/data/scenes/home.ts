@@ -2,7 +2,7 @@
 // closed. Pillar 8: rare warmth. The village has its own years: festivals, feuds, bandits, a headman,
 // and, if you climb far enough, an immortal of its own. Children are born (events.ts ev.child) and then
 // LIVE: fevers, the stone at twelve, weddings, grandchildren, and the question "where were you?".
-import { defineScene, check, bump, coins, remember, npcDies, stat, addNpc, makeName, living } from '../../engine/core';
+import { defineScene, check, bump, coins, remember, npcDies, stat, addNpc, makeName, living, livesTo, freshName } from '../../engine/core';
 import { say, chronicle, ageYears, type GameState, type Npc } from '../../engine/state';
 import { pick, chance, randInt } from '../../engine/rng';
 import { pass } from '../../engine/time';
@@ -115,7 +115,7 @@ defineScene({
   enter: s => {
     const k = kids(s).find(k => s.flags[`kid:${k.id}:wed`] && s.t - s.flags[`kid:${k.id}:wed`] >= 18 && !s.flags[`kid:${k.id}:grand`])!; s.flags[`kid:${k.id}:grand`] = true;
     const sex = chance(s, 0.5) ? 'male' : 'female';
-    const g = addNpc(s, 'grandchild', sex, 0, 'new', true, makeName(s, sex, s.char.name.split(' ')[0]), `grand-${s.t}`); g.opinion = 50;
+    const g = addNpc(s, 'grandchild', sex, 0, 'new', true, freshName(s, sex, s.char.name.split(' ')[0]), `grand-${s.t}`); g.opinion = 50;
     say(s, `${k.name} puts a baby in your arms. "${g.name}," ${k.name} says. "We named it after the old way, the way you would have." It is very light. You did not know you were old until this moment.`, 'warm', 'birth');
     chronicle(s, `Held my grandchild, ${g.name}.`);
   },
@@ -159,7 +159,7 @@ defineScene({
     { id: 'leave', style: 'withdraw', text: 'Leave, so they do not have to watch', run: s => { const p = sp(s); remember(s, p, 'left so I would not have to watch', -20, 6); say(s, `You go in the night. You tell yourself it is for ${p.name}. It is half true.`); s.location = 'riverfork'; after(s, 'riverfork', 0); } },
   ],
 });
-const ending = (s: GameState) => spouses(s).find(n => n.place === s.location && ageOf(s, n) >= Math.max(58, n.lifespan - 3));
+const ending = (s: GameState) => spouses(s).find(n => n.place === s.location && ageOf(s, n) >= Math.max(58, livesTo(n) - 3));
 defineEvent({ id: 'famLast', scene: 'fam.last', pool: 'village', weight: 30, cond: s => atHome(s) && !!ending(s) });
 defineScene({
   id: 'fam.last',

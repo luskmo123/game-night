@@ -284,7 +284,7 @@ defineScene({
       back(s, 0);
     } },
     { id: 'no', text: 'Refuse him gently', style: 'mercy', run: s => { say(s, `${s.npcs.lu.name} nods. "You're right," he says. "Of course you're right." He doesn't sit with you on the ledge again.`); remember(s, s.npcs.lu, 'refused me', -20, 4); back(s, 0); } },
-    { id: 'tell', text: s => `Tell ${nameOf(s, 'fan', 'Steward Fan')} what he asked`, style: 'ruthless', run: s => { say(s, `${nameOf(s, 'fan', 'Steward Fan')} listens and gives you twenty contribution. ${s.npcs.lu.name} is sent to guard a mine in the north. You never see him again.`); s.sect!.contribution += 20; remember(s, s.npcs.lu, 'betrayed me', -80, 6); s.npcs.lu.place = 'gone'; chronicle(s, `Betrayed ${s.npcs.lu.name} to ${nameOf(s, 'fan', 'Steward Fan')}.`); remembered(s, { id: 'lu', name: s.npcs.lu.name, why: `you sold me to ${nameOf(s, 'fan', 'Steward Fan')} for twenty merit`, grudge: true, layer: 9, growth: 0.6 }); back(s, 0); } },
+    { id: 'tell', text: s => `Tell ${nameOf(s, 'fan', 'Steward Fan')} what he asked`, style: 'ruthless', run: s => { say(s, `${nameOf(s, 'fan', 'Steward Fan')} listens and gives you twenty contribution. ${s.npcs.lu.name} is sent to guard a mine in the north. You never see him again.`); s.sect!.contribution += 20; remember(s, s.npcs.lu, 'betrayed me', -80, 6); s.npcs.lu.place = 'gone'; chronicle(s, `Betrayed ${s.npcs.lu.name} to ${nameOf(s, 'fan', 'Steward Fan')}.`); remembered(s, { id: 'lu', name: s.npcs.lu.name, why: 'you sold me to the steward for twenty merit', grudge: true, layer: 9, growth: 0.6 }); back(s, 0); } },
   ],
 });
 defineScene({

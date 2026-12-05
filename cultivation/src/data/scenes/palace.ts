@@ -139,7 +139,7 @@ defineScene({
   ],
 });
 defineFoe({
-  id: 'drownedCourtier', name: 'the Drowned court', kind: 'beast', power: 280, hp: 200, speed: 120, lethal: true, human: false,
+  id: 'drownedCourtier', img: 'fight-drownedcourt', name: 'the Drowned court', kind: 'beast', power: 280, hp: 200, speed: 120, lethal: true, human: false,
   trick: 'Bow to them, very low, and run while they bow back', deathCause: 'Taken by the Drowned court',
   hits: ['A hundred cold hands at once.', 'They do not hit; they hold, and the sea comes in.', 'Jade and bone and water.'],
   misses: ['They move as if through deep water.', 'Courtesy holds them for a breath.'],

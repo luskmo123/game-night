@@ -1,5 +1,6 @@
 // What comes back. The Eye in the sky and the blood rain (WORLD_BIBLE §7.4); people who remember what you did
 // (revenge chains and debts of gratitude, CLAUDE.md §8.2); and the stranger from a higher world (§2.3 rule 4).
+import { shadowFollows } from './pets';
 import { defineScene, check, bump, stat, hurt, living, npcDies, remember } from '../../engine/core';
 import { say, chronicle, ageYears, type GameState } from '../../engine/state';
 import { pick, chance, randInt } from '../../engine/rng';
@@ -78,7 +79,7 @@ defineFoe({
   hits: ['It was a deer once. It has more teeth than a deer.', 'It hits you with something that is not a hoof.', 'It screams with a voice it stole.'],
   misses: ['It lunges at your shadow.', 'It stops to sniff the air, as if remembering something.'],
   end: (s, how) => {
-    if (how === 'won') { say(s, 'It dies slowly, and as it dies it looks more like a deer again.'); chronicle(s, 'Killed something that lived in the grey hills.'); }
+    if (how === 'won') { say(s, 'It dies slowly, and as it dies it looks more like a deer again.'); chronicle(s, 'Killed something that lived in the grey hills.'); shadowFollows(s); }
     else if (how === 'foeFled') say(s, 'It goes back into the grey.');
     else say(s, 'You run down out of the grey and do not stop.');
     done(s);

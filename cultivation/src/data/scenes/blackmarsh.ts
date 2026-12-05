@@ -2,6 +2,7 @@ import { careerActions } from './careers';
 // BLACK MARSH MARKET — a town on stilts in a grey marsh, for those without a sect. No law inside the gate
 // except that you do not fight inside the gate. Outside the gate, everything is allowed, and people wait there.
 // Tone: Mortal's Journey caution. Everything can be bought. Nothing you buy is safe to carry home.
+import { swarmJar } from './pets';
 import { defineScene, goto, check, stat, coins, type ChoiceDef } from '../../engine/core';
 import { say, chronicle, ageYears, type GameState } from '../../engine/state';
 import { pick, randInt, chance } from '../../engine/rng';
@@ -131,6 +132,7 @@ defineScene({
         s.char.manual = 'marshBreath'; say(s, 'On the fourth night, something cold follows your breath in.', 'warm'); learnHere(s, 'world.cultivators', 'book', { itemId: 'marsh-page' }); chronicle(s, 'Bought a breathing page at Black Marsh Market.'); goto(s, 'bm.shop');
       } },
     buyTalisman('fire', 10), buyTalisman('shield', 12), buyTalisman('escape', 28), buyTalisman('sound', 3),
+    swarmJar,
     { id: 'egg', style: 'bargain', text: 'A grey egg, warm, "a hawk, the seller swears" (50)', show: s => !s.char.beast && typeof s.flags.beastEgg !== 'number' && layerOf(s) >= 1,
       req: s => s.char.stones < 50 ? 'Requires: 50' : null, hint: 'Keep it against your skin. If it hatches, it is yours.',
       run: s => { s.char.stones -= 50; s.flags.beastEgg = 0; if (chance(s, 0.4)) s.flags.eggDud = true; say(s, 'The seller wraps it in straw and will not meet your eyes.'); goto(s, 'bm.shop'); } },
@@ -260,7 +262,7 @@ defineScene({
 
 // ---------- marsh fights ----------
 defineFoe({
-  id: 'marshBeast', name: 'the thing in the east channel', kind: 'beast', power: 95, hp: 90, speed: 55, lethal: true, human: false, fleesAt: 0.2,
+  id: 'marshBeast', img: 'fight-marshbeast', name: 'the thing in the east channel', kind: 'beast', power: 95, hp: 90, speed: 55, lethal: true, human: false, fleesAt: 0.2,
   trick: 'Throw a lantern into the reeds behind it', deathCause: 'Dragged under in the east channel of Black Marsh',
   hits: ['A tail as thick as a man comes out of the water and breaks you in half, nearly.', 'It drags you under. Grey water, a mouth, the light very far away.', 'Its jaws close on your leg and shake.'],
   misses: ['The water heaves where you were.', 'It surfaces, sinks, and is somewhere else.'],

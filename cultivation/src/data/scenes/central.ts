@@ -89,6 +89,8 @@ defineScene({
     } },
     { id: 'walk', style: 'observe', text: 'Walk the streets and read the city', run: s => { if (atWall(s)) crack(s, 'You walk the city\'s lines for a month and understand, suddenly, why your wall stands where it stands.'); else say(s, 'A month of walking a city that is a sentence you cannot finish reading.'); pass(s, 1); back(s, 0.2); } },
     ...forbiddenRoads,
+    { id: 'violet', style: 'bargain', text: s => `Buy a violet stone that holds things down (300 ${st(s)})`, show: s => !s.flags.violetStone && s.char.beast?.line === 'shadow', req: s => s.char.stones < 300 ? 'Requires: 300' : null, hint: 'The array masters do not ask why you want one. That is how you know they know.',
+      run: s => { s.char.stones -= 300; s.flags.violetStone = true; say(s, 'It is cold, and heavy for its size, and your shadow will not touch it.'); back(s, 0); } },
     ...bagActions(), ...breathActions(['You breathe in a room whose floor is a small gathering array. The air comes to you as if called.']),
     homeToJiulu,
   ],

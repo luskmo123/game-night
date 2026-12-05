@@ -404,7 +404,7 @@ defineScene({
 
 // ---------- fights on the road ----------
 defineFoe({
-  id: 'wolf', name: 'the grey wolf', kind: 'beast', power: 30, hp: 30, speed: 45, lethal: true, human: false, fleesAt: 0.3,
+  id: 'wolf', img: 'fight-wolf', name: 'the grey wolf', kind: 'beast', power: 30, hp: 30, speed: 45, lethal: true, human: false, fleesAt: 0.3,
   trick: 'Throw your basket in its face', deathCause: 'Killed by a wolf in the hills',
   hits: ['Its teeth meet in your arm.', 'It hits you in the chest and you go down with it on top of you.', 'It tears your calf open and backs away to watch you bleed.'],
   misses: ['It snaps at the air beside your throat.', 'You get the knife between you and it backs off.'],

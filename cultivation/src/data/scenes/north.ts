@@ -54,7 +54,7 @@ defineScene({
   ],
 });
 defineFoe({
-  id: 'frostBeast', name: 'the white thing on the ice', kind: 'beast', power: 300, hp: 240, speed: 150, lethal: true, human: false, fleesAt: 0.2,
+  id: 'frostBeast', img: 'fight-frostbeast', name: 'the white thing on the ice', kind: 'beast', power: 300, hp: 240, speed: 150, lethal: true, human: false, fleesAt: 0.2,
   trick: 'Lead it onto thin ice', deathCause: 'Killed by a beast on the Frost Wastes',
   hits: ['Claws like icicles, and as many.', 'It comes out of the snow under your feet.', 'Its breath freezes your arm to your side.'],
   misses: ['It is white on white; so, now, are you.', 'The wind takes its charge sideways.'],

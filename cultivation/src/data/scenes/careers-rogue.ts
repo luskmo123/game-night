@@ -222,7 +222,7 @@ defineScene({
   ],
 });
 defineFoe({
-  id: 'graveLord', name: 'the thing from the grave', kind: 'beast', power: 100, hp: 100, speed: 50, lethal: true, human: false,
+  id: 'graveLord', img: 'fight-gravelord', name: 'the thing from the grave', kind: 'beast', power: 100, hp: 100, speed: 50, lethal: true, human: false,
   trick: 'Pour lamp oil on it and throw the lamp', deathCause: 'Killed in the Ten Thousand Corpse Mountains',
   hits: ['A hand like a root closes on your arm.', 'Its sword is rust, and still cuts.', 'Cold goes into you where it touches.'],
   misses: ['It is slow; it has been lying down for a long time.', 'You are faster than the dead. Today.'],

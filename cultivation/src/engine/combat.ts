@@ -2,6 +2,8 @@
 // a beating, a step above is death. Fleeing is a first-class choice, and usually the right one.
 // The fight itself lives in s.combat (JSON-safe). What a foe is and what happens afterwards lives in
 // FOES, defined next to the events that start each fight (like defineEvent).
+import { petOf, lineOf, petGrow } from '../data/pets';
+import { petDies } from '../data/scenes/pets';
 import { anchorBoost, palaceCount } from './palaces';
 import { say, chronicle, type GameState, type CombatState } from './state';
 import { rand, chance, pick, randInt } from './rng';
@@ -56,7 +58,9 @@ export function playerPower(s: GameState) {
 }
 /** Things that carry over every fight: a flying sword (Chiyuan), the Xuanqiong title. */
 export const powerBonus = (s: GameState) => (1 + gearStats(s).power) * (s.flags.titleHolder ? 1.3 : 1);   // what you wear, and the title
-export const playerSpeed = (s: GameState) => (20 + s.char.martial * 0.3 + s.char.stats.sense * 0.1 + layerOf(s) * 6 + (inCore(s) ? 160 + s.char.stage * 15 : inFoundation(s) ? 60 + s.char.stage * 10 : 0)) * (1 + gearStats(s).speed);
+export const playerSpeed = (s: GameState) => (20 + s.char.martial * 0.3 + s.char.stats.sense * 0.1 + layerOf(s) * 6 + (inCore(s) ? 160 + s.char.stage * 15 : inFoundation(s) ? 60 + s.char.stage * 10 : 0)) * (1 + gearStats(s).speed) * scoutK(s);
+/** A hawk flying ahead: you see trouble sooner, and run better. */
+const scoutK = (s: GameState) => (s.char.beast && petOf(s) && lineOf(s.char.beast).ability === 'scout' ? 1.15 + 0.1 * (s.char.beast.stage || 0) : 1);
 const qiWord = (s: GameState) => (knowsTerm(s, 'qi') ? 'qi' : 'the cold');
 
 function damage(s: GameState, atk: number, def: number) {
@@ -102,12 +106,23 @@ function finish(s: GameState, how: FightEnd) {
   if (c.power >= c.playerPower * 1.5) learnHere(s, 'danger.realm_gap', 'experience');
   s.combat = null;
   if (s.dead) return;
+  // a fight together: the bond, the growth, and what the weasel finds
+  if (s.char.beast && (how === 'won' || how === 'killed' || how === 'robbed') && petOf(s)) {
+    const b = s.char.beast; b.bond = Math.min(100, (b.bond ?? 60) + 1);
+    if (lineOf(b).ability === 'thief' && chance(s, 0.5)) { const st = 1 + Math.floor(rand(s) * 4 * ((b.stage || 0) + 1)); s.char.stones += st; say(s, `${b.name} comes back from the body with something in its mouth: ${st} warm white stones.`); }
+    const k = petGrow(s, 5); if (k) { say(s, `After the fight ${b.name} sleeps for three days, and wakes a ${k}.`, 'warm'); chronicle(s, `${b.name} grew into a ${k}.`); }
+  }
   if (real && how !== 'talked') crack(s, 'Later, in the dark, your hands still shaking, you notice the wall inside you has a seam in it that was not there this morning. Fear did that.');
   f.end(s, how, c.data || {});
 }
 
 function lose(s: GameState) {
   const f = foeOf(s);
+  // the fox knows a way out
+  if (s.char.beast && petOf(s) && lineOf(s.char.beast).ability === 'trick' && chance(s, 0.7)) {
+    s.char.health = 1; say(s, `${s.char.beast.name} is at your sleeve, pulling. You follow it, half-blind, by ways you would never have found. Behind you, nothing follows.`, 'warm');
+    finish(s, 'fled'); return;
+  }
   if (f.lethal) {
     const fight = s.combat; s.combat = null; die(s, f.deathCause, `${pick(s, f.hits).replace(/\.$/, '')}. You do not get up.`);
     if (s.dead) return;
@@ -125,6 +140,18 @@ function foeTurn(s: GameState, guarding = false): boolean {
   if (f.fleesAt && c.hp / c.maxHp <= f.fleesAt) { say(s, f.kind === 'beast' ? 'It turns and is gone into the trees, leaving a trail of blood.' : `${cap(c.name)} backs away, then runs.`); finish(s, 'foeFled'); return true; }
   if (!chance(s, hitChance(c.speed, playerSpeed(s)))) { say(s, pick(s, f.misses)); return false; }
   let d = damage(s, c.power, playerPower(s));
+  // your companion: some take the blow for you, all can be hit, and can die
+  const pet = s.char.beast ? petOf(s) : null;
+  if (pet) {
+    const ab = lineOf(pet).ability;
+    if (chance(s, ab === 'standin' || ab === 'decoy' ? 0.45 : 0.2)) {
+      pet.hp = (pet.hp ?? 1) - Math.ceil(d * 0.8);
+      say(s, `It goes for ${pet.name} instead.`);
+      if (pet.hp <= 0) petDies(s, ['corpse', 'puppet'].includes(pet.line || '') ? `${pet.name} comes apart, and does not get up again.` : `${pet.name} does not get up. You know before you reach it.`, 'killed in a fight');
+      return false;
+    }
+    if (ab === 'shield') d = Math.ceil(d * (1 - [0.1, 0.15, 0.25][pet.stage || 0]));
+  }
   if (guarding) d = Math.ceil(d * 0.45 * (1 - art(s, 'guard')));
   else d = Math.ceil(d * (1 - art(s, 'guard') / 3));
   d = Math.ceil(d * (1 - gearStats(s).guard));   // what you are wearing
@@ -154,7 +181,13 @@ export function strike(s: GameState) {
   if (chance(s, hitChance(playerSpeed(s) + (c.stunned ? 40 : 0), c.speed))) {
     const d = Math.round(damage(s, playerPower(s), c.power) * (1 + c.footing) * (1 + art(s, 'strike')));
     c.hp -= d; c.footing = 0;
-    if (s.char.beast && c.hp > d) { const b = s.char.beast; const bd = Math.round(damage(s, b.power, c.power) * 0.6); c.hp -= bd; say(s, `Your ${b.kind} goes for it at the same moment.`); }
+    if (s.char.beast && c.hp > d) {
+      const b = s.char.beast, ab = petOf(s) ? lineOf(b).ability : '';
+      const k = (ab === 'hunter' ? 1.4 : 1) * (ab === 'deep' && ['wuya', 'isles'].includes(s.location) ? 1.5 : 1) * (ab === 'devour' ? 1 + 0.15 * ((b.stage || 0) + 1) : 1);
+      const bd = Math.round(damage(s, b.power, c.power) * 0.6 * k); c.hp -= bd;
+      say(s, ab === 'lightning' ? `Your ${b.kind} strikes, and lightning goes with it.` : ab === 'devour' ? `Your ${b.kind} covers it, and eats.` : `Your ${b.kind} goes for it at the same moment.`);
+      if (ab === 'lightning' && chance(s, 0.1 + 0.08 * (b.stage || 0))) c.stunned = Math.max(c.stunned, 1);
+    }
     say(s, layerOf(s) ? pick(s, [`You put ${qiWord(s)} into your fist and hit. Something gives.`, 'You strike, and the cold goes out with the blow.', 'You hit it where it is soft.'])
       : pick(s, ['You hit it as hard as you can.', 'You land one. It is not enough. It is something.', 'Your blow lands.']));
     if (c.hp <= 0) { foeDown(s); return; }

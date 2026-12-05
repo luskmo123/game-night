@@ -196,7 +196,7 @@ defineScene({
   ],
 });
 defineFoe({
-  id: 'looseSoul', name: 'the thing from the bell', kind: 'beast', power: 62, hp: 45, speed: 70, lethal: true, human: false, fleesAt: 0.2,
+  id: 'looseSoul', img: 'fight-loosesoul', name: 'the thing from the bell', kind: 'beast', power: 62, hp: 45, speed: 70, lethal: true, human: false, fleesAt: 0.2,
   trick: 'Ring the hand bell from the shrine at it', deathCause: 'Taken by a soul that got out of a bell',
   hits: ['It goes through you, cold as a river, and takes something with it.', 'A hand that is not a hand closes around your heart and squeezes.', 'You see its face. It was a man once. It screams in your ear without a sound.'],
   misses: ['The lamp flares and it flinches.', 'It passes beside you, not through you.'],

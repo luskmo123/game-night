@@ -1,4 +1,5 @@
 // Time is the real enemy (Tone pillar 2): months pass, everyone ages, people die while you are busy.
+import { petMonth } from '../data/scenes/pets';
 import { say, ageYears, npcAge, type GameState } from './state';
 import { rand, chance, pick } from './rng';
 import { die, npcDies, living, livesTo, ENDS, markNpc, MARK_ILL, type Mark } from './core';
@@ -40,6 +41,7 @@ function monthTick(s: GameState, quiet: boolean) {
     c.health = Math.max(1, c.health - 8);
     if (!quiet) say(s, 'The winter is long. You sleep against a dog for warmth. Some mornings you are not sure you will stand up.');
   }
+  petMonth(s);   // your companion heals, ages, grows on what it grows on (data/scenes/pets.ts)
   // the people around you age and die. Those close to you fall ill first, so there is time to see it coming
   for (const n of living(s, () => true)) {
     const a = npcAge(s, n);

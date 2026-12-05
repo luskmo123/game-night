@@ -36,7 +36,7 @@ export interface Char {
   scrolls: string[];                             // techniques owned (slip, page, teacher) but not mastered yet
   studying: { id: string; months: number } | null;   // practice put into the current one
   talismans: Record<string, number>;             // one-use talismans carried (data/talismans.ts)
-  beast: { name: string; kind: string; power: number; bornT: number } | null;   // a spirit beast companion
+  beast: { name: string; kind: string; power: number; bornT: number; line?: string; stage?: number; potential?: number; base?: number; xp?: number; hp?: number; maxHp?: number; bond?: number; fedT?: number } | null;   // a companion (data/pets.ts)
   core: number;                                  // Golden Core grade 1–9 (0 before)
   infants?: number;                              // spare dao infants at Nascent Soul: each takes one killing blow (data/scenes/soul.ts)
   orifices?: number;                             // Foundation orifices open, of 121 (data/scenes/orifices.ts); unset = fires × 30

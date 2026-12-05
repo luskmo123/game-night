@@ -1,5 +1,7 @@
 // Things you can do with qi besides sitting: breathe through spirit stones, practise an art, wash out the grey.
 // And the grey itself (taint, WORLD_BIBLE §3.7): what the Skywarden's qi does to a body, year after year.
+import { petActions } from './pets';
+import { newPet } from '../pets';
 import { defineScene, goto, check, bump, stat, living, remember, type ChoiceDef } from '../../engine/core';
 import { say, chronicle, type GameState } from '../../engine/state';
 import { pick } from '../../engine/rng';
@@ -66,7 +68,7 @@ export function extraBreath(): ChoiceDef[] {
       show: s => canEstablish(s) && (s.char.pills.foundation || 0) > 0, hint: 'Three months. Most who try, fail. Some die.',
       run: s => goto(s, 'fd.ready') },
     ...orificeActions, condenseAction, palaceAction, ...soulActions,
-    ...BEAST_ACTIONS,
+    ...BEAST_ACTIONS, ...petActions,
   ];
 }
 // eggs and beasts, for anyone who has one (Cold Pine's Beast Peak, or the Black Marsh stalls)
@@ -76,17 +78,12 @@ const BEAST_ACTIONS: ChoiceDef[] = [
     s.flags.beastEgg = (s.flags.beastEgg || 0) + 1;
     if (s.flags.beastEgg >= 3 && !s.flags.eggDud && check(s, stat(s, 'luck') + stat(s, 'daoHeart') / 2, 50)) {
       const kind = pick(s, ['grey-winged hawk', 'ash weasel', 'stone-backed lizard', 'pale mountain cat']), name = pick(s, ['Ash', 'Little Stone', 'Smoke', 'Pine', 'Cinder']);
-      s.char.beast = { name, kind, power: 30 + layerOf(s) * 4, bornT: s.t };
+      newPet(s, ({ 'grey-winged hawk': 'hawk', 'ash weasel': 'weasel', 'stone-backed lizard': 'lizard', 'pale mountain cat': 'cat' } as const)[kind as 'ash weasel'], name, 30 + layerOf(s) * 4);
       say(s, `One night the egg cracks against your chest. What climbs out is a ${kind}, wet and furious, and it bites your thumb to the bone and then falls asleep on it. You call it ${name}.`, 'warm');
       chronicle(s, `Hatched a ${kind} and called it ${name}.`);
     } else if (s.flags.beastEgg >= 6) { s.flags.beastEgg = 'dead'; say(s, s.flags.eggDud ? 'The egg goes cold. When you crack it, there is only grey dust inside. It never had anything in it.' : 'The egg goes cold in the night. Whatever was in it did not want to be born.'); delete s.flags.eggDud; }
     else say(s, 'Something inside the egg moves when you hum.');
     after(s, s.sect ? `sect:${s.sect.id}` : s.location, 0.2);
-  } },
-  { id: 'feed', style: 'bargain', text: s => `Feed ${s.char.beast?.name} (3 ${stonesWord(s)}' worth of beast-meat)`, show: s => !!s.char.beast, req: s => s.char.stones < 3 ? 'Requires: 3' : null, run: s => {
-    s.char.stones -= 3; s.char.beast!.power += 8;
-    say(s, `${s.char.beast!.name} eats, and grows, and looks at you afterwards as if measuring what you would taste like.`);
-    pass(s, 1); if (s.dead) return; after(s, s.sect ? `sect:${s.sect.id}` : s.location, 0.2);
   } },
 ];
 

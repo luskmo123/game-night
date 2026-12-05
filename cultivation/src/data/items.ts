@@ -2,6 +2,7 @@
 // the purse and take no room. Things are still stored where they always were (char.herbs, pills, talismans,
 // scrolls, items, a few counters), so every scene that gives you something keeps working; this file is the
 // view over them: what each thing is called, what it looks like, how much room it takes, and how to put it down.
+import { petCarry } from './pets';
 import type { GameState } from '../engine/state';
 import { isConfirmed } from '../engine/knowledge';
 import { PILLS } from './pills';
@@ -17,7 +18,7 @@ export const CONTAINERS: Record<string, Container> = {
   pouch: { id: 'pouch', name: 'a storage pouch', slots: 24, img: 'item-pouch', desc: 'A small grey pouch that is much bigger inside than out. It opens only to qi, and only to yours.' },
   ring: { id: 'ring', name: 'a storage ring', slots: 48, img: 'item-ring', desc: 'A plain ring with a room inside it. People are killed for the room, not the ring.' },
 };
-export const containerOf = (s: GameState) => CONTAINERS[s.char.container || 'bundle'] || CONTAINERS.bundle;
+export const containerOf = (s: GameState) => { const b = CONTAINERS[s.char.container || 'bundle'] || CONTAINERS.bundle, extra = petCarry(s); return extra ? { ...b, slots: b.slots + extra } : b; };
 
 /** One line in the bag. `key` says where it lives, so it can be taken out again. */
 export interface BagEntry { key: string; name: string; note: string; n: number; slots: number; img: string; desc: string; giftable: boolean; fixed?: boolean }   // fixed: cannot simply be put down
@@ -67,6 +68,7 @@ export function bagOf(s: GameState): BagEntry[] {
   if ((s.flags.drownedPearls || 0) > 0) out.push({ key: 'pearls', name: 'pearls that glow in the dark', note: '', n: s.flags.drownedPearls, slots: stacks(s.flags.drownedPearls, 10), img: 'item-pearl', desc: 'From the Drowned. Cold, round, and faintly green at night.', giftable: true });
   if ((s.flags.bodies || 0) > 0) out.push({ key: 'bodies', name: 'bodies for the Court', note: 'in the cold room', n: s.flags.bodies, slots: 0, img: 'item-body', desc: 'Wrapped, labelled, waiting on a cold shelf under Mo Ling to be refined. They are very patient.', giftable: false, fixed: true });
   if (typeof s.flags.ruinsToken === 'number' && s.flags.ruinsToken >= 0) out.push({ key: 'ruinstoken', name: 'a bronze token with a number', note: s.flags.ruinsToken === s.flags.ruinsOpenings ? 'for the valley in the west' : 'the valley has closed', n: 1, slots: 0, img: 'item-bronzetoken', desc: 'One way into the ruins in the west, while the valley is open. A clerk wrote your name in a book with a great many crossed-out names.', giftable: false, fixed: true });
+  if (s.flags.violetStone) out.push({ key: 'violet', name: 'a violet stone', note: 'cold, always', n: 1, slots: 0, img: 'item-violetstone', desc: 'Heavy for its size, and cold whatever the weather. Your shadow will not touch it. While you carry it, it cannot stand up.', giftable: false, fixed: true });
   if (s.flags.rentedVein) out.push({ key: 'veinkey', name: 'the key to a leased vein cave', note: '', n: 1, slots: 0, img: 'item-key', desc: 'An iron key on a string. The landlord keeps the other one. You have learned not to keep anything there you cannot carry.', giftable: false, fixed: true });
   if (s.flags.governor) out.push({ key: 'seal', name: 'the governor\'s jade seal', note: 'Qianyu Province', n: 1, slots: 0, img: 'item-seal', desc: 'Warm jade. The emperor kneels to it. Heng clerks stand behind your chair and correct your arithmetic.', giftable: false, fixed: true });
   if (typeof s.flags.beastEgg === 'number' && !s.char.beast) out.push({ key: 'egg', name: 'a grey egg', note: '', n: 1, slots: 1, img: 'item-egg', desc: 'Warm against your skin. Something in it is listening.', giftable: false });

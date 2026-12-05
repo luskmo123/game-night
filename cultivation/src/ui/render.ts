@@ -1,6 +1,7 @@
 // Pure HTML renderers for the game screen (no DOM access here, so they can be tested).
 // Rule (KNOWLEDGE §7): the status panel starts with Name, Age, Health, Coins and Location only,
 // and grows as Confirmed knowledge unlocks labels. Unknown things are described, never named.
+import { petOf, stageOf, lineOf, petAge, atCeiling } from '../data/pets';
 import { palaceCap } from '../engine/palaces';
 import { PLACES, visitOf } from '../data/places';
 import { KNOWLEDGE } from '../data/knowledge';
@@ -156,6 +157,7 @@ export function peoplePanel(s: GameState, psel = '') {
 /** The Belongings tab. `sel` is the item the player tapped (UI only), shown large with its description and what can be done with it. */
 export function belongingsPanel(s: GameState, sel = '') {
   const c = s.char, box = containerOf(s), bag = bagOf(s), used = slotsUsed(s), gs = gearStats(s);
+  const pet = petOf(s);
   const slotHtml = (slot: Slot) => { const id = c.gear?.[slot], g = id ? GEAR[id] : undefined;
     return g ? `<button class="gslot on${sel === `worn:${slot}` ? ' sel' : ''}" data-sel="worn:${slot}"><img src="${img(g.img)}" alt="" onerror="this.style.visibility='hidden'"><span class="gname">${esc(g.name)}</span><span class="gk">${plain(s, `${SLOT_NAME[slot]}${whyNot(s, g) ? ` · ${whyNot(s, g)}` : ''}`)}</span></button>`
       : `<div class="gslot"><span class="gempty"></span><span class="gk">${SLOT_NAME[slot]}</span></div>`; };
@@ -165,6 +167,7 @@ export function belongingsPanel(s: GameState, sel = '') {
   let detail = '';
   if (sel.startsWith('worn:')) { const slot = sel.slice(5) as Slot, id = c.gear?.[slot], g = id ? GEAR[id] : undefined;
     if (g) detail = itemCard(g.look || g.img, g.name, plain(s, `${SLOT_NAME[slot]} · worn${whyNot(s, g) ? ` · ${whyNot(s, g)}` : ''}`), plain(s, g.desc), gearLine(g), `<button data-takeoff="${slot}">Take it off</button>`); }
+  else if (sel === 'pet' && pet) detail = petCard(s, pet);
   else if (sel) { const e = bag.find(x => x.key === sel);
     if (e) { const gi = e.key.startsWith('gear:') ? c.kit?.[+e.key.split(':')[1]] : undefined, g = gi ? GEAR[gi] : undefined;
       detail = itemCard(g?.look || e.img, e.name + (e.n > 1 ? ` ×${e.n}` : ''), e.note, e.desc, g ? gearLine(g) : '', `${gi ? `<button data-wear="${esc(gi)}">Wear it</button>` : ''}${e.fixed ? '' : `<button data-drop="${esc(e.key)}">Leave it behind</button>`}`); } }
@@ -174,11 +177,19 @@ export function belongingsPanel(s: GameState, sel = '') {
   const tiles = bag.map(e => `<button class="bagtile${sel === e.key ? ' sel' : ''}${e.key.startsWith('gear:') ? ' wear' : ''}" data-sel="${esc(e.key)}"><img src="${img(e.img)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">${e.n > 1 ? `<span class="bagn">${e.n}</span>` : ''}<div class="bagname">${esc(e.name)}</div>${e.note ? `<div class="bagnote">${esc(e.note)}</div>` : ''}</button>`).join('');
   const marks = c.items.filter(i => /finger/i.test(i));
   const way = c.manual ? `<div class="row"><span>${c.manual === 'tornPage' ? 'The drawings on the torn page' : isConfirmed(s, 'cult.qi') && MANUALS[c.manual] ? esc(MANUALS[c.manual].name) : 'The way you breathe'}</span><b>by heart</b></div>` : '';
-  const beast = c.beast ? `<div class="row"><span>${esc(c.beast.name)}, ${esc(c.beast.kind)}</span><b>with you</b></div>` : '';
+  const beast = pet ? `<button class="bagtile pettile${sel === 'pet' ? ' sel' : ''}" data-sel="pet"><img src="${img(stageOf(pet).img)}" alt="" onerror="this.style.visibility='hidden'"><div class="bagname">${esc(pet.name)}</div><div class="bagnote">${esc(pet.kind)}</div></button>` : '';
   const held = (c.palaces || []).map((p, i) => `<div class="row"><span>${esc(p.name)}</span><b>${isConfirmed(s, 'cult.palaces') ? `palace ${i + 1}` : 'inside you'}</b></div>`).join('');
-  return `${detail}${body}<div class="label">Purse</div>${purse}<div class="label">The bag</div>${head}${tiles ? `<div class="baggrid">${tiles}</div><p class="muted small">Tap anything to look at it closely.</p>` : '<p class="muted">Empty hands.</p>'}${way || beast || held || marks.length ? `<div class="label">Carried another way</div>${way}${held}${beast}${marks.map(m => `<div class="row"><span>${esc(m)}</span><b>on your body</b></div>`).join('')}` : ''}`;
+  return `${detail}${body}<div class="label">Purse</div>${purse}<div class="label">The bag</div>${head}${tiles ? `<div class="baggrid">${tiles}</div><p class="muted small">Tap anything to look at it closely.</p>` : '<p class="muted">Empty hands.</p>'}${way || beast || held || marks.length ? `<div class="label">Carried another way</div>${way}${held}${beast ? `<div class="baggrid">${beast}</div>` : ''}${marks.map(m => `<div class="row"><span>${esc(m)}</span><b>on your body</b></div>`).join('')}` : ''}`;
 }
 const gearLine = (g: GearDef) => [g.power ? `attack ${g.power > 0 ? '+' : ''}${Math.round(g.power * 100)}%` : '', g.guard ? `guard +${Math.round(g.guard * 100)}%` : '', g.speed ? `speed ${g.speed > 0 ? '+' : ''}${Math.round(g.speed * 100)}%` : '', g.health ? `health +${g.health}` : ''].filter(Boolean).join(' · ');
+/** Your companion, closely (update 035). The potential is never shown as a number: only whether it has stopped growing. */
+function petCard(s: GameState, b: NonNullable<ReturnType<typeof petOf>>) {
+  const ln = lineOf(b), st = stageOf(b), n = (b.stage || 0) + 1, age = petAge(s, b);
+  const bond = (b.bond ?? 60) >= 80 ? 'would die for you' : (b.bond ?? 60) >= 50 ? 'trusts you' : (b.bond ?? 60) >= 25 ? 'puts up with you' : 'is thinking about leaving';
+  const grow = atCeiling(b) ? 'It has grown as far as it ever will.' : `It could still grow. It grows on ${ln.grows}.`;
+  const life = st.years ? `${age} of about ${st.years} years` : `${age} years; it does not age`;
+  return itemCard(st.img, `${b.name}, ${b.kind}`, `stage ${n} of ${ln.stages.length} · ${bond}`, `${ln.abilityText[b.stage || 0]} ${grow}`, `strength ${b.power} · health ${Math.max(0, b.hp ?? 0)} / ${b.maxHp ?? 0} · ${life}`, '');
+}
 function itemCard(image: string, name: string, note: string, desc: string, effect: string, actions: string) {
   return `<div class="itemcard${image.startsWith('outfit-') ? ' tall' : ''}"><button class="ic-close" data-sel="">✕</button><img src="${img(image)}" alt="" onerror="this.style.visibility='hidden'"><div class="ic-body"><b>${esc(name[0].toUpperCase() + name.slice(1))}</b>${note ? `<div class="muted">${esc(note)}</div>` : ''}<p>${esc(desc)}</p>${effect ? `<div class="ic-eff">${esc(effect)}</div>` : ''}<div class="ic-act">${actions}</div></div></div>`;
 }

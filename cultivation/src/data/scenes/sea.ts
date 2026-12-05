@@ -117,7 +117,7 @@ defineScene({
 function s0IsCave(): string[] { return ['You breathe in your cave on the empty isle. The sea comes in through the rock with every wave, cold and rich.', 'You breathe on a reef while the tide comes in around you. The air out here is as thick as a sect peak\'s.']; }
 
 defineFoe({
-  id: 'seaBeast', name: 'the thing from the reef', kind: 'beast', power: 80, hp: 80, speed: 50, lethal: true, human: false, fleesAt: 0.2,
+  id: 'seaBeast', img: 'fight-seabeast', name: 'the thing from the reef', kind: 'beast', power: 80, hp: 80, speed: 50, lethal: true, human: false, fleesAt: 0.2,
   trick: 'Drive it into the shallows where it cannot turn', deathCause: 'Killed by a sea-beast on the reefs of the Abyssal Sea',
   hits: ['A tentacle like a ship\'s cable.', 'Teeth inside teeth.', 'It drags you under, and lets you go only to drag you again.'],
   misses: ['It is slow out of the water.', 'The tide turns, and so does it.'],
@@ -175,7 +175,7 @@ defineScene({
   ],
 });
 defineFoe({
-  id: 'drownedOne', name: 'one of the Drowned', kind: 'beast', power: 90, hp: 110, speed: 35, lethal: true, human: false,
+  id: 'drownedOne', img: 'fight-drowned', name: 'one of the Drowned', kind: 'beast', power: 90, hp: 110, speed: 35, lethal: true, human: false,
   trick: 'Drag it up out of the water onto dry sand', deathCause: 'Pulled under by the Drowned',
   hits: ['It holds you under. It is in no hurry.', 'Its grip is the grip of the whole sea.', 'Cold water fills your mouth, from the inside.'],
   misses: ['It is slow, out of the deep.', 'The sand gives under it.'],

@@ -920,7 +920,7 @@
     {
       "id": "item-tal-bell",
       "aspect": "1:1",
-      "prompt": "a single tiny bronze hand bell on a red cord",
+      "prompt": "a yellow paper talisman with red brush characters and a small bronze bell tied to it with red string",
       "kind": "item"
     },
     {
@@ -944,7 +944,7 @@
     {
       "id": "item-pearl",
       "aspect": "1:1",
-      "prompt": "a single few round pearls glowing faintly green",
+      "prompt": "a single large lustrous white pearl, big and centred, resting on a small piece of dark cloth",
       "kind": "item"
     },
     {
@@ -1231,7 +1231,7 @@
       "id": "item-spiritrobe",
       "aspect": "1:1",
       "kind": "item",
-      "prompt": "a flowing robe of pale shimmering spirit silk, faintly iridescent"
+      "prompt": "a pale spirit-silk robe with a faint sheen and a jade-green sash, folded neatly, no person"
     },
     {
       "id": "item-whalehide",
@@ -1291,7 +1291,7 @@
       "id": "item-pass",
       "aspect": "1:1",
       "kind": "item",
-      "prompt": "a single folded sheet of rough old paper with brush calligraphy and one round red seal showing a sun sinking, nothing else, no latin letters"
+      "prompt": "a folded sheet of rough old paper with black brush calligraphy and one round red seal showing a sinking sun, large in frame"
     },
     {
       "id": "item-blackstone",
@@ -1375,7 +1375,7 @@
       "id": "item-courtrobe",
       "aspect": "1:1",
       "kind": "item",
-      "prompt": "a magnificent layered court robe of black and deep violet brocade embroidered with gold thread suns and clouds, a white jade belt and a tall gold hair crown beside it"
+      "prompt": "a magnificent black and deep violet brocade court robe laid out flat and spread wide, gold-thread suns and clouds, a white jade belt and a gold-and-jade crown placed beside it, no person"
     },
     {
       "id": "outfit-courtrobe",
@@ -1400,9 +1400,280 @@
       "aspect": "2:3",
       "kind": "outfit",
       "prompt": "a young cultivator in a pale spirit-silk robe with a faint sheen, narrow sleeves, a jade-green sash, hair tied with a thin jade pin, neat and quietly proud"
+    },
+    {
+      "id": "pet-hawk-1",
+      "aspect": "1:1",
+      "kind": "item",
+      "prompt": "a young grey-winged hawk with sharp yellow eyes perched alert"
+    },
+    {
+      "id": "pet-hawk-2",
+      "aspect": "1:1",
+      "kind": "item",
+      "prompt": "a large fierce hawk with wind-sharpened silver-edged wings, small whirls of wind around its wingtips"
+    },
+    {
+      "id": "pet-hawk-3",
+      "aspect": "1:1",
+      "kind": "item",
+      "prompt": "an enormous mythical roc bird with storm-grey wings so wide they split the clouds, golden eyes, majestic and terrifying"
+    },
+    {
+      "id": "pet-weasel-1",
+      "aspect": "1:1",
+      "kind": "item",
+      "prompt": "a small sleek ash-grey weasel with clever black eyes"
+    },
+    {
+      "id": "pet-weasel-2",
+      "aspect": "1:1",
+      "kind": "item",
+      "prompt": "a soot-black marten with a smoky trail of embers along its back"
+    },
+    {
+      "id": "pet-weasel-3",
+      "aspect": "1:1",
+      "kind": "item",
+      "prompt": "a mystical marten whose fur glows like live coals, orange embers and sparks rising from its long tail, glowing ember eyes"
+    },
+    {
+      "id": "pet-lizard-1",
+      "aspect": "1:1",
+      "kind": "item",
+      "prompt": "a stocky lizard with a back of grey stone plates"
+    },
+    {
+      "id": "pet-lizard-2",
+      "aspect": "1:1",
+      "kind": "item",
+      "prompt": "a heavy lizard with dark iron scales that shine like armour"
+    },
+    {
+      "id": "pet-lizard-3",
+      "aspect": "1:1",
+      "kind": "item",
+      "prompt": "a huge earth drake whose back is a craggy mountain ridge with pine trees growing on it"
+    },
+    {
+      "id": "pet-cat-1",
+      "aspect": "1:1",
+      "kind": "item",
+      "prompt": "a pale wild mountain cat with tufted ears, wary"
+    },
+    {
+      "id": "pet-cat-2",
+      "aspect": "1:1",
+      "kind": "item",
+      "prompt": "a ghostly grey lynx half-translucent mid-step, mist trailing behind it"
+    },
+    {
+      "id": "pet-cat-3",
+      "aspect": "1:1",
+      "kind": "item",
+      "prompt": "a huge white tiger with faint silver stripes standing on a snowy mountain pass, majestic"
+    },
+    {
+      "id": "pet-fox-1",
+      "aspect": "1:1",
+      "kind": "item",
+      "prompt": "a small silver-white spirit fox cub with bright knowing eyes"
+    },
+    {
+      "id": "pet-fox-2",
+      "aspect": "1:1",
+      "kind": "item",
+      "prompt": "an elegant silver spirit fox with three tails and a faint moonlight glow"
+    },
+    {
+      "id": "pet-fox-3",
+      "aspect": "1:1",
+      "kind": "item",
+      "prompt": "a magnificent nine-tailed fox, white and silver, nine great tails fanned out like a halo, eyes like moons"
+    },
+    {
+      "id": "pet-whale-1",
+      "aspect": "1:1",
+      "kind": "item",
+      "prompt": "a baby whale made of cloud and mist swimming through the sky, cute and huge-eyed"
+    },
+    {
+      "id": "pet-whale-2",
+      "aspect": "1:1",
+      "kind": "item",
+      "prompt": "a great pale cloud-whale fully painted, soft grey and white body made of cloud, swimming through a sea of clouds, sunlight on its back"
+    },
+    {
+      "id": "pet-whale-3",
+      "aspect": "1:1",
+      "kind": "item",
+      "prompt": "an ancient colossal sky-whale with a small village and trees on its back, drifting above the sea of clouds"
+    },
+    {
+      "id": "pet-drowned-1",
+      "aspect": "1:1",
+      "kind": "item",
+      "prompt": "a ghostly little figure made of sea water and dark seaweed, with large dark round eyes, standing in shallow grey water at dusk, gentle and eerie"
+    },
+    {
+      "id": "pet-drowned-2",
+      "aspect": "1:1",
+      "kind": "item",
+      "prompt": "a tall pale figure walking on the surface of the sea, water rising in columns around it, seaweed robes, grey-blue skin, calm and eerie"
+    },
+    {
+      "id": "pet-corpse-1",
+      "aspect": "1:1",
+      "kind": "item",
+      "prompt": "a stitched refined corpse standing upright in a plain grey burial robe, grey skin, closed eyes, paper talisman on its forehead"
+    },
+    {
+      "id": "pet-corpse-2",
+      "aspect": "1:1",
+      "kind": "item",
+      "prompt": "a refined corpse with dark iron-grey skin hard as metal, chains on its wrists, a talisman on its forehead"
+    },
+    {
+      "id": "pet-corpse-3",
+      "aspect": "1:1",
+      "kind": "item",
+      "prompt": "a stiff jiangshi corpse with metallic bronze-coloured skin, wearing a dark Qing official robe and a round official hat, a yellow paper talisman hanging over its face, arms stretched forward"
+    },
+    {
+      "id": "pet-corpse-4",
+      "aspect": "1:1",
+      "kind": "item",
+      "prompt": "a terrifying refined corpse with silver skin and silver hair, regal ancient robe, cold silver eyes"
+    },
+    {
+      "id": "pet-puppet-1",
+      "aspect": "1:1",
+      "kind": "item",
+      "prompt": "a wooden human-shaped puppet hanging on fine black silk threads, jointed limbs, a blank lacquered face"
+    },
+    {
+      "id": "pet-puppet-2",
+      "aspect": "1:1",
+      "kind": "item",
+      "prompt": "an ancient Chinese wooden marionette, carved and lacquered dark red, plain wooden robe, long curved blades fixed to its forearms, a carved calm face, black threads rising from its joints"
+    },
+    {
+      "id": "pet-swarm-1",
+      "aspect": "1:1",
+      "kind": "item",
+      "prompt": "a cloud of small grey moths swarming in a spiral shape"
+    },
+    {
+      "id": "pet-swarm-2",
+      "aspect": "1:1",
+      "kind": "item",
+      "prompt": "a dense swarm of blood-red moths in a spiral, menacing"
+    },
+    {
+      "id": "pet-swarm-3",
+      "aspect": "1:1",
+      "kind": "item",
+      "prompt": "a swarm of glowing violet moths forming a vast vortex, eerie light"
+    },
+    {
+      "id": "pet-swarm-4",
+      "aspect": "1:1",
+      "kind": "item",
+      "prompt": "a single large golden moth queen with intricate glowing wings, surrounded by a halo of tiny golden moths, regal and terrifying"
+    },
+    {
+      "id": "pet-storm-1",
+      "aspect": "1:1",
+      "kind": "item",
+      "prompt": "a qilin-like beast with a bronze horn on its brow, lightning crackling along its mane and hooves"
+    },
+    {
+      "id": "pet-storm-2",
+      "aspect": "1:1",
+      "kind": "item",
+      "prompt": "a qilin-like storm beast with a silver horn, its whole body wreathed in white lightning, eyes glowing"
+    },
+    {
+      "id": "pet-storm-3",
+      "aspect": "1:1",
+      "kind": "item",
+      "prompt": "a majestic qilin-like storm beast with a golden horn, standing in a storm of golden lightning, divine and terrifying"
+    },
+    {
+      "id": "pet-shadow-1",
+      "aspect": "1:1",
+      "kind": "item",
+      "prompt": "a human shadow on a stone floor that is slightly wrong, a little too long, its head turned the other way from its owner"
+    },
+    {
+      "id": "pet-shadow-2",
+      "aspect": "1:1",
+      "kind": "item",
+      "prompt": "a black shadow peeling up off the ground with hungry white eyes and grasping fingers, grey mist feeding into it"
+    },
+    {
+      "id": "pet-shadow-3",
+      "aspect": "1:1",
+      "kind": "item",
+      "prompt": "a towering black shadow figure with a cracked pale mask-like face and many long arms, standing behind a small person, watching"
+    },
+    {
+      "id": "item-violetstone",
+      "aspect": "1:1",
+      "kind": "item",
+      "prompt": "a smooth palm-sized violet crystal stone, cold mist around it"
+    },
+    {
+      "id": "fight-wolf",
+      "aspect": "16:9",
+      "prompt": "a grey wolf snarling in the snow at the edge of a dark pine forest, hackles raised",
+      "kind": "illus"
+    },
+    {
+      "id": "fight-marshbeast",
+      "aspect": "16:9",
+      "prompt": "something huge and dark rising out of a black marsh channel at night, only its back and one eye visible above the reeds",
+      "kind": "illus"
+    },
+    {
+      "id": "fight-gravelord",
+      "aspect": "16:9",
+      "prompt": "a withered ancient corpse in rotten imperial robes rising out of an opened tomb, green light in its eye sockets",
+      "kind": "illus"
+    },
+    {
+      "id": "fight-frostbeast",
+      "aspect": "16:9",
+      "prompt": "a huge white beast on the ice of the frozen wastes, its breath a cloud of frost, eyes like blue ice",
+      "kind": "illus"
+    },
+    {
+      "id": "fight-seabeast",
+      "aspect": "16:9",
+      "prompt": "a monstrous creature with spines and many teeth surging out of a dark reef at night, foam and spray",
+      "kind": "illus"
+    },
+    {
+      "id": "fight-drowned",
+      "aspect": "16:9",
+      "prompt": "a drowned figure in torn grey robes with long black hair over its face, grey-blue skin, rising waist-deep out of dark sea water at night, reaching out",
+      "kind": "illus"
+    },
+    {
+      "id": "fight-loosesoul",
+      "aspect": "16:9",
+      "prompt": "a pale screaming ghost torn loose from a great bronze temple bell, drifting through a dark hall",
+      "kind": "illus"
+    },
+    {
+      "id": "fight-drownedcourt",
+      "aspect": "16:9",
+      "prompt": "a court of pale drowned nobles in rotting silk robes standing in a flooded underwater palace hall, all turning to look",
+      "kind": "illus"
     }
   ],
   "portraitStyle": "traditional Chinese ink wash painting (shui-mo) character portrait, xianxia, the cold, grim, cinematic mood of a dark cultivation donghua, half-length figure against a plain misty rice-paper background, ancient Chinese clothing only, nothing modern, expressive black ink brush strokes with grey washes, muted desaturated palette with only faint touches of jade green, dull gold and dried-blood red, realistic proportions, hairstyles and clothing strictly of ancient China, no modern haircuts, no buttons or zips, no bags, serious adult face drawn with care, quiet and solemn, no text, no seal stamps over the face",
-  "itemStyle": "close-up still life in traditional Chinese ink and light colour, the single object large and filling most of the square frame, seen clearly from slightly above, detailed brushwork, plain warm rice-paper background with no landscape, no scenery, no people, no figures, no buildings, no text, no seal stamps",
-  "outfitStyle": "xianxia costume design painting, one full-length figure standing straight, whole body from head to feet visible, the clothing is the subject, face small and calm, Chinese gongbi fine-line painting with ink wash and mineral pigments, plain warm rice-paper background, ancient Chinese hanfu clothing and hair only, nothing modern, no text, no letters, no seal stamps, no weapons"
+  "itemStyle": "the single subject large and filling most of the square frame, seen clearly, plain warm rice-paper background with no scenery and no people. Chinese xianxia donghua illustration over an ink-wash base: clean confident ink linework and soft cel shading on the subject, light ink and grey washes, aged rice paper, soft painterly brush texture, gentle rim light, stylised, muted palette of ink black, grey, jade green and dull gold with small touches of colour, not photorealistic, no 3D render, no photograph, no text, no letters, no seal stamps",
+  "outfitStyle": "one full-length figure standing, whole body from head to feet visible, the clothing is the subject, face small and calm, ancient Chinese hanfu clothing and hair only, nothing modern, no weapons, plain misty rice-paper background. Chinese xianxia donghua illustration over an ink-wash base: clean confident ink linework and soft cel shading on the subject, light ink and grey washes, aged rice paper, soft painterly brush texture, gentle rim light, stylised, muted palette of ink black, grey, jade green and dull gold with small touches of colour, not photorealistic, no 3D render, no photograph, no text, no letters, no seal stamps",
+  "illusStyle": "a scene with the creature large and clear in the foreground, loose ink-wash landscape behind it, cold and dangerous mood. Chinese xianxia donghua illustration over an ink-wash base: clean confident ink linework and soft cel shading on the subject, light ink and grey washes, aged rice paper, soft painterly brush texture, gentle rim light, stylised, muted palette of ink black, grey, jade green and dull gold with small touches of colour, not photorealistic, no 3D render, no photograph, no text, no letters, no seal stamps"
 }

@@ -13,7 +13,7 @@ describe('the atlas', () => {
   it('every place has a planet, a region, a picture that exists, and a journal entry that exists', () => {
     const known = new Set(KNOWLEDGE.map(k => k.id));
     for (const [id, p] of Object.entries(ATLAS)) {
-      expect(p.planet, id).toBeTruthy(); expect(p.region, id).toBeTruthy(); expect(p.density, id).toBeGreaterThan(0);
+      expect(p.planet, id).toBeTruthy(); expect(p.plain, id).toBeTruthy(); expect(p.region, id).toBeTruthy(); expect(p.density, id).toBeGreaterThan(0);
       if (p.img) expect(files.has(p.img), `${id}: ${p.img}`).toBe(true);
       if (p.know) expect(known.has(p.know), `${id}: ${p.know}`).toBe(true);
     }

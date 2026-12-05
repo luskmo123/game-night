@@ -13,7 +13,8 @@ import { learnHere, knows, isConfirmed } from '../../engine/knowledge';
 import { ruinsOpen } from '../../engine/world';
 import { startFight, defineFoe, cultivatorStats, art } from '../../engine/combat';
 import { PILLS } from '../pills';
-import { TALISMANS } from '../talismans';
+import { TALISMANS, withArticle } from '../talismans';
+const cap = (x: string) => x[0].toUpperCase() + x.slice(1);
 import { ARTS } from '../arts';
 import { after, home } from './flow';
 import { breathActions } from './walls';
@@ -131,7 +132,7 @@ defineScene({
         if (s.char.roots.kind === 'none') { say(s, 'You breathe the way the arrows go for a month. Nothing comes. The stall-keeper shrugs when you come back. "It works," he says. "Not for you."'); goto(s, 'bm.shop'); return; }
         s.char.manual = 'marshBreath'; say(s, 'On the fourth night, something cold follows your breath in.', 'warm'); learnHere(s, 'world.cultivators', 'book', { itemId: 'marsh-page' }); chronicle(s, 'Bought a breathing page at Black Marsh Market.'); goto(s, 'bm.shop');
       } },
-    buyTalisman('fire', 10), buyTalisman('shield', 12), buyTalisman('escape', 28), buyTalisman('sound', 3),
+    buyTalisman('fire', 10), buyTalisman('shield', 12), buyTalisman('escape', 28), buyTalisman('swordSeal', 90), buyTalisman('sound', 3),
     swarmJar,
     { id: 'egg', style: 'bargain', text: 'A grey egg, warm, "a hawk, the seller swears" (50)', show: s => !s.char.beast && typeof s.flags.beastEgg !== 'number' && layerOf(s) >= 1,
       req: s => s.char.stones < 50 ? 'Requires: 50' : null, hint: 'Keep it against your skin. If it hatches, it is yours.',
@@ -151,7 +152,7 @@ function buy(id: string, price: number, unknown: string): ChoiceDef {
 }
 function buyTalisman(id: string, price: number): ChoiceDef {
   return {
-    id: `tal-${id}`, style: 'bargain', text: `A ${TALISMANS[id].name} (${price})`, show: s => layerOf(s) >= 1,
+    id: `tal-${id}`, style: 'bargain', text: `${cap(withArticle(TALISMANS[id].name))} (${price})`, show: s => layerOf(s) >= 1,
     req: s => s.char.stones < price ? `Requires: ${price}` : null, hint: 'Some of the paper in this market is only paper.',
     run: s => {
       s.char.stones -= price; s.char.talismans[id] = (s.char.talismans[id] || 0) + 1;

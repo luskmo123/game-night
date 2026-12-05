@@ -2,6 +2,7 @@
 //  · Sunfall (Tier 8), west over the passes: a soldier nation that wants Qianyu.
 //  · Mo Ling (Tier 9), north-west across the Bone Wind Desert: ruled by a corpse sect.
 //  · Great Heng (Tier 6), east along the Heng road: a real cultivation nation. In Great Heng, you are dirt.
+import { oasisStop, toKuquan } from './desert';
 import { defineScene, goto, check, bump, stat, hurt, coins, type ChoiceDef } from '../../engine/core';
 import { say, chronicle, ageYears, type GameState } from '../../engine/state';
 import { pick, chance, randInt } from '../../engine/rng';
@@ -69,6 +70,7 @@ defineScene({
       if (hurt(s, randInt(s, 4, 12), 'Died in the Bone Wind Desert')) return; addTaint(s, 2);
       arrive(s, 'Six days. When you reach the black walls your eyes are swollen half shut.');
     } },
+    oasisStop,
     { id: 'turn', style: 'withdraw', text: 'Turn back', run: s => { say(s, 'You turn back. Behind you, the wind fills in your footprints with something white.'); pass(s, 1); if (s.dead) return; back(s, 0); } },
   ],
 });
@@ -171,6 +173,7 @@ defineScene({
       pass(s, 1); back(s, 0.3);
     } },
     ...breathActions(['You breathe in the Corpse Court\'s guest rooms. The air is thick with something cold that is not quite qi.']),
+    toKuquan,
     { id: 'home', style: 'withdraw', text: 'Cross the desert back to Riverfork', run: s => goHome(s, 'riverfork', 'You cross back with a caravan of empty carts. They will come back full.') },
   ],
 });

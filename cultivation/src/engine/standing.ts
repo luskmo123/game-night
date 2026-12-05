@@ -17,8 +17,10 @@ export function playerLevel(s: GameState): number {
   const c = s.char;
   if (c.realm === 'mortal') return 0;
   if (c.realm === 'qi') return c.stage + 1;
-  if (c.realm === 'foundation') return 16 + Math.min(c.stage, 8);
-  return 26 + (c.soul ? 10 + c.soul * 2 : c.core || 0) + (c.palaces?.length || 0);
+  // a level always stays inside its realm: Foundation 16–25, Golden Core 26–35, Nascent Soul 36–44 (minor stages move it within)
+  if (c.realm === 'foundation') return 16 + Math.min(3, c.stage) * 2 + Math.min(3, Math.floor((c.fires || 1) / 2));
+  if (c.soul) return 36 + Math.min(4, c.soul - 1) * 2;
+  return 26 + Math.min(3, c.stage) * 2 + Math.min(3, Math.floor(((c.core || 0) + (c.palaces?.length || 0)) / 6));
 }
 const hidden = (s: GameState) => s.char.arts.includes('hiddenBreath');
 /** The level this person can read off you. A hidden breath shows nothing to anyone not far above you. */

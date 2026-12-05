@@ -26,7 +26,8 @@ describe('the robe ladder', () => {
   it('a robe too deep for you does nothing, and says why', () => {
     const s = life(); deep(s, 'qi', 5); giveGear(s, 'frostSilk'); equip(s, 'frostSilk');
     expect(works(s, GEAR.frostSilk)).toBe(false); expect(whyNot(s, GEAR.frostSilk)).toBe('beyond you yet'); expect(gearStats(s).guard).toBe(0);
-    deep(s, 'foundation', 6); expect(works(s, GEAR.frostSilk)).toBe(true); expect(gearStats(s).guard).toBeCloseTo(0.3);
+    deep(s, 'foundation', 6); expect(works(s, GEAR.frostSilk)).toBe(true); expect(gearStats(s).guard).toBeCloseTo(0.15);   // a rank-3 robe on a rank-2 body wakes half (update 039)
+    deep(s, 'core', 0); s.char.core = 4; expect(gearStats(s).guard).toBeCloseTo(0.3);
   });
   it('the stalls of a high nation will not sell to a shallow base', () => {
     let s = life(); deep(s, 'qi', 8); s.location = 'xuanqiong'; s.scene = { id: 'gear.shop' };

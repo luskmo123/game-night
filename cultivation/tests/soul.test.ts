@@ -5,7 +5,8 @@ import { type GameState } from '../src/engine/state';
 import { withAction, learnIn } from '../src/engine/knowledge';
 import { addNpc, hurt, goto, defineScene } from '../src/engine/core';
 import { canShatter, shatterChance, shatter, soulTribReady, SOUL_NEED, inSoul } from '../src/engine/cultivation';
-import { playerPower } from '../src/engine/combat';
+import { playerPower, tierOf, tierMult } from '../src/engine/combat';
+import { playerLevel } from '../src/engine/standing';
 import { ways } from '../src/data/scenes/people';
 import { statusPanel } from '../src/ui/render';
 
@@ -39,7 +40,9 @@ describe('shattering the core', () => {
     expect(r).toBe('born'); expect(inSoul(s)).toBe(true); expect(s.char.lifespan).toBeGreaterThanOrEqual(1000);
     withAction('k', () => learnIn(s, 'cult.nascent_soul', { type: 'experience', actionId: 'k' }));
     expect(statusPanel(s)).toContain('Nascent Soul, first tribulation');
-    expect(playerPower(s)).toBeGreaterThan(playerPower(ancestor(5, 9)));
+    // raw strength may be close; across the Core→Soul boundary the soul is four times what its numbers say (update 038)
+    const core = ancestor(5, 9); expect(tierOf(playerLevel(s))).toBe(4); expect(tierOf(playerLevel(core))).toBe(3);
+    expect(playerPower(s) * tierMult(4, 3)).toBeGreaterThan(playerPower(core) * 2);
   });
   it('the shattering goes through the heart demons first', () => {
     let s = ancestor(6); s.chronicle.push({ t: 1, age: 50, text: 'Killed a man at the ferry.' }); s.char.karma = 4;

@@ -91,6 +91,7 @@ defineScene({
     ...forbiddenRoads,
     { id: 'violet', style: 'bargain', text: s => `Buy a violet stone that holds things down (300 ${st(s)})`, show: s => !s.flags.violetStone && s.char.beast?.line === 'shadow', req: s => s.char.stones < 300 ? 'Requires: 300' : null, hint: 'The array masters do not ask why you want one. That is how you know they know.',
       run: s => { s.char.stones -= 300; s.flags.violetStone = true; say(s, 'It is cold, and heavy for its size, and your shadow will not touch it.'); back(s, 0); } },
+    { id: 'buy-thunderSeal', style: 'bargain', text: s => `Buy a master's thunder seal (400 ${st(s)})`, req: s => s.char.stones < 400 ? 'Requires: 400' : null, hint: 'A master sealed one stroke of lightning into it. Whoever tears it, it strikes like the master.', run: s => { s.char.stones -= 400; s.char.talismans['thunderSeal'] = (s.char.talismans['thunderSeal'] || 0) + 1; say(s, 'It is warm, and heavier than paper should be.'); back(s, 0); } },
     ...bagActions(), ...breathActions(['You breathe in a room whose floor is a small gathering array. The air comes to you as if called.']),
     homeToJiulu,
   ],
@@ -201,6 +202,7 @@ defineScene({
     } },
     ...courtDoors,
     { id: 'apply', style: 'force', text: 'Apply at the Grading Assembly for Qianyu', show: s => (inSoul(s) || (inCore(s) && s.char.core >= 7)) && !s.flags.qianyuApplied, hint: 'A nation is what its strongest person is. You are Qianyu\'s strongest now.', run: s => goto(s, 'xq.apply') },
+    { id: 'buy-ancestorSeal', style: 'bargain', text: s => `Buy an ancestor's seal (2500 ${st(s)})`, req: s => s.char.stones < 2500 ? 'Requires: 2500' : null, hint: 'A sliver of an ancestor\'s will. People have bought countries for less.', run: s => { s.char.stones -= 2500; s.char.talismans['ancestorSeal'] = (s.char.talismans['ancestorSeal'] || 0) + 1; say(s, 'It is warm, and heavier than paper should be.'); back(s, 0); } },
     ...bagActions(), ...breathActions(['You breathe under the cloud of Xuanqiong. The air is so rich it is almost a liquid, and it knows you are a guest.']),
     homeToJiulu,
   ],
@@ -225,12 +227,12 @@ defineScene({
   id: 'xq.title',
   enter: s => { say(s, 'THE TITLE', 'head', 'xuanqiong'); say(s, 'The holder of the Xuanqiong title is dying, after four thousand years. The title has not chosen. Three others have come for it, as you have: a Tier-Two clan ancestor, a beast that took human shape, and a woman nobody can name. The holder looks at all four of you from a bed of white jade and says, very quietly: "Well. Show it."', 'narr'); learnHere(s, 'world.xuanqiong_title', 'experience'); },
   choices: () => [
-    { id: 'contest', style: 'force', text: 'Show it', hint: 'They are the strongest on this world. So, perhaps, are you.', run: s => startFight(s, 'titleRival', { power: 1500 + randInt(s, 0, 600), hp: 1300, speed: 420, layer: 34 }) },
+    { id: 'contest', style: 'force', text: 'Show it', hint: 'They are the strongest on this world. So, perhaps, are you.', run: s => startFight(s, 'titleRival', { power: 2800 + randInt(s, 0, 1000), hp: 1300, speed: 420, layer: 34 }) },
     { id: 'withdraw', style: 'withdraw', text: 'Bow out, and live', run: s => { say(s, 'You bow and leave. Behind you the contest begins. The palace shakes for nine days. When it stops, someone else\'s shadow lies over the world.'); back(s, 0); } },
   ],
 });
 defineFoe({
-  id: 'titleRival', name: 'the other three', kind: 'cultivator', power: 1800, hp: 1300, speed: 420, layer: 34, lethal: true, human: false,
+  id: 'titleRival', name: 'the other three', kind: 'cultivator', power: 3200, hp: 1500, speed: 420, layer: 42, lethal: true, human: false,
   trick: 'Let the other three turn on each other first', deathCause: 'Killed contesting the Xuanqiong title',
   hits: ['The beast in human shape forgets to be human.', 'The clan ancestor\'s palm comes down like a mountain range.', 'The woman nobody can name does something you do not see, and you are bleeding.'],
   misses: ['They are watching each other more than you.', 'You are faster than you have ever been.'],

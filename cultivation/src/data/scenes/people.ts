@@ -2,6 +2,7 @@
 // give, ask, spar, travel together, or worse. Anyone somewhere else can only be reached by sending word:
 // a letter from a town (slow, can be lost), a sound-transmission talisman (same region, at once), or, at
 // the Golden Core, your own spiritual sense. People act too: friends visit, send gifts, ask favours.
+import { attireOf } from '../attire';
 import { ATLAS } from '../atlas';
 import { regardOf, fearOf, standing, manner, looksOf } from '../../engine/standing';
 import { temperOf, wantOf, giftKey } from '../temper';
@@ -93,7 +94,8 @@ defineScene({
   id: 'p.talk',
   enter: s => {
     const n = who(s);
-    say(s, `${n.name}${look(n) ? `: ${look(n)}` : ''}. ${manner(s, n)}`, 'narr', n.face ? faceOf(s, n) : undefined);
+    say(s, `${n.name}${look(n) ? `: ${look(n)}` : ''}. ${manner(s, n)}`, 'narr', faceOf(s, n));
+    if (!look(n)) say(s, attireOf(s, n), 'sys');
     const why = standing(s, n).factors.filter(f => Math.abs(f.v) + f.f >= 6).slice(0, 2).map(f => f.text);
     if (why.length) say(s, `You can see why: ${why.join('; ')}.`, 'sys');
     (n as any).talked = true;

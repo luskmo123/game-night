@@ -2,7 +2,7 @@
 // Tone: cold order and polite cruelty. Juniors pay seniors. Weak-rooted servants are "firewood":
 // they swallow the alchemy hall's new pills so the elders can see what kills.
 import { defineScene, goto, check, bump, hurt, coins, remember, npcDies, stat, living, die, type ChoiceDef, nameOf } from '../../engine/core';
-import { TALISMANS } from '../talismans';
+import { TALISMANS, withArticle } from '../talismans';
 import { remembered } from '../../engine/enemies';
 import { say, chronicle, ageYears, npcAge, type GameState } from '../../engine/state';
 import { pick, chance, randInt } from '../../engine/rng';
@@ -402,7 +402,7 @@ export const PEAK_ACTIONS: ChoiceDef[] = [
     pass(s, 1); if (s.dead) return;
     if (check(s, stat(s, 'comprehension') + lay(s) * 2, 55)) {
       const id = pick(s, ['fire', 'shield', 'escape', 'fire', 'shield']); s.char.talismans[id] = (s.char.talismans[id] || 0) + 1;
-      say(s, `Thirty sheets ruined. The thirty-first holds: a ${TALISMANS[id].name}. You may keep one in three.`);
+      say(s, `Thirty sheets ruined. The thirty-first holds: ${withArticle(TALISMANS[id].name)}. You may keep one in three.`);
     } else say(s, 'A month of sheets, and every one of them is only paper with red ink on it.');
     s.sect!.contribution += 2; back(s, 0.25);
   } },

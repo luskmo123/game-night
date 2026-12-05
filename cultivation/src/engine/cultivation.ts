@@ -281,6 +281,7 @@ export function establish(s: GameState, demon = 0): EstablishResult {
     if (rand(s) < lucky) fires += 1;
     const dimmed = c.toxicity > 40 || c.taint > 40;
     if (dimmed) fires -= 1;
+    if (s.flags.lifeLamp && !s.flags.lampSpent) { fires += 2; s.flags.lampSpent = true; }   // a life lamp counts as two fires
     c.fires = Math.max(1, Math.min(5, fires)); c.firesLit = c.fires; c.orifices = c.fires * 30;   // each fire lit opens thirty orifices
     c.realm = 'foundation'; c.stage = 0; c.qi = 0;
     c.maxHealth += 30; c.health = c.maxHealth;

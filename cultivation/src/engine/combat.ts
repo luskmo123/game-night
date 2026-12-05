@@ -2,6 +2,9 @@
 // a beating, a step above is death. Fleeing is a first-class choice, and usually the right one.
 // The fight itself lives in s.combat (JSON-safe). What a foe is and what happens afterwards lives in
 // FOES, defined next to the events that start each fight (like defineEvent).
+import { wieldEff, QUALITY_K, schoolFit } from '../data/grades';
+import { rankOfPlayer } from '../data/gear';
+import { playerLevel } from './standing';
 import { petOf, lineOf, petGrow } from '../data/pets';
 import { petDies } from '../data/scenes/pets';
 import { anchorBoost, palaceCount } from './palaces';
@@ -40,16 +43,21 @@ export function defineFoe(f: FoeDef) { FOES[f.id] = f; return f; }
 /** A cultivator of a given layer, on the same scale as the player. */
 export const cultivatorStats = (layer: number) => ({ power: 45 + layer * 10, hp: 40 + layer * 5, speed: 40 + layer * 6, layer });
 /** Someone in Foundation: a different order of being. */
-export const foundationStats = (stage: number, fires = 2) => ({ power: 230 + stage * 30 + fires * 25, hp: 160 + stage * 25, speed: 140 + stage * 10, layer: 16 + stage });
+export const foundationStats = (stage: number, fires = 2) => ({ power: Math.round((230 + fires * 25) * Math.pow(STAGE_K.foundation, stage)), hp: Math.round(160 * Math.pow(1.15, stage)), speed: 140 + stage * 10, layer: 16 + stage * 2 });
+/** Each minor stage inside a realm multiplies power by this (Qi Refining's fifteen layers climb on their own). */
+export const STAGE_K = { foundation: 1.25, core: 1.3, soul: 1.4 };
 /** The strongest mastered art of a kind (0 if none). */
-export const art = (s: GameState, kind: ArtKind) => Math.max(0, ...s.char.arts.map(id => ARTS[id]).filter(a => a?.kind === kind).map(a => a.power * anchorBoost(s, `art:${a.id}`)));   // an art in a palace hits half again as hard
+export const art = (s: GameState, kind: ArtKind) => Math.max(0, ...s.char.arts.map(id => ARTS[id]).filter(a => a?.kind === kind).map(a => artPower(s, a.id)));
+/** One art's strength for you: its power, its quality, what your rank can wake of it, and a palace if it sits in one. */
+export const artPower = (s: GameState, id: string) => { const a = ARTS[id]; if (!a) return 0; return a.power * QUALITY_K[a.quality || 'common'] * wieldEff(rankOfPlayer(s), a.rank ?? 1) * anchorBoost(s, `art:${a.id}`) * schoolFit(a.school, GEAR[s.char.gear?.weapon || '']?.wtype); };   // a sword art wants a sword in hand   // an art in a palace hits half again as hard
 
 // ---------- the player's side ----------
 export function playerPower(s: GameState) {
   const c = s.char, layer = layerOf(s);
-  let p = inCore(s) && (c.soul || 0) >= 1 ? 1400 + (c.soul || 1) * 200 + c.core * 50 + palaceCount(s) * 70 + c.martial * 0.15
-    : inCore(s) ? 600 + c.core * 40 + c.stage * 60 + palaceCount(s) * 60 + c.martial * 0.15
-    : inFoundation(s) ? 230 + c.stage * 30 + c.fires * 25 + Math.max(0, (c.orifices ?? 0) - (c.firesLit ?? c.fires) * 30) * 0.5 + c.martial * 0.15
+  // minor stages matter inside a realm (update 038): each one multiplies; a late Nascent Soul kills an early one in a blow
+  let p = inCore(s) && (c.soul || 0) >= 1 ? (1400 + c.core * 50 + palaceCount(s) * 70 + c.martial * 0.15) * Math.pow(STAGE_K.soul, (c.soul || 1) - 1)
+    : inCore(s) ? (600 + c.core * 40 + palaceCount(s) * 60 + c.martial * 0.15) * Math.pow(STAGE_K.core, c.stage)
+    : inFoundation(s) ? (230 + c.fires * 25 + Math.max(0, (c.orifices ?? 0) - (c.firesLit ?? c.fires) * 30) * 0.5 + c.martial * 0.15) * Math.pow(STAGE_K.foundation, c.stage)
     : layer > 0 ? 45 + layer * 10 + c.martial * 0.15 : 8 + c.martial * 0.45 + (c.stats.constitution - 50) * 0.15;
   p -= (c.meridians || 0) * 5;
   if (c.injuredMonths > 0) p *= 0.85;
@@ -66,6 +74,34 @@ const qiWord = (s: GameState) => (knowsTerm(s, 'qi') ? 'qi' : 'the cold');
 function damage(s: GameState, atk: number, def: number) {
   const gap = Math.max(0.08, Math.min(8, Math.pow(atk / def, 1.3)));
   return Math.max(1, Math.round((4 + atk * 0.15) * gap * (0.75 + rand(s) * 0.5)));
+}
+// ---------- the gap between realms (update 038) ----------
+// Not 1, 2, 3, 4. Each realm boundary crossed multiplies what a blow does. From the references (Xian Ni; A Record of a
+// Mortal's Journey): Qi Refining to Foundation is a small step (talismans can bridge it); Foundation to Golden Core is
+// clear (formations, luck and a wounded foe can bridge it); Golden Core to Nascent Soul is the largest of all ("below
+// Nascent Soul, everyone is an ant"): a soul steps through space, so it is hard to hit and harder to escape.
+export const TIER_NAMES = ['mortal', 'Qi Refining', 'Foundation', 'Golden Core', 'Nascent Soul'];
+export const tierOf = (level: number) => (level < 1 ? 0 : level < 16 ? 1 : level < 26 ? 2 : level < 36 ? 3 : 4);
+/** What each boundary multiplies: mortal→Qi, Qi→Foundation, Foundation→Core, Core→Soul. */
+const GAIN = [1.6, 1.4, 2.0, 4.0];
+export function tierMult(a: number, b: number) {
+  let m = 1;
+  for (let t = Math.min(a, b); t < Math.max(a, b); t++) m *= GAIN[t] ?? 3;
+  return a >= b ? m : 1 / m;
+}
+/** The foe's level (the NPC layer scale): given, or read off its strength. */
+export function foeLevel(s: GameState) {
+  const c = s.combat!, l = c.data?.layer;
+  if (typeof l === 'number') return l;
+  return levelFromPower(c.power);
+}
+/** A level read off sheer strength (beasts, pets and foes with no layer). */
+export const levelFromPower = (p: number) => (p < 45 ? 0 : p < 220 ? Math.max(1, Math.round((p - 45) / 10)) : p < 700 ? 18 : p < 2000 ? 30 : 40);
+const tiers = (s: GameState) => ({ me: tierOf(playerLevel(s)), them: tierOf(foeLevel(s)) });
+/** How much harder it is to land a blow across the gap: a soul is rarely where you struck; a far higher realm weighs on you. */
+function reach(s: GameState, attackerIsMe: boolean) {
+  const { me, them } = tiers(s), a = attackerIsMe ? me : them, d = attackerIsMe ? them : me;
+  return (d >= 4 && a < 4 ? 0.5 : 1) * (attackerIsMe && them - me >= 2 ? 0.5 : 1);
 }
 const hitChance = (mine: number, theirs: number) => Math.max(0.2, Math.min(0.92, 0.72 + (mine - theirs) / 120));
 
@@ -95,6 +131,11 @@ export function startFight(s: GameState, foeId: string, opts: { npcId?: string; 
     startHealth: s.char.health, playerPower: playerPower(s), npcId: opts.npcId, data: { ...(opts.data || {}), layer: opts.layer ?? f.layer },
   };
   say(s, readFoe(s, { ...f, layer: opts.layer ?? f.layer }, power), 'sys', f.img);
+  const { me, them } = tiers(s);
+  if (them > me && f.kind === 'cultivator' && (opts.data?.ambush || chance(s, 0.3))) { s.combat.data!.careless = true; say(s, opts.data?.ambush ? 'They have not seen you yet.' : 'They do not even bother to guard. They do not think you worth it.', 'sys'); }
+  if (them - me >= 2) say(s, 'The air goes thick. Your limbs are heavy, as if you were under deep water. Whatever this is, it is not something you fight. It is something you survive, if you are lucky.', 'death');
+  else if (them >= 4 && me < 4) say(s, 'It is here, and then it is not, and then it is behind you. You cannot even follow where it is.', 'death');
+  else if (me - them >= 2) say(s, 'It is not a fight. You both know it.', 'sys');
   goto(s, 'fight');
 }
 const foeOf = (s: GameState) => FOES[s.combat!.foe];
@@ -138,8 +179,8 @@ function foeTurn(s: GameState, guarding = false): boolean {
   const c = s.combat!, f = foeOf(s);
   if (c.stunned > 0) { c.stunned -= 1; return false; }
   if (f.fleesAt && c.hp / c.maxHp <= f.fleesAt) { say(s, f.kind === 'beast' ? 'It turns and is gone into the trees, leaving a trail of blood.' : `${cap(c.name)} backs away, then runs.`); finish(s, 'foeFled'); return true; }
-  if (!chance(s, hitChance(c.speed, playerSpeed(s)))) { say(s, pick(s, f.misses)); return false; }
-  let d = damage(s, c.power, playerPower(s));
+  if (!chance(s, hitChance(c.speed, playerSpeed(s)) * reach(s, false))) { say(s, pick(s, f.misses)); return false; }
+  let d = Math.round(damage(s, c.power, playerPower(s)) * tierMult(tiers(s).them, tiers(s).me));
   // your companion: some take the blow for you, all can be hit, and can die
   const pet = s.char.beast ? petOf(s) : null;
   if (pet) {
@@ -176,15 +217,17 @@ function foeDown(s: GameState) {
 }
 
 // ---------- the player's choices ----------
-export function strike(s: GameState) {
-  const c = s.combat!;
-  if (chance(s, hitChance(playerSpeed(s) + (c.stunned ? 40 : 0), c.speed))) {
-    const d = Math.round(damage(s, playerPower(s), c.power) * (1 + c.footing) * (1 + art(s, 'strike')));
+export function strike(s: GameState, artId?: string) {
+  const c = s.combat!, artK = artId ? artPower(s, artId) : art(s, 'strike');
+  if (chance(s, hitChance(playerSpeed(s) + (c.stunned ? 40 : 0), c.speed) * reach(s, true))) {
+    const opening = !!c.data?.careless; if (opening) delete c.data!.careless;   // a blow they never guarded against
+    const d = Math.round(damage(s, playerPower(s), c.power) * (1 + c.footing) * (1 + artK) * (opening ? Math.max(1, tierMult(tiers(s).me, tiers(s).them)) * 1.5 : tierMult(tiers(s).me, tiers(s).them)));
+    if (opening) say(s, 'It lands where nothing was guarding.', 'warm');
     c.hp -= d; c.footing = 0;
     if (s.char.beast && c.hp > d) {
       const b = s.char.beast, ab = petOf(s) ? lineOf(b).ability : '';
       const k = (ab === 'hunter' ? 1.4 : 1) * (ab === 'deep' && ['wuya', 'isles'].includes(s.location) ? 1.5 : 1) * (ab === 'devour' ? 1 + 0.15 * ((b.stage || 0) + 1) : 1);
-      const bd = Math.round(damage(s, b.power, c.power) * 0.6 * k); c.hp -= bd;
+      const bd = Math.round(damage(s, b.power, c.power) * 0.6 * k * tierMult(tierOf(levelFromPower(b.power)), tiers(s).them)); c.hp -= bd;   // at its own level, not yours
       say(s, ab === 'lightning' ? `Your ${b.kind} strikes, and lightning goes with it.` : ab === 'devour' ? `Your ${b.kind} covers it, and eats.` : `Your ${b.kind} goes for it at the same moment.`);
       if (ab === 'lightning' && chance(s, 0.1 + 0.08 * (b.stage || 0))) c.stunned = Math.max(c.stunned, 1);
     }
@@ -208,9 +251,11 @@ export function trick(s: GameState) {
   if (!foeTurn(s)) after(s);
 }
 export function flee(s: GameState) {
-  const c = s.combat!, f = foeOf(s);
+  const c = s.combat!, f = foeOf(s), { me, them } = tiers(s);
+  if (me >= 4 && them < 4) { say(s, 'You step through space, and are somewhere else. It is still looking at where you were.'); finish(s, 'fled'); return; }
   const p = Math.max(0.05, Math.min(0.92, 0.55 * Math.pow(playerSpeed(s) / c.speed, 1.2) + art(s, 'flee') + (c.round === 1 ? 0.2 : 0) + (c.stunned ? 0.3 : 0) + (f.kind === 'beast' ? -0.05 : 0)));
-  if (chance(s, p)) { say(s, pick(s, ['You run. You do not look back until your lungs give out.', 'You run, and keep running, and it does not follow far.', 'You are gone before it understands you are going.'])); finish(s, 'fled'); return; }
+  // running from above: possible, but every realm of gap makes it harder (arts, talismans, pets are what make it work)
+  if (chance(s, (them >= 4 && me < 4 ? 0.3 : 1) * Math.pow(0.55, Math.max(0, them - me)) * (1 + art(s, 'flee')) * p)) { say(s, pick(s, ['You run. You do not look back until your lungs give out.', 'You run, and keep running, and it does not follow far.', 'You are gone before it understands you are going.'])); finish(s, 'fled'); return; }
   say(s, 'You turn to run. It is faster than you.');
   if (!foeTurn(s)) after(s);
 }
@@ -256,7 +301,14 @@ export function useTalisman(s: GameState, id: string) {
   say(s, t.line);
   if (t.kind === 'stun') { c.stunned = Math.max(c.stunned, 1); if (!foeTurn(s)) after(s); return; }
   if (t.kind === 'escape') { finish(s, 'fled'); return; }
-  if (t.kind === 'fire') { c.hp -= Math.round(damage(s, Math.max(playerPower(s), t.power), c.power) * 1.5); if (c.hp <= 0) { foeDown(s); return; } }
+  if (t.kind === 'fire' || t.kind === 'seal') {
+    const { me, them } = tiers(s), makerT = tierOf(t.maker ?? 6), above = makerT > me;
+    if (above) { say(s, 'It takes a breath to wake in a hand as weak as yours.'); if (foeTurn(s) || !s.combat || s.dead) return; }
+    const power = t.kind === 'fire' ? Math.max(playerPower(s), t.power) : t.power, fromT = t.kind === 'fire' ? Math.max(me, makerT) : makerT;
+    c.hp -= Math.round(damage(s, power, c.power) * 1.5 * tierMult(fromT, them) * (above ? 0.45 : 1));
+    if (c.hp <= 0) { foeDown(s); return; }
+    if (above) { after(s); return; }   // it already had its turn while the seal woke
+  }
   if (t.kind === 'shield') { c.footing = Math.min(0.8, c.footing + 0.4); if (!foeTurn(s, true)) after(s); return; }
   if (!foeTurn(s)) after(s);
 }
@@ -295,3 +347,22 @@ export function mercy(s: GameState, how: 'killed' | 'spared' | 'robbed') {
 
 const cap = (t: string) => t[0].toUpperCase() + t.slice(1);
 export { cap };
+
+/** Blow up what you have (自爆): a spirit weapon, or a corpse or puppet companion. One blow that ignores the gap. It is gone. */
+export function detonate(s: GameState, what: 'weapon' | 'pet') {
+  const c = s.combat!, { them } = tiers(s);
+  if (what === 'weapon') {
+    const id = s.char.gear?.weapon; if (!id) return;
+    delete s.char.gear!.weapon;
+    const d = Math.round(damage(s, playerPower(s) * 2.5, c.power) * Math.max(1, tierMult(tiers(s).me, them)));
+    c.hp -= d; say(s, 'You pour everything into the blade until it cannot hold it, and let go. It goes off like a struck bell the size of a house. There is nothing left of it in your hand.', 'death');
+    chronicle(s, 'Blew up my own weapon to live.');
+  } else {
+    const b = s.char.beast; if (!b) return;
+    const d = Math.round(damage(s, b.power * 3, c.power) * Math.max(1, tierMult(tierOf(levelFromPower(b.power)), them)));
+    c.hp -= d; s.char.beast = null; say(s, `You cut the threads that hold ${b.name} together, all at once, while it is holding on. What comes apart comes apart outward.`, 'death');
+    chronicle(s, `Blew up ${b.name} to live.`);
+  }
+  if (c.hp <= 0) { foeDown(s); return; }
+  if (!foeTurn(s)) after(s);
+}

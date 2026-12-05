@@ -38,6 +38,7 @@ import '../data/scenes/north';
 import '../data/scenes/courts';
 import '../data/scenes/illness';
 import '../data/scenes/knock';
+import '../data/scenes/desert';
 import '../data/scenes/fight';
 import '../data/scenes/endings';
 import { emptyState, emptyKnowledge, ageYears, dateText, clone, type GameState } from './state';

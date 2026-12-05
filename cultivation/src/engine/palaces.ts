@@ -9,7 +9,7 @@ export interface Palace { anchor: string; name: string; t: number }
 export const palacesOf = (s: GameState): Palace[] => s.char.palaces || [];
 export const palaceCount = (s: GameState) => palacesOf(s).length;
 /** Two palaces for each fire you lit at Foundation, eight at most. */
-export const palaceCap = (s: GameState) => Math.min(8, (s.char.fires || 1) * 2);
+export const palaceCap = (s: GameState) => Math.min(8, (s.char.fires || 1) * 2) + (s.flags.lifeLamp && !s.flags.lampSpent ? 2 : 0);   // a life lamp opens two more
 /** The qi a palace costs: the same qi your core's stages need, so every palace delays the peak. */
 export const palaceQi = (s: GameState) => 8000 + 4000 * palaceCount(s);
 export const anchored = (s: GameState, key: string) => palacesOf(s).some(p => p.anchor === key);

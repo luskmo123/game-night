@@ -1,5 +1,6 @@
 // The scene machine. Every situation is a scene with 3–7 choices (NPCS_AND_CHOICES B1).
 // act(state, choiceId) → new state. Pure: it clones, never touches the DOM.
+import { attireOf } from '../data/attire';
 import { markVisit } from '../data/places';
 import { clone, say, chronicle, ageYears, type GameState, type Npc, type Sex, type StatKey } from './state';
 import { rand, pick } from './rng';
@@ -69,9 +70,9 @@ export function act(state: GameState, choiceId: string, input?: string): GameSta
   // first meetings: their face. Meeting someone again after their face has changed: the new face.
   const written = s.log.filter(l => l.a === s.actions).map(l => l.t).join(' ');
   for (const n of Object.values(s.npcs)) {
-    if (!n.met || !n.alive || !n.face) continue;
-    const now = faceOf(s, n)!;
-    if (!metBefore.has(n.id)) { say(s, n.name, 'portrait', now); n.seenFace = now; }
+    if (!n.met || !n.alive) continue;
+    const now = faceOf(s, n);
+    if (!metBefore.has(n.id)) { say(s, n.name, 'portrait', now); say(s, attireOf(s, n), 'sys'); n.seenFace = now; }
     else if (!n.seenFace) n.seenFace = now;
     else if (now !== n.seenFace && written.includes(n.name)) { say(s, `${n.name}, changed`, 'portrait', now); n.seenFace = now; }
   }

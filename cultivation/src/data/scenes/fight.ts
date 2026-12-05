@@ -2,8 +2,15 @@
 import { defineScene } from '../../engine/core';
 import { knowsTerm } from '../../engine/knowledge';
 import { layerOf } from '../../engine/cultivation';
-import { FOES, strike, guard, trick, flee, talk, burn, mercy, soulStrike, art, useTalisman } from '../../engine/combat';
+import { FOES, strike, guard, trick, flee, talk, burn, mercy, soulStrike, art, useTalisman, detonate } from '../../engine/combat';
+import { GEAR } from '../gear';
 import { TALISMANS } from '../talismans';
+import { ARTS } from '../arts';
+import { rankName, SCHOOL_NAMES, schoolFit } from '../grades';
+import { artPower } from '../../engine/combat';
+/** The strongest strike art you know, for you (grade, quality, rank all counted). */
+const bestStrikeId = (s: GameState) => s.char.arts.filter(id => ARTS[id]?.kind === 'strike').sort((a, b) => artPower(s, b) - artPower(s, a))[0];
+const bestStrike = (s: GameState) => { const a = ARTS[bestStrikeId(s)]; return a ? `${a.name} (${rankName('art', a.rank ?? 1)})` : 'the art you mastered'; };
 import type { GameState } from '../../engine/state';
 
 const foe = (s: GameState) => FOES[s.combat!.foe];
@@ -15,7 +22,8 @@ defineScene({
     if (!s.combat) return [{ id: 'on', text: 'Go on', run: () => {} }];
     const f = foe(s), c = s.combat;
     return [
-      { id: 'strike', style: 'force', text: s => art(s, 'strike') ? 'Strike with the art you mastered' : layerOf(s) ? `Strike with ${cold(s)} behind the blow` : 'Hit it with whatever you have', run: strike },
+      { id: 'strike', style: 'force', text: s => art(s, 'strike') ? `Strike with ${bestStrike(s)}` : layerOf(s) ? `Strike with ${cold(s)} behind the blow` : 'Hit it with whatever you have', run: s => strike(s) },
+      ...s.char.arts.filter(id => ARTS[id]?.kind === 'strike' && id !== bestStrikeId(s)).map(id => ({ id: `art-${id}`, style: 'force' as const, text: `Strike with ${ARTS[id].name} (${SCHOOL_NAMES[ARTS[id].school || 'fist']} · ${rankName('art', ARTS[id].rank ?? 1)})`, hint: `${ARTS[id].desc}${schoolFit(ARTS[id].school, GEAR[s.char.gear?.weapon || '']?.wtype) < 1 ? ` Without a ${ARTS[id].school} in your hand it is a shadow of itself.` : ''}`, run: (s: GameState) => strike(s, id) })),
       { id: 'soul', style: 'special', text: 'Ring your spirit into its head', show: s => art(s, 'sense') > 0 && !c.data?.soul, hint: 'Once. It does not care how strong the body is.', run: soulStrike },
       { id: 'guard', style: 'observe', text: 'Keep your guard up and watch how it moves', hint: 'Take less. Hit harder next time.', run: guard },
       { id: 'trick', style: 'deceive', text: f.trick, show: () => !c.tricked, hint: 'Once. If it works, you get one free breath.', run: trick },
@@ -24,6 +32,8 @@ defineScene({
       { id: 'burn', style: 'special', text: s => `Stop holding ${cold(s)} back. Burn all of it at once`, show: s => layerOf(s) > 0 && !c.burning && s.char.health < s.char.maxHealth * 0.5,
         hint: 'You can feel that this would cost something that does not grow back.', run: burn },
       ...Object.keys(TALISMANS).filter(id => TALISMANS[id].kind !== 'message' && (s.char.talismans?.[id] || 0) > 0).map(id => ({ id: `tal-${id}`, style: 'special' as const, text: `Tear the ${TALISMANS[id].name} (${s.char.talismans[id]} left)`, hint: TALISMANS[id].hint, run: (s: GameState) => useTalisman(s, id) })),
+      { id: 'boomWeapon', style: 'ruthless', text: s => `Blow up ${GEAR[s.char.gear!.weapon!]?.name || 'your weapon'}`, show: s => !!s.char.gear?.weapon && !!GEAR[s.char.gear.weapon]?.needsQi && s.char.realm !== 'mortal', hint: 'One blow that does not care what realm it is. Then it is gone.', run: s => detonate(s, 'weapon') },
+      { id: 'boomPet', style: 'ruthless', text: s => `Blow up ${s.char.beast?.name}`, show: s => ['corpse', 'puppet'].includes(s.char.beast?.line || ''), hint: 'It holds together because you hold it. Let go all at once.', run: s => detonate(s, 'pet') },
       { id: 'flee', style: 'withdraw', text: 'Run', hint: c.round === 1 ? 'Now, before it starts, is the best time to run.' : undefined, run: flee },
     ];
   },

@@ -1670,10 +1670,421 @@
       "aspect": "16:9",
       "prompt": "a court of pale drowned nobles in rotting silk robes standing in a flooded underwater palace hall, all turning to look",
       "kind": "illus"
+    },
+    {
+      "id": "kuquan",
+      "aspect": "16:9",
+      "prompt": "a small oasis town of mud walls around a stone well in the middle of a vast desert of white dunes, camel caravans resting, bleached bones half buried in the sand, harsh light"
+    },
+    {
+      "id": "yinsha",
+      "aspect": "16:9",
+      "prompt": "a vast ancient stone fortress buried deep under desert sand, a stairway of green lanterns descending into the dark, silent standing corpses in robes lining the hall"
+    },
+    {
+      "id": "whitesea",
+      "aspect": "16:9",
+      "prompt": "an endless sea of dunes made of ground white bone, skulls and ribs in the slopes, a pale sky, a lone small figure walking, the ground faintly rising as if breathing"
+    },
+    {
+      "id": "bonemother",
+      "aspect": "16:9",
+      "prompt": "an enormous shape larger than a mountain rising out of white bone dunes, made of countless fused skeletons, a vast faint face far up in it looking down at a tiny kneeling figure"
+    },
+    {
+      "id": "eyeborn",
+      "aspect": "16:9",
+      "prompt": "a monstrous creature fused from a man and a horse and something else, too many joints, standing on white bone dunes, an eye shape carved into its skull, wrong and dangerous",
+      "kind": "illus"
+    },
+    {
+      "id": "item-warspear",
+      "aspect": "1:1",
+      "prompt": "an ancient bronze spearhead gone green with age, still sharp, with a broken stub of wooden shaft",
+      "kind": "item"
+    },
+    {
+      "id": "item-generalblade",
+      "aspect": "1:1",
+      "prompt": "an ancient black iron sword with a gold line along the spine and a worn bronze guard",
+      "kind": "item"
+    },
+    {
+      "id": "item-bonecoat",
+      "aspect": "1:1",
+      "prompt": "a coat made of lacquered black bone plates laced together with dark cord, laid out flat and spread open on the ground, empty, no person",
+      "kind": "item"
+    },
+    {
+      "id": "item-lifelamp",
+      "aspect": "1:1",
+      "prompt": "a small ancient bronze oil lamp with a single steady golden flame, faint light around it",
+      "kind": "item"
+    },
+    {
+      "id": "gf-poor-m-y",
+      "aspect": "1:1",
+      "kind": "gface",
+      "prompt": "a poor peasant in patched faded hemp clothes, weathered, thin, a young, about twenty man"
+    },
+    {
+      "id": "gf-poor-m-m",
+      "aspect": "1:1",
+      "kind": "gface",
+      "prompt": "a poor peasant in patched faded hemp clothes, weathered, thin, a middle-aged, about forty man"
+    },
+    {
+      "id": "gf-poor-m-o",
+      "aspect": "1:1",
+      "kind": "gface",
+      "prompt": "a poor peasant in patched faded hemp clothes, weathered, thin, a old, about seventy, wrinkled, grey hair man"
+    },
+    {
+      "id": "gf-poor-f-y",
+      "aspect": "1:1",
+      "kind": "gface",
+      "prompt": "a poor peasant in patched faded hemp clothes, weathered, thin, a young, about twenty woman"
+    },
+    {
+      "id": "gf-poor-f-m",
+      "aspect": "1:1",
+      "kind": "gface",
+      "prompt": "a poor peasant in patched faded hemp clothes, weathered, thin, a middle-aged, about forty woman"
+    },
+    {
+      "id": "gf-poor-f-o",
+      "aspect": "1:1",
+      "kind": "gface",
+      "prompt": "a poor peasant in patched faded hemp clothes, weathered, thin, a old, about seventy, wrinkled, grey hair woman"
+    },
+    {
+      "id": "gf-plain-m-y",
+      "aspect": "1:1",
+      "kind": "gface",
+      "prompt": "an ordinary townsperson in plain clean cotton clothes, a young, about twenty man"
+    },
+    {
+      "id": "gf-plain-m-m",
+      "aspect": "1:1",
+      "kind": "gface",
+      "prompt": "an ordinary townsperson in plain clean cotton clothes, a middle-aged, about forty man"
+    },
+    {
+      "id": "gf-plain-m-o",
+      "aspect": "1:1",
+      "kind": "gface",
+      "prompt": "an ordinary townsperson in plain clean cotton clothes, a old, about seventy, wrinkled, grey hair man"
+    },
+    {
+      "id": "gf-plain-f-y",
+      "aspect": "1:1",
+      "kind": "gface",
+      "prompt": "an ordinary townsperson in plain clean cotton clothes, a young, about twenty woman"
+    },
+    {
+      "id": "gf-plain-f-m",
+      "aspect": "1:1",
+      "kind": "gface",
+      "prompt": "an ordinary townsperson in plain clean cotton clothes, a middle-aged, about forty woman"
+    },
+    {
+      "id": "gf-plain-f-o",
+      "aspect": "1:1",
+      "kind": "gface",
+      "prompt": "an ordinary townsperson in plain clean cotton clothes, a old, about seventy, wrinkled, grey hair woman"
+    },
+    {
+      "id": "gf-rich-m-y",
+      "aspect": "1:1",
+      "kind": "gface",
+      "prompt": "a well-off merchant in good silk clothes with a jade ornament, a young, about twenty man"
+    },
+    {
+      "id": "gf-rich-m-m",
+      "aspect": "1:1",
+      "kind": "gface",
+      "prompt": "a well-off merchant in good silk clothes with a jade ornament, a middle-aged, about forty man"
+    },
+    {
+      "id": "gf-rich-m-o",
+      "aspect": "1:1",
+      "kind": "gface",
+      "prompt": "a well-off merchant in good silk clothes with a jade ornament, a old, about seventy, wrinkled, grey hair man"
+    },
+    {
+      "id": "gf-rich-f-y",
+      "aspect": "1:1",
+      "kind": "gface",
+      "prompt": "a well-off merchant in good silk clothes with a jade ornament, a young, about twenty woman"
+    },
+    {
+      "id": "gf-rich-f-m",
+      "aspect": "1:1",
+      "kind": "gface",
+      "prompt": "a well-off merchant in good silk clothes with a jade ornament, a middle-aged, about forty woman"
+    },
+    {
+      "id": "gf-rich-f-o",
+      "aspect": "1:1",
+      "kind": "gface",
+      "prompt": "a well-off merchant in good silk clothes with a jade ornament, a old, about seventy, wrinkled, grey hair woman"
+    },
+    {
+      "id": "gf-cplain-m-y",
+      "aspect": "1:1",
+      "kind": "gface",
+      "prompt": "a cultivator dressed deliberately plainly in an undyed simple robe, calm watchful eyes, a young, about twenty man"
+    },
+    {
+      "id": "gf-cplain-m-o",
+      "aspect": "1:1",
+      "kind": "gface",
+      "prompt": "a cultivator dressed deliberately plainly in an undyed simple robe, calm watchful eyes, a old, about seventy, wrinkled, grey hair man"
+    },
+    {
+      "id": "gf-cplain-f-y",
+      "aspect": "1:1",
+      "kind": "gface",
+      "prompt": "a cultivator dressed deliberately plainly in an undyed simple robe, calm watchful eyes, a young, about twenty woman"
+    },
+    {
+      "id": "gf-cplain-f-o",
+      "aspect": "1:1",
+      "kind": "gface",
+      "prompt": "a cultivator dressed deliberately plainly in an undyed simple robe, calm watchful eyes, a old, about seventy, wrinkled, grey hair woman"
+    },
+    {
+      "id": "gf-cshow-m-y",
+      "aspect": "1:1",
+      "kind": "gface",
+      "prompt": "a proud cultivator in a fine flowing spirit-silk robe with embroidered clouds, jade hairpin and jade pendant, a young, about twenty man"
+    },
+    {
+      "id": "gf-cshow-m-o",
+      "aspect": "1:1",
+      "kind": "gface",
+      "prompt": "a proud cultivator in a fine flowing spirit-silk robe with embroidered clouds, jade hairpin and jade pendant, a old, about seventy, wrinkled, grey hair man"
+    },
+    {
+      "id": "gf-cshow-f-y",
+      "aspect": "1:1",
+      "kind": "gface",
+      "prompt": "a proud cultivator in a fine flowing spirit-silk robe with embroidered clouds, jade hairpin and jade pendant, a young, about twenty woman"
+    },
+    {
+      "id": "gf-cshow-f-o",
+      "aspect": "1:1",
+      "kind": "gface",
+      "prompt": "a proud cultivator in a fine flowing spirit-silk robe with embroidered clouds, jade hairpin and jade pendant, a old, about seventy, wrinkled, grey hair woman"
+    },
+    {
+      "id": "gf-coldpine-m-y",
+      "aspect": "1:1",
+      "kind": "gface",
+      "prompt": "a disciple in a grey-green robe with pine needle embroidery, a young, about twenty man"
+    },
+    {
+      "id": "gf-coldpine-m-o",
+      "aspect": "1:1",
+      "kind": "gface",
+      "prompt": "a disciple in a grey-green robe with pine needle embroidery, a old, about seventy, wrinkled, grey hair man"
+    },
+    {
+      "id": "gf-coldpine-f-y",
+      "aspect": "1:1",
+      "kind": "gface",
+      "prompt": "a disciple in a grey-green robe with pine needle embroidery, a young, about twenty woman"
+    },
+    {
+      "id": "gf-coldpine-f-o",
+      "aspect": "1:1",
+      "kind": "gface",
+      "prompt": "a disciple in a grey-green robe with pine needle embroidery, a old, about seventy, wrinkled, grey hair woman"
+    },
+    {
+      "id": "gf-crimson-m-y",
+      "aspect": "1:1",
+      "kind": "gface",
+      "prompt": "a furnace disciple in a soot-stained crimson robe, leather apron, burn scars on the hands, a young, about twenty man"
+    },
+    {
+      "id": "gf-crimson-m-o",
+      "aspect": "1:1",
+      "kind": "gface",
+      "prompt": "a furnace disciple in a soot-stained crimson robe, leather apron, burn scars on the hands, a old, about seventy, wrinkled, grey hair man"
+    },
+    {
+      "id": "gf-crimson-f-y",
+      "aspect": "1:1",
+      "kind": "gface",
+      "prompt": "a furnace disciple in a soot-stained crimson robe, leather apron, burn scars on the hands, a young, about twenty woman"
+    },
+    {
+      "id": "gf-crimson-f-o",
+      "aspect": "1:1",
+      "kind": "gface",
+      "prompt": "a furnace disciple in a soot-stained crimson robe, leather apron, burn scars on the hands, a old, about seventy, wrinkled, grey hair woman"
+    },
+    {
+      "id": "gf-monk-m-y",
+      "aspect": "1:1",
+      "kind": "gface",
+      "prompt": "a temple monk with a shaved head in a faded saffron robe, prayer beads, a young, about twenty man"
+    },
+    {
+      "id": "gf-monk-m-o",
+      "aspect": "1:1",
+      "kind": "gface",
+      "prompt": "a temple monk with a shaved head in a faded saffron robe, prayer beads, a old, about seventy, wrinkled, grey hair man"
+    },
+    {
+      "id": "gf-monk-f-y",
+      "aspect": "1:1",
+      "kind": "gface",
+      "prompt": "a temple monk with a shaved head in a faded saffron robe, prayer beads, a young, about twenty woman"
+    },
+    {
+      "id": "gf-monk-f-o",
+      "aspect": "1:1",
+      "kind": "gface",
+      "prompt": "a temple monk with a shaved head in a faded saffron robe, prayer beads, a old, about seventy, wrinkled, grey hair woman"
+    },
+    {
+      "id": "gf-blacksilk-m-y",
+      "aspect": "1:1",
+      "kind": "gface",
+      "prompt": "an elegant figure in close-fitting black silk, a fan, a thin smile, a young, about twenty man"
+    },
+    {
+      "id": "gf-blacksilk-m-o",
+      "aspect": "1:1",
+      "kind": "gface",
+      "prompt": "an elegant figure in close-fitting black silk, a fan, a thin smile, a old, about seventy, wrinkled, grey hair man"
+    },
+    {
+      "id": "gf-blacksilk-f-y",
+      "aspect": "1:1",
+      "kind": "gface",
+      "prompt": "an elegant figure in close-fitting black silk, a fan, a thin smile, a young, about twenty woman"
+    },
+    {
+      "id": "gf-blacksilk-f-o",
+      "aspect": "1:1",
+      "kind": "gface",
+      "prompt": "an elegant figure in close-fitting black silk, a fan, a thin smile, a old, about seventy, wrinkled, grey hair woman"
+    },
+    {
+      "id": "gf-sun-m-y",
+      "aspect": "1:1",
+      "kind": "gface",
+      "prompt": "a soldier-cultivator in red and gold lacquered armour over a red robe, a sun emblem, a young, about twenty man"
+    },
+    {
+      "id": "gf-sun-m-o",
+      "aspect": "1:1",
+      "kind": "gface",
+      "prompt": "a soldier-cultivator in red and gold lacquered armour over a red robe, a sun emblem, a old, about seventy, wrinkled, grey hair man"
+    },
+    {
+      "id": "gf-sun-f-y",
+      "aspect": "1:1",
+      "kind": "gface",
+      "prompt": "a soldier-cultivator in red and gold lacquered armour over a red robe, a sun emblem, a young, about twenty woman"
+    },
+    {
+      "id": "gf-sun-f-o",
+      "aspect": "1:1",
+      "kind": "gface",
+      "prompt": "a soldier-cultivator in red and gold lacquered armour over a red robe, a sun emblem, a old, about seventy, wrinkled, grey hair woman"
+    },
+    {
+      "id": "gf-corpse-m-y",
+      "aspect": "1:1",
+      "kind": "gface",
+      "prompt": "a corpse-sect cultivator in black and funeral grey, a paper talisman at the belt, pale skin, a young, about twenty man"
+    },
+    {
+      "id": "gf-corpse-m-o",
+      "aspect": "1:1",
+      "kind": "gface",
+      "prompt": "a corpse-sect cultivator in black and funeral grey, a paper talisman at the belt, pale skin, a old, about seventy, wrinkled, grey hair man"
+    },
+    {
+      "id": "gf-corpse-f-y",
+      "aspect": "1:1",
+      "kind": "gface",
+      "prompt": "a corpse-sect cultivator in black and funeral grey, a paper talisman at the belt, pale skin, a young, about twenty woman"
+    },
+    {
+      "id": "gf-corpse-f-o",
+      "aspect": "1:1",
+      "kind": "gface",
+      "prompt": "a corpse-sect cultivator in black and funeral grey, a paper talisman at the belt, pale skin, a old, about seventy, wrinkled, grey hair woman"
+    },
+    {
+      "id": "gf-heng-m-y",
+      "aspect": "1:1",
+      "kind": "gface",
+      "prompt": "a sword cultivator in a plain close-fitting white robe, a sword on the back, very upright, a young, about twenty man"
+    },
+    {
+      "id": "gf-heng-m-o",
+      "aspect": "1:1",
+      "kind": "gface",
+      "prompt": "a sword cultivator in a plain close-fitting white robe, a sword on the back, very upright, a old, about seventy, wrinkled, grey hair man"
+    },
+    {
+      "id": "gf-heng-f-y",
+      "aspect": "1:1",
+      "kind": "gface",
+      "prompt": "a sword cultivator in a plain close-fitting white robe, a sword on the back, very upright, a young, about twenty woman"
+    },
+    {
+      "id": "gf-heng-f-o",
+      "aspect": "1:1",
+      "kind": "gface",
+      "prompt": "a sword cultivator in a plain close-fitting white robe, a sword on the back, very upright, a old, about seventy, wrinkled, grey hair woman"
+    },
+    {
+      "id": "gf-sea-m-y",
+      "aspect": "1:1",
+      "kind": "gface",
+      "prompt": "a sea rogue cultivator in salt-stained dark blue, a coral earring, tanned skin, a young, about twenty man"
+    },
+    {
+      "id": "gf-sea-m-o",
+      "aspect": "1:1",
+      "kind": "gface",
+      "prompt": "a sea rogue cultivator in salt-stained dark blue, a coral earring, tanned skin, a old, about seventy, wrinkled, grey hair man"
+    },
+    {
+      "id": "gf-sea-f-y",
+      "aspect": "1:1",
+      "kind": "gface",
+      "prompt": "a sea rogue cultivator in salt-stained dark blue, a coral earring, tanned skin, a young, about twenty woman"
+    },
+    {
+      "id": "gf-sea-f-o",
+      "aspect": "1:1",
+      "kind": "gface",
+      "prompt": "a sea rogue cultivator in salt-stained dark blue, a coral earring, tanned skin, a old, about seventy, wrinkled, grey hair woman"
+    },
+    {
+      "id": "gf-child-m",
+      "aspect": "1:1",
+      "kind": "gface",
+      "prompt": "a small village boy about eight years old in a patched short hemp jacket, hair in two little knots, curious eyes"
+    },
+    {
+      "id": "gf-child-f",
+      "aspect": "1:1",
+      "kind": "gface",
+      "prompt": "a small village girl about eight years old in a patched hemp dress, hair in two braids with red string, shy"
     }
   ],
   "portraitStyle": "traditional Chinese ink wash painting (shui-mo) character portrait, xianxia, the cold, grim, cinematic mood of a dark cultivation donghua, half-length figure against a plain misty rice-paper background, ancient Chinese clothing only, nothing modern, expressive black ink brush strokes with grey washes, muted desaturated palette with only faint touches of jade green, dull gold and dried-blood red, realistic proportions, hairstyles and clothing strictly of ancient China, no modern haircuts, no buttons or zips, no bags, serious adult face drawn with care, quiet and solemn, no text, no seal stamps over the face",
   "itemStyle": "the single subject large and filling most of the square frame, seen clearly, plain warm rice-paper background with no scenery and no people. Chinese xianxia donghua illustration over an ink-wash base: clean confident ink linework and soft cel shading on the subject, light ink and grey washes, aged rice paper, soft painterly brush texture, gentle rim light, stylised, muted palette of ink black, grey, jade green and dull gold with small touches of colour, not photorealistic, no 3D render, no photograph, no text, no letters, no seal stamps",
   "outfitStyle": "one full-length figure standing, whole body from head to feet visible, the clothing is the subject, face small and calm, ancient Chinese hanfu clothing and hair only, nothing modern, no weapons, plain misty rice-paper background. Chinese xianxia donghua illustration over an ink-wash base: clean confident ink linework and soft cel shading on the subject, light ink and grey washes, aged rice paper, soft painterly brush texture, gentle rim light, stylised, muted palette of ink black, grey, jade green and dull gold with small touches of colour, not photorealistic, no 3D render, no photograph, no text, no letters, no seal stamps",
-  "illusStyle": "a scene with the creature large and clear in the foreground, loose ink-wash landscape behind it, cold and dangerous mood. Chinese xianxia donghua illustration over an ink-wash base: clean confident ink linework and soft cel shading on the subject, light ink and grey washes, aged rice paper, soft painterly brush texture, gentle rim light, stylised, muted palette of ink black, grey, jade green and dull gold with small touches of colour, not photorealistic, no 3D render, no photograph, no text, no letters, no seal stamps"
+  "illusStyle": "a scene with the creature large and clear in the foreground, loose ink-wash landscape behind it, cold and dangerous mood. Chinese xianxia donghua illustration over an ink-wash base: clean confident ink linework and soft cel shading on the subject, light ink and grey washes, aged rice paper, soft painterly brush texture, gentle rim light, stylised, muted palette of ink black, grey, jade green and dull gold with small touches of colour, not photorealistic, no 3D render, no photograph, no text, no letters, no seal stamps",
+  "faceStyle": "half-length portrait of one person, head and shoulders and upper body, facing slightly to the side, plain misty rice-paper background, ancient Chinese clothing and hairstyle only, nothing modern. Chinese xianxia donghua illustration over an ink-wash base: clean confident ink linework and soft cel shading on the figure, light ink and grey washes, aged rice paper, soft painterly brush texture, gentle rim light, stylised, muted palette of ink black, grey, jade green and dull gold with small touches of colour, not photorealistic, no 3D render, no text, no letters, no seal stamps"
 }

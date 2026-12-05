@@ -1,3 +1,4 @@
+import { genericFace } from './attire';
 import type { GameState, Npc } from '../engine/state';
 const age = (s: GameState, n: Npc) => Math.floor((s.t - n.bornT) / 12);
 /** Faces change with a life: grown up, an aura after Foundation, a wall broken, a mine survived, old age.
@@ -12,8 +13,8 @@ export const FACES: Record<string, { img: string; when: (s: GameState, n: Npc) =
   boxer: [{ img: 'npc-boxer-old', when: (s, n) => age(s, n) >= 58 }],
 };
 /** The face a person has NOW. */
-export function faceOf(s: GameState, n: Npc) {
-  if (!n.face) return undefined;
+export function faceOf(s: GameState, n: Npc): string {
+  if (!n.face) return genericFace(s, n);   // anyone without their own portrait: the closest from the library (data/attire.ts)
   for (const v of FACES[n.face.replace(/^npc-/, '')] || []) if (v.when(s, n)) return v.img;
   return n.face;
 }

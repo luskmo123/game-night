@@ -1,6 +1,11 @@
 // Pure HTML renderers for the game screen (no DOM access here, so they can be tested).
 // Rule (KNOWLEDGE §7): the status panel starts with Name, Age, Health, Coins and Location only,
 // and grows as Confirmed knowledge unlocks labels. Unknown things are described, never named.
+import { tierOf, levelFromPower } from '../engine/combat';
+import { gearGrade } from '../data/items';
+import { rankName, SCHOOL_NAMES } from '../data/grades';
+import { attireOf } from '../data/attire';
+import { ATLAS } from '../data/atlas';
 import { petOf, stageOf, lineOf, petAge, atCeiling } from '../data/pets';
 import { palaceCap } from '../engine/palaces';
 import { PLACES, visitOf } from '../data/places';
@@ -31,21 +36,12 @@ import { faceOf } from '../data/portraits';
 const img = (key: string) => `img/${key}.webp`;
 import { rootLight } from '../data/scenes/recruit';
 
+/** Talismans in a few words, for the status line (an id is never shown). */
+const TAL_SHORT: Record<string, string> = { fire: 'fire', shield: 'stone-skin', bell: 'bell', sound: 'sound', escape: 'escape', swordSeal: 'sword seal', thunderSeal: 'thunder seal', ancestorSeal: "ancestor's seal" };
 export const esc = (s: unknown) => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
 
-const PLACE: Record<string, [string, string]> = {
-  village: ['place.village', 'the village'], county: ['place.qingli', 'the county town'], riverfork: ['place.riverfork', 'the city downriver'],
-  coldpine: ['sect.coldpine', 'the seven grey peaks'], crimson: ['sect.crimson', 'the mountain of chimneys'],
-  hollowbell: ['sect.hollowbell', 'the temple in the mist'], blacksilk: ['sect.blacksilk', 'the trading house'],
-  blackmarsh: ['place.black_marsh', 'the market in the marsh'],
-  capital: ['place.capital', 'the capital'],
-  sunfall: ['place.sunfall', 'the country over the passes'], moling: ['place.moling', 'the black city'], heng: ['world.great_heng', 'the country in the east'],
-  jiulu: ['world.central_land', 'the market where the roads meet'], luoyan: ['world.luoyan', 'the formation city'], chiyuan: ['world.chiyuan', 'the forge nation'],
-  yunze: ['world.yunze', 'the land of sky-whales'], hanyue: ['world.hanyue', 'the snow-moon nation'], xuanqiong: ['world.xuanqiong', 'the city under the cloud'],
-  frost: ['place.frost_wastes', 'the white country'], thunder: ['place.thunder_mountains', 'the mountains of storms'], tomb: ['place.tomb_world', 'the world of the dead'],
-  wuya: ['place.wuya', 'the harbour at the edge of the sea'], isles: ['place.isles', 'the islands out on the sea'],
-  sunhall: ['sect.sunhall', 'the army camp'], corpsecourt: ['sect.corpsecourt', 'the court of the dead'], hengcourt: ['sect.hengcourt', 'the sword court'],
-};
+/** Where you are, in the words the character has for it (data/atlas.ts: the journal entry names it once known). */
+const PLACE: Record<string, [string, string]> = Object.fromEntries(Object.entries(ATLAS).map(([id, p]) => [id, [p.know || '', p.plain]]));
 export const placeName = (s: GameState, id = s.location) => { const p = PLACE[id]; return p ? displayName(s, p[0], p[1]) : id; };
 const ORD = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth', 'eleventh', 'twelfth', 'thirteenth', 'fourteenth', 'fifteenth'];
 
@@ -78,11 +74,11 @@ export function statusPanel(s: GameState) {
   if ((c.infants || 0) > 0) row(isConfirmed(s, 'cult.dao_infants') ? 'Spare dao infants' : 'Small selves inside', String(c.infants));
   if (c.core > 0 && (c.palaces?.length || isConfirmed(s, 'cult.palaces'))) row(isConfirmed(s, 'cult.palaces') ? 'Heavenly palaces' : 'Rooms of light inside', `${c.palaces?.length || 0} / ${palaceCap(s)}`);
   if (s.char.beast) row('Beast', `${s.char.beast.name} (${s.char.beast.kind})`);
-  if (Object.values(c.talismans || {}).some(n => n > 0)) row('Talismans', Object.entries(c.talismans).filter(([, n]) => n > 0).map(([k, n]) => `${n} ${k}`).join(', '));
+  if (Object.values(c.talismans || {}).some(n => n > 0)) row('Talismans', Object.entries(c.talismans).filter(([, n]) => n > 0).map(([k, n]) => `${n} ${TAL_SHORT[k] || k}`).join(', '));
   if (c.fires > 0) row(isConfirmed(s, 'cult.life_fires') ? 'Life fires' : 'Fires inside', String(c.fires));
   if (c.realm === 'foundation' && (c.orifices ?? 0) > (c.firesLit ?? c.fires) * 30) row(isConfirmed(s, 'cult.orifices') ? 'Orifices open' : 'Closed places opened', `${c.orifices} / 121`);
   if (c.taint >= 1 && isConfirmed(s, 'cult.taint')) row(knowsTerm(s, 'qi') ? 'Grey in the qi' : 'Grey inside', c.taint >= 65 ? 'deep' : c.taint >= 40 ? 'heavy' : c.taint >= 20 ? 'showing' : 'faint');
-  if (c.arts.length) row('Arts', c.arts.map(a => ARTS[a].name).join(', '));
+  if (c.arts.length) row('Arts', c.arts.map(a => `${ARTS[a].name} (${SCHOOL_NAMES[ARTS[a].school || 'fist']} · ${rankName('art', ARTS[a].rank ?? 1)}${ARTS[a].quality && ARTS[a].quality !== 'common' ? `, ${ARTS[a].quality}` : ''})`).join(', '));
   if (c.meridians > 0 && isConfirmed(s, 'cult.meridian_damage')) row('Torn inside', c.meridians === 1 ? 'one path' : `${c.meridians} paths`);
   if (s.combat) row('Fighting', `${s.combat.name} (${s.combat.hp / s.combat.maxHp > 0.8 ? 'unhurt' : s.combat.hp / s.combat.maxHp > 0.55 ? 'bleeding' : s.combat.hp / s.combat.maxHp > 0.3 ? 'badly hurt' : 'barely standing'})`);
   if (c.toxicity >= 1 && hasUnlock(s, { kind: 'ui_label', target: 'toxicity' })) row('Pill poison', c.toxicity >= 60 ? 'heavy' : c.toxicity >= 25 ? 'noticeable' : 'faint');
@@ -111,9 +107,10 @@ function profileCard(s: GameState, n: Npc, climb: (n: Npc) => string) {
   const health = n.ailing && n.alive ? (n.ailing.told ? esc(n.ailing.cause) : x.signSeen ? 'unwell, though not saying so' : '') : '';
   const want = x.wantKnown === (x.wantsMet || 0) && x.wantKnown !== undefined ? `${esc(n.name)} ${esc(wantOf(n).text)}.` : '';
   const mem = n.memories.slice(-5).reverse().map(m => `<li>“${esc(m.text)}”</li>`).join('');
-  return `<div class="itemcard profile"><button class="ic-close" data-psel="">✕</button>${n.face ? `<img src="img/${n.alive ? faceOf(s, n) : (n.seenFace || n.face)}.webp" alt="" onerror="this.style.visibility='hidden'">` : ''}<div class="ic-body">
+  return `<div class="itemcard profile"><button class="ic-close" data-psel="">✕</button><img src="img/${n.alive ? faceOf(s, n) : (n.seenFace || faceOf(s, n))}.webp" alt="" onerror="this.style.visibility='hidden'"><div class="ic-body">
     <b>${esc(n.name)}</b><div class="muted">${esc(bondText(s, n) || ROLE[n.role] || n.role)} · ${age}</div>
     ${PEOPLE[n.id]?.look ? `<p>${esc(PEOPLE[n.id]!.look!)}</p>` : ''}
+    ${row('Dressed', n.alive ? esc(attireOf(s, n)) : '')}
     ${row('Like', talked ? `${esc(n.name)} ${esc(temperOf(n))}.` : '<i class="muted">You do not know them well enough to say.</i>')}
     ${row('Strength', esc(power))}
     ${row('Where', n.alive ? esc(n.place === s.location ? 'here' : PLACE_NAMES[n.place] || 'somewhere you do not know') : '')}
@@ -152,7 +149,7 @@ export function peoplePanel(s: GameState, psel = '') {
     return knowsTerm(s, 'Qi Refining') ? ` · Qi Refining, about layer ${Math.floor(n.layer)}` : n.layer >= 9 ? ' · far above you' : '';
   };
   const card = psel && s.npcs[psel]?.met ? profileCard(s, s.npcs[psel], climb) : '';
-  return card + people.map(n => `<div class="person ${n.alive ? '' : 'dead'}${psel === n.id ? ' sel' : ''}">${n.face ? `<img class="face" src="img/${n.alive ? faceOf(s, n) : (n.seenFace || n.face)}.webp" alt="" loading="lazy" onerror="this.remove()">` : ''}<button class="pname" data-psel="${esc(n.id)}">${esc(n.name)}</button> <span class="r">· ${esc(bondText(s, n) || ROLE[n.role] || n.role)} · ${n.alive ? `about ${npcAge(s, n)}` : `died at ${Math.floor((n.deathT! - n.bornT) / 12)}`}${esc(climb(n))}</span><br><span class="muted">${n.alive ? feel(s, n) : esc(n.deathCause || '')}</span>${n.alive ? personNews(n) : ''}${n.alive ? personActions(s, n) : ''}</div>`).join('') || '<p class="muted">No one.</p>';
+  return card + people.map(n => `<div class="person ${n.alive ? '' : 'dead'}${psel === n.id ? ' sel' : ''}"><img class="face" src="img/${n.alive ? faceOf(s, n) : (n.seenFace || faceOf(s, n))}.webp" alt="" loading="lazy" onerror="this.remove()"><button class="pname" data-psel="${esc(n.id)}">${esc(n.name)}</button> <span class="r">· ${esc(bondText(s, n) || ROLE[n.role] || n.role)} · ${n.alive ? `about ${npcAge(s, n)}` : `died at ${Math.floor((n.deathT! - n.bornT) / 12)}`}${esc(climb(n))}</span><br><span class="muted">${n.alive ? feel(s, n) : esc(n.deathCause || '')}</span>${n.alive ? personNews(n) : ''}${n.alive ? personActions(s, n) : ''}</div>`).join('') || '<p class="muted">No one.</p>';
 }
 /** The Belongings tab. `sel` is the item the player tapped (UI only), shown large with its description and what can be done with it. */
 export function belongingsPanel(s: GameState, sel = '') {
@@ -166,11 +163,11 @@ export function belongingsPanel(s: GameState, sel = '') {
   // what was tapped: shown large, with its description and what you can do with it
   let detail = '';
   if (sel.startsWith('worn:')) { const slot = sel.slice(5) as Slot, id = c.gear?.[slot], g = id ? GEAR[id] : undefined;
-    if (g) detail = itemCard(g.look || g.img, g.name, plain(s, `${SLOT_NAME[slot]} · worn${whyNot(s, g) ? ` · ${whyNot(s, g)}` : ''}`), plain(s, g.desc), gearLine(g), `<button data-takeoff="${slot}">Take it off</button>`); }
+    if (g) detail = itemCard(g.look || g.img, g.name, plain(s, `${gearGrade(g)} · ${SLOT_NAME[slot]} · worn${whyNot(s, g) ? ` · ${whyNot(s, g)}` : ''}`), plain(s, g.desc), gearLine(g), `<button data-takeoff="${slot}">Take it off</button>`); }
   else if (sel === 'pet' && pet) detail = petCard(s, pet);
   else if (sel) { const e = bag.find(x => x.key === sel);
     if (e) { const gi = e.key.startsWith('gear:') ? c.kit?.[+e.key.split(':')[1]] : undefined, g = gi ? GEAR[gi] : undefined;
-      detail = itemCard(g?.look || e.img, e.name + (e.n > 1 ? ` ×${e.n}` : ''), e.note, e.desc, g ? gearLine(g) : '', `${gi ? `<button data-wear="${esc(gi)}">Wear it</button>` : ''}${e.fixed ? '' : `<button data-drop="${esc(e.key)}">Leave it behind</button>`}`); } }
+      detail = itemCard(g?.look || e.img, e.name + (e.n > 1 ? ` ×${e.n}` : ''), [e.grade, e.note].filter(Boolean).join(' · '), e.desc, g ? gearLine(g) : '', `${gi ? `<button data-wear="${esc(gi)}">Wear it</button>` : ''}${e.fixed ? '' : `<button data-drop="${esc(e.key)}">Leave it behind</button>`}`); } }
   const body = `<div class="label">Worn</div><div class="gbody">${SLOTS.map(slotHtml).join('')}</div>${stats}`;
   const purse = `<div class="row"><span>Copper coins</span><b>${c.coins}</b></div>${c.stones ? `<div class="row"><span>${hasUnlock(s, { kind: 'ui_label', target: 'stones' }) ? 'Spirit stones' : 'Small white stones, warm to the touch'}</span><b>${c.stones}</b></div>` : ''}`;
   const head = `<div class="bagbox"><img src="${img(box.img)}" alt="" onerror="this.remove()"><div><b>${esc(box.name[0].toUpperCase() + box.name.slice(1))}</b><div class="muted">${used} of ${box.slots} places taken</div><div class="bagbar"><i style="width:${Math.min(100, used / box.slots * 100)}%"></i></div></div></div>`;
@@ -188,7 +185,7 @@ function petCard(s: GameState, b: NonNullable<ReturnType<typeof petOf>>) {
   const bond = (b.bond ?? 60) >= 80 ? 'would die for you' : (b.bond ?? 60) >= 50 ? 'trusts you' : (b.bond ?? 60) >= 25 ? 'puts up with you' : 'is thinking about leaving';
   const grow = atCeiling(b) ? 'It has grown as far as it ever will.' : `It could still grow. It grows on ${ln.grows}.`;
   const life = st.years ? `${age} of about ${st.years} years` : `${age} years; it does not age`;
-  return itemCard(st.img, `${b.name}, ${b.kind}`, `stage ${n} of ${ln.stages.length} · ${bond}`, `${ln.abilityText[b.stage || 0]} ${grow}`, `strength ${b.power} · health ${Math.max(0, b.hp ?? 0)} / ${b.maxHp ?? 0} · ${life}`, '');
+  return itemCard(st.img, `${b.name}, ${b.kind}`, `${rankName('beast', tierOf(levelFromPower(b.power)))} · stage ${n} of ${ln.stages.length} · ${bond}`, `${ln.abilityText[b.stage || 0]} ${grow}`, `strength ${b.power} · health ${Math.max(0, b.hp ?? 0)} / ${b.maxHp ?? 0} · ${life}`, '');
 }
 function itemCard(image: string, name: string, note: string, desc: string, effect: string, actions: string) {
   return `<div class="itemcard${image.startsWith('outfit-') ? ' tall' : ''}"><button class="ic-close" data-sel="">✕</button><img src="${img(image)}" alt="" onerror="this.style.visibility='hidden'"><div class="ic-body"><b>${esc(name[0].toUpperCase() + name.slice(1))}</b>${note ? `<div class="muted">${esc(note)}</div>` : ''}<p>${esc(desc)}</p>${effect ? `<div class="ic-eff">${esc(effect)}</div>` : ''}<div class="ic-act">${actions}</div></div></div>`;

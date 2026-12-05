@@ -2,6 +2,7 @@
 // the purse and take no room. Things are still stored where they always were (char.herbs, pills, talismans,
 // scrolls, items, a few counters), so every scene that gives you something keeps working; this file is the
 // view over them: what each thing is called, what it looks like, how much room it takes, and how to put it down.
+import { gradeLine, herbRank, makerRank, SCHOOL_NAMES, type Quality, type Mark } from './grades';
 import { petCarry } from './pets';
 import type { GameState } from '../engine/state';
 import { isConfirmed } from '../engine/knowledge';
@@ -11,17 +12,17 @@ import { ARTS } from './arts';
 import { GEAR, SLOT_NAME, works, plain } from './gear';
 
 /** What you carry things in. A cultivator's pouch needs qi to open; a ring needs much more. */
-export interface Container { id: string; name: string; slots: number; img: string; desc: string }
+export interface Container { rank?: number; id: string; name: string; slots: number; img: string; desc: string }
 export const CONTAINERS: Record<string, Container> = {
-  bundle: { id: 'bundle', name: 'a cloth bundle', slots: 6, img: 'item-bundle', desc: 'A square of cloth with the corners knotted. What does not fit in it, you carry in your hands, which is to say, not for long.' },
-  pack: { id: 'pack', name: 'a traveller\'s pack', slots: 12, img: 'item-pack', desc: 'A bamboo frame and oiled cloth. Heavy, but it holds a life.' },
-  pouch: { id: 'pouch', name: 'a storage pouch', slots: 24, img: 'item-pouch', desc: 'A small grey pouch that is much bigger inside than out. It opens only to qi, and only to yours.' },
-  ring: { id: 'ring', name: 'a storage ring', slots: 48, img: 'item-ring', desc: 'A plain ring with a room inside it. People are killed for the room, not the ring.' },
+  bundle: { id: 'bundle', rank: 0, name: 'a cloth bundle', slots: 6, img: 'item-bundle', desc: 'A square of cloth with the corners knotted. What does not fit in it, you carry in your hands, which is to say, not for long.' },
+  pack: { id: 'pack', rank: 0, name: 'a traveller\'s pack', slots: 12, img: 'item-pack', desc: 'A bamboo frame and oiled cloth. Heavy, but it holds a life.' },
+  pouch: { id: 'pouch', rank: 1, name: 'a storage pouch', slots: 24, img: 'item-pouch', desc: 'A small grey pouch that is much bigger inside than out. It opens only to qi, and only to yours.' },
+  ring: { id: 'ring', rank: 2, name: 'a storage ring', slots: 48, img: 'item-ring', desc: 'A plain ring with a room inside it. People are killed for the room, not the ring.' },
 };
 export const containerOf = (s: GameState) => { const b = CONTAINERS[s.char.container || 'bundle'] || CONTAINERS.bundle, extra = petCarry(s); return extra ? { ...b, slots: b.slots + extra } : b; };
 
 /** One line in the bag. `key` says where it lives, so it can be taken out again. */
-export interface BagEntry { key: string; name: string; note: string; n: number; slots: number; img: string; desc: string; giftable: boolean; fixed?: boolean }   // fixed: cannot simply be put down
+export interface BagEntry { key: string; name: string; note: string; n: number; slots: number; img: string; desc: string; giftable: boolean; fixed?: boolean; grade?: string }   // grade: its place on the shared scale (data/grades.ts)   // fixed: cannot simply be put down
 
 const HERB_IMG = (name: string) => /ginseng/.test(name) ? 'item-ginseng' : /moss/.test(name) ? 'item-moss' : /^grey/.test(name) ? 'item-greyherb' : /root|solomon|seal/.test(name) ? 'item-root' : /mushroom/.test(name) ? 'item-mushroom' : 'item-herb';
 /** Things in char.items, by their text. `mark` means it is a mark on your body, not something you carry. */
@@ -68,10 +69,12 @@ export function bagOf(s: GameState): BagEntry[] {
   if ((s.flags.drownedPearls || 0) > 0) out.push({ key: 'pearls', name: 'pearls that glow in the dark', note: '', n: s.flags.drownedPearls, slots: stacks(s.flags.drownedPearls, 10), img: 'item-pearl', desc: 'From the Drowned. Cold, round, and faintly green at night.', giftable: true });
   if ((s.flags.bodies || 0) > 0) out.push({ key: 'bodies', name: 'bodies for the Court', note: 'in the cold room', n: s.flags.bodies, slots: 0, img: 'item-body', desc: 'Wrapped, labelled, waiting on a cold shelf under Mo Ling to be refined. They are very patient.', giftable: false, fixed: true });
   if (typeof s.flags.ruinsToken === 'number' && s.flags.ruinsToken >= 0) out.push({ key: 'ruinstoken', name: 'a bronze token with a number', note: s.flags.ruinsToken === s.flags.ruinsOpenings ? 'for the valley in the west' : 'the valley has closed', n: 1, slots: 0, img: 'item-bronzetoken', desc: 'One way into the ruins in the west, while the valley is open. A clerk wrote your name in a book with a great many crossed-out names.', giftable: false, fixed: true });
+  if (s.flags.lifeLamp) out.push({ key: 'lamp', name: 'a dead general\'s life lamp', note: s.flags.lampSpent ? 'its fire is in you now' : 'burning', n: 1, slots: 0, img: 'item-lifelamp', desc: 'A small bronze lamp that has burned for three thousand years. Lamps like this pass on only when their owner dies. At Foundation it is worth two fires; inside a core, two more palaces.', giftable: false, fixed: true });
   if (s.flags.violetStone) out.push({ key: 'violet', name: 'a violet stone', note: 'cold, always', n: 1, slots: 0, img: 'item-violetstone', desc: 'Heavy for its size, and cold whatever the weather. Your shadow will not touch it. While you carry it, it cannot stand up.', giftable: false, fixed: true });
   if (s.flags.rentedVein) out.push({ key: 'veinkey', name: 'the key to a leased vein cave', note: '', n: 1, slots: 0, img: 'item-key', desc: 'An iron key on a string. The landlord keeps the other one. You have learned not to keep anything there you cannot carry.', giftable: false, fixed: true });
   if (s.flags.governor) out.push({ key: 'seal', name: 'the governor\'s jade seal', note: 'Qianyu Province', n: 1, slots: 0, img: 'item-seal', desc: 'Warm jade. The emperor kneels to it. Heng clerks stand behind your chair and correct your arithmetic.', giftable: false, fixed: true });
   if (typeof s.flags.beastEgg === 'number' && !s.char.beast) out.push({ key: 'egg', name: 'a grey egg', note: '', n: 1, slots: 1, img: 'item-egg', desc: 'Warm against your skin. Something in it is listening.', giftable: false });
+  for (const e of out) e.grade = gradeFor(s, e.key);   // every line in the bag says what grade it is
   return out;
 }
 export const slotsUsed = (s: GameState) => bagOf(s).reduce((n, e) => n + e.slots, 0);
@@ -93,3 +96,17 @@ export function takeOut(s: GameState, key: string, n = 1): boolean {
 }
 /** How many units to put down to free one slot (a stack of ten pills is one slot). */
 export const unitsPerSlot = (key: string) => key.startsWith('pill:') || key.startsWith('tal:') || key === 'pearls' ? 10 : key === 'cores' ? 5 : 1;
+
+/** The grade of one line in the bag, in the words of its category (data/grades.ts). '' when it has none, or you cannot tell. */
+export function gradeFor(s: GameState, key: string): string {
+  const [kind, id] = key.split(':');
+  if (kind === 'herb') { const h = s.char.herbs[+id]; return h ? gradeLine('herb', herbRank(h.years)) : ''; }
+  if (kind === 'pill') { const p = PILLS[id]; return p && isConfirmed(s, p.know) ? gradeLine('pill', p.rank ?? 1) : ''; }
+  if (kind === 'tal') { const t = TALISMANS[id]; return t ? gradeLine('talisman', makerRank(t.maker ?? 6)) : ''; }
+  if (kind === 'scroll') { const a = ARTS[s.char.scrolls[+id]]; return a ? `${SCHOOL_NAMES[a.school || 'fist']} · ${gradeLine('art', a.rank ?? 1, a.quality)}` : ''; }
+  if (kind === 'gear') { const g = GEAR[s.char.kit?.[+id] || '']; return g ? gearGrade(g) : ''; }
+  if (kind === 'lamp') return 'relic';
+  return '';
+}
+/** Weapons and things worn at the neck or finger are treasures; robes are raiment. */
+export const gearGrade = (g: { slot: string; rank?: number; quality?: Quality; marks?: Mark[] }) => gradeLine(g.slot === 'body' ? 'robe' : 'weapon', g.rank ?? 0, g.quality, g.marks);

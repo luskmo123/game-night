@@ -65,7 +65,7 @@ defineScene({
   ],
 });
 defineFoe({
-  id: 'moonQueen', name: 'the queen of the Jade Moon', kind: 'cultivator', power: 1700, hp: 1400, speed: 380, layer: 33, lethal: true, human: false,
+  id: 'moonQueen', name: 'the queen of the Jade Moon', kind: 'cultivator', power: 2600, hp: 1400, speed: 380, layer: 40, lethal: true, human: false,
   trick: 'Cut her dead tree', deathCause: 'Killed by the queen of the Jade Moon in her hidden court',
   hits: ['Thirty thousand years of loneliness, in one palm.', 'The jade moon\'s light cuts like glass.', 'She is still pruning. You are the tree.'],
   misses: ['She is grieving more than fighting.', 'She does not really want to.'],

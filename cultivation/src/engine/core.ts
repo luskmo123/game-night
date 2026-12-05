@@ -131,7 +131,8 @@ export const realmYears = (layer = 0) => layer >= 36 ? 1000 : layer >= 26 ? 500 
 export const livesTo = (n: Npc) => Math.max(n.lifespan, realmYears(n.layer || 0));
 /** The afflictions of a body that holds qi: no fevers, no bad water. */
 /** What a cultivator's life leaves in them (update 035). A mark is not an illness: it may become one, years later. */
-export type Mark = 'deviation' | 'wound' | 'demon' | 'grey' | 'curse' | 'corpse';
+export type { Mark } from '../data/atlas';
+import type { Mark } from '../data/atlas';
 export const MARK_ILL: Record<Mark, string> = {
   deviation: 'Qi deviation', wound: 'An old wound from a fight that never closed', demon: 'A heart demon',
   grey: 'Corruption from the grey', curse: 'A curse', corpse: 'Corpse poison',

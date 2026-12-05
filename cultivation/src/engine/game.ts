@@ -1,4 +1,5 @@
 // Entry point of the engine: registers all content and exposes the pure API the UI uses.
+import { ATLAS } from '../data/atlas';
 import '../data/scenes/creation';
 import '../data/scenes/openings';
 import '../data/scenes/village';
@@ -67,7 +68,7 @@ export function reincarnate(prev: GameState, seed: number, remnantId?: string): 
   return s;
 }
 
-export const PLACE_NAMES: Record<string, string> = { village: 'Ashen Reed Village', county: 'Qingli County', riverfork: 'Riverfork City', coldpine: 'Cold Pine Sect', crimson: 'Crimson Furnace Sect', hollowbell: 'Hollow Bell Temple', blacksilk: 'Black Silk Gate', blackmarsh: 'Black Marsh Market', capital: 'Jiangyue', sunfall: 'Sunfall', moling: 'Mo Ling', heng: 'Great Heng', wuya: 'Wuya Harbour', isles: 'the Rogue Isles', jiulu: 'Jiulu', luoyan: 'Luoyan', chiyuan: 'Chiyuan', yunze: 'Yunze', hanyue: 'Hanyue', xuanqiong: 'Xuanqiong', frost: 'the Frost Wastes', thunder: 'the Thundering Mountains', tomb: 'the Tomb-World', sunhall: 'Burning Sun Hall', corpsecourt: 'Corpse Court', hengcourt: 'Heng Sword Court' };
+export const PLACE_NAMES: Record<string, string> = Object.fromEntries(Object.entries(ATLAS).map(([id, p]) => [id, p.name]));   // data/atlas.ts
 
 /** What the save list shows about a life (outside the game, for the player, so real names are fine). */
 export function summary(s: GameState) {

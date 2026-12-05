@@ -4,6 +4,7 @@
 // when you push against it, and pushing only works if something has cracked it first: a fight you barely
 // survived, a death you watched, a thing you finally understood (each is a "crack", char.cracks).
 // A failed push costs qi, blood, the meridians themselves, a layer, your mind, or your life.
+import { ATLAS, ROAD_DENSITY } from '../data/atlas';
 import { anchorBoost, palaceCount } from './palaces';
 import { say, chronicle, ageYears, type GameState } from './state';
 import { chance, rand, weighted, randInt } from './rng';
@@ -16,7 +17,7 @@ import { learnHere, isConfirmed, knowsTerm, knows } from './knowledge';
 export const WALLS = [3, 6, 9, 12];
 export const PEAK = 15;                                                          // the last layer of the first step
 export const qiNeed = (layer: number) => Math.round(60 * Math.pow(layer, 1.12));  // qi to fill layer `layer` (balance pass: exponent was 1.2)
-export const DENSITY: Record<string, number> = { village: 0.25, county: 0.2, riverfork: 0.15, coldpine: 1.0, crimson: 0.9, hollowbell: 0.8, blacksilk: 0.5, blackmarsh: 0.35, capital: 0.12, sunfall: 0.3, moling: 0.45, heng: 0.7, wuya: 0.4, isles: 0.9, jiulu: 0.8, luoyan: 1.1, chiyuan: 1.2, yunze: 1.4, hanyue: 1.6, xuanqiong: 2.5, frost: 1.3, thunder: 1.5, tomb: 3.0, sunhall: 0.6, corpsecourt: 0.9, hengcourt: 1.2, road: 0.25 };
+export const DENSITY: Record<string, number> = { ...Object.fromEntries(Object.entries(ATLAS).map(([id, p]) => [id, p.density])), road: ROAD_DENSITY };   // data/atlas.ts
 const ORD = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth', 'eleventh', 'twelfth', 'thirteenth', 'fourteenth', 'fifteenth'];
 
 export const inFoundation = (s: GameState) => s.char.realm === 'foundation';

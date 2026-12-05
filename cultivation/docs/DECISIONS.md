@@ -385,3 +385,7 @@ Schema 7: `npc.face`, `npc.heard`, `npc.layer`, `npc.growth`.
 - combat: pet strike × ability (hunter 1.4, deep 1.5 at sea, devour 1 + 0.15 × stage); lightning stuns 10% + 8%/stage; the foe hits the pet 20% (45% standin/decoy); a pet at 0 hp dies; shield −10/15/25% damage; scout speed × (1.15 + 0.1 × stage); trick saves a losing fight 70%; won fights give +1 bond, +5 xp, and the thief finds stones. items.containerOf adds petCarry.
 - Pictures: pet-<line>-<n> (36), fight-* (8), item-violetstone.
 - Art style (Momo chose A+B+C): itemStyle, outfitStyle and a new illusStyle (kind 'illus', used by fight-*) share BASE = donghua linework + soft cel shading over an ink-wash, rice-paper base, painterly brush texture, muted palette, not photorealistic. Scenes ('style') and portraits are unchanged. 119 item/pet/fight/outfit pictures were regenerated; the old ones are in cultivation/drafts/old-style (git-ignored).
+
+## Update 36: the atlas
+
+- data/atlas.ts ATLAS (pure data, no imports): name, planet, region, density, img, know, land, words, settled, mark. PLACE_NAMES, DENSITY (+ road), REGION, places.PLACES, npclife MOVES (settled by region) and PLACE_WORDS, and time PLACE_MARK are all read from it. The Mark type lives in atlas. SHOP stays in gear.ts. tests/atlas.test.ts checks every place's picture and journal entry. futureGame docs/ADDING_CONTENT.md is the checklist for future content.

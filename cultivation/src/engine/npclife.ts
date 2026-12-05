@@ -3,6 +3,7 @@
 // people they knew, and (if they cultivate) break through. Each life event is written into their own record;
 // you learn of it when you next see them ("since you last saw her..."). Runs inside the yearly tick: no
 // learning here, only the world changing.
+import { ATLAS } from '../data/atlas';
 import type { GameState, Npc } from './state';
 import { rand, pick } from './rng';
 import { makeName, npcDies, markNpc } from './core';
@@ -15,9 +16,8 @@ const ageOf = (s: GameState, n: Npc) => Math.floor((s.t - n.bornT) / 12);
 const he = (n: Npc) => (n.sex === 'female' ? 'she' : 'he');
 const his = (n: Npc) => (n.sex === 'female' ? 'her' : 'his');
 /** Where people move to, by country: only between ordinary places (never into or out of a sect). */
-const MOVES: Record<string, string[]> = {
-  qianyu: ['village', 'county', 'riverfork', 'capital', 'blackmarsh'], heng: ['heng'], central: ['jiulu', 'luoyan', 'chiyuan', 'yunze', 'hanyue'], sea: ['wuya', 'isles'],
-};
+const MOVES: Record<string, string[]> = {};
+for (const [id, p] of Object.entries(ATLAS)) if (p.settled) (MOVES[p.region] ||= []).push(id);   // data/atlas.ts
 const countryOf = (p: string) => Object.keys(MOVES).find(k => MOVES[k].includes(p));
 /** Friend or rival, between two people you know (not involving you). Kept on both. */
 const relOf = (n: Npc) => ((n as any).rel ||= {}) as Record<string, number>;
@@ -124,4 +124,4 @@ export function sinceLastSeen(s: GameState, n: Npc): string[] {
 export const lifeOf = (n: Npc) => life(n);
 export const lastNews = (n: Npc) => { const l = life(n); const seen = (n as any).seenT ?? -1; const known = l.filter(e => e.t <= seen); return known.length ? known[known.length - 1].text : ''; };
 export { he, his };
-const PLACE_WORDS: Record<string, string> = { village: 'the village', county: 'Qingli County', riverfork: 'Riverfork', capital: 'the capital', blackmarsh: 'the Black Marsh', heng: 'Great Heng', jiulu: 'Jiulu', luoyan: 'Luoyan', chiyuan: 'Chiyuan', yunze: 'Yunze', hanyue: 'Hanyue', wuya: 'Wuya', isles: 'the isles' };
+const PLACE_WORDS: Record<string, string> = Object.fromEntries(Object.entries(ATLAS).filter(([, p]) => p.words).map(([id, p]) => [id, p.words!]));

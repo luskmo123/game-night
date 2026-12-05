@@ -2,6 +2,7 @@
 // give, ask, spar, travel together, or worse. Anyone somewhere else can only be reached by sending word:
 // a letter from a town (slow, can be lost), a sound-transmission talisman (same region, at once), or, at
 // the Golden Core, your own spiritual sense. People act too: friends visit, send gifts, ask favours.
+import { ATLAS } from '../atlas';
 import { regardOf, fearOf, standing, manner, looksOf } from '../../engine/standing';
 import { temperOf, wantOf, giftKey } from '../temper';
 import { sinceLastSeen } from '../../engine/npclife';
@@ -23,10 +24,7 @@ import { faceOf } from '../portraits';
 import { HUB, after } from './flow';
 
 // ---------- where people are, and who can be reached ----------
-export const REGION: Record<string, string> = {
-  village: 'qianyu', county: 'qianyu', riverfork: 'qianyu', capital: 'qianyu', blackmarsh: 'qianyu', coldpine: 'qianyu', crimson: 'qianyu', hollowbell: 'qianyu', blacksilk: 'qianyu',
-  sunfall: 'sunfall', sunhall: 'sunfall', moling: 'moling', corpsecourt: 'moling', heng: 'heng', hengcourt: 'heng', wuya: 'sea', isles: 'sea', jiulu: 'central', luoyan: 'central', chiyuan: 'central', yunze: 'central', hanyue: 'central', xuanqiong: 'central', frost: 'wilds', thunder: 'wilds', tomb: 'tomb',
-};
+export const REGION: Record<string, string> = Object.fromEntries(Object.entries(ATLAS).map(([id, p]) => [id, p.region]));   // data/atlas.ts
 const here = (s: GameState, n: Npc) => n.alive && n.place === s.location;
 const poolOf = (s: GameState) => (s.sect ? `sect:${s.sect.id}` : s.location === 'county' ? 'village' : s.location);
 /** You can only start a visit from a quiet moment: a hub, not the middle of something. */

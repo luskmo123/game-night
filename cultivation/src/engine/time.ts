@@ -1,10 +1,11 @@
 // Time is the real enemy (Tone pillar 2): months pass, everyone ages, people die while you are busy.
+import { ATLAS } from '../data/atlas';
 import { petMonth } from '../data/scenes/pets';
 import { say, ageYears, npcAge, type GameState } from './state';
 import { rand, chance, pick } from './rng';
 import { die, npcDies, living, livesTo, ENDS, markNpc, MARK_ILL, type Mark } from './core';
 /** Places that leave something in a cultivator who lives there. */
-const PLACE_MARK: Record<string, Mark> = { frost: 'grey', thunder: 'grey', tomb: 'grey', moling: 'corpse', corpsecourt: 'corpse', blackmarsh: 'curse' };
+const PLACE_MARK: Record<string, Mark> = Object.fromEntries(Object.entries(ATLAS).filter(([, p]) => p.mark).map(([id, p]) => [id, p.mark!]));   // data/atlas.ts
 import { asTick } from './knowledge';
 
 /** Family, spouses, sworn bonds, a master or disciple, or anyone who likes you and whom you have met. */

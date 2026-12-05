@@ -36,7 +36,7 @@ export function gainXp(s: GameState, id: string, n: number) { const c = career(s
 export function riseAction(id: string, done: (s: GameState) => void): ChoiceDef {
   return {
     id: `rise:${id}`, style: 'plain',
-    text: s => { const d = CAREERS[id], c = career(s, id)!; return `Try to become a ${d.ranks[c.rank + 1]}${d.cost ? ` (${d.cost[c.rank]} copper)` : ''}`; },
+    text: s => { const d = CAREERS[id], c = career(s, id)!; const r = d.ranks[c.rank + 1]; return `Try to become ${/^(a|an|the) /i.test(r) ? r : `${/^[aeiou]/i.test(r) ? 'an' : 'a'} ${r}`}${d.cost ? ` (${d.cost[c.rank]} copper)` : ''}`; },
     show: s => { const d = CAREERS[id], c = career(s, id); return !!c && c.rank < d.ranks.length - 1 && c.xp >= d.need[c.rank] * 0.6 && d.places.includes(s.location) && !s.sect; },
     req: s => { const d = CAREERS[id], c = career(s, id)!; return c.xp < d.need[c.rank] ? 'Not yet: you need more time at the work' : d.cost && s.char.coins < d.cost[c.rank] ? `Requires: ${d.cost[c.rank]} copper` : null; },
     run: s => {

@@ -66,7 +66,7 @@ export function playerPower(s: GameState) {
 }
 /** Things that carry over every fight: a flying sword (Chiyuan), the Xuanqiong title. */
 export const powerBonus = (s: GameState) => (1 + gearStats(s).power) * (s.flags.titleHolder ? 1.3 : 1);   // what you wear, and the title
-export const playerSpeed = (s: GameState) => (20 + s.char.martial * 0.3 + s.char.stats.sense * 0.1 + layerOf(s) * 6 + (inCore(s) ? 160 + s.char.stage * 15 : inFoundation(s) ? 60 + s.char.stage * 10 : 0)) * (1 + gearStats(s).speed) * scoutK(s);
+export const playerSpeed = (s: GameState) => (20 + s.char.martial * 0.3 + s.char.stats.sense * 0.1 + layerOf(s) * 6 + (inCore(s) ? 160 + s.char.stage * 15 + (s.char.soul || 0) * 45 : inFoundation(s) ? 60 + s.char.stage * 10 : 0)) * (1 + gearStats(s).speed) * scoutK(s);
 /** A hawk flying ahead: you see trouble sooner, and run better. */
 const scoutK = (s: GameState) => (s.char.beast && petOf(s) && lineOf(s.char.beast).ability === 'scout' ? 1.15 + 0.1 * (s.char.beast.stage || 0) : 1);
 const qiWord = (s: GameState) => (knowsTerm(s, 'qi') ? 'qi' : 'the cold');

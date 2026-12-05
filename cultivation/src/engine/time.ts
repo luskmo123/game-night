@@ -50,7 +50,8 @@ function monthTick(s: GameState, quiet: boolean) {
       n.ailing.left -= 1;
       if (n.ailing.left > 0) continue;
       const cause0 = n.ailing.cause;
-      if (!ENDS.test(cause0) && rand(s) < Math.min(0.85, 0.15 + (n.ailing.treated || 0) * 0.3)) { delete n.ailing; continue; }   // they get better
+      // a third get better on their own; care helps more
+      if (!ENDS.test(cause0) && rand(s) < Math.min(0.9, 0.35 + (n.ailing.treated || 0) * 0.25)) { delete n.ailing; continue; }   // they get better
       // a cultivator at the end of their years makes one last try for the next realm, and a few make it
       if (cause0 === 'The end of their years') {
         delete n.ailing;
@@ -83,7 +84,7 @@ function monthTick(s: GameState, quiet: boolean) {
       continue;
     }
     const poor = ((n as any).fortune || 0) < 0 ? 1.5 : 1, part = a / livesTo(n);
-    const risk = (part < 0.4 ? 0.0002 : part < 0.6 ? 0.0004 : part < 0.8 ? 0.001 : 0.003) * poor;
+    const risk = (part < 0.4 ? 0.0002 : part < 0.6 ? 0.0003 : part < 0.8 ? 0.0007 : 0.002) * poor;
     if (rand(s) < risk) {
       const cause = pick(s, ['A fever', 'A cough that would not stop', 'Bad water', 'A wound that festered', 'A growth in the belly']);
       n.ailing = { cause, left: 2 + Math.floor(rand(s) * 7), hidden: rand(s) < (['proud', 'cold', 'silent', 'stubborn'].includes(n.trait) ? 0.6 : 0.25) };

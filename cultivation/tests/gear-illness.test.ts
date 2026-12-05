@@ -23,8 +23,8 @@ function life(seed = 1) {
 
 describe('gear', () => {
   it('a smith sells it; it goes on if the slot is empty; worn gear changes the numbers', () => {
-    let s = life(); expect(choicesOf(s).map(c => c.id)).toContain('smith');
-    const p0 = playerPower(s); s = act(s, 'smith'); s = act(s, 'buy:ironbar');
+    let s = life(); expect(choicesOf(s).map(c => c.id)).toContain('stalls');
+    const p0 = playerPower(s); s = act(s, 'stalls'); s = act(s, 'buy:ironbar');
     expect(s.char.gear?.weapon).toBe('ironbar'); expect(playerPower(s)).toBeGreaterThan(p0);
     s = act(s, 'buy:leather'); expect(gearStats(s).guard).toBeCloseTo(0.1); expect(playerSpeed(s)).toBeLessThan(playerSpeed(life()));
   });

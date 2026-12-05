@@ -25,7 +25,7 @@ export function bagCheck(s: GameState): boolean {
 }
 const dropChoices = (s: GameState, done: (s: GameState) => void): ChoiceDef[] => bagOf(s).filter(e => !e.fixed).map(e => ({
   id: `drop:${e.key}`, style: 'withdraw' as const, text: `Leave ${e.n > 1 ? `${Math.min(e.n, unitsPerSlot(e.key))} of the ` : ''}${e.name} behind`, hint: e.note || undefined,
-  run: (s: GameState) => { takeOut(s, e.key, unitsPerSlot(e.key)); say(s, `You leave the ${e.name} behind. You do not look back at it, much.`); done(s); },
+  run: (s: GameState) => { takeOut(s, e.key, unitsPerSlot(e.key)); say(s, `You leave ${/^(a|an|the|some) /i.test(e.name) ? e.name.replace(/^(a|an) /i, 'the ') : `the ${e.name}`} behind. You do not look back at it, much.`); done(s); },
 }));
 
 defineScene({
@@ -60,7 +60,7 @@ export const bagActions = (): ChoiceDef[] => [
   buy('pack', 40, 'copper', ['county', 'riverfork', 'capital', 'sunfall', 'heng', 'wuya', 'moling'], () => true, 'A bamboo frame, oiled cloth, two straps that will wear your shoulders raw for a month. Then they will not.'),
   buy('pouch', 30, 'stones', ['blackmarsh', 'heng', 'wuya', 'isles'], s => layerOf(s) >= 1 || pastQi(s), 'A grey pouch the size of your palm. You put a little qi into it, and it opens on a dark room. You put your whole life in it, and it is still light.'),
   buy('ring', 400, 'stones', ['heng', 'isles'], s => pastQi(s), 'A plain iron ring. Inside it, a hall. You turn it on your finger for a long time, and think about who you would have killed for this when you were young.'),
-  { id: 'smith', style: 'bargain', text: s => ['blackmarsh', 'heng', 'jiulu', 'yunze', 'wuya', 'luoyan', 'chiyuan', 'hanyue', 'xuanqiong'].includes(s.location) ? 'Look at the stalls that sell things to wear and wield' : 'Visit the smith and the clothier', show: s => !s.sect && !!SHOP[s.location], run: s => goto(s, 'gear.shop') },
+  { id: 'stalls', style: 'bargain', text: s => ['blackmarsh', 'heng', 'jiulu', 'yunze', 'wuya', 'luoyan', 'chiyuan', 'hanyue', 'xuanqiong'].includes(s.location) ? 'Look at the stalls that sell things to wear and wield' : 'Visit the smith and the clothier', show: s => !s.sect && !!SHOP[s.location], run: s => goto(s, 'gear.shop') },
   { id: 'sort', style: 'plain', text: 'Go through your bag', show: s => bagOf(s).length > 0, run: s => goto(s, 'bag.sort') },
 ];
 

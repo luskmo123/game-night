@@ -10,7 +10,7 @@ import { rankName, SCHOOL_NAMES, schoolFit } from '../grades';
 import { artPower } from '../../engine/combat';
 /** The strongest strike art you know, for you (grade, quality, rank all counted). */
 const bestStrikeId = (s: GameState) => s.char.arts.filter(id => ARTS[id]?.kind === 'strike').sort((a, b) => artPower(s, b) - artPower(s, a))[0];
-const bestStrike = (s: GameState) => { const a = ARTS[bestStrikeId(s)]; return a ? `${a.name} (${rankName('art', a.rank ?? 1)})` : 'the art you mastered'; };
+const bestStrike = (s: GameState) => { const a = ARTS[bestStrikeId(s)]; return a ? `${a.name} (${SCHOOL_NAMES[a.school || 'fist']} · ${rankName('art', a.rank ?? 1)})` : 'the art you mastered'; };
 import type { GameState } from '../../engine/state';
 
 const foe = (s: GameState) => FOES[s.combat!.foe];

@@ -2,7 +2,8 @@
 // a beating, a step above is death. Fleeing is a first-class choice, and usually the right one.
 // The fight itself lives in s.combat (JSON-safe). What a foe is and what happens afterwards lives in
 // FOES, defined next to the events that start each fight (like defineEvent).
-import { qiLevel } from './standing';
+import { LAWS } from '../data/secrets';
+import { qiLevel, readLevel } from './standing';
 import { bodyPower, bodyLevel, forgeByFight, trainByFight, bodyGuard, otherShare } from './body';
 import { wieldEff, QUALITY_K, schoolFit } from '../data/grades';
 import { rankOfPlayer } from '../data/gear';
@@ -57,7 +58,8 @@ export const artPower = (s: GameState, id: string) => { const a = ARTS[id]; if (
 export function playerPower(s: GameState) {
   const c = s.char, layer = layerOf(s);
   // minor stages matter inside a realm (update 038): each one multiplies; a late Nascent Soul kills an early one in a blow
-  let p = inCore(s) && (c.soul || 0) >= 1 ? (1400 + c.core * 50 + palaceCount(s) * 70 + c.martial * 0.15) * Math.pow(STAGE_K.soul, (c.soul || 1) - 1)
+  let p = (c.forged || 0) >= 1 ? (6500 + c.core * 60 + palaceCount(s) * 80 + (c.secrets?.length || 0) * 350 + c.martial * 0.15) * Math.pow(1.3, c.forged! - 1)   // Soul Forging (update 051)
+    : inCore(s) && (c.soul || 0) >= 1 ? (1400 + c.core * 50 + palaceCount(s) * 70 + c.martial * 0.15) * Math.pow(STAGE_K.soul, (c.soul || 1) - 1)
     : inCore(s) ? (600 + c.core * 40 + palaceCount(s) * 60 + c.martial * 0.15) * Math.pow(STAGE_K.core, c.stage)
     : inFoundation(s) ? (230 + c.fires * 25 + Math.max(0, (c.orifices ?? 0) - (c.firesLit ?? c.fires) * 30) * 0.5 + c.martial * 0.15) * Math.pow(STAGE_K.foundation, c.stage)
     : layer > 0 ? 45 + layer * 10 + c.martial * 0.15 : 8 + c.martial * 0.45 + (c.stats.constitution - 50) * 0.15;
@@ -83,10 +85,10 @@ function damage(s: GameState, atk: number, def: number) {
 // Mortal's Journey): Qi Refining to Foundation is a small step (talismans can bridge it); Foundation to Golden Core is
 // clear (formations, luck and a wounded foe can bridge it); Golden Core to Nascent Soul is the largest of all ("below
 // Nascent Soul, everyone is an ant"): a soul steps through space, so it is hard to hit and harder to escape.
-export const TIER_NAMES = ['mortal', 'Qi Refining', 'Foundation', 'Golden Core', 'Nascent Soul'];
-export const tierOf = (level: number) => (level < 1 ? 0 : level < 16 ? 1 : level < 26 ? 2 : level < 36 ? 3 : 4);
-/** What each boundary multiplies: mortal→Qi, Qi→Foundation, Foundation→Core, Core→Soul. */
-const GAIN = [1.6, 1.4, 2.0, 4.0];
+export const TIER_NAMES = ['mortal', 'Qi Refining', 'Foundation', 'Golden Core', 'Nascent Soul', 'Soul Forging'];
+export const tierOf = (level: number) => (level < 1 ? 0 : level < 16 ? 1 : level < 26 ? 2 : level < 36 ? 3 : level < 46 ? 4 : 5);
+/** What each boundary multiplies: mortal→Qi, Qi→Foundation, Foundation→Core, Core→Soul, Soul→Forging (update 051: large, smaller than the step below it). */
+const GAIN = [1.6, 1.4, 2.0, 4.0, 3.0];
 export function tierMult(a: number, b: number) {
   let m = 1;
   for (let t = Math.min(a, b); t < Math.max(a, b); t++) m *= GAIN[t] ?? 3;
@@ -116,10 +118,9 @@ export function readFoe(s: GameState, f: FoeDef, power: number) {
   if (f.kind !== 'cultivator') return `It is ${gap}.`;
   const me = layerOf(s);
   if (!me) return `You cannot tell what this is. Only that the air around it is wrong, and that it is ${gap}.`;
-  if (knowsTerm(s, 'Qi Refining') && f.layer && check(s, s.char.stats.sense, 45 + f.layer * 3)) {
-    const guess = Math.max(1, f.layer + (s.char.stats.sense >= 70 ? 0 : randInt(s, -1, 1)));
-    return `You let your senses brush against it. Qi Refining, layer ${guess}${s.char.stats.sense >= 70 ? '' : ', or near it'}. It is ${gap}.`;
-  }
+  // the same reading as everywhere (update 050): below you clearly, near you roughly, one realm up only as a realm
+  const read = f.layer ? readLevel(s, f.layer) : null;
+  if (read) return `You let your senses brush against it: ${read}. It is ${gap}.`;
   return `Its ${qiWord(s)} is unclear to you, like a shape under water. It is ${gap}.`;
 }
 
@@ -322,6 +323,31 @@ export function burnBlood(s: GameState) {
   const c = s.combat!;
   c.burning = true; s.char.health = Math.max(1, s.char.health - Math.round(s.char.maxHealth * 0.15));
   say(s, 'You let the heavy blood run as fast as it can run. Your skin goes red, then dark. Every blow you throw has your whole body behind it, and costs you something you can feel leaving.', 'death');
+  if (!foeTurn(s)) after(s);
+}
+/** Call down a law of heaven (update 051): once per fight for each law a forged soul holds. */
+export function callLaw(s: GameState, id: string) {
+  const c = s.combat!, law = LAWS[id]; if (!law) return;
+  ((c.data ||= {}).laws ||= []).push(id);
+  say(s, law.call, 'warm');
+  const { me, them } = tiers(s), base = damage(s, playerPower(s), c.power) * tierMult(me, them);
+  if (law.kind === 'strike' || law.kind === 'drain') c.hp -= Math.round(base * law.k);
+  if (law.kind === 'still') { c.hp -= Math.round(base * law.k * 0.6); c.stunned = Math.max(c.stunned, id === 'stillness' ? 2 : 1); }
+  if (law.kind === 'drain') s.char.health = Math.min(s.char.maxHealth, s.char.health + Math.round(s.char.maxHealth * 0.2));
+  if (law.kind === 'ward') { s.char.health = Math.min(s.char.maxHealth, s.char.health + Math.round(s.char.maxHealth * 0.45)); c.footing = Math.min(0.8, c.footing + 0.4); }
+  if (id === 'slaughter') s.char.karma += 0.5;
+  if (c.hp <= 0) { foeDown(s); return; }
+  if (!foeTurn(s)) after(s);
+}
+/** The Hundred Gates (update 051): the first force that leaves the body. It lands where a fist cannot reach, even on something that steps through space. */
+export function gateStrike(s: GameState) {
+  const c = s.combat!;
+  if (chance(s, hitChance(playerSpeed(s) + 30, c.speed))) {
+    const { me, them } = tiers(s);
+    c.hp -= Math.round(damage(s, playerPower(s), c.power) * 1.3 * tierMult(me, them));
+    say(s, pick(s, ['You strike the air between you, and the air carries it the rest of the way.', 'From across the room, your fist lands. Their face says they have never seen it done.']));
+    if (c.hp <= 0) { foeDown(s); return; }
+  } else say(s, 'The blow crosses the room and finds nothing there.');
   if (!foeTurn(s)) after(s);
 }
 export function burn(s: GameState) {

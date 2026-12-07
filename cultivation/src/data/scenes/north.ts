@@ -9,7 +9,8 @@ import { say, chronicle, type GameState } from '../../engine/state';
 import { pick, chance } from '../../engine/rng';
 import { pass } from '../../engine/time';
 import { defineEvent } from '../../engine/events';
-import { layerOf, inFoundation, inCore, inSoul, crack, atWall, addTaint, cultivate, monthlyGain } from '../../engine/cultivation';
+import { layerOf, inFoundation, inCore, inSoul, crack, atWall, addTaint, cultivate, monthlyGain, canForge } from '../../engine/cultivation';
+import { bodyLevel, bodyMethod, learnBody } from '../../engine/body';
 import { learnHere, knows } from '../../engine/knowledge';
 import { startFight, defineFoe } from '../../engine/combat';
 import { breathActions } from './walls';
@@ -133,6 +134,8 @@ defineScene({
       else { bump(s, 'daoHeart', -6); s.char.ageMonths += 60; say(s, 'You sit and listen. When you get up, five years have gone, and your hair has grey in it, and you cannot remember the faces of the people you loved. They come back, slowly. Not all of them.', 'death'); }
       back(s, 0);
     } },
+    { id: 'forge', style: 'special', text: 'Give your soul to the song, and let it be forged', show: s => canForge(s), hint: 'Everyone who ever sang here was hammered here. Not all of them came out.', run: s => goto(s, 'fs.ready') },
+    { id: 'singer', style: 'observe', text: 'Listen for the one voice that is not part of the song', show: s => inSoul(s) && (s.char.soul || 0) >= 4 && !s.flags.singerDone, run: s => goto(s, 'fs.singer') },
     { id: 'leave', style: 'withdraw', text: 'Put your fingers in your ears and walk out', run: s => { say(s, 'It follows you for a mile, inside your head.'); back(s, 0); } },
   ],
 });
@@ -161,6 +164,15 @@ defineScene({
       else say(s, 'Three steps in, the intent finds you, and opens your arm from shoulder to wrist without touching it. You get out. You do not try again for a long time.', 'death');
       back(s, 0);
     } },
+    // the Hundred Gates (update 051): a body at the end of its marrow can stand in the cut, and let it strike its gates open
+    { id: 'gates', style: 'force', text: 'Stand in the cut with your body, not your soul, and let it strike', show: s => bodyLevel(s) >= 40 && (!bodyMethod(s) || bodyMethod(s)!.cap < 55),
+      hint: 'A body that has reached the marrow might survive it. Might.', run: s => {
+        pass(s, 12); if (s.dead) return;
+        if (check(s, stat(s, 'constitution') + bodyLevel(s), 100)) learnBody(s, 'hundredGates', 'A year in the cut. The intent strikes you, again and again, always in a new place, and every place it strikes, something opens instead of breaking.');
+        else if (hurt(s, Math.floor(s.char.maxHealth * 0.5), 'Cut open by the intent in the Severed Peak')) return;
+        else say(s, 'The intent strikes. Your body does not open. It splits. You crawl out of the cut, and it takes a year to close.', 'death');
+        back(s, 0);
+      } },
     { id: 'leave', style: 'withdraw', text: 'Look, and leave', run: s => { bump(s, 'sense', 1); back(s, 0); } },
   ],
 });

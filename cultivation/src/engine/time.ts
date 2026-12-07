@@ -1,4 +1,5 @@
 // Time is the real enemy (Tone pillar 2): months pass, everyone ages, people die while you are busy.
+import { MONTH_HOOKS } from './hooks';
 import { ATLAS } from '../data/atlas';
 import { petMonth } from '../data/scenes/pets';
 import { say, ageYears, npcAge, type GameState } from './state';
@@ -30,6 +31,7 @@ export function pass(s: GameState, months: number, opts: { quiet?: boolean } = {
 
 function monthTick(s: GameState, quiet: boolean) {
   const c = s.char;
+  for (const h of MONTH_HOOKS) h(s, quiet);
   // healing
   if (c.injuredMonths > 0) c.injuredMonths -= 1;
   // the body path (update 046): bone that does not break heals sooner; quick blood heals much sooner

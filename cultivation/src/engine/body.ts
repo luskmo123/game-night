@@ -7,6 +7,7 @@
 import { say, chronicle, ageYears, type GameState } from './state';
 import { rand, chance } from './rng';
 import { pass } from './time';
+import { MONTH_HOOKS } from './hooks';
 import { die } from './core';
 import { BODY_METHODS, BODY_WALLS, BODY_WALL_RATES, HARSH, bandOf, bodyRealmOf, bodyName, bodyNeed, bodyYears } from '../data/body';
 
@@ -31,7 +32,7 @@ export function learnBody(s: GameState, id: string, how: string) {
 function levelUp(s: GameState) {
   const b = bodyOf(s)!, c = s.char, before = bandOf(b.level), realm0 = bodyRealmOf(b.level);
   b.level += 1; b.xp = 0;
-  const hp = b.level < 16 ? 6 : b.level < 26 ? 15 : 30;
+  const hp = b.level < 16 ? 6 : b.level < 26 ? 15 : b.level < 46 ? 30 : 80;
   c.maxHealth += hp; c.health = Math.min(c.maxHealth, c.health + hp);
   c.lifespan = Math.max(c.lifespan, bodyYears(b.level));
   const now = bandOf(b.level);
@@ -46,6 +47,7 @@ const REALM_LINE: Record<number, string> = {
   16: 'Something low in your chest catches like a coal and does not go out. Your heart is a furnace now, and the blood it pushes is hot.',
   26: 'Your blood runs heavy and quick, like quicksilver. A cut closes while you watch it.',
   36: 'Your marrow has turned clear and cool as jade. It makes new blood faster than anything could spill it.',
+  46: 'Twenty-seven places in your body are open now, like doors in a house that was always shut. Your strength goes out through them, and does not need your fist to carry it.',
 };
 /** The door into the Five Furnaces needs a fire from outside to light the first one. */
 export const needsKindling = (s: GameState) => { const b = bodyOf(s); return !!b && b.level === 15 && !b.kindle; };
@@ -102,6 +104,8 @@ export const bodyGuard = (s: GameState) => { const L = bodyLevel(s); return L < 
 export const furnacesLit = (s: GameState) => { const L = bodyLevel(s); return L < 16 ? 0 : Math.min(5, Math.floor((L - 16) / 2) + 1); };
 /** Mercury Blood can be burned in a fight. */
 export const canBurnBlood = (s: GameState) => bodyLevel(s) >= 26;
+/** The Hundred Gates: force that leaves the body (update 051). */
+export const canGateStrike = (s: GameState) => bodyLevel(s) >= 46;
 /** In a fight, how much of the weaker path adds to the stronger: a fifth, or two fifths when the two are close. */
 export const otherShare = (s: GameState, qiL: number) => { const L = bodyLevel(s); return L > 0 && qiL > 0 && Math.abs(L - qiL) <= 5 ? 0.4 : 0.2; };
 /** Win a hard fight while standing at the wall: that forges it. Called from combat. A great beast's heart-blood lights
@@ -144,9 +148,11 @@ export function breakBody(s: GameState): boolean {
   return false;
 }
 const pickOne = (s: GameState, xs: string[]) => xs[Math.floor(rand(s) * xs.length)];
+// an avatar that walks the body path tempers it while you do other things (update 051)
+MONTH_HOOKS.push(s => { if (s.char.avatar?.path === 'body') practice(s, 0.25); });
 /** Raw strength from the body, on the same footing as qi (combat.playerPower takes the better, and a little of the other). */
 export function bodyPower(s: GameState) {
   const L = bodyLevel(s), m = s.char.martial || 0;
   // Mercury Blood a little under a core (no flying swords, no treasures); Jade Marrow under a soul in reach, not in weight
-  return L <= 0 ? 0 : L < 16 ? 50 + L * 11 + m * 0.15 : L < 26 ? 250 + (L - 16) * 28 + m * 0.15 : L < 36 ? 580 + (L - 26) * 55 : 1300 + (L - 36) * 110;
+  return L <= 0 ? 0 : L < 16 ? 50 + L * 11 + m * 0.15 : L < 26 ? 250 + (L - 16) * 28 + m * 0.15 : L < 36 ? 580 + (L - 26) * 55 : L < 46 ? 1300 + (L - 36) * 110 : 5200 + (L - 46) * 420;
 }

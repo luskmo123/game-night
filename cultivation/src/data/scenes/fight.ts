@@ -2,8 +2,9 @@
 import { defineScene } from '../../engine/core';
 import { knowsTerm } from '../../engine/knowledge';
 import { layerOf } from '../../engine/cultivation';
-import { FOES, strike, guard, trick, flee, talk, burn, burnBlood, mercy, soulStrike, art, useTalisman, detonate } from '../../engine/combat';
-import { canBurnBlood } from '../../engine/body';
+import { FOES, strike, guard, trick, flee, talk, burn, burnBlood, mercy, soulStrike, art, useTalisman, detonate, callLaw, gateStrike } from '../../engine/combat';
+import { canBurnBlood, canGateStrike } from '../../engine/body';
+import { LAWS } from '../secrets';
 import { GEAR } from '../gear';
 import { TALISMANS } from '../talismans';
 import { ARTS } from '../arts';
@@ -26,6 +27,8 @@ defineScene({
       { id: 'strike', style: 'force', text: s => art(s, 'strike') ? `Strike with ${bestStrike(s)}` : layerOf(s) ? `Strike with ${cold(s)} behind the blow` : 'Hit it with whatever you have', run: s => strike(s) },
       ...s.char.arts.filter(id => ARTS[id]?.kind === 'strike' && id !== bestStrikeId(s)).map(id => ({ id: `art-${id}`, style: 'force' as const, text: `Strike with ${ARTS[id].name} (${SCHOOL_NAMES[ARTS[id].school || 'fist']} · ${rankName('art', ARTS[id].rank ?? 1)})`, hint: `${ARTS[id].desc}${schoolFit(ARTS[id].school, GEAR[s.char.gear?.weapon || '']?.wtype) < 1 ? ` Without a ${ARTS[id].school} in your hand it is a shadow of itself.` : ''}`, run: (s: GameState) => strike(s, id) })),
       { id: 'soul', style: 'special', text: 'Ring your spirit into its head', show: s => art(s, 'sense') > 0 && !c.data?.soul, hint: 'Once. It does not care how strong the body is.', run: soulStrike },
+      ...(s.char.secrets || []).filter(id => LAWS[id] && !(c.data?.laws || []).includes(id)).map(id => ({ id: `law-${id}`, style: 'special' as const, text: knowsTerm(s, 'law of heaven') ? `Call down the law of ${LAWS[id].name}` : `Let ${LAWS[id].name.toLowerCase()} out of you`, hint: 'Once in a fight.', run: (s: GameState) => callLaw(s, id) })),
+      { id: 'gatestrike', style: 'force', text: 'Strike from where you stand, through the open gates', show: s => canGateStrike(s), hint: 'It lands where a fist cannot reach.', run: gateStrike },
       { id: 'guard', style: 'observe', text: 'Keep your guard up and watch how it moves', hint: 'Take less. Hit harder next time.', run: guard },
       { id: 'trick', style: 'deceive', text: f.trick, show: () => !c.tricked, hint: 'Once. If it works, you get one free breath.', run: trick },
       { id: 'bribe', style: 'bargain', text: `Offer them ${f.bribe || 20} copper`, show: () => f.talk === 'bribe', run: talk },

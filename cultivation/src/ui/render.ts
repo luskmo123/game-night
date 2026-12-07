@@ -17,12 +17,13 @@ import { KNOWLEDGE } from '../data/knowledge';
 import { DENSITY } from '../engine/cultivation';
 import { SHOP } from '../data/gear';
 import { statusOf, knows } from '../engine/knowledge';
-import { standing, regardOf, fearOf } from '../engine/standing';
+import { standing, regardOf, fearOf, readLevel } from '../engine/standing';
 import { temperOf } from '../data/temper';
 import { PEOPLE } from '../data/people';
 import { lastNews } from '../engine/npclife';
 import { wantOf } from '../data/temper';
-import { SOUL_NEED } from '../engine/cultivation';
+import { SOUL_NEED, FORGE_NEED, FORGE_STAGES } from '../engine/cultivation';
+import { LAWS } from '../data/secrets';
 import { canVisit, ways, atHub } from '../data/scenes/people';
 import { PLACE_NAMES } from '../engine/game';
 import { CAREERS } from '../data/careers';
@@ -71,15 +72,17 @@ export function statusPanel(s: GameState) {
   if (c.rootTested && isConfirmed(s, 'cult.my_root')) row('The stone', isConfirmed(s, 'cult.root_grades') ? ROOT_INFO[c.roots.kind].name : shortLight(s));
   if (isConfirmed(s, 'cult.qi')) {
     const layer = c.realm === 'mortal' ? 0 : c.stage + 1;
-    const label = (c.soul || 0) >= 1 ? (knowsTerm(s, 'Nascent Soul') ? `Nascent Soul, ${['', 'first', 'second', 'third', 'fourth', 'fifth'][c.soul!]} tribulation` : 'something born where the core was') : inFoundation(s) ? `${knowsTerm(s, 'Foundation') ? realmText(c.realm, c.stage) : 'past the last layer'}` : hasUnlock(s, { kind: 'ui_label', target: 'realm' }) && layer > 0 ? realmText(c.realm, c.stage) : layer > 0 ? `the ${ORD[layer - 1]} wall broken` : 'something cold below the navel';
+    const label = (c.forged || 0) >= 1 ? (knowsTerm(s, 'Soul Forging') ? `Soul Forging, ${FORGE_STAGES[c.forged!]} stage` : 'a soul hammered hard, that rings') : (c.soul || 0) >= 1 ? (knowsTerm(s, 'Nascent Soul') ? `Nascent Soul, ${['', 'first', 'second', 'third', 'fourth', 'fifth'][c.soul!]} tribulation` : 'something born where the core was') : inFoundation(s) ? `${knowsTerm(s, 'Foundation') ? realmText(c.realm, c.stage) : 'past the last layer'}` : hasUnlock(s, { kind: 'ui_label', target: 'realm' }) && layer > 0 ? realmText(c.realm, c.stage) : layer > 0 ? `the ${ORD[layer - 1]} wall broken` : 'something cold below the navel';
     const wall = atWall(s) && isConfirmed(s, 'cult.bottleneck') ? ` <span class="muted">· at a wall${c.cracks ? `, ${c.cracks === 1 ? 'one seam' : `${c.cracks} seams`}` : ''}</span>` : atPeak(s) ? ` <span class="muted">· ${inFoundation(s) || inCore(s) ? 'full to the edges' : 'the last layer'}</span>` : '';
-    html += `<div class="label">${knowsTerm(s, 'qi') ? 'Qi' : 'The cold inside'}</div><div>${esc(label)}${wall}</div><div class="bar"><i style="width:${Math.min(100, 100 * c.qi / ((c.soul || 0) >= 1 ? SOUL_NEED[c.soul!] : inCore(s) ? CORE_NEED[c.stage] : inFoundation(s) ? FOUNDATION_NEED[c.stage] : qiNeed(layer + 1)))}%"></i></div>`;
+    html += `<div class="label">${knowsTerm(s, 'qi') ? 'Qi' : 'The cold inside'}</div><div>${esc(label)}${wall}</div><div class="bar"><i style="width:${Math.min(100, 100 * c.qi / ((c.forged || 0) >= 1 ? FORGE_NEED[Math.min(4, c.forged!)] : (c.soul || 0) >= 1 ? SOUL_NEED[c.soul!] : inCore(s) ? CORE_NEED[c.stage] : inFoundation(s) ? FOUNDATION_NEED[c.stage] : qiNeed(layer + 1)))}%"></i></div>`;
   }
   if (c.body?.method) {
     const b = c.body, need = bodyNeed(b.level), wall = atBodyWall(s);
     html += `<div class="label">The body</div><div>${esc(b.level ? bodyTitle(b.level) : 'not yet tempered')}${wall ? ` <span class="muted">· at a wall${b.forge ? `, forged ${b.forge === 1 ? 'once' : `${b.forge} times`}` : ''}</span>` : ''}</div><div class="bar body"><i style="width:${Math.min(100, 100 * b.xp / need)}%"></i></div>${b.level ? `<ul class="gifts muted small">${bodyGifts(b.level).map(g => `<li>${esc(g)}</li>`).join('')}</ul>` : ''}`;
   }
   if (c.core > 0) row(isConfirmed(s, 'cult.golden_core') ? 'Core grade' : 'The round thing inside', String(c.core));
+  if ((c.secrets?.length || 0) > 0) row(knowsTerm(s, 'law of heaven') ? 'Laws of heaven' : 'What the soul holds', c.secrets!.map(id => LAWS[id]?.name || id).join(', '));
+  if (c.avatar) row(knowsTerm(s, 'avatar') ? 'Avatar' : 'The other you', `${c.avatar.name} · ${c.avatar.path === 'sit' ? 'sitting and breathing' : 'tempering a body'}`);
   if ((c.infants || 0) > 0) row(isConfirmed(s, 'cult.dao_infants') ? 'Spare dao infants' : 'Small selves inside', String(c.infants));
   if (c.core > 0 && (c.palaces?.length || isConfirmed(s, 'cult.palaces'))) row(isConfirmed(s, 'cult.palaces') ? 'Heavenly palaces' : 'Rooms of light inside', `${c.palaces?.length || 0} / ${palaceCap(s)}`);
   if (s.char.beast) row('Beast', `${s.char.beast.name} (${s.char.beast.kind})`);
@@ -153,10 +156,12 @@ function bondText(s: GameState, n: Npc) {
 }
 export function peoplePanel(s: GameState, psel = '') {
   const people = Object.values(s.npcs).filter(n => n.met);
+  // what your own senses can read off them (engine/standing.readLevel); without qi, only what the eyes see
   const climb = (n: Npc) => {
     if (n.layer === undefined || !n.alive || n.layer < 1) return '';
-    if (n.layer >= 16) return knowsTerm(s, 'Foundation') ? ' · Foundation' : ' · walks on air now';
-    return knowsTerm(s, 'Qi Refining') ? ` · Qi Refining, about layer ${Math.floor(n.layer)}` : n.layer >= 9 ? ' · far above you' : '';
+    const r = readLevel(s, n.layer);
+    if (r === null) return n.layer >= 16 ? ' · walks on air' : '';
+    return ` · ${r}`;
   };
   const card = psel && s.npcs[psel]?.met ? profileCard(s, s.npcs[psel], climb) : '';
   return card + people.map(n => `<div class="person ${n.alive ? '' : 'dead'}${psel === n.id ? ' sel' : ''}"><img class="face" src="img/${n.alive ? faceOf(s, n) : (n.seenFace || faceOf(s, n))}.webp" alt="" loading="lazy" onerror="this.remove()"><button class="pname" data-psel="${esc(n.id)}">${esc(n.name)}</button> <span class="r">· ${esc(bondText(s, n) || ROLE[n.role] || n.role)} · ${n.alive ? `about ${npcAge(s, n)}` : `died at ${Math.floor((n.deathT! - n.bornT) / 12)}`}${esc(climb(n))}</span><br><span class="muted">${n.alive ? feel(s, n) : esc(n.deathCause || '')}</span>${n.alive ? personNews(n) : ''}${n.alive ? personActions(s, n) : ''}</div>`).join('') || '<p class="muted">No one.</p>';

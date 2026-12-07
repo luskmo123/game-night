@@ -45,6 +45,9 @@ export interface Char {
   firesLit?: number;                             // the fires the Foundation breakthrough itself lit
   palaces?: { anchor: string; name: string; t: number }[];   // heavenly palaces opened in the core (engine/palaces.ts)
   soul?: number;                                 // Nascent Soul: tribulations survived, 1–5 (0 or unset before). Still realm 'core'.
+  forged?: number;                               // Soul Forging (update 051): stage 1–4 (early → peak), on a soul tried five times. Still realm 'core'.
+  secrets?: string[];                            // laws of heaven a forged soul can call down (data/secrets.ts)
+  avatar?: { name: string; path: 'sit' | 'body'; born: number } | null;   // a second body (Soul Forging)
   stats: Record<StatKey, number>;                // hidden 1..100
   martial: number; learning: number;             // trained mortal skills 0..100
   roots: Roots; rootTested: boolean;

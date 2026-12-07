@@ -192,6 +192,13 @@ export function die(s: GameState, cause: string, line?: string) {
     chronicle(s, `Should have died at ${ageYears(s)} (${cause.toLowerCase()}). A spare infant died instead.`);
     return;
   }
+  // an avatar (update 051): the body dies, and you open your eyes in the other one. It is used up; you are not.
+  if (s.char.avatar && !/old age|lifespan|tribulation|wall/i.test(cause)) {
+    const a = s.char.avatar; s.char.avatar = null; s.char.health = Math.max(1, Math.round(s.char.maxHealth * 0.4)); s.char.injuredMonths = Math.max(s.char.injuredMonths, 12);
+    say(s, `It should have killed you. ${cause}. It does kill the body. Far away, ${a.name} opens its eyes, and they are yours now, and there is only one of you again.`, 'death');
+    chronicle(s, `My body died at ${ageYears(s)} (${cause.toLowerCase()}). I woke in my avatar.`);
+    return;
+  }
   // Jade Marrow (update 046): the marrow makes blood faster than it can be spilled; once in fifty years, a killing blow is not
   if ((s.char.body?.level || 0) >= 36 && !/old age|lifespan|tribulation|soul|wall/i.test(cause) && s.t - (s.flags.marrowSaved ?? -9999) >= 600) {
     s.flags.marrowSaved = s.t; s.char.health = Math.max(1, Math.round(s.char.maxHealth * 0.1)); s.char.injuredMonths = Math.max(s.char.injuredMonths, 12);

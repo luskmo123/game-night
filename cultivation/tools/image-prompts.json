@@ -1129,6 +1129,11 @@
       "prompt": "a ring of tall ancient black standing stones on a storm-lashed summit, carved with unknown characters, lightning striking the ring and being drawn into it"
     },
     {
+      "id": "surveyship",
+      "aspect": "16:9",
+      "prompt": "a colossal ship made of white bone and silver, the size of a city, hanging motionless high in the sky above a palace city on a mountain plateau, the clouds beneath it pressed flat like a lid, tiny robed figures on the palace roofs looking up, one small figure kneeling on the ship's distant deck"
+    },
+    {
       "id": "weeping",
       "aspect": "16:9",
       "prompt": "a grey valley filled with hundreds of pale translucent ghostly faces and figures rising from the grass like mist, mouths open singing, eyes closed, a single small traveller standing among them, eerie and sorrowful"

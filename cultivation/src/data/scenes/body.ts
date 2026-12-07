@@ -2,6 +2,7 @@
 // rare fortunes that find people the stone ignored: an old man breaking stones by the road, a spring that washes
 // marrow, a dying stranger's pill. Nobody is shut out of the climb by the colour of a stone; they are only made to pay
 // more for it, in other coin.
+import { rankOf } from '../careers';
 import { chanceLine } from '../../engine/cultivation';
 import { defineScene, goto, coins, check, stat, hurt, type ChoiceDef } from '../../engine/core';
 import { say, chronicle, type GameState, type RootKind, type Element } from '../../engine/state';
@@ -54,6 +55,15 @@ export function bodyActions(): ChoiceDef[] {
     { id: 'boxerteach', style: 'force', text: s => `Ask ${nameOf(s, 'boxer', 'Iron Arm Gao')} to teach you his Iron Shirt properly (40 copper)`, show: s => ['county', 'village'].includes(s.location) && knows(s, 'people.boxer') && !!s.npcs.boxer?.alive && better(s, 'ironShirt'),
       req: s => (s.char.coins < 40 ? 'Requires: 40 copper' : null), hint: 'Mortal tempering. It goes as far as skin and flesh.',
       run: s => { coins(s, -40); learnBody(s, 'ironShirt', `${nameOf(s, 'boxer', 'Iron Arm Gao')} looks at you for a long time. "The stone stayed dark for me too," he says. "Forty copper, and you do what I say."`); pass(s, 1); if (s.dead) return; after(s, poolOf(s), 0); } },
+    // more ways in close to home (update 050): a hunter's legs, a militia's drill, a book from the capital
+    { id: 'hilllegs', style: 'force', text: s => `Ask ${nameOf(s, 'shan', 'Old Shan')} how hunters harden their bodies`, show: s => s.location === 'village' && rankOf(s, 'hunter') >= 1 && !!s.npcs.shan?.alive && better(s, 'hillLegs'),
+      hint: 'He has carried deer down from the ridges for fifty years.', run: s => { learnBody(s, 'hillLegs', `${nameOf(s, 'shan', 'Old Shan')} looks at you for a long time. Then he hands you the deer.`); pass(s, 1); if (s.dead) return; after(s, poolOf(s), 0); } },
+    { id: 'militia', style: 'force', text: 'Sign on at the county militia\'s drill yard (20 copper)', show: s => s.location === 'county' && age(s) >= 16 && !s.sect && better(s, 'militiaDrill'),
+      req: s => (s.char.coins < 20 ? 'Requires: 20 copper' : null), hint: 'The sergeant does not care what the stone said. He cares whether you can stand in a line.',
+      run: s => { coins(s, -20); learnBody(s, 'militiaDrill', 'The sergeant takes your coins, looks at your hands, and puts a stone the size of a pig in front of you.'); pass(s, 1); if (s.dead) return; after(s, poolOf(s), 0); } },
+    { id: 'hammerbook', style: 'bargain', text: 'Buy a tempering book from a bookstall by the examination halls (120 copper)', show: s => s.location === 'capital' && better(s, 'hammerBook'),
+      req: s => (s.char.coins < 120 ? 'Requires: 120 copper' : null), hint: 'Greasy, thin, and, the seller swears, complete.',
+      run: s => { coins(s, -120); learnBody(s, 'hammerBook', 'The seller wraps it in an old exam paper, as if it were something to be ashamed of.'); after(s, poolOf(s), 0); } },
     { id: 'marshhide', style: 'bargain', text: 'Buy a copy of Iron-Hide Tempering from a slip-stall (30 copper)', show: s => s.location === 'blackmarsh' && better(s, 'marshHide'),
       req: s => (s.char.coins < 30 ? 'Requires: 30 copper' : null), hint: 'Badly copied. Body tempering, for those without a root.',
       run: s => { coins(s, -30); learnBody(s, 'marshHide', 'The stall-keeper does not even look up. "For the dark-stone ones," he says. "Half of them die of it. The other half you do not want to meet."'); after(s, poolOf(s), 0); } },

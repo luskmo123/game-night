@@ -7,7 +7,8 @@ import { say, chronicle, type GameState } from '../../engine/state';
 import { pick, chance } from '../../engine/rng';
 import { pass } from '../../engine/time';
 import { defineEvent } from '../../engine/events';
-import { cultivate, seclude, atWall, atPeak, crack, push, breakChance, feel, feelDoor, layerOf, establish, establishChance, canEstablish, pct } from '../../engine/cultivation';
+import { cultivate, seclude, atWall, atPeak, crack, push, breakChance, feel, feelDoor, layerOf, establish, establishChance, canEstablish, pct, wallKey } from '../../engine/cultivation';
+import { qiLevel } from '../../engine/standing';
 import { extraBreath } from './foundation';
 import { learnHere, isConfirmed, knowsTerm } from '../../engine/knowledge';
 import { PILLS } from '../pills';
@@ -89,7 +90,7 @@ defineScene({
 
 function begin(s: GameState, pill: boolean) {
   // a heart demon stands in front of a wall only now and then: more often for those with much to regret, and once per wall at most (update 043)
-  const key = `hdWallMet:${layerOf(s)}`, p = Math.min(0.45, 0.12 + s.char.karma * 0.03 + (s.char.stats.daoHeart < 35 ? 0.1 : 0));
+  const key = `hdWallMet:${wallKey(s)}`, p = Math.min(0.45, 0.12 + s.char.karma * 0.03 + (s.char.stats.daoHeart < 35 ? 0.1 : 0));
   if (layerOf(s) >= 6 && !s.flags[key] && chance(s, p)) { s.flags[key] = true; startTrial(s, 'wall', { pill, layer: layerOf(s) }); return; }
   finishPush(s, pill, 0);
 }
@@ -107,7 +108,7 @@ TRIAL_DONE.found = (s, mod) => {
 };
 
 // ---------- going out to find what cracks a wall (update 043): anywhere, not only in a sect ----------
-const stronger = (s: GameState) => Object.values(s.npcs).filter(n => n.alive && n.met && (n.layer || 0) > layerOf(s) && n.place === s.location);
+const stronger = (s: GameState) => Object.values(s.npcs).filter(n => n.alive && n.met && (n.layer || 0) > qiLevel(s) && n.place === s.location);
 const lost = (s: GameState) => Object.values(s.npcs).filter(n => !n.alive && n.heard && (n.family || n.opinion >= 30));
 defineScene({
   id: 'wall.seek',

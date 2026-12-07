@@ -9,6 +9,7 @@ import { anchorBoost, palaceCount } from './palaces';
 import { say, chronicle, ageYears, type GameState } from './state';
 import { chance, rand, weighted, randInt } from './rng';
 import { pass } from './time';
+import { MONTH_HOOKS } from './hooks';
 import { die, bump } from './core';
 import { ROOT_INFO } from '../data/roots';
 import { MANUALS } from '../data/manuals';
@@ -24,13 +25,20 @@ export const inFoundation = (s: GameState) => s.char.realm === 'foundation';
 export const inCore = (s: GameState) => s.char.realm === 'core';
 /** Nascent Soul (update 021): the core shattered and a soul was born. Still realm 'core' to everything else. */
 export const inSoul = (s: GameState) => inCore(s) && (s.char.soul || 0) >= 1;
+/** Soul Forging (update 051): a soul tried five times, then forged in the Weeping Valley. Still a soul to everything else. */
+export const inForging = (s: GameState) => inSoul(s) && (s.char.forged || 0) >= 1;
 /** Qi Refining layer (0 for a mortal). Someone past Qi Refining counts as 15 here. */
 export const layerOf = (s: GameState) => (s.char.realm === 'mortal' ? 0 : s.char.realm === 'qi' ? s.char.stage + 1 : PEAK);
 /** Qi needed to fill each Foundation stage (early → mid → late → peak). */
 export const FOUNDATION_NEED = [3000, 4500, 6500, 9000];
 export const FOUNDATION_STAGES = ['early', 'middle', 'late', 'peak'];
 /** Standing at a wall: full, and the next layer will not come by sitting. */
-export const atWall = (s: GameState) => { const l = layerOf(s); return WALLS.includes(l) && s.char.qi >= qiNeed(l + 1); };
+/** A wall inside a realm (update 050): between the middle and late stages of Foundation, and of the Golden Core. Above
+ *  Qi Refining the climb was only waiting; now each realm has one place where sitting stops working. */
+export const innerWall = (s: GameState) => (inForging(s) && s.char.forged === 2 && s.char.qi >= FORGE_NEED[2]) || (!inSoul(s) && s.char.stage === 1 && ((inFoundation(s) && s.char.qi >= FOUNDATION_NEED[1]) || (inCore(s) && s.char.qi >= CORE_NEED[1])));
+export const atWall = (s: GameState) => { const l = layerOf(s); return (s.char.realm === 'qi' && WALLS.includes(l) && s.char.qi >= qiNeed(l + 1)) || innerWall(s); };
+/** Which wall you stand at: a Qi Refining layer, or 'found' / 'core'. */
+export const wallKey = (s: GameState) => (inForging(s) ? 'forge' : inCore(s) ? 'core' : inFoundation(s) ? 'found' : String(layerOf(s)));
 export const atPeak = (s: GameState) => (inSoul(s) ? false : inCore(s) ? s.char.stage >= 3 && s.char.qi >= 60000 : inFoundation(s) ? s.char.stage >= 3 && s.char.qi >= FOUNDATION_NEED[3] : layerOf(s) >= PEAK);
 /** Can try for Foundation: layer 13 or higher in Qi Refining. */
 export const canEstablish = (s: GameState) => s.char.realm === 'qi' && layerOf(s) >= 13;
@@ -38,7 +46,7 @@ const layerName = (s: GameState, layer: number) => (knowsTerm(s, 'Qi Refining') 
 
 /** How far the root has faded (update 048): the genre's pattern. A root is the size of your bucket at the start; higher up,
  *  what you understand and how hard you hold on decide it. Full through Foundation, half in the Core, a quarter left in the Soul. */
-export const rootFade = (s: GameState) => (inSoul(s) ? 0.75 : inCore(s) ? 0.5 : 0);
+export const rootFade = (s: GameState) => (inForging(s) ? 1 : inSoul(s) ? 0.75 : inCore(s) ? 0.5 : 0);
 const ROOT_MIDDLE = 0.55;   // what a faded root tends to: a three-element root's speed
 export function monthlyGain(s: GameState) {
   const c = s.char, m = c.manual ? MANUALS[c.manual] : null;
@@ -51,7 +59,7 @@ export function monthlyGain(s: GameState) {
   const hurt = c.injuredMonths > 0 ? 0.5 : 1;
   const torn = Math.max(0.25, 1 - 0.15 * (c.meridians || 0));
   const grey = 1 - Math.min(0.4, c.taint / 250);
-  const found = inSoul(s) ? 6 * (1 + 0.08 * c.core) : inCore(s) ? 4 * (1 + 0.08 * c.core) : inFoundation(s) ? 1.6 * (1 + 0.18 * c.fires) : 1;              // a Foundation body draws harder; each fire more
+  const found = inForging(s) ? 9 * (1 + 0.08 * c.core) * (1 + 0.1 * (c.secrets?.length || 0)) : inSoul(s) ? 6 * (1 + 0.08 * c.core) : inCore(s) ? 4 * (1 + 0.08 * c.core) : inFoundation(s) ? 1.6 * (1 + 0.18 * c.fires) : 1;              // a Foundation body draws harder; each fire more
   return 70 * root * mind * m.grade * fit * anchorBoost(s, 'manual', 1.12) * (DENSITY[s.location] ?? 0.25) * poison * hurt * torn * grey * found * (0.7 + c.stats.comprehension / 160);
 }
 
@@ -142,10 +150,12 @@ export const WALL_RATES = [
 export const pct = (p: number) => `${Math.round(p * 100)}%`;
 export const chanceLine = (p: number) => `Chance: ${pct(p)}.`;
 /** Chance a push against the current wall succeeds (0..1). */
+/** The inner walls, by seams (0–4): harder than the last wall of Qi Refining, and the Core's harder still. */
+export const INNER_RATES: Record<string, number[]> = { found: [0.03, 0.18, 0.36, 0.54, 0.68], core: [0.02, 0.15, 0.32, 0.50, 0.64], forge: [0.02, 0.12, 0.28, 0.45, 0.60] };
 export function breakChance(s: GameState, pill = false, demon = 0) {
-  const c = s.char, depth = Math.max(0, WALLS.indexOf(layerOf(s)));
-  let p = WALL_RATES[Math.min(3, depth)][Math.min(4, c.cracks)];
-  p += (ROOT_INFO[c.roots.kind].speed - 0.2) * 0.12;
+  const c = s.char, key = wallKey(s), depth = Math.max(0, WALLS.indexOf(layerOf(s)));
+  let p = INNER_RATES[key] ? INNER_RATES[key][Math.min(4, c.cracks)] : WALL_RATES[Math.min(3, depth)][Math.min(4, c.cracks)];
+  p += (ROOT_INFO[c.roots.kind].speed - 0.2) * 0.12 * (1 - rootFade(s));
   p += (c.stats.daoHeart - 50) / 300;
   p -= c.toxicity / 220 + c.taint / 200;
   p -= c.meridians * 0.05;
@@ -184,7 +194,7 @@ export function feelDoor(s: GameState, p: number) {
 export type PushResult = 'broke' | 'qi' | 'injury' | 'meridian' | 'regress' | 'deviation' | 'death';
 /** Push against the wall. One month. Must be called from a player action. */
 export function push(s: GameState, opts: { pill?: boolean; demon?: number } = {}): PushResult {
-  const c = s.char, layer = layerOf(s), depth = Math.max(0, WALLS.indexOf(layer));
+  const c = s.char, layer = layerOf(s), key = wallKey(s), inner = !!INNER_RATES[key], depth = inner ? (key === 'forge' ? 6 : key === 'core' ? 5 : 4) : Math.max(0, WALLS.indexOf(layer));
   if (opts.pill) { c.pills.vein = Math.max(0, (c.pills.vein || 0) - 1); c.toxicity = Math.min(100, c.toxicity + 8); addTaint(s, 2); learnHere(s, 'item.vein_pill', 'experience'); }
   const p = breakChance(s, !!opts.pill, opts.demon || 0);
   pass(s, 1);
@@ -192,12 +202,19 @@ export function push(s: GameState, opts: { pill?: boolean; demon?: number } = {}
   learnHere(s, 'cult.bottleneck', 'experience');
   const tries = ((c as any).wallTries ||= {}) as Record<string, number>;
   if (rand(s) < p) {
-    c.qi = 0; c.cracks = 0; delete tries[layer]; delete (c as any).wallPills;
+    c.qi = 0; c.cracks = 0; delete tries[key]; delete (c as any).wallPills;
     say(s, pick3(s, [
       'You push. The wall pushes back. You push again, and something on the far side gives, all at once, like river ice in spring. The cold pours through. For a long time you can only sit and shake.',
       'There is no sound. There is only a moment when the wall is there and a moment when it is not. Your whole body is wet with sweat that smells of iron.',
       'It breaks the way a bone breaks: you feel it before you hear it. Then the cold rushes into places that were never open, and you are bigger inside than you were.',
     ]), 'warm');
+    if (inner) {
+      if (key === 'forge') c.forged = (c.forged || 2) + 1; else c.stage += 1;
+      const hp = key === 'forge' ? 120 : key === 'core' ? 40 : 15; c.maxHealth += hp; c.health = Math.min(c.maxHealth, c.health + hp);
+      say(s, `${wallLabel(s)}.`, 'sys');
+      chronicle(s, `Broke the wall inside ${key === 'forge' ? 'the forged soul' : key === 'core' ? 'the core' : 'the foundation'} at age ${ageYears(s)}.`);
+      return 'broke';
+    }
     riseOne(s, layer, true);
     say(s, `${layerName(s, layer + 1)}.`, 'sys');
     chronicle(s, `Broke the wall at ${layerName(s, layer)}.`);
@@ -211,10 +228,10 @@ export function push(s: GameState, opts: { pill?: boolean; demon?: number } = {}
     { w: 0.3 + bad * 0.5, v: 'deviation' }, { w: (0.05 + bad * 0.35 + (ageYears(s) >= c.lifespan * 0.9 ? 1 : 0)) * ((c.body?.level || 0) >= layer ? 0.5 : 1), v: 'death' },   // a body as tempered as the qi in it holds together (update 046)
   ]);
   if (rand(s) < 0.5) c.cracks = Math.max(0, c.cracks - 1);   // a failed push sometimes keeps the seams it found
-  tries[layer] = (tries[layer] || 0) + 1; if (opts.pill) (c as any).wallPills = ((c as any).wallPills || 0) + 1;
+  tries[key] = (tries[key] || 0) + 1; if (opts.pill) (c as any).wallPills = ((c as any).wallPills || 0) + 1;
   learnHere(s, 'cult.breakthrough_failure', 'experience');
   say(s, `The chance was ${pct(p)}. This time it was not enough.`, 'sys');
-  chronicle(s, `Failed to break the wall at ${layerName(s, layer)}.`);
+  chronicle(s, `Failed to break the wall ${inner ? `inside ${key === 'forge' ? 'the forged soul' : key === 'core' ? 'the core' : 'the foundation'}` : `at ${layerName(s, layer)}`}.`);
   switch (kind) {
     case 'qi':
       c.qi = Math.floor(c.qi * (0.4 + rand(s) * 0.2));
@@ -232,7 +249,7 @@ export function push(s: GameState, opts: { pill?: boolean; demon?: number } = {}
       c.health = Math.max(1, c.health - 8); c.injuredMonths = Math.max(c.injuredMonths, 6);
       break;
     case 'regress':
-      if (c.stage > 0) c.stage -= 1; else c.realm = 'mortal';
+      if (key === 'forge') c.forged = Math.max(1, (c.forged || 2) - 1); else if (c.stage > 0) c.stage -= 1; else c.realm = 'mortal';
       c.qi = 0; c.maxHealth = Math.max(30, c.maxHealth - 4); c.health = Math.min(c.health, c.maxHealth);
       say(s, `The wall does not break. You do. The cold pours back down, through the layer below, and keeps falling. When it stops, you are at ${layerOf(s) ? layerName(s, layerOf(s)) : 'nothing'}. Years, undone.`, 'death');
       break;
@@ -248,7 +265,7 @@ export function push(s: GameState, opts: { pill?: boolean; demon?: number } = {}
       die(s, 'Broke against a wall inside', 'The cold goes the wrong way and does not stop. It goes into your heart and stays there. You are found sitting up, very straight, frost in your eyebrows, in the middle of summer.');
       break;
   }
-  if (!s.dead) wallThought(s, tries[layer]);
+  if (!s.dead) wallThought(s, tries[key]);
   return kind;
 }
 /** After failing the same wall again and again, you stop and think (update 043): pushing harder is not the way. */
@@ -266,6 +283,8 @@ function wallThought(s: GameState, n: number) {
 }
 
 const pick3 = (s: GameState, l: string[]) => l[Math.floor(rand(s) * l.length)];
+/** Where you stand now, for the line after a broken inner wall. */
+const wallLabel = (s: GameState) => (inForging(s) ? (knowsTerm(s, 'Soul Forging') ? `Soul Forging, ${FOUNDATION_STAGES[(s.char.forged || 1) - 1]} stage` : 'The soul rings, deeper') : inCore(s) ? (knowsTerm(s, 'Golden Core') ? `Golden Core, ${FOUNDATION_STAGES[s.char.stage]} stage` : 'The core turns again, deeper') : knowsTerm(s, 'Foundation') ? `Foundation, ${FOUNDATION_STAGES[s.char.stage]} stage` : 'The foundation settles again, deeper');
 
 // ---------- taint (WORLD_BIBLE §3.7) ----------
 /** The grey in the qi. Only goes down when something pays to take it out. */
@@ -275,7 +294,14 @@ export function addTaint(s: GameState, n: number) { s.char.taint = Math.max(0, M
 function sitFoundation(s: GameState, gain: number) {
   const c = s.char;
   if (atPeak(s)) { c.qi = FOUNDATION_NEED[3]; say(s, 'The foundation is full to its edges. Above it, far above, there is something round and heavy you can feel but not reach.'); return; }
+  if (innerWall(s)) { say(s, pick3(s, ['Months of breathing, and the foundation will not take another drop. It is not full. It is stopped.', 'The fires burn. The foundation does not settle. Something under it is solid, and it is not yours yet.'])); return; }
   c.qi += gain;
+  if (c.stage === 1 && c.qi >= FOUNDATION_NEED[1]) {   // the wall inside the foundation (update 050)
+    c.qi = FOUNDATION_NEED[1];
+    say(s, 'The foundation drinks and drinks, and then, halfway down, it stops. Not full. Stopped, against something under it that will not give. You know this feeling. You had hoped you were past it.');
+    learnHere(s, 'cult.bottleneck', 'experience');
+    return;
+  }
   if (c.qi >= FOUNDATION_NEED[c.stage] && c.stage < 3) {
     c.qi -= FOUNDATION_NEED[c.stage]; c.stage += 1;
     c.maxHealth += 12; c.health = Math.min(c.maxHealth, c.health + 12);
@@ -441,7 +467,14 @@ export function formCore(s: GameState) {
 function sitCore(s: GameState, gain: number) {
   const c = s.char;
   if (c.stage >= 3 && c.qi >= CORE_NEED[3]) { c.qi = CORE_NEED[3]; say(s, 'The core is full and heavy and turns slowly in you like a millstone. Beyond it there is something that would have to be born. You do not know how.'); return; }
+  if (innerWall(s)) { say(s, 'The core turns, and stops turning, as if it had come up against the inside of a shell. Years go in, and stay outside it.'); return; }
   c.qi += gain;
+  if (c.stage === 1 && c.qi >= CORE_NEED[1]) {   // the wall inside the core (update 050)
+    c.qi = CORE_NEED[1];
+    say(s, 'The core grows, and grows, and then it does not. It turns against something you cannot see: a shell around it, or a shell around you. Sitting will not open it.');
+    learnHere(s, 'cult.bottleneck', 'experience');
+    return;
+  }
   if (c.qi >= CORE_NEED[c.stage] && c.stage < 3) { c.qi -= CORE_NEED[c.stage]; c.stage += 1; c.maxHealth += 30; say(s, `The core turns over once in its sleep and settles deeper. ${knowsTerm(s, 'Golden Core') ? `Golden Core, ${FOUNDATION_STAGES[c.stage]} stage.` : ''}`, 'warm'); chronicle(s, `Reached the ${FOUNDATION_STAGES[c.stage]} stage of the core at age ${ageYears(s)}.`); }
   else say(s, 'Years go into the core like water into sand.');
 }
@@ -451,7 +484,7 @@ function sitCore(s: GameState, gain: number) {
 // survived, not just qi gathered. The soul can leave a dying body (data/scenes/soul.ts).
 export const SOUL_NEED = [0, 90000, 130000, 180000, 240000, 240000];
 export const canShatter = (s: GameState) => inCore(s) && !inSoul(s) && s.char.stage >= 3 && s.char.qi >= 60000;
-export const soulTribReady = (s: GameState) => inSoul(s) && (s.char.soul || 0) < 5 && s.char.qi >= SOUL_NEED[s.char.soul || 1];
+export const soulTribReady = (s: GameState) => inSoul(s) && !inForging(s) && (s.char.soul || 0) < 5 && s.char.qi >= SOUL_NEED[s.char.soul || 1];
 export function shatterChance(s: GameState, mod = 0) {
   const c = s.char;
   return Math.max(0.05, Math.min(0.75, 0.15 + c.core * 0.06 + palaceCount(s) * 0.03 + (c.stats.daoHeart - 50) / 200 - Math.max(0, c.karma) * 0.02 - c.meridians * 0.05 + mod));
@@ -473,10 +506,49 @@ export function shatter(s: GameState, mod = 0): ShatterResult {
 }
 function sitSoul(s: GameState, gain: number) {
   const c = s.char, n = c.soul || 1;
-  if (n >= 5) { c.qi = Math.min(c.qi + gain, SOUL_NEED[5]); say(s, 'The soul is whole, all five times tried. What comes after this is not in any book you have read.'); return; }
+  if (inForging(s)) { sitForge(s, gain); return; }
+  if (n >= 5) { c.qi = Math.min(c.qi + gain, SOUL_NEED[5]); say(s, c.qi >= SOUL_NEED[5] ? 'The soul is whole, all five times tried, and full. It is soft, the way new iron is soft. Something would have to forge it. Somewhere, people say, there is a valley where the dead sing, and souls are hammered there.' : 'The soul is whole, all five times tried. What comes after this is not in any book you have read.'); return; }
   if (c.qi >= SOUL_NEED[n]) { c.qi = SOUL_NEED[n]; say(s, 'The soul is full. Above you, far off, something in the sky has turned to look, and is waiting for you to be ready.'); return; }
   c.qi += gain * 0.9;
   say(s, c.qi >= SOUL_NEED[n] ? 'The soul is full. Somewhere above, the sky has noticed.' : 'The small thing inside you, which has your face, breathes when you breathe. It is growing.');
+}
+// ---------- Soul Forging (update 051; WORLD_BIBLE §3.1, CULTIVATION_LADDER) ----------
+// The soul, tried five times, is hammered hard in the Weeping Valley (data/scenes/forging.ts). Its stages are filled
+// with qi, and each one past the first needs one more law of heaven found in your own life (data/secrets.ts). A wall
+// stands between the middle and late stages, as in every realm. Lifespan ~2,000.
+export const FORGE_NEED = [0, 320000, 420000, 560000, 720000];
+// the avatar (update 051): a second body that sits in seclusion for you while you live your life
+MONTH_HOOKS.push(s => {
+  const a = s.char.avatar; if (!a || a.path !== 'sit' || !inSoul(s)) return;
+  const g = monthlyGain(s) * 0.3;
+  if (inForging(s)) { const n = s.char.forged || 1; if (!innerWall(s) && s.char.qi < FORGE_NEED[Math.min(4, n)]) s.char.qi = Math.min(FORGE_NEED[Math.min(4, n)], s.char.qi + g); }
+  else s.char.qi = Math.min(SOUL_NEED[Math.min(5, s.char.soul || 1)], s.char.qi + g);
+});
+export const FORGE_STAGES = ['', 'early', 'middle', 'late', 'peak'];
+export const canForge = (s: GameState) => inSoul(s) && !inForging(s) && (s.char.soul || 0) >= 5 && s.char.qi >= SOUL_NEED[5];
+/** Chance the forging takes, before the choices in the valley add to it. */
+export function forgeChance(s: GameState, mod = 0) {
+  const c = s.char;
+  return Math.max(0.05, Math.min(0.85, 0.3 + (c.stats.daoHeart - 50) / 250 + c.core * 0.02 + palaceCount(s) * 0.01 - c.taint / 200 - Math.max(0, c.karma) * 0.02 - c.meridians * 0.04 + mod));
+}
+/** The soul is forged. */
+export function becomeForged(s: GameState) {
+  const c = s.char;
+  c.forged = 1; c.qi = 0; c.maxHealth += 400; c.health = Math.max(c.health, Math.round(c.maxHealth * 0.5));
+  c.lifespan = Math.max(c.lifespan, 2000 + c.core * 30);
+  chronicle(s, `Forged the soul in the Weeping Valley at age ${ageYears(s)}.`);
+}
+function sitForge(s: GameState, gain: number) {
+  const c = s.char, n = c.forged || 1, have = c.secrets?.length || 0;
+  if (n >= 4 && c.qi >= FORGE_NEED[4]) { c.qi = FORGE_NEED[4]; say(s, 'The forged soul is full, and rings when anything touches it. What comes after it, the old slips say, is a body that is not mortal any more. They do not say how.'); return; }
+  if (innerWall(s)) { say(s, 'The forged soul rings, and goes on ringing, and takes nothing in. It has come up against something. Sitting will not move it.'); return; }
+  c.qi += gain;
+  if (c.qi < FORGE_NEED[n]) { say(s, 'Years go into the forged soul like water into hot iron: a hiss, and then it is harder than it was.'); return; }
+  if (n === 2) { c.qi = FORGE_NEED[2]; say(s, 'The forged soul fills, and then it rings like a struck bell and will not take another breath. A wall, here too. You had begun to think you were past walls.'); learnHere(s, 'cult.bottleneck', 'experience'); return; }
+  if (have < n) { c.qi = FORGE_NEED[n]; say(s, `The forged soul is full, and waits. It wants something you have not given it: ${have ? 'another' : 'a'} law to hold. Sit with what your life has been. It is in there somewhere.`, 'warm'); return; }
+  c.qi -= FORGE_NEED[n]; c.forged = n + 1; c.maxHealth += 120;
+  say(s, `The forged soul settles deeper, and rings lower. ${knowsTerm(s, 'Soul Forging') ? `Soul Forging, ${FORGE_STAGES[c.forged]} stage.` : ''}`, 'warm');
+  chronicle(s, `Reached the ${FORGE_STAGES[c.forged]} stage of the forged soul at age ${ageYears(s)}.`);
 }
 /** Waves for the soul's next tribulation: heavier than the core's, and heavier again each time. */
 export const soulWaves = (s: GameState) => Math.min(9, 3 + (s.char.soul || 1) + (s.char.karma >= 4 ? 1 : 0) + (s.char.karma >= 8 ? 2 : 0));

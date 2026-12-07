@@ -9,7 +9,7 @@ import { learnBody, temper, atBodyWall, breakBody, bodyLevel, needsKindling, for
 import { die } from '../src/engine/core';
 import { pass } from '../src/engine/time';
 import { bodyTitle } from '../src/data/body';
-import { playerLevel } from '../src/engine/standing';
+import { playerLevel, readLevel } from '../src/engine/standing';
 import { playerPower } from '../src/engine/combat';
 import { improveRoot } from '../src/data/scenes/body';
 import { marryRefusal } from '../src/data/scenes/bonds';
@@ -17,7 +17,7 @@ import { patience, acquaintance } from '../src/engine/npclife';
 import { methodGrade, MANUALS } from '../src/data/manuals';
 import { newPet, swapPet, othersOf, keepOthers } from '../src/data/pets';
 import { callPet } from '../src/data/scenes/pets';
-import { push, qiNeed, monthlyGain } from '../src/engine/cultivation';
+import { push, qiNeed, monthlyGain, cultivate, atWall, wallKey, breakChance } from '../src/engine/cultivation';
 import { goto } from '../src/engine/core';
 import { knowsStones, stonesText } from '../src/engine/words';
 import type { GameState } from '../src/engine/state';
@@ -169,6 +169,51 @@ describe('who can know whom (update 049)', () => {
     kind.layer = 8; proud.layer = 8;
     expect(acquaintance(s, m, kind).p).toBeGreaterThan(acquaintance(s, m, proud).p * 10);
     expect(acquaintance(s, m, kind).p).toBeLessThan(0.1);
+  });
+});
+
+describe('walls inside the realms (update 050)', () => {
+  it('Foundation stops at the middle stage until the wall breaks, and the chance is shown', () => {
+    const s = life(); s.char.roots = { kind: 'three', purity: { wood: 50, fire: 40, water: 30 } }; s.char.manual = 'pineBreath';
+    s.char.realm = 'foundation'; s.char.stage = 1; s.char.fires = 2; s.char.qi = 4400; s.location = 'coldpine';
+    run(s, () => cultivate(s, 12));
+    expect(s.char.stage).toBe(1); expect(atWall(s)).toBe(true); expect(wallKey(s)).toBe('found');
+    run(s, () => goto(s, 'wall.ready'));
+    expect(choicesOf(s).find(c => c.id === 'push')!.hint).toMatch(/Chance: \d+%/);
+    s.char.cracks = 4; s.char.stats.daoHeart = 80;
+    let broke = false; for (let i = 0; i < 8 && !broke && !s.dead; i++) run(s, () => { if (push(s) === 'broke') broke = true; else { s.char.cracks = 4; s.char.qi = 4500; if (s.char.stage !== 1) { s.char.stage = 1; } } });
+    if (!s.dead) { expect(broke).toBe(true); expect(s.char.stage).toBe(2); }
+  });
+  it('the Core has its own, harder wall', () => {
+    const s = life(); s.char.realm = 'core'; s.char.stage = 1; s.char.core = 4; s.char.qi = 30000; s.char.cracks = 0;
+    expect(atWall(s)).toBe(true); expect(wallKey(s)).toBe('core');
+    expect(breakChance(s)).toBeLessThan(0.05);
+  });
+});
+
+describe('more ways onto the body path (update 050)', () => {
+  it('the county militia, a capital bookstall, and the hunter all teach', () => {
+    const s = life(); s.char.coins = 500; s.char.ageMonths = 17 * 12;
+    s.location = 'county'; s.scene = { id: 'village' };   // the county town shares the village's hub
+    expect(choicesOf(s).map(c => c.id)).toContain('militia');
+    const c = structuredClone(s); c.location = 'capital'; c.scene = { id: 'capital' };
+    expect(choicesOf(c).map(x => x.id)).toContain('hammerbook');
+  });
+});
+
+describe('reading another\'s cultivation (update 050)', () => {
+  it('below you clearly, near you roughly, a realm up only as a realm, beyond that nothing; a mortal reads nothing', () => {
+    const s = life(); s.char.stats.sense = 40;
+    expect(readLevel(s, 5)).toBeNull();                                    // a mortal
+    s.char.realm = 'qi'; s.char.stage = 7;                                 // layer 8
+    s.knowledge.knownTerms.push('Qi Refining', 'Foundation', 'Golden Core');
+    expect(readLevel(s, 6)).toBe('Qi Refining, layer 6');
+    expect(readLevel(s, 10)).toMatch(/around the 10th layer/);
+    expect(readLevel(s, 14)).toMatch(/^Qi Refining; how far/);
+    expect(readLevel(s, 20)).toMatch(/^Foundation; how far/);
+    expect(readLevel(s, 30)).toMatch(/unfathomable/);
+    s.char.stats.sense = 80;
+    expect(readLevel(s, 30)).toMatch(/^Golden Core; how far/);              // sharp senses reach one step further
   });
 });
 

@@ -4,7 +4,7 @@
 // the Golden Core, your own spiritual sense. People act too: friends visit, send gifts, ask favours.
 import { attireOf } from '../attire';
 import { ATLAS } from '../atlas';
-import { regardOf, fearOf, standing, manner, looksOf } from '../../engine/standing';
+import { regardOf, fearOf, standing, manner, looksOf, qiLevel } from '../../engine/standing';
 import { temperOf, wantOf, giftKey } from '../temper';
 import { sinceLastSeen } from '../../engine/npclife';
 import { signOf } from './illness';
@@ -160,7 +160,7 @@ defineScene({
       { id: 'path', style: 'observe', text: 'Talk with them about breathing, and the walls', show: () => isCultivator(n) && layerOf(s) >= 1, hint: 'Someone who has been where you are.', run: s => {
         const n = who(s);
         if (!fresh(s, n, 'path')) { say(s, `"We talked about this," ${n.name} says. "Go and sit."`); goto(s, 'p.chat', s.scene.data); return; }
-        if ((n.layer || 0) > layerOf(s) && regardOf(s, n) >= 25 && atWall(s) && check(s, stat(s, 'comprehension') + regardOf(s, n) / 4, 60)) crack(s, `${n.name} tells you how their own wall gave way. It is nothing like yours. Halfway through, something in yours shifts anyway.`);
+        if ((n.layer || 0) > qiLevel(s) && regardOf(s, n) >= 25 && atWall(s) && check(s, stat(s, 'comprehension') + regardOf(s, n) / 4, 60)) crack(s, `${n.name} tells you how their own wall gave way. It is nothing like yours. Halfway through, something in yours shifts anyway.`);
         else if ((n.layer || 0) > layerOf(s)) { say(s, `${n.name} explains it the way ${n.name} was taught. Some of it you understand.`); if (chance(s, 0.3)) bump(s, 'comprehension', 1); }
         else say(s, `${n.name} listens to you more than you listen to ${n.name}. You find you understand your own wall better for saying it out loud.`);
         remember(s, n, 'talked about the path', 2); goto(s, 'p.chat', s.scene.data);

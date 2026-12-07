@@ -21,6 +21,7 @@ export function qiLevel(s: GameState): number {
   if (c.realm === 'qi') return c.stage + 1;
   // a level always stays inside its realm: Foundation 16–25, Golden Core 26–35, Nascent Soul 36–44 (minor stages move it within)
   if (c.realm === 'foundation') return 16 + Math.min(3, c.stage) * 2 + Math.min(3, Math.floor((c.fires || 1) / 2));
+  if (c.forged) return 46 + Math.min(3, c.forged - 1) * 2 + Math.min(3, Math.floor((c.secrets?.length || 0) / 2));   // Soul Forging 46–55 (update 051)
   if (c.soul) return 36 + Math.min(4, c.soul - 1) * 2;
   return 26 + Math.min(3, c.stage) * 2 + Math.min(3, Math.floor(((c.core || 0) + (c.palaces?.length || 0)) / 6));
 }
@@ -29,6 +30,33 @@ const hidden = (s: GameState) => s.char.arts.includes('hiddenBreath');
 export function seenLevel(s: GameState, n: Npc): number {
   const pl = playerLevel(s), nl = n.layer || 0;
   return hidden(s) && nl < pl + 6 ? 0 : pl;
+}
+// ---------- reading someone else's cultivation (update 050) ----------
+// Spiritual sense reads what is below you clearly, what is near you roughly, one realm up only as a realm, and
+// anything further up not at all. A mortal, or a body cultivator without qi, reads nothing: only what the eyes see.
+// Sharp senses (70+) reach one step further. Someone hiding their breath shows nothing unless you are far above them.
+const REALM_T = (L: number) => (L < 1 ? 0 : L < 16 ? 1 : L < 26 ? 2 : L < 36 ? 3 : L < 46 ? 4 : 5);
+const REALM_TERM = ['', 'Qi Refining', 'Foundation', 'Golden Core', 'Nascent Soul', 'Soul Forging'];
+const REALM_PLAIN = ['', 'the cold, gathered', 'something settled and heavy, like a house on stone', 'something round and hot, turning', 'something with a face of its own, sitting inside', 'something hammered hard and bright, that rings'];
+const STAGES = ['early', 'middle', 'late', 'peak'];
+function exactName(s: GameState, L: number) {
+  const t = REALM_T(L);
+  if (!knowsTerm(s, REALM_TERM[t])) return REALM_PLAIN[t];
+  if (t === 1) return `Qi Refining, layer ${Math.floor(L)}`;
+  if (t === 4) return `Nascent Soul, ${['first', 'second', 'third', 'fourth', 'fifth'][Math.min(4, Math.floor((L - 36) / 2))]} tribulation`;
+  return `${REALM_TERM[t]}, ${STAGES[Math.min(3, Math.floor((L - (t === 2 ? 16 : t === 3 ? 26 : 46)) / 2.5))]} stage`;
+}
+/** What you can read off someone of level L, or null if you cannot read cultivation at all. */
+export function readLevel(s: GameState, L: number, concealed = false): string | null {
+  const me = qiLevel(s);
+  if (me <= 0) return null;
+  if (L < 1) return 'nothing: no cultivation at all';
+  if (concealed && me < L + 6) return 'nothing you can feel. They might be anyone';
+  const reach = s.char.stats.sense >= 70 ? 1 : 0, t = REALM_T(L), myT = REALM_T(me);
+  if (L <= me) return exactName(s, L);
+  if (t === myT && L - me <= 2 + reach * 2) return t === 1 && knowsTerm(s, 'Qi Refining') ? `around the ${Math.floor(L)}th layer, a little above you` : `${exactName(s, L)}, or near it`;
+  if (t - myT <= 1 + reach) return knowsTerm(s, REALM_TERM[t]) ? `${REALM_TERM[t]}; how far into it, you cannot tell` : `${REALM_PLAIN[t]}; more than that you cannot tell`;
+  return 'unfathomable: like looking down a well with no bottom';
 }
 /** Years you look. Cultivation slows the face; each realm more. */
 export function apparentAge(s: GameState): number {

@@ -297,8 +297,8 @@ export function mapPanel(s: GameState, mapId: string, sel: string, journey: stri
   const spots = Object.entries(m.spots || {}).filter(([, sp]) => knows(s, sp.know));
   const cls = (id: string) => (id === s.location ? 'here' : visitOf(s, id) ? 'been' : 'heard');
   const marks = here.map(([id, mk]) => mk.group === 'map'
-    ? `<button class="mk mapmk" style="left:${mk.x}%;top:${mk.y}%" data-maptab="${MAP_MARKS[id]}"><i></i><span>${esc(MAPS.find(x => x.id === MAP_MARKS[id])!.name)}</span></button>`
-    : `<button class="mk ${cls(id)}${sel === id ? ' sel' : ''}${journey === id ? ' goal' : ''}" style="left:${mk.x}%;top:${mk.y}%" data-mapsel="${id}"><i></i><span>${esc(placeLabel(s, id))}</span></button>`).join('')
+    ? `${mk.planet ? `<img class="planet" src="${img(mk.planet)}" alt="" style="left:${mk.x}%;top:${mk.y}%;width:${(mk.size || 8) * 2.6}%">` : ''}<button class="mk mapmk${mk.planet ? ' onplanet' : ''}" style="left:${mk.x}%;top:${mk.y}%" data-maptab="${MAP_MARKS[id]}"><i></i><span>${esc(MAPS.find(x => x.id === MAP_MARKS[id])!.name)}</span></button>`
+    : `${mk.planet ? `<img class="planet" src="${img(mk.planet)}" alt="" style="left:${mk.x}%;top:${mk.y}%;width:${(mk.size || 8) * 2.6}%">` : ''}<button class="mk ${cls(id)}${mk.planet ? ' onplanet' : ''}${sel === id ? ' sel' : ''}${journey === id ? ' goal' : ''}" style="left:${mk.x}%;top:${mk.y}%" data-mapsel="${id}"><i></i><span>${esc(placeLabel(s, id))}</span></button>`).join('')
     + spots.map(([id, sp]) => `<button class="mk spot${sel === `spot:${id}` ? ' sel' : ''}" style="left:${sp.x}%;top:${sp.y}%" data-mapsel="spot:${id}"><i></i><span>${esc(sp.name)}</span></button>`).join('');
   // the card for what you tapped
   let card = '';
@@ -312,9 +312,10 @@ export function mapPanel(s: GameState, mapId: string, sel: string, journey: stri
     card = `<div class="mapcard"><b>${esc(name)}</b>${known ? `<div class="small">${known}</div>` : ''}
       ${dest === s.location && !spot ? '<div class="muted small">You are here.</div>' : plan.ok ? `<div class="small">${long}</div><div class="pact"><button data-go="${esc(plan.choiceId!)}" data-dest="${esc(dest)}">Set out</button></div>` : `<div class="muted small">${esc(plan.why || '')}${plan.route && plan.why ? ` ${via}` : ''}</div>`}</div>`;
   }
+  const glim = (m.glimmers || []).map(([x, y, sz]) => `<i class="glimmer" style="left:${x}%;top:${y}%;width:${sz}%"></i>`).join('');
   const fog = Object.entries(m.marks).filter(([id, mk]) => !mk.group && !knownPlace(s, id)).map(([, mk]) => `<i class="fog" style="left:${mk.x}%;top:${mk.y}%"></i>`).join('');
   const list = here.filter(([, mk]) => mk.group !== 'map').map(([id]) => `<button class="maprow ${cls(id)}${sel === id ? ' sel' : ''}" data-mapsel="${id}">${esc(placeLabel(s, id))}<span class="muted small">${id === s.location ? 'you are here' : visitOf(s, id) ? 'been there' : 'only heard of it'}</span></button>`).join('');
   const goal = journey && journey !== s.location ? `<div class="small mapgoal">On the way to ${esc(placeLabel(s, journey))}. <button data-a="journeystop">Stop the journey</button></div>` : '';
   return `<div class="inv-head"><h2>${esc(m.name)}</h2><button class="inv-close" data-a="invclose">✕ Close</button></div>${tabs}${goal}
-    <div class="mapbox${m.img ? ' painted' : ''}">${m.img ? `<img class="mapimg" src="${img(m.img)}" alt="" draggable="false">` : terrainSvg(m)}${fog}${m.title ? `<div class="maptitle" style="left:${m.title.x}%;top:${m.title.y}%">${esc(m.name)}</div>` : ''}${marks}</div>${card}<div class="maplist">${list}</div>`;
+    <div class="mapbox${m.img ? ' painted' : ''}">${m.img ? `<img class="mapimg" src="${img(m.img)}" alt="" draggable="false">` : terrainSvg(m)}${fog}${glim}${m.title ? `<div class="maptitle" style="left:${m.title.x}%;top:${m.title.y}%">${esc(m.name)}</div>` : ''}${marks}</div>${card}<div class="maplist">${list}</div>`;
 }

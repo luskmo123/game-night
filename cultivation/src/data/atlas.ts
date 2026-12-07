@@ -3,7 +3,7 @@
 // from here, so a new place (or a new planet) is added in one place. Pure data: no imports, so any module can
 // read it at load time without import cycles.
 
-export type PlanetId = 'cangwu';
+export type PlanetId = 'cangwu' | 'kuanglan';
 export type Mark = 'deviation' | 'wound' | 'demon' | 'grey' | 'curse' | 'corpse';
 export interface Place {
   name: string;          // its proper name (shown once known)
@@ -54,6 +54,8 @@ export const ATLAS: Record<string, Place> = {
   // ---------- Cangwu · the far places ----------
   frost: P({ plain: 'the white country', name: 'the Frost Wastes', planet: 'cangwu', region: 'wilds', density: 1.3, img: 'frost', know: 'place.frost_wastes', land: 'the far north', mark: 'grey' }),
   thunder: P({ plain: 'the mountains of storms', name: 'the Thundering Mountains', planet: 'cangwu', region: 'wilds', density: 1.5, img: 'thunder', know: 'place.thunder_mountains', land: 'the far north', mark: 'grey' }),
+  // ---------- off the world (update 053): Kuanglan, a frontier world of the Azure Ember ----------
+  kuanglan: P({ plain: 'the world on the other side of the gate', name: 'Kuanglan Waystation', planet: 'kuanglan', region: 'kuanglan', density: 1.4, img: 'planet-desert', know: 'place.kuanglan', land: 'Kuanglan, a frontier world of the Azure Ember', words: 'Kuanglan' }),
   tomb: P({ plain: 'the world of the dead', name: 'the Tomb-World', planet: 'cangwu', region: 'tomb', density: 3.0, img: 'tombworld', know: 'place.tomb_world', land: 'nowhere on any map', mark: 'grey' }),
 };
 /** Air between places (on the road). */

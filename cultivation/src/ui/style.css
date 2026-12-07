@@ -385,3 +385,11 @@ p.small { font-size: 12.5px; }
 .mapbox.painted .mk::before, .mapbox.painted .mk.heard::before, .mapbox.painted .mk.here::before, .mapbox.painted .mk.been::before { display: none; }
 .mapbox.painted .mk.here i { box-shadow: 0 0 0 1px #3b2f22; }
 .mapbox.painted .maptitle { white-space: nowrap; }
+/* the star map (update 052): painted planets under their marks; unknown worlds as faint glimmers */
+.mapbox .planet { position: absolute; transform: translate(-50%, -50%); pointer-events: none; user-select: none; }
+.mapbox .glimmer { position: absolute; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, rgba(220, 230, 255, .55) 0%, rgba(160, 190, 230, .18) 35%, rgba(160, 190, 230, 0) 70%); }
+.mapbox.painted .mk.onplanet i { opacity: 0; }
+.mapbox.painted .mk.onplanet span { margin-top: 20px; }
+.mapbox.painted:has(.planet) .mk span, .mapbox.painted:has(.planet) .maptitle { color: #f1e4c2; text-shadow: 0 0 4px rgba(0, 0, 0, 1), 0 0 10px rgba(0, 0, 0, .9); }
+.mapbox.painted:has(.planet) .maptitle::after { background: #c9a75a; }

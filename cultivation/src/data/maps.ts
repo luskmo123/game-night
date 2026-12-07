@@ -12,10 +12,10 @@ import { HUB } from './scenes/flow';
 import { ATLAS } from './atlas';
 import { visitOf } from './places';
 
-export interface Mark { x: number; y: number; group?: string }
+export interface Mark { x: number; y: number; group?: string; planet?: string; size?: number }   // planet: a sprite drawn under the mark (star maps); size: % of the map's width
 /** What the map is painted with (drawn in code, so the land is always where the story says it is). x, y are 0–100. */
 export type Terrain = { k: 'desert' | 'sea' | 'ice' | 'marsh' | 'plain' | 'hills' | 'lake' | 'isle'; pts: number[][] } | { k: 'mount'; at: number[]; n: number; r: number } | { k: 'river'; pts: number[][] };
-export interface MapDef { id: string; name: string; img?: string; title?: Mark; terrain: Terrain[]; opens: (s: GameState) => boolean; marks: Record<string, Mark>; spots?: Record<string, Mark & { name: string; know: string; from: string }> }
+export interface MapDef { id: string; name: string; img?: string; title?: Mark; glimmers?: number[][]; terrain: Terrain[]; opens: (s: GameState) => boolean; marks: Record<string, Mark>; spots?: Record<string, Mark & { name: string; know: string; from: string }> }
 const seen = (s: GameState, ...ids: string[]) => ids.some(id => !!visitOf(s, id));
 
 export const MAPS: MapDef[] = [
@@ -46,7 +46,7 @@ export const MAPS: MapDef[] = [
       wuya: { x: 52, y: 90, group: 'out' }, jiulu: { x: 96, y: 41, group: 'out' },
     },
     spots: { weeping: { x: 44, y: 12, name: 'the Weeping Valley', know: 'place.weeping_valley', from: 'moling' } } },
-  { id: 'cangwu', name: 'Cangwu', img: 'map-cangwu', title: { x: 18, y: 6 }, terrain: [], opens: s => knows(s, 'world.central_land') || seen(s, 'jiulu', 'wuya'),
+  { id: 'cangwu', name: 'Cangwu', img: 'map-cangwu', title: { x: 18, y: 6 }, terrain: [], opens: s => knows(s, 'world.central_land') || seen(s, 'jiulu', 'wuya') || !!s.flags.gateCrossed,   // whoever crossed the gate knows the world they came from
     marks: {
       west: { x: 9, y: 49, group: 'map' },                    // the small green lands at the west edge
       jiulu: { x: 52, y: 27 },                                 // the walled city at the north of the plain, where the roads meet
@@ -60,11 +60,17 @@ export const MAPS: MapDef[] = [
       lake: { x: 56, y: 70, name: 'the Inverted Lake', know: 'place.inverted_lake', from: 'yunze' },
       weeping: { x: 14, y: 24, name: 'the Weeping Valley', know: 'place.weeping_valley', from: 'moling' },
     } },
+  // the stars (update 052): the Azure Ember, once you know the stars have masters. For now only Cangwu is on it; the worlds
+  // you reach through the gate will be added as they are built. Unknown worlds are only faint glimmers.
+  { id: 'stars', name: 'The Azure Ember', img: 'map-stars', title: { x: 24, y: 11 }, terrain: [], opens: s => knows(s, 'world.azure_ember') || knows(s, 'world.alliance') || s.location === 'kuanglan',
+    // sizes follow the World Bible plan: Cangwu medium; Kuanglan, the frontier desert world, a little smaller
+    marks: { cangwu: { x: 17, y: 74, group: 'map', planet: 'planet-cangwu', size: 5.5 }, kuanglan: { x: 28, y: 50, planet: 'planet-desert', size: 4.6 } },
+    glimmers: [[31, 63, 1.1], [53, 51, 1.8], [78, 34, 2.6], [66, 17, 1.2], [88, 70, 2.1], [22, 27, 1.5], [62, 80, 0.9], [38, 19, 1.9], [46, 34, 0.8], [84, 50, 1.0]] },
 ];
 /** Which map a place belongs on (its own map, not a mark standing for a whole map). */
 export const mapOf = (place: string) => MAPS.find(m => m.marks[place] && !m.marks[place].group)?.id;
 /** A mark that stands for a whole map ("qianyu" on the western map, "west" on Cangwu's). */
-export const MAP_MARKS: Record<string, string> = { qianyu: 'qianyu', west: 'west' };
+export const MAP_MARKS: Record<string, string> = { qianyu: 'qianyu', west: 'west', cangwu: 'cangwu' };
 
 /** The road network, for planning a route of several roads. `id` is the road choice in the scene at `from`. */
 export interface Road { from: string; to: string; id: string; months: number }
@@ -80,6 +86,7 @@ export const ROADS: Road[] = [
   R('wuya', 'heng', 'home', 3), R('wuya', 'isles', 'fly', 1), R('isles', 'wuya', 'home', 1),
   R('jiulu', 'heng', 'home', 2), R('jiulu', 'thunder', 'thunder', 2),
   ...['luoyan', 'chiyuan', 'yunze', 'hanyue', 'xuanqiong'].flatMap(n => [R('jiulu', n, `to:${n}`, n === 'xuanqiong' ? 3 : n === 'yunze' || n === 'hanyue' ? 2 : 1), R(n, 'jiulu', 'jiulu', 1)]),
+  R('thunder', 'kuanglan', 'gate', 1), R('kuanglan', 'thunder', 'home', 1),
   R('hanyue', 'frost', 'frost', 1), R('frost', 'hanyue', 'home', 1), R('thunder', 'jiulu', 'home', 2),
 ];
 /** The shortest route in months over the road network: the list of roads, or null. */

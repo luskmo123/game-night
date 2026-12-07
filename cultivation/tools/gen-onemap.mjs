@@ -1,6 +1,6 @@
 // One prompt, one whole map (update 052): the model composes the picture freely; afterwards the place markers in
 // data/maps.ts are moved to fit what it painted.  node tools/gen-onemap.mjs <model> <out> <promptfile> [seed]
-// model: nano-banana (Google's Gemini image model on Replicate) | flux-pro (black-forest-labs/flux-1.1-pro)
+// model: nano-banana (Google's Gemini image model on Replicate, ~$0.039) | flux-pro (flux-1.1-pro, ~$0.04) | schnell (flux-schnell, ~$0.003)
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -22,7 +22,7 @@ async function call(url, init = {}) {
     return body;
   }
 }
-const path = model === 'nano-banana' ? 'google/nano-banana' : 'black-forest-labs/flux-1.1-pro';
+const path = model === 'nano-banana' ? 'google/nano-banana' : model === 'schnell' ? 'black-forest-labs/flux-schnell' : 'black-forest-labs/flux-1.1-pro';
 const mime = (f) => (/\.jpe?g$/i.test(f) ? 'image/jpeg' : /\.webp$/i.test(f) ? 'image/webp' : 'image/png');
 const image_input = refs.map(f => `data:${mime(f)};base64,${readFileSync(f).toString('base64')}`);
 const input = model === 'nano-banana' ? { prompt, aspect_ratio: '16:9', output_format: 'png', ...(image_input.length ? { image_input } : {}) } : { prompt, aspect_ratio: '16:9', output_format: 'png', ...(seed && seed !== '-' ? { seed: Number(seed) } : {}) };

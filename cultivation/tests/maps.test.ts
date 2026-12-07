@@ -14,6 +14,7 @@ function wellTravelled() {
   let s = newGame(5); s = act(s, 'ok', 'Gu An'); s = act(s, 'female'); s = act(s, 'reed'); s = act(s, 'farmer'); s = act(s, 'mortal');
   withAction('k', () => { for (const k of KNOWLEDGE) if (k.id.startsWith('place.') || k.id.startsWith('world.')) learnHere(s, k.id, 'experience'); });
   Object.assign(s.char, { coins: 5000, stones: 5000, ageMonths: 400 * 12, realm: 'core', stage: 3, core: 6, soul: 2, manual: 'pineBreath' });
+  s.flags.arrayKey = true;   // the gate's choice shows only to someone who holds the key
   return s;
 }
 

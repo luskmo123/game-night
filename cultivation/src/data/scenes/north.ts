@@ -9,11 +9,14 @@ import { say, chronicle, type GameState } from '../../engine/state';
 import { pick, chance } from '../../engine/rng';
 import { pass } from '../../engine/time';
 import { defineEvent } from '../../engine/events';
-import { layerOf, inFoundation, inCore, inSoul, crack, atWall, addTaint, cultivate, monthlyGain, canForge } from '../../engine/cultivation';
+import { layerOf, inFoundation, inCore, inSoul, inForging, crack, atWall, addTaint, cultivate, monthlyGain, canForge } from '../../engine/cultivation';
 import { bodyLevel, bodyMethod, learnBody } from '../../engine/body';
 import { learnHere, knows } from '../../engine/knowledge';
 import { startFight, defineFoe } from '../../engine/combat';
 import { breathActions } from './walls';
+import { stonesWord } from './foundation';
+import { WORDS } from '../words';
+import { makeSure } from '../../engine/words';
 import { after } from './flow';
 
 const back = (s: GameState, p = 0.3) => after(s, s.location, p);
@@ -96,6 +99,9 @@ defineScene({
       ];
       const l = pick(s, lines); say(s, l.t); learnHere(s, l.k, 'conversation', { npcId: `thunder:${l.k}` }); pass(s, 1); back(s, 0.3);
     } },
+    // the gate off the world (update 053): the Last Emperor's key wakes it; only a forged soul survives the crossing
+    { id: 'gate', to: 'kuanglan', style: 'special', text: s => s.flags.gateCrossed ? 'Wake the old gate with the key, and cross again' : 'Set the warm black stone into the ring of the old gate', show: s => !!s.flags.arrayKey && knows(s, 'place.ancient_array'),
+      req: s => (inForging(s) ? null : 'The ring would carry you, and the carrying would take you apart. It needs a soul that has been forged.'), hint: s => (s.flags.gateCrossed ? 'A month. It still hurts.' : 'It leads off the world. Nobody knows what is on the other side.'), run: s => goto(s, 'tm.gate') },
     { id: 'array', style: 'force', text: 'Search the deepest peaks for the old gate', show: s => knows(s, 'place.ancient_array') && !s.flags.ancientArray, hint: 'Where the lightning is thickest.', run: s => goto(s, 'tm.array') },
     ...breathActions(['You breathe in the lee of a peak while the storm walks overhead. Every breath tastes of iron and ozone.']),
     { id: 'home', to: 'jiulu', style: 'withdraw', text: 'Go back west to the Nine Roads', run: s => { pass(s, 2); if (s.dead) return; s.location = 'jiulu'; back(s, 0.2); } },
@@ -114,6 +120,75 @@ defineScene({
       if (hurt(s, Math.floor(s.char.maxHealth * 0.45), 'Drained by the ancient array in the Thundering Mountains')) return;
       s.flags.ancientArray = true; say(s, 'The ring takes everything you give it, and more, and for one heartbeat a line of it glows. Far away, past the sky, something answers. Then nothing. You lie on the black stone for a day before you can stand. It is not dead. It is waiting for something much stronger than you.', 'death');
       learnHere(s, 'place.ancient_array', 'experience'); chronicle(s, 'Woke one line of the ancient array, for one heartbeat.'); back(s, 0);
+    } },
+  ],
+});
+
+defineScene({
+  id: 'tm.gate',
+  enter: s => {
+    if (s.flags.gateCrossed) { say(s, 'The ring knows the stone now. It wakes at a touch, all its lines at once, and the lightning above it stops, as if holding its breath.'); return; }
+    // the Last Emperor named this world when he gave the key; whoever holds it knows what Cangwu is
+    { const w = WORDS.find(x => x.word === 'Cangwu'); if (w) makeSure(s, w, true); }
+    say(s, 'You climb to the ring through a storm that seems to lean away from you. When you set the black stone into the one place on the ring where it fits, the lightning above the peak stops. For the first time in thirty thousand years, the Thundering Mountains are silent.');
+    say(s, 'Then the lines on the black stones light, one after another, around the whole ring, and the air in the middle of it turns to glass, and behind the glass there are stars.', 'warm');
+  },
+  choices: () => [
+    { id: 'cross', style: 'force', text: 'Step through', run: s => {
+      const first = !s.flags.gateCrossed;
+      pass(s, 1); if (s.dead) return;
+      if (hurt(s, Math.floor(s.char.maxHealth * (first ? 0.35 : 0.15)), 'Torn apart crossing the ancient gate')) return;
+      s.flags.gateCrossed = (s.flags.gateCrossed || 0) + 1; s.location = 'kuanglan';
+      if (first) {
+        say(s, 'There is no road. There is a long fall sideways through something that is not a place, and the forged soul in you rings the whole way like a struck bell, and holds. Something in your chest tears anyway. Then red sand, under a sky with two suns.', 'death');
+        chronicle(s, `Crossed the ancient gate off Cangwu at ${Math.floor(s.char.ageMonths / 12)}. Came out on another world.`);
+        goto(s, 'kl.arrive'); return;
+      }
+      say(s, 'The long fall sideways, and the bell in your soul, and red sand again.');
+      after(s, 'kuanglan', 0.1);
+    } },
+    { id: 'wait', style: 'withdraw', text: 'Take the stone back out', run: s => { say(s, 'The lines go dark one by one. The lightning remembers itself.'); back(s, 0); } },
+  ],
+});
+
+// ---------- Kuanglan: the first world off Cangwu (update 053; WORLD_BIBLE §2.3, §6.2: the humbling meeting with a higher layer) ----------
+defineScene({
+  id: 'kl.arrive',
+  enter: s => {
+    say(s, 'KUANGLAN', 'head');
+    say(s, 'A plain of red sand, and on it a low city of white stone built around a great hall with no roof, where rings of light stand open on the floor like doors. People step out of the rings carrying crates, and step into others, and nobody looks up at the sky, because to them it is only a sky.');
+    say(s, 'A clerk in grey is waiting for you by the dead gate you came through, as if it were her job to wait there, and perhaps it is. "Arrival through the old Cangwu array," she says, writing. "First in four thousand years. Grade-three native. Soul Forging, early." She looks at you, briefly. "Adequate. Register at the hall. Do not fight anyone. They are all stronger than you."');
+    for (const k of ['world.cultivators', 'world.nation_tiers', 'world.planet_grades', 'world.alliance', 'world.azure_ember', 'place.kuanglan']) learnHere(s, k, 'experience');   // standing on another world proves the whole chain
+  },
+  choices: () => [{ id: 'ok', text: 'Look up at the two suns, and then go in', run: s => after(s, 'kuanglan', 0) }],
+});
+defineScene({
+  id: 'kuanglan',
+  choices: () => [
+    { id: 'hall', style: 'observe', text: 'Watch the array hall', run: s => {
+      pass(s, 1); if (s.dead) return;
+      say(s, pick(s, [
+        'A family steps through a ring with their whole house in a sleeve, and out of another a man who stands on nothing, a foot above the floor, and does not seem to notice. Nobody stares at him. Somebody stares at you.',
+        'A board of jade lists the rings and where they go: worlds you have never heard of, each with a grade beside it. Five. Six. Seven. One, at the top, simply says the seat. None of them says Cangwu.',
+        'Two cultivators argue over a fare. Either of them, you understand slowly, could have ended the Cangwu War in an afternoon.',
+      ]));
+      after(s, 'kuanglan', 0.2);
+    } },
+    { id: 'register', style: 'bargain', text: s => `Register with the Alliance (100 ${stonesWord(s)})`, show: s => !s.flags.allianceRegistered, req: s => (s.char.stones < 100 ? 'Requires: 100' : null),
+      hint: 'Without a token, the rings will not take you anywhere.', run: s => {
+        s.char.stones -= 100; s.flags.allianceRegistered = s.t;
+        say(s, 'The clerk gives you a token of grey jade with your name on it, misspelled. "Cangwu," she says. "We will need to look that up." The token is warm. It is the first thing anyone off your world has ever given you.');
+        chronicle(s, 'Registered with the Thousand-Star Alliance at Kuanglan.'); after(s, 'kuanglan', 0);
+      } },
+    { id: 'rings', style: 'withdraw', text: 'Ask about passage through the rings', show: s => !!s.flags.allianceRegistered, run: s => {
+      say(s, '"Grade-three natives travel on a provisional token," the clerk says, "to grade-four and five worlds only, and pay double." She looks at a list. "The rings beyond the frontier are not open to you yet." Somewhere a ring hums. It is not for you.');
+      after(s, 'kuanglan', 0);
+    } },
+    ...breathActions(['You breathe on a roof of white stone under two suns. The air here is rich, and strange, and it does not know you.']),
+    { id: 'home', to: 'thunder', style: 'withdraw', text: 'Go back through the old gate to Cangwu', run: s => {
+      pass(s, 1); if (s.dead) return;
+      if (hurt(s, Math.floor(s.char.maxHealth * 0.15), 'Torn apart crossing the ancient gate')) return;
+      s.location = 'thunder'; say(s, 'The long fall sideways, the bell, and then the storm again, and the lightning, and the black peaks of home, which look very small now.'); back(s, 0.1);
     } },
   ],
 });

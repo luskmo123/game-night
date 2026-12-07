@@ -91,3 +91,20 @@ describe('the Hundred Gates', () => {
     expect(choicesOf(s).map(c => c.id)).toContain('gatestrike');
   });
 });
+
+describe('the gate off Cangwu (update 053)', () => {
+  it('the key and the ring are not enough without a forged soul; with one, you come out on Kuanglan, and can go home', () => {
+    let s = fiveTimesTried(); s.flags.arrayKey = true; s.location = 'thunder'; s.scene = { id: 'thunder' };
+    run(s, () => learnHere(s, 'place.ancient_array', 'experience'));
+    const locked = choicesOf(s).find(c => c.id === 'gate')!;
+    expect(locked.locked).toMatch(/forged/);
+    s.char.forged = 1; s.char.secrets = ['thunder'];
+    expect(choicesOf(s).find(c => c.id === 'gate')!.locked).toBeFalsy();
+    s = act(s, 'gate'); s = act(s, 'cross');
+    expect(s.dead).toBe(false); expect(s.location).toBe('kuanglan');
+    expect(s.knowledge.records['place.kuanglan']).toBeTruthy();
+    s = act(s, 'ok');
+    expect(choicesOf(s).map(c => c.id)).toContain('home');
+    s = act(s, 'home'); expect(s.location).toBe('thunder');
+  });
+});

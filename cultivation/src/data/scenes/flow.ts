@@ -17,7 +17,7 @@ export const HUB: Record<string, string> = { village: 'village', county: 'villag
   coldpine: 'sect.coldpine', crimson: 'sect.crimson', hollowbell: 'sect.hollowbell', blacksilk: 'sect.blacksilk', blackmarsh: 'blackmarsh', capital: 'capital', sunfall: 'sunfall', moling: 'moling', heng: 'heng',
   wuya: 'wuya', isles: 'isles', jiulu: 'jiulu', luoyan: 'luoyan', chiyuan: 'chiyuan', yunze: 'yunze', hanyue: 'hanyue', xuanqiong: 'xuanqiong', frost: 'frost', thunder: 'thunder', tomb: 'tomb',
   sunhall: 'sect.sunhall', corpsecourt: 'sect.corpsecourt', hengcourt: 'sect.hengcourt',
-  kuquan: 'kuquan', yinsha: 'yinsha', whitesea: 'whitesea' };   // the desert (update 052: these were missing, and sent you home)
+  kuquan: 'kuquan', yinsha: 'yinsha', whitesea: 'whitesea', kuanglan: 'kuanglan' };   // the desert (update 052: these were missing, and sent you home)
 export const home = (s: GameState) => goto(s, HUB[s.location] || 'village');
 
 /** After an action that spends time: world things that reached you first, then maybe a situational event, else back to where you are. */

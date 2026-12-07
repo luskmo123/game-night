@@ -40,6 +40,7 @@ import '../data/scenes/illness';
 import '../data/scenes/knock';
 import '../data/scenes/desert';
 import '../data/scenes/words';
+import '../data/scenes/body';
 import '../data/scenes/fight';
 import '../data/scenes/endings';
 import { emptyState, emptyKnowledge, ageYears, dateText, clone, type GameState } from './state';

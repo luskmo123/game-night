@@ -92,7 +92,7 @@ describe('time', () => {
     expect(s.dead).toBe(true);
     expect(s.scene.id).toBe('death');
     expect(s.epitaph).toContain('Shen Mu');
-    expect(choicesOf(s).map(c => c.id)).toEqual(['ui:tomb']);
+    expect(choicesOf(s).map(c => c.id)).toEqual(['ui:points', 'ui:tomb']);   // no going back to the moment before; save points still work (update 044)
   });
   it('dao seekers get the option to go back', () => {
     const s = create(5, 'hunter', 'seeker');

@@ -29,7 +29,32 @@ export async function saveSlot(slot: number, state: GameState, prev: GameState |
   await set(`slot:${slot}`, { state, prev: state.mode === 'seeker' ? prev : undefined, savedAt: Date.now(), playSeconds } satisfies SlotData);
   await set('lastSlot', slot);
 }
-export const deleteSlot = (slot: number) => del(`slot:${slot}`);
+export const deleteSlot = async (slot: number) => { await del(`slot:${slot}`); await del(`marks:${slot}`); };
+
+// ---------- save points (update 043, 044): numbered slots like a visual novel's. Save the moment of a choice into as
+// many as you like, try one road, come back and try another. Each life (save slot) has its own row of them. ----------
+export interface SavePoint { id: number; pos: number; label: string; choosing?: string; savedAt: number; state: GameState; playSeconds: number }
+export const MAX_POINTS = 24;
+export async function listPoints(slot: number): Promise<SavePoint[]> {
+  const list = (await get<SavePoint[]>(`marks:${slot}`)) || [];
+  list.forEach((p, i) => { if (p.pos === undefined) p.pos = i; });              // update-043 points had no numbers: keep their order
+  return list.sort((a, b) => a.pos - b.pos);
+}
+/** Save into a numbered place, overwriting whatever was there. */
+export async function savePointAt(slot: number, pos: number, state: GameState, label: string, choosing: string, playSeconds: number) {
+  const list = (await listPoints(slot)).filter(p => p.pos !== pos);
+  list.push({ id: Date.now(), pos, label, choosing, savedAt: Date.now(), state, playSeconds });
+  await set(`marks:${slot}`, list.sort((a, b) => a.pos - b.pos));
+}
+/** The first empty place (or the oldest, if all are full). */
+export async function freePos(slot: number) {
+  const list = await listPoints(slot);
+  for (let i = 0; i < MAX_POINTS; i++) if (!list.some(p => p.pos === i)) return i;
+  return list.reduce((a, b) => (a.savedAt <= b.savedAt ? a : b)).pos;
+}
+export async function loadPoint(slot: number, id: number) { const p = (await listPoints(slot)).find(x => x.id === id); return p ? { ...p, state: migrate(p.state) } : undefined; }
+export async function deletePoint(slot: number, id: number) { await set(`marks:${slot}`, (await listPoints(slot)).filter(x => x.id !== id)); }
+export const clearPoints = (slot: number) => del(`marks:${slot}`);
 export const lastSlot = () => get<number>('lastSlot');
 
 export function exportText(d: SlotData) {

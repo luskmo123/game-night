@@ -2,6 +2,7 @@
 // a beating, a step above is death. Fleeing is a first-class choice, and usually the right one.
 // The fight itself lives in s.combat (JSON-safe). What a foe is and what happens afterwards lives in
 // FOES, defined next to the events that start each fight (like defineEvent).
+import { bodyPower, bodyLevel, forgeByFight } from './body';
 import { wieldEff, QUALITY_K, schoolFit } from '../data/grades';
 import { rankOfPlayer } from '../data/gear';
 import { playerLevel } from './standing';
@@ -59,6 +60,7 @@ export function playerPower(s: GameState) {
     : inCore(s) ? (600 + c.core * 40 + palaceCount(s) * 60 + c.martial * 0.15) * Math.pow(STAGE_K.core, c.stage)
     : inFoundation(s) ? (230 + c.fires * 25 + Math.max(0, (c.orifices ?? 0) - (c.firesLit ?? c.fires) * 30) * 0.5 + c.martial * 0.15) * Math.pow(STAGE_K.foundation, c.stage)
     : layer > 0 ? 45 + layer * 10 + c.martial * 0.15 : 8 + c.martial * 0.45 + (c.stats.constitution - 50) * 0.15;
+  const bp = bodyPower(s); if (bp) p = Math.max(p, bp) + Math.min(p, bp) * 0.2;   // the body path (update 043)
   p -= (c.meridians || 0) * 5;
   if (c.injuredMonths > 0) p *= 0.85;
   if (s.combat?.burning) p *= 1.7;
@@ -66,7 +68,7 @@ export function playerPower(s: GameState) {
 }
 /** Things that carry over every fight: a flying sword (Chiyuan), the Xuanqiong title. */
 export const powerBonus = (s: GameState) => (1 + gearStats(s).power) * (s.flags.titleHolder ? 1.3 : 1);   // what you wear, and the title
-export const playerSpeed = (s: GameState) => (20 + s.char.martial * 0.3 + s.char.stats.sense * 0.1 + layerOf(s) * 6 + (inCore(s) ? 160 + s.char.stage * 15 + (s.char.soul || 0) * 45 : inFoundation(s) ? 60 + s.char.stage * 10 : 0)) * (1 + gearStats(s).speed) * scoutK(s);
+export const playerSpeed = (s: GameState) => (20 + s.char.martial * 0.3 + s.char.stats.sense * 0.1 + layerOf(s) * 6 + bodyLevel(s) * 4 + (inCore(s) ? 160 + s.char.stage * 15 + (s.char.soul || 0) * 45 : inFoundation(s) ? 60 + s.char.stage * 10 : 0)) * (1 + gearStats(s).speed) * scoutK(s);
 /** A hawk flying ahead: you see trouble sooner, and run better. */
 const scoutK = (s: GameState) => (s.char.beast && petOf(s) && lineOf(s.char.beast).ability === 'scout' ? 1.15 + 0.1 * (s.char.beast.stage || 0) : 1);
 const qiWord = (s: GameState) => (knowsTerm(s, 'qi') ? 'qi' : 'the cold');
@@ -142,11 +144,12 @@ const foeOf = (s: GameState) => FOES[s.combat!.foe];
 const foeState = (c: CombatState) => { const r = c.hp / c.maxHp; return r > 0.8 ? 'unhurt' : r > 0.55 ? 'bleeding' : r > 0.3 ? 'badly hurt' : 'barely standing'; };
 
 function finish(s: GameState, how: FightEnd) {
-  const c = s.combat!, f = foeOf(s);
+  const c = s.combat!, f = foeOf(s), foeLevel0 = foeLevel(s);
   const real = c.power >= c.playerPower * 0.9 || s.char.health < s.char.maxHealth * 0.35;
   if (c.power >= c.playerPower * 1.5) learnHere(s, 'danger.realm_gap', 'experience');
   s.combat = null;
   if (s.dead) return;
+  if (how === 'won' || how === 'killed') forgeByFight(s, foeLevel0);
   // a fight together: the bond, the growth, and what the weasel finds
   if (s.char.beast && (how === 'won' || how === 'killed' || how === 'robbed') && petOf(s)) {
     const b = s.char.beast; b.bond = Math.min(100, (b.bond ?? 60) + 1);

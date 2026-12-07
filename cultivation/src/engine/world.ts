@@ -1,8 +1,10 @@
 // The world's own default timeline (WORLD_BIBLE §7.3), run once a year as a cheap simulation.
 // Not a script: dates drift, and things can fail to happen. Nothing here teaches the player anything;
 // the world only changes, and the player learns of it by acting (going, asking, listening).
+import { realmYears } from './core';
+import type { Npc } from './state';
 import type { GameState } from './state';
-import { rand, chance } from './rng';
+import { rand, chance, pick } from './rng';
 import { npcDies, living, markNpc } from './core';
 import { npcLifeYear } from './npclife';
 
@@ -28,15 +30,49 @@ export function worldMonth(s: GameState) {
 }
 export const ruinsOpen = (s: GameState) => s.t < (s.world.ruinsUntil || 0);
 
-/** Named cultivators keep climbing while you live. Most stall; a few break through. */
+/** Cultivators keep climbing while you live: each at their own pace, and many not at all. Within a realm they grow slower
+ *  the higher it is; the gates between realms let few through; and now and then one of them finds something (update 043). */
 function npcsClimb(s: GameState) {
   for (const n of Object.values(s.npcs)) {
-    if (!n.alive || n.layer === undefined || !n.growth) continue;
-    const wall = [3, 6, 9, 12].includes(Math.floor(n.layer)) && rand(s) < (n.growth >= 0.5 ? 0.3 : 0.6);   // walls stop them too; less so the gifted
-    if (wall && rand(s) < 0.1) markNpc(n, 'deviation');   // some push too hard against it
-    if (!wall) n.layer = Math.min(20, n.layer + n.growth * (0.5 + rand(s)));
-    if (n.layer >= 15 && n.layer < 16 && rand(s) < 0.15) n.layer = 16;   // Foundation, at last (its years come with it: core.livesTo)
+    if (!n.alive) continue;
+    if (n.layer === undefined) assignCultivation(s, n);
+    if (!n.layer || !n.growth) continue;
+    const L = n.layer, x: any = n, life = (t: string) => (x.life ||= []).push({ t: s.t, text: t });
+    // an opportunity: rare, and likelier for those with the talent to use it
+    if (rand(s) < 0.015 + n.growth * 0.02) {
+      const up = L < 16 ? 1 + Math.floor(rand(s) * 3) : 1;
+      n.layer = Math.min(L < 16 ? 15 : L < 26 ? 25 : 35, L + up);
+      life(pick(s, ['found an old cultivator\'s cave, and came out of it stronger', 'was given a pill by someone who owed them, and broke through', 'came back from a secret realm, alone, and further along', 'understood something, all at once, after years of not understanding it']));
+      continue;
+    }
+    if (L < 16) {
+      const wall = [3, 6, 9, 12].includes(Math.floor(L)) && rand(s) < (n.growth >= 0.5 ? 0.3 : 0.6);   // walls stop them too; less so the gifted
+      if (wall && rand(s) < 0.1) markNpc(n, 'deviation');   // some push too hard against it
+      if (!wall) n.layer = Math.min(15, L + n.growth * (0.5 + rand(s)));
+      if (n.layer >= 15 && rand(s) < 0.1 + n.growth * 0.15) { n.layer = 16; life('reached Foundation'); }   // its years come with it (core.livesTo)
+    } else if (L < 26) {
+      n.layer = Math.min(25, L + n.growth * 0.25 * rand(s));
+      if (n.layer >= 25 && rand(s) < 0.02 + n.growth * 0.05) { n.layer = 26; life('formed a Golden Core'); }
+    } else if (L < 36) {
+      n.layer = Math.min(35, L + n.growth * 0.08 * rand(s));
+      if (n.layer >= 35 && rand(s) < 0.005 + n.growth * 0.01) { n.layer = 36; life('was born again as a Nascent Soul'); }
+    }
   }
+}
+const SECT_PLACES = new Set(['coldpine', 'crimson', 'hollowbell', 'blacksilk', 'sunhall', 'corpsecourt', 'hengcourt', 'yinsha']);
+const hash = (id: string) => { let h = 2166136261; for (const ch of id) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return (h >>> 0) / 4294967296; };
+/** People of the sects are cultivators: how far depends on their post and their years. Servants stay mortal.
+ *  Deterministic from who they are (no dice), so old saves fix themselves the same way every time. */
+export function assignCultivation(s: GameState, n: Npc) {
+  const r = n.role.toLowerCase(), age = (s.t - n.bornT) / 12, h = hash(n.id);
+  let L = 0;
+  if (SECT_PLACES.has(n.place) && !/servant|cook|porter|child/.test(r)) {
+    if (/master|ancestor|abbot|patriarch/.test(r)) L = age >= 150 ? 27 + Math.floor(h * 6) : 18 + Math.floor(h * 6);
+    else if (/elder|alchemist|refiner|maker|steward|teacher|keeper|mistress|nun|buyer|sergeant/.test(r)) L = age >= 90 ? 16 + Math.floor(h * 7) : 8 + Math.floor(h * 6);
+    else L = Math.max(1, Math.min(13, Math.floor((age - 10) / 3 + h * 4)));
+  } else if (/hermit|rogue|grave robber|cultivator|disciple/.test(r)) L = Math.max(1, Math.min(14, Math.floor(age / 6 + h * 4)));
+  n.layer = L;
+  if (L) { n.growth = h < 0.35 ? 0 : 0.1 + h * 0.6; n.lifespan = Math.max(n.lifespan, realmYears(L)); }   // a third of them have stopped for good
 }
 /** Called once per in-game year from time.pass (inside a tick: no learning allowed here). */
 export function worldYear(s: GameState) {

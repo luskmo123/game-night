@@ -53,6 +53,7 @@ export function after(s: GameState, pool?: string, p = 0.3) {
   if (p > 0 && atWall(s) && rollEvent(s, 'insight', 0.22)) return;
   // the grey in the qi shows itself (WORLD_BIBLE §3.7)
   if (p > 0 && s.char.taint >= 25 && rollEvent(s, 'taint', 0.5)) return;
+  if (p > 0 && rollEvent(s, 'fortune', 0.03)) return;   // luck (data/scenes/body.ts): rare, and it finds the ones the stone ignored
   if (rollEvent(s, pool || (s.location === 'county' ? 'village' : s.location), p)) return;
   home(s);
 }

@@ -87,18 +87,26 @@ export function hearWords(s: GameState) {
   // what you have now seen for yourself
   const st = (s.knowledge as any).words as Record<string, WordRec> | undefined;
   if (st) for (const d of WORDS) { const r = st[d.word]; if (r && r.meaning !== 'sure' && sureOf(s, d)) makeSure(s, d, forms(d).some(f => knowsTerm(s, f)) && !d.evident?.(s)); }
+  // the stones are the one word that is yours as soon as you believe it: you handle them, you count them, you are paid in them
+  if (knowsStones(s)) for (const w of ['spirit stone', 'spirit stones']) if (!s.knowledge.knownTerms.includes(w)) s.knowledge.knownTerms.push(w);
 }
 
-export interface WordView { word: string; group: string; status: Meaning | 'heard'; text: string; by: string; heard: number }
+/** You know what spirit stones are (from the journal, the words, or holding them in a sect): the narrator stops saying "warm white stones". */
+export const knowsStones = (s: GameState) => ['spirit stones', 'spirit stone'].some(t => knowsTerm(s, t)) || ['told', 'sure'].includes(wordRec(s, 'spirit stone')?.meaning || '')
+  || ['believed', 'confirmed'].includes(s.knowledge?.records['item.spirit_stone']?.status || '');
+/** "3 spirit stones" / "3 warm white stones"; one: "a spirit stone" / "a small white stone, warm". */
+export const stonesText = (s: GameState, n: number) => (knowsStones(s) ? (n === 1 ? 'a spirit stone' : `${n} spirit stones`) : n === 1 ? 'a small white stone, warm' : `${n} warm white stones`);
+
+export interface WordView { word: string; group: string; status: Meaning | 'heard'; text: string; by: string; heard: number; first: number }
 /** The dictionary: every word you have heard or know, and only what you know of it. */
 export function dictionary(s: GameState): WordView[] {
   const out: WordView[] = [];
   for (const d of WORDS) {
     if (d.depth === 0) continue;
     const r = wordRec(s, d.word);
-    if (sureOf(s, d)) out.push({ word: d.word, group: d.group, status: 'sure', text: d.means, by: r?.by && r.meaning === 'sure' ? r.by : 'what I have seen myself', heard: r?.heard || 0 });
-    else if (r?.meaning) out.push({ word: d.word, group: d.group, status: r.meaning, text: r.text || '', by: r.by || '', heard: r.heard });
-    else if (r) out.push({ word: d.word, group: d.group, status: 'heard', text: '', by: `heard ${r.heard === 1 ? 'once' : `${r.heard} times`}`, heard: r.heard });
+    if (sureOf(s, d)) out.push({ word: d.word, group: d.group, status: 'sure', text: d.means, by: r?.by && r.meaning === 'sure' ? r.by : 'what I have seen myself', heard: r?.heard || 0, first: r?.first ?? 0 });
+    else if (r?.meaning) out.push({ word: d.word, group: d.group, status: r.meaning, text: r.text || '', by: r.by || '', heard: r.heard, first: r.first });
+    else if (r) out.push({ word: d.word, group: d.group, status: 'heard', text: '', by: `heard ${r.heard === 1 ? 'once' : `${r.heard} times`}`, heard: r.heard, first: r.first });
   }
   return out;
 }

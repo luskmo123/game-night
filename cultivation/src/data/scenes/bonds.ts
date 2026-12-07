@@ -25,6 +25,7 @@ const isSpouse = (n: Npc) => n.role === 'spouse';
 
 /** Would they marry you? A reason if not. */
 export function marryRefusal(s: GameState, n: Npc): string | null {
+  if ((n as any).partner) return `${n.name} looks down at ${n.sex === 'female' ? 'her' : 'his'} hands. "I am married," ${n.name} says. "To ${(n as any).partner}. You know that."`;
   if (regardOf(s, n) < 60) return `${n.name} likes you. That is not the same thing.`;
   if ((s.flags[`heart:${n.id}`] || 0) < 2) return `${n.name} looks at you, surprised. "I never thought of you that way," ${n.name} says. Not yet, perhaps.`;
   if (theirLayer(n) >= myLayer(s) + 6) return `${n.name} smiles, kindly, the way one smiles at a child. "Your life is a candle," ${n.name} says. "Mine is not."`;

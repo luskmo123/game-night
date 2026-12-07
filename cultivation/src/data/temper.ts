@@ -44,7 +44,7 @@ export interface Want { id: string; text: string; meets: (key: string) => boolea
 export const WANTS: Want[] = [
   { id: 'money', text: 'is worried about money, and trying not to show it', meets: k => k === 'copper' || k === 'stones' },
   { id: 'medicine', text: 'has someone at home who is unwell', meets: k => k.startsWith('herb:') || k.startsWith('pill:') },
-  { id: 'weapon', text: 'needs something better to defend with', meets: k => k.startsWith('gear:') && /weapon/.test(k) || k.startsWith('tal:') },
+  { id: 'weapon', text: 'is afraid on the roads at night, and has nothing to defend with', meets: k => k.startsWith('gear:') && /weapon/.test(k) || k.startsWith('tal:') },
   { id: 'warmth', text: 'is cold all the time, and has been for years', meets: k => k.startsWith('gear:') && /body/.test(k) },
   { id: 'learning', text: 'is hungry for something to read', meets: k => k.startsWith('scroll:') || (/^item:/.test(k) && /book|classics|notes|slip|page|letter/i.test(k)) },
   { id: 'luck', text: 'could use a little luck, or a charm against bad luck', meets: k => k.startsWith('gear:') && /neck|ring/.test(k) || k === 'pearls' },

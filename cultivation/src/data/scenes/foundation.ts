@@ -1,5 +1,7 @@
 // Things you can do with qi besides sitting: breathe through spirit stones, practise an art, wash out the grey.
 // And the grey itself (taint, WORLD_BIBLE §3.7): what the Skywarden's qi does to a body, year after year.
+import { roomForPet } from '../pets';
+import { knowsStones } from '../../engine/words';
 import { petActions } from './pets';
 import { newPet } from '../pets';
 import { defineScene, goto, check, bump, stat, living, remember, type ChoiceDef } from '../../engine/core';
@@ -17,7 +19,7 @@ import { soulActions } from './soul';
 import { orificeActions } from './orifices';
 
 const poolOf = (s: GameState) => (s.sect ? `sect:${s.sect.id}` : s.location === 'county' ? 'village' : s.location);
-export const stonesWord = (s: GameState) => (hasUnlock(s, { kind: 'ui_label', target: 'stones' }) ? 'spirit stones' : 'warm white stones');
+export const stonesWord = (s: GameState) => (hasUnlock(s, { kind: 'ui_label', target: 'stones' }) || knowsStones(s) ? 'spirit stones' : 'warm white stones');
 const can = (s: GameState) => !!s.char.manual && s.char.roots.kind !== 'none' && isConfirmed(s, 'cult.qi');
 
 /** Give the character an art to learn (a slip, a page, a teacher). */
@@ -73,7 +75,7 @@ export function extraBreath(): ChoiceDef[] {
 }
 // eggs and beasts, for anyone who has one (Cold Pine's Beast Peak, or the Black Marsh stalls)
 const BEAST_ACTIONS: ChoiceDef[] = [
-  { id: 'egg', style: 'mercy', text: 'Keep the grey egg warm against your skin (a month)', show: s => !s.char.beast && typeof s.flags.beastEgg === 'number', run: s => {
+  { id: 'egg', style: 'mercy', text: 'Keep the grey egg warm against your skin (a month)', show: s => roomForPet(s) && typeof s.flags.beastEgg === 'number', run: s => {
     pass(s, 1); if (s.dead) return;
     s.flags.beastEgg = (s.flags.beastEgg || 0) + 1;
     if (s.flags.beastEgg >= 3 && !s.flags.eggDud && check(s, stat(s, 'luck') + stat(s, 'daoHeart') / 2, 50)) {

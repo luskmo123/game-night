@@ -1,6 +1,14 @@
 // Breathing methods (the first pages of a cultivation manual). Each sect teaches its own.
 import type { Element } from '../engine/state';
 export interface Manual { id: string; name: string; desc: string; grade: number; element?: Element; sect?: string; taint?: number }   // taint: how much grey it pulls in (1 = normal)
+/** A breathing method's grade (update 043), from how fast it carries you: below 0.8 a flawed Yellow, to 1.2 Yellow,
+ *  to 1.6 Profound, to 1.9 Earth, above that Heaven. Torn or copied pages are flawed; the best of a grade is fine or perfect. */
+export function methodGrade(m: Manual): { rank: number; quality: 'flawed' | 'common' | 'fine' | 'perfect' } {
+  const g = m.grade;
+  const rank = g < 1.25 ? 1 : g < 1.65 ? 2 : g < 1.95 ? 3 : 4;
+  const quality = g < 0.8 ? 'flawed' : (rank === 1 && g >= 1.1) || (rank === 2 && g >= 1.5) ? 'fine' : 'common';
+  return { rank, quality };
+}
 export const MANUALS: Record<string, Manual> = {
   pineBreath: { id: 'pineBreath', name: 'Cold Pine Breathing, first three layers', desc: 'Six pages of thin paper, the corners soft from a hundred thumbs. Breathe like a pine in winter: slowly, and never all the way.', grade: 1, element: 'wood', sect: 'coldpine' },
   furnaceBreath: { id: 'furnaceBreath', name: 'Furnace Breath', desc: 'A copper plate engraved with nine breaths. Each breath is meant to be taken beside a fire.', grade: 1.15, element: 'fire', sect: 'crimson' },

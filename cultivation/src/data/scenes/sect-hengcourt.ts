@@ -1,6 +1,7 @@
 // THE HENG SWORD COURT (Great Heng, Tier 6) — a real sect from a higher nation.
 // Tone: elite, cold, meritocratic contempt. Qianyu people live in the Nines' quarter and are called "Nine".
 // Your Foundation at home is nothing here; a servant's child has three fires. It is also the best place to climb.
+import { roomForPet } from '../pets';
 import { defineScene, goto, check, bump, remember, stat, nameOf, type ChoiceDef } from '../../engine/core';
 import { say, chronicle, ageYears, type GameState } from '../../engine/state';
 import { pick, chance, randInt } from '../../engine/rng';
@@ -62,7 +63,7 @@ defineScene({
       else if (d === 'library') {
         const books = [{ t: 'A list of planets with grades beside them. Cangwu is near the bottom, with a note: "re-survey overdue".', k: 'world.planet_grades' }, { t: 'A treatise on the second step, in a hand so fine you can barely read it: Hollow Yin, Solid Yang. Words nobody in Qianyu has ever said.', k: 'cult.golden_core' }];
         const b = pick(s, books); say(s, b.t); learnHere(s, b.k, 'book', { itemId: `heng:${b.k}` });
-      } else if (d === 'beasts' && !s.char.beast && typeof s.flags.beastEgg !== 'number') { s.flags.beastEgg = 0; say(s, 'A beast-keeper tosses you a cracked egg the pens did not want. "Keep it warm, Nine. If it hatches, it is yours. It won\'t."'); }
+      } else if (d === 'beasts' && roomForPet(s) && typeof s.flags.beastEgg !== 'number') { s.flags.beastEgg = 0; say(s, 'A beast-keeper tosses you a cracked egg the pens did not want. "Keep it warm, Nine. If it hatches, it is yours. It won\'t."'); }
       else say(s, pick(s, ['A month of work nobody thanks you for.', 'You do your duty. A disciple steps over you as if you were a step.']));
       s.sect!.contribution += 4; pass(s, 1); if (s.dead) return; back(s, 0.2);
     } },

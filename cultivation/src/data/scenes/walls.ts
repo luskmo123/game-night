@@ -1,12 +1,13 @@
 // THE WALLS. Sitting fills you to a wall. Only a push breaks it, and a push only works if something
 // has cracked the wall first: a fight you barely lived through, a death, a thing you finally understood.
 // Insight events (pool 'insight') happen only while you stand at a wall, and each place has its own.
+import { bodyActions } from './body';
 import { defineScene, goto, check, bump, remember, stat, type ChoiceDef, nameOf } from '../../engine/core';
 import { say, chronicle, type GameState } from '../../engine/state';
-import { pick } from '../../engine/rng';
+import { pick, chance } from '../../engine/rng';
 import { pass } from '../../engine/time';
 import { defineEvent } from '../../engine/events';
-import { cultivate, seclude, atWall, atPeak, crack, push, breakChance, feel, feelDoor, layerOf, establish, establishChance, canEstablish } from '../../engine/cultivation';
+import { cultivate, seclude, atWall, atPeak, crack, push, breakChance, feel, feelDoor, layerOf, establish, establishChance, canEstablish, pct } from '../../engine/cultivation';
 import { extraBreath } from './foundation';
 import { learnHere, isConfirmed, knowsTerm } from '../../engine/knowledge';
 import { PILLS } from '../pills';
@@ -30,10 +31,13 @@ export function breathActions(flavor: string[], hint = 'Three months. Nothing el
     { id: 'lean', style: 'withdraw', text: 'Close the door and lean on the wall for a whole year',
       show: s => can(s) && atWall(s) && isConfirmed(s, 'cult.bottleneck') && s.char.cracks < 4, hint: 'Slow. Seams come from patience too.',
       run: s => { say(s, 'You close the door and sit with your attention pressed against the same place, day after day, the way water sits against a dam.'); seclude(s, 12); if (s.dead) return; after(s, poolOf(s), 0.5); } },
+    { id: 'seek', style: 'observe', text: 'Go looking for what will crack the wall (a season)', show: s => can(s) && atWall(s) && isConfirmed(s, 'cult.bottleneck') && s.char.cracks < 4,
+      hint: 'Something has to shake you. You can go and find it.', run: s => goto(s, 'wall.seek') },
     { id: 'push', style: 'special', text: 'Push against the wall inside you',
       show: s => can(s) && atWall(s) && isConfirmed(s, 'cult.bottleneck'), hint: 'If it does not break, something else will.',
       run: s => goto(s, 'wall.ready') },
     ...extraBreath(),
+    ...bodyActions(),
   ];
 }
 
@@ -46,7 +50,7 @@ defineScene({
     say(s, feelDoor(s, establishChance(s)), 'sys');
   },
   choices: () => [
-    { id: 'go', style: 'force', text: 'Open the box and swallow it', run: s => beginFoundation(s) },
+    { id: 'go', style: 'force', text: 'Open the box and swallow it', hint: s => `Chance: ${pct(establishChance(s))}.`, run: s => beginFoundation(s) },
     { id: 'wait', style: 'withdraw', text: 'Close the box. Not yet.', hint: canEstablishHint, run: s => { say(s, 'You put the box back in your sleeve. Your hands are shaking.'); home(s); } },
   ],
 });
@@ -76,15 +80,17 @@ defineScene({
     say(s, feel(s, breakChance(s)), 'sys');
   },
   choices: () => [
-    { id: 'push', style: 'force', text: 'Push. Now.', run: s => begin(s, false) },
+    { id: 'push', style: 'force', text: 'Push. Now.', hint: s => `Chance: ${pct(breakChance(s))}.`, run: s => begin(s, false) },
     { id: 'pill', style: 'special', text: s => `Swallow ${isConfirmed(s, PILLS.vein.know) ? `the ${PILLS.vein.name}` : 'the pill in red wax paper'} first, then push`, show: s => (s.char.pills.vein || 0) > 0,
-      hint: 'Poison now, a harder push.', run: s => begin(s, true) },
+      hint: s => `Poison now, a harder push. Chance: ${pct(breakChance(s, true))}.`, run: s => begin(s, true) },
     { id: 'wait', style: 'withdraw', text: 'Not yet', hint: 'The wall will still be there. So will you, for now.', run: s => { say(s, 'You open your eyes. Not yet.'); home(s); } },
   ],
 });
 
 function begin(s: GameState, pill: boolean) {
-  if (layerOf(s) >= 6) { startTrial(s, 'wall', { pill, layer: layerOf(s) }); return; }
+  // a heart demon stands in front of a wall only now and then: more often for those with much to regret, and once per wall at most (update 043)
+  const key = `hdWallMet:${layerOf(s)}`, p = Math.min(0.45, 0.12 + s.char.karma * 0.03 + (s.char.stats.daoHeart < 35 ? 0.1 : 0));
+  if (layerOf(s) >= 6 && !s.flags[key] && chance(s, p)) { s.flags[key] = true; startTrial(s, 'wall', { pill, layer: layerOf(s) }); return; }
   finishPush(s, pill, 0);
 }
 function finishPush(s: GameState, pill: boolean, demon: number) {
@@ -99,6 +105,38 @@ TRIAL_DONE.found = (s, mod) => {
   if (mod <= -0.3) { say(s, 'Your heart will not hold still. The heat of the pill goes the wrong way for a moment, into the channels it should not touch.', 'death'); s.char.meridians = (s.char.meridians || 0) + 1; s.char.injuredMonths = Math.max(s.char.injuredMonths, 3); }
   finishFoundation(s, mod);
 };
+
+// ---------- going out to find what cracks a wall (update 043): anywhere, not only in a sect ----------
+const stronger = (s: GameState) => Object.values(s.npcs).filter(n => n.alive && n.met && (n.layer || 0) > layerOf(s) && n.place === s.location);
+const lost = (s: GameState) => Object.values(s.npcs).filter(n => !n.alive && n.heard && (n.family || n.opinion >= 30));
+defineScene({
+  id: 'wall.seek',
+  enter: s => say(s, 'Sitting will not do it. You get up, and go to look for whatever will.'),
+  choices: s => [
+    { id: 'walk', style: 'observe', text: 'Walk somewhere you have never been, and watch everything', hint: 'Comprehension. A season.', run: s => {
+      pass(s, 3); if (s.dead) return;
+      contemplate(s, pick(s, ['On the third week you watch a river find its way around a boulder, and something in you finds its way too.', 'A spider rebuilds its web in the same place nine times. On the ninth you see what it knows, and the wall moves.', 'Nothing, for two months. Then, one evening, the light on a far hill, and a seam where there was none.']),
+        'You see a great many things. None of them is the thing.', 50);
+      sit(s);
+    } },
+    { id: 'ask', style: 'mercy', text: s => { const n = stronger(s)[0]; return n ? `Ask ${n.name}, who has crossed this wall, how it was done` : 'Ask someone who has crossed this wall'; },
+      req: s => stronger(s).length ? null : 'Nobody here who has crossed it, that you know', hint: 'People who have been where you are. They may not want to say.', run: s => {
+        const n = stronger(s)[0]; pass(s, 1); if (s.dead) return;
+        if ((n.opinion || 0) >= 0 || n.family) { say(s, `${n.name} is quiet a long time. Then ${n.sex === 'female' ? 'she' : 'he'} tells you about ${n.sex === 'female' ? 'her' : 'his'} own wall: what it felt like, what finally cracked it, and the mistake ${n.sex === 'female' ? 'she' : 'he'} made first.`); crack(s, 'You do not have the same wall. But you know now where to look.'); remember(s, n, 'asked me about the wall', 3); }
+        else say(s, `${n.name} looks at you as if you had asked for money. "Find your own," ${n.sex === 'female' ? 'she' : 'he'} says.`);
+        sit(s);
+      } },
+    { id: 'danger', style: 'force', text: 'Go into the wild and find something that might kill you', hint: 'A fight you barely live through cracks walls. Or you do not live through it.', run: s => {
+      pass(s, 3); if (s.dead) return;
+      if (check(s, stat(s, 'constitution') + (s.char.martial || 0) / 2 + layerOf(s) * 2, 70)) crack(s, 'It nearly has you, on a ledge above a river. You live because you stop thinking. Afterwards, shaking, you can feel the wall: there is a crack in it the shape of that moment.');
+      else { const h = Math.round(s.char.maxHealth * 0.25); s.char.health = Math.max(1, s.char.health - h); s.char.injuredMonths = Math.max(s.char.injuredMonths, 3); say(s, 'It does not nearly have you. It has you, and lets you go, the way a cat lets a mouse go. You crawl home. The wall is just as it was.', 'death'); }
+      sit(s);
+    } },
+    { id: 'grave', style: 'mercy', text: s => { const n = lost(s)[0]; return n ? `Sit at ${n.name}'s grave` : 'Sit by a grave'; }, req: s => lost(s).length ? null : 'Nobody you have lost, yet',
+      hint: 'Dao heart.', run: s => { pass(s, 1); if (s.dead) return; contemplate(s, 'You talk to them until it is dark. You say the thing you never said. Something in you that was clenched lets go, and the wall goes with it, a little.', 'You sit. They stay dead. Nothing comes.', 50, 'daoHeart'); sit(s); } },
+    { id: 'back', style: 'withdraw', text: 'Not now', run: s => sit(s) },
+  ],
+});
 
 // ---------- insight: what cracks a wall ----------
 const sit = (s: GameState) => after(s, poolOf(s), 0);

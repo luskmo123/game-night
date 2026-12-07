@@ -83,7 +83,7 @@ export const WORDS: WordDef[] = [
   W('soul cultivator', 'people', 3, 'One who works on souls: theirs, or yours.', { also: ['soul cultivators'], guess: 'Someone who does something to souls.' }),
 
   // ---------- things ----------
-  W('spirit stone', 'things', 1, 'Stones that hold qi. Cultivators breathe from them, and pay with them. Low, mid, high and top grade.', { also: ['spirit stones'], myth: 'Jewels the immortals eat.', guess: 'Something cultivators pay with.', evident: s => s.char.stones > 0 }),
+  W('spirit stone', 'things', 1, 'Stones that hold qi. Cultivators breathe from them, and pay with them. Low, mid, high and top grade.', { also: ['spirit stones'], myth: 'Jewels the immortals eat.', guess: 'Something cultivators pay with.' }),   // holding them does not teach you their name
   W('storage pouch', 'things', 2, 'A small bag bigger inside than out. People are killed for them, and they are still warm when taken.', { also: ['storage pouches', 'storage bag'], myth: 'A bag that never fills, from a story.', guess: 'A bag. Something about it is not ordinary.' }),
   W('storage ring', 'things', 3, 'A ring that holds a room. Only the strong carry one in the open.', { also: ['storage rings'], guess: 'A ring that holds things.' }),
   W('jade slip', 'things', 2, 'A sliver of jade that holds writing put into it by the mind. Press it to your forehead and it reads itself to you.', { also: ['jade slips'], myth: 'A jade charm for luck.', guess: 'A piece of jade. They hold it to their heads.' }),

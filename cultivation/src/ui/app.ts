@@ -1,6 +1,9 @@
 // The UI only reads state and sends choices (CLAUDE.md §0.3). All rules live in src/engine.
+import { callPet } from '../data/scenes/pets';
+import { listPoints, savePointAt, freePos, loadPoint, deletePoint, clearPoints, MAX_POINTS } from '../save/slots';
+import { PLACE_NAMES } from '../engine/game';
 import { wearItem, takeOff, dropItem } from '../data/scenes/bag';
-/** The item tapped in the Belongings tab (UI only; never saved). */
+/** The item tapped in the Inventory window (UI only; never saved). */
 let sel = '';
 /** The person tapped in the People tab (UI only; never saved). */
 let psel = '';
@@ -24,7 +27,8 @@ const img = (key: string) => `img/${key}.webp`;
 interface Run { slot: number; state: GameState; prev?: GameState; playSeconds: number; since: number }
 let run: Run | null = null;
 let tab: 'journal' | 'people' | 'places' | 'chronicle' = 'journal';
-let invOpen = false, invf = 'all';   // the Belongings window (update 042)
+let invOpen = false, invf = 'all';
+let pointsOpen = false;   // the save points window (update 043)   // the Inventory window (update 042)
 /** The place tapped in the Places tab (UI only; never saved). */
 let plsel = '';
 // Journal search and folding (a per-viewer convenience: the folded sections are remembered in the browser)
@@ -109,6 +113,7 @@ async function slotsScreen(mode: 'new' | 'load') {
       if (!slots[slot].empty && !confirm('Overwrite this life? It will be gone.')) return;
       const seed = (crypto.getRandomValues(new Uint32Array(1))[0] || 1) >>> 0;
       run = { slot, state: newGame(seed), playSeconds: 0, since: Date.now() };
+      void clearPoints(slot);
       if (ai === undefined) ai = await makeClient();
       await persist(); return game();
     }
@@ -171,10 +176,10 @@ async function chronicleLater(s: GameState) {
 function sidePanel(s: GameState) {
   const c = s.char;
   // on a phone: one slim line above the story; the full panel opens over it and closes again
-  const mini = c.background ? `<div class="mini"><b>${esc(c.name)}</b><span>${Math.floor(c.ageMonths / 12)}</span><span class="hp"><i style="width:${Math.max(0, Math.min(100, 100 * c.health / c.maxHealth))}%"></i></span><button data-a="stats">Stats ▾</button><button data-a="inv">Bag</button><button data-a="panel">Journal ☰</button></div>` : '';
+  const mini = c.background ? `<div class="mini"><b>${esc(c.name)}</b><span>${Math.floor(c.ageMonths / 12)}</span><span class="hp"><i style="width:${Math.max(0, Math.min(100, 100 * c.health / c.maxHealth))}%"></i></span><button data-a="stats">Stats ▾</button><button data-a="inv">Inventory</button><button data-a="panel">Journal ☰</button></div>` : '';
   return `${mini}<div class="full"><button class="closebtn" data-a="stats">✕ Close</button>${statusPanel(s)}
     <div class="label">&nbsp;</div>
-    <div style="display:flex;gap:6px;flex-wrap:wrap"><button data-a="save">Save</button><button data-a="export">Export</button><button data-a="title">Title</button></div></div>`;
+    <div style="display:flex;gap:6px;flex-wrap:wrap"><button data-a="save">Save</button><button data-a="mark">Make a save point</button><button data-a="points">Save points</button><button data-a="export">Export</button><button data-a="title">Title</button></div></div>`;
 }
 function rightPanel(s: GameState) {
   const unseen = Object.values(s.knowledge.records).filter(r => !r.seen).length;
@@ -183,11 +188,43 @@ function rightPanel(s: GameState) {
   return `<button class="closebtn" data-a="closeall">✕ Close</button><div class="tabs">${(['journal', 'people', 'places', 'chronicle'] as const).map(t => `<button data-tab="${t}" class="${tab === t ? 'on' : ''}">${names[t]}</button>`).join('')}</div>${body}`;
 }
 
-/** The Belongings window: drawn over the game when open (button, the I key; closed by ✕, Escape or tapping outside). */
+/** The Inventory window: drawn over the game when open (button, the I key; closed by ✕, Escape or tapping outside). */
 function drawInv(s: GameState) {
   const el = document.getElementById('inv'); if (!el) return;
-  el.classList.toggle('open', invOpen);
+  el.classList.toggle('open', invOpen || pointsOpen);
+  if (pointsOpen) { void drawPoints(s, el); return; }
   el.innerHTML = invOpen ? `<div class="inv-win">${belongingsPanel(s, sel, invf)}</div>` : '';
+}
+/** Save points (update 044): numbered places, like a visual novel's save screen. Save the moment of a choice into as
+ *  many as you like, try one answer, come back and try the next. Any mode, alive or dead: they are for experimenting. */
+async function drawPoints(s: GameState, el: HTMLElement) {
+  if (!run) return;
+  const list = await listPoints(run.slot);
+  const cell = (i: number) => {
+    const p = list.find(x => x.pos === i);
+    if (!p) return `<div class="point empty"><div class="pnum">${i + 1}</div><div class="pbody muted">Empty</div><div class="pact">${!s.dead ? `<button data-savepos="${i}">Save here</button>` : ''}</div></div>`;
+    return `<div class="point"><div class="pnum">${i + 1}</div><div class="pbody"><b>${esc(p.label)}</b>${p.choosing ? `<div class="small">${esc(p.choosing)}</div>` : ''}<div class="muted small">${new Date(p.savedAt).toLocaleString()}</div></div>
+      <div class="pact"><button data-loadpoint="${p.id}">Load</button>${!s.dead ? `<button data-savepos="${i}" data-over="1">Save over</button>` : ''}<button data-delpoint="${p.id}">Forget</button></div></div>`;
+  };
+  el.innerHTML = `<div class="inv-win points"><div class="inv-head"><h2>Save points</h2><button class="inv-close" data-a="invclose">✕ Close</button></div>
+    <p class="muted small">${MAX_POINTS} places for this life. Save at a choice, try one answer, then load and try another. Loading works even after death.</p>
+    <div class="pgrid">${Array.from({ length: MAX_POINTS }, (_, i) => cell(i)).join('')}</div></div>`;
+}
+const pointLabel = (s: GameState) => `${s.char.name || 'Unnamed'}, ${Math.floor(s.char.ageMonths / 12)} · ${PLACE_NAMES[s.location] || s.location} · ${dateText(s.t)}`;
+/** What you were about to choose between, so a save point reads like the page it was saved on. */
+const pointChoosing = (s: GameState) => {
+  const ch = choicesOf(s).filter(c => !c.locked && !c.id.startsWith('ui:')).map(c => c.text);
+  const cut = (t: string, n: number) => (t.length > n ? `${t.slice(0, n - 3).replace(/\s+\S*$/, '')}…` : t);
+  return ch.length ? `Choosing: ${ch.slice(0, 4).map(t => cut(t, 34)).join(' / ')}${ch.length > 4 ? ` / +${ch.length - 4} more` : ''}` : '';
+};
+async function savePoint(pos?: number) {
+  if (!run) return;
+  if (run.state.dead) return toast('Too late for that.');
+  await persist();
+  const at = pos ?? await freePos(run.slot);
+  await savePointAt(run.slot, at, run.state, pointLabel(run.state), pointChoosing(run.state), secondsNow());
+  toast(`Saved in place ${at + 1}.`);
+  if (pointsOpen) drawInv(run.state);
 }
 
 function game() {
@@ -195,7 +232,7 @@ function game() {
   const s = run.state;
   if (!document.getElementById('log')) {
     app.innerHTML = `<div class="game"><aside class="side left" id="left"></aside>
-      <main class="main"><div class="topbar"><button data-a="inv">Belongings</button><button data-a="panel">☰ Journal &amp; People</button></div><div class="log" id="log"></div><div class="choices" id="choices"></div></main>
+      <main class="main"><div class="topbar"><button data-a="inv">Inventory</button><button data-a="panel">☰ Journal &amp; People</button></div><div class="log" id="log"></div><div class="choices" id="choices"></div></main>
       <aside class="side right" id="right"></aside></div><div class="backdrop" id="backdrop" data-a="closeall"></div><div class="inv" id="inv"></div>`;
     app.onclick = onGameClick;
   }
@@ -204,6 +241,8 @@ function game() {
   drawInv(s);
   const jq = document.getElementById('jq') as HTMLInputElement | null;
   if (jq) jq.oninput = () => { jf.q = jq.value; redrawJournalList(); };
+  const js = document.getElementById('jsort') as HTMLSelectElement | null;
+  if (js) js.onchange = () => { jf.sort = js.value as JournalFilter['sort']; redrawJournalList(); };
   // log: everything before your last choice is dimmed
   let lastChoice = -1;
   s.log.forEach((l, i) => { if (l.k === 'choice') lastChoice = i; });
@@ -255,13 +294,21 @@ async function onGameClick(e: MouseEvent) {
   const t = e.target as HTMLElement;
   const c = t.closest('[data-c]'); if (c) return choose(c.getAttribute('data-c')!);
   // the People tab: going to someone, or sending word, is an action like a choice
-  // the Belongings tab: tap to look closely; put on, take off, leave behind (free; no time passes)
+  // the Inventory window: tap to look closely; put on, take off, leave behind (free; no time passes)
   const pl = t.closest('[data-plsel]'); if (pl && run) { const v = pl.getAttribute('data-plsel')!; plsel = plsel === v ? '' : v; document.getElementById('right')!.innerHTML = rightPanel(run.state); return; }
   const pg = t.closest('[data-psel-go]'); if (pg && run) { tab = 'people'; psel = pg.getAttribute('data-psel-go')!; document.getElementById('right')!.innerHTML = rightPanel(run.state); return; }
   const ps = t.closest('[data-psel]'); if (ps && run) { const v = ps.getAttribute('data-psel')!; psel = psel === v ? '' : v; document.getElementById('right')!.innerHTML = rightPanel(run.state); return; }
   const sl = t.closest('[data-sel]'); if (sl && run) { const v = sl.getAttribute('data-sel')!; sel = sel === v ? '' : v; drawInv(run.state); if (sel) document.querySelector('#inv .itemcard')?.scrollIntoView({ block: 'nearest' }); return; }
+  const lp = t.closest('[data-loadpoint]'); if (lp && run) {
+    const p = await loadPoint(run.slot, Number(lp.getAttribute('data-loadpoint')));
+    if (!p) return toast('That moment is gone.');
+    run.state = p.state; run.prev = undefined; pointsOpen = false; invOpen = false; await persist(); toast('You open your eyes. It has not happened yet.'); return game();
+  }
+  const dp = t.closest('[data-delpoint]'); if (dp && run) { if (!confirm('Forget this save point?')) return; await deletePoint(run.slot, Number(dp.getAttribute('data-delpoint'))); return drawInv(run.state); }
+  const sp = t.closest('[data-savepos]'); if (sp && run) { if (sp.hasAttribute('data-over') && !confirm('Save over this point? The old moment will be gone.')) return; return savePoint(Number(sp.getAttribute('data-savepos'))); }
+  const cp = t.closest('[data-callpet]'); if (cp) { sel = ''; return meta(st => callPet(st, Number(cp.getAttribute('data-callpet')))); }
   const fi = t.closest('[data-invf]'); if (fi && run) { invf = fi.getAttribute('data-invf')!; drawInv(run.state); return; }
-  if (t.id === 'inv') { invOpen = false; sel = ''; if (run) drawInv(run.state); return; }   // tapping outside the window closes it
+  if (t.id === 'inv') { invOpen = false; pointsOpen = false; sel = ''; if (run) drawInv(run.state); return; }   // tapping outside the window closes it
   const dr = t.closest('[data-drop]'); if (dr) { sel = ''; return meta(st => dropItem(st, dr.getAttribute('data-drop')!)); }
   const wr = t.closest('[data-wear]'); if (wr) sel = ''; if (wr) return meta(st => wearItem(st, wr.getAttribute('data-wear')!));
   const tk = t.closest('[data-takeoff]'); if (tk) sel = ''; if (tk) return meta(st => takeOff(st, tk.getAttribute('data-takeoff') as Slot));
@@ -293,7 +340,9 @@ async function onGameClick(e: MouseEvent) {
   const L = document.getElementById('left'), R = document.getElementById('right'), B = document.getElementById('backdrop');
   const sync = () => B?.classList.toggle('on', !!(L?.classList.contains('open') || R?.classList.contains('open')));
   if (a === 'panel') { L?.classList.remove('open'); R?.classList.toggle('open'); sync(); }
-  if ((a === 'inv' || a === 'invclose') && run) { invOpen = a === 'inv'; sel = ''; L?.classList.remove('open'); R?.classList.remove('open'); sync(); drawInv(run.state); }
+  if (a === 'mark' && run) return savePoint();
+  if (a === 'points' && run) { pointsOpen = true; invOpen = false; L?.classList.remove('open'); R?.classList.remove('open'); sync(); drawInv(run.state); }
+  if ((a === 'inv' || a === 'invclose') && run) { invOpen = a === 'inv'; pointsOpen = false; sel = ''; L?.classList.remove('open'); R?.classList.remove('open'); sync(); drawInv(run.state); }
   if (a === 'stats') { R?.classList.remove('open'); L?.classList.toggle('open'); sync(); }
   if (a === 'closeall') { L?.classList.remove('open'); R?.classList.remove('open'); sync(); }
 }
@@ -308,6 +357,7 @@ async function choose(id: string) {
   if (!run) return;
   if (id === 'ui:title') { await persist(); return title(); }
   if (id === 'ui:tomb') { await persist(); await bury(run.state, dateText(run.state.t)); return tomb(run.state); }
+  if (id === 'ui:points') { pointsOpen = true; return drawInv(run.state); }
   if (id === 'ui:reload') {
     if (!run.prev) return toast('There is no moment before to return to.');
     run.state = run.prev; run.prev = undefined; await persist(); toast('You open your eyes. It has not happened yet.'); return game();
@@ -364,5 +414,5 @@ document.addEventListener('keydown', e => {
   if (/^[1-9]$/.test(e.key)) { const btn = document.querySelectorAll<HTMLButtonElement>('#choices .choice')[Number(e.key) - 1]; if (btn && !btn.disabled) btn.click(); }
   if (e.key === 's' || e.key === 'S') { persist().then(() => toast('Saved.')); }
   if ((e.key === 'i' || e.key === 'I') && document.getElementById('log')) { invOpen = !invOpen; sel = ''; drawInv(run.state); }
-  if (e.key === 'Escape') { if (invOpen) { invOpen = false; sel = ''; drawInv(run.state); return; } persist().then(title); }
+  if (e.key === 'Escape') { if (invOpen || pointsOpen) { invOpen = false; pointsOpen = false; sel = ''; drawInv(run.state); return; } persist().then(title); }
 });

@@ -6,7 +6,7 @@
 import { ATLAS } from '../data/atlas';
 import type { GameState, Npc } from './state';
 import { rand, pick } from './rng';
-import { makeName, npcDies, markNpc } from './core';
+import { makeName, npcDies, markNpc, livesTo } from './core';
 import { ROLES } from '../data/roles';
 
 export interface LifeEvent { t: number; text: string }
@@ -21,6 +21,49 @@ for (const [id, p] of Object.entries(ATLAS)) if (p.settled) (MOVES[p.region] ||=
 const countryOf = (p: string) => Object.keys(MOVES).find(k => MOVES[k].includes(p));
 /** Friend or rival, between two people you know (not involving you). Kept on both. */
 const relOf = (n: Npc) => ((n as any).rel ||= {}) as Record<string, number>;
+/** How many years someone whose heart is yours will wait for you while you are away (update 044). It depends on how long
+ *  they have: a mortal's life is short, and a village will not let a woman of twenty-five wait for long; a cultivator
+ *  has centuries, and some of them will wait until they die. Fixed for each person (their own hash), never random. */
+export function patience(s: GameState, n: Npc) {
+  const left = livesTo(n) - ageOf(s, n);
+  const h = (Math.imul(n.id.split('').reduce((a, c) => Math.imul(a ^ c.charCodeAt(0), 16777619), 2166136261), 2654435761) >>> 0) / 4294967296;
+  if ((n.layer || 0) < 1) return Math.max(1, Math.min(left, (ageOf(s, n) >= 28 ? 2 : 4) + Math.floor(h * 4)));   // 2–7 years
+  if (h < 0.4 || /patient|serene|honest|quiet|gentle/.test(n.trait)) return Infinity;                          // until they die
+  return Math.max(10, Math.round(left * (0.3 + h * 0.4)));                                                     // a good part of a long life
+}
+/** How likely someone is to marry this year (update 043, 044). Cultivators rarely do. Someone whose heart is yours waits
+ *  (see patience): only if you married someone else, or stayed away longer than they could bear, do they give up, and
+ *  even then slowly. A former spouse takes years before anyone else. */
+function marryChance(s: GameState, n: Npc) {
+  const x: any = n, cult = (n.layer || 0) >= 1;
+  let p = cult ? 0.02 : 0.07;
+  if (n.role === 'former spouse') p *= 0.3;
+  const yours = (s.flags[`heart:${n.id}`] || 0) >= 1 || n.role === 'sweetheart' || (!n.family && n.opinion >= 50);
+  if (yours) {
+    const married = Object.values(s.npcs).some(o => o.alive && o.role === 'spouse');
+    const away = (s.t - (x.seenT ?? s.t)) / 12;
+    if (married) return cult && patience(s, n) === Infinity ? 0 : p * 0.5;   // some cultivators wait even then
+    if (away < patience(s, n)) return 0;
+    p *= 0.25;
+  }
+  return p;
+}
+const waitedYears = (s: GameState, n: Npc) => ((s.flags[`heart:${n.id}`] || 0) >= 1 || n.role === 'sweetheart' ? Math.round((s.t - ((n as any).seenT ?? s.t)) / 12) : 0);
+/** How two people take to each other: their natures, their posts, their kind of life (update 043). Not a coin toss, and not about you. */
+const KIND = ['gentle', 'patient', 'kind', 'honest', 'serene', 'talkative', 'quiet', 'smiling'];
+const HARD = ['cruel', 'proud', 'greedy', 'harsh', 'bitter', 'cold', 'mad', 'sharp'];
+function affinity(n: Npc, o: Npc) {
+  let a = 0;
+  if (KIND.includes(n.trait) && KIND.includes(o.trait)) a += 2;
+  if (HARD.includes(n.trait) && HARD.includes(o.trait)) a -= 2;          // two proud people in one courtyard
+  if (KIND.includes(n.trait) !== KIND.includes(o.trait)) a -= 0.5;
+  if (n.trait === 'greedy' || o.trait === 'greedy') a -= 1;
+  const ln = n.layer || 0, lo = o.layer || 0;
+  if (ln >= 1 && lo >= 1 && Math.abs(ln - lo) <= 2) a -= 1;              // climbing side by side: rivals for the same pills and seats
+  if (ln >= 1 && lo >= 1 && Math.abs(ln - lo) >= 6) a += 0.5;            // a senior and a junior, if neither is proud
+  if (Math.abs((n.bornT - o.bornT) / 12) <= 6) a += 0.5;                 // the same age, the same years
+  return a;
+}
 
 export function npcLifeYear(s: GameState) {
   const people = Object.values(s.npcs).filter(n => n.alive && (n.met || n.family) && n.role !== 'child' && n.role !== 'grandchild');
@@ -30,9 +73,11 @@ export function npcLifeYear(s: GameState) {
     // your parents and elders already have their households: only brothers, sisters and cousins start new ones
     const settled = !!n.family && !/brother|sister|cousin/.test(n.role);
     // marriage (not to you: that is your business, in bonds.ts)
-    if (!settled && !x.partner && n.role !== 'spouse' && n.role !== 'former spouse' && a >= 18 && a <= 50 && rand(s) < 0.09) {
+    if (!settled && !x.partner && !x.wasMarried && n.role !== 'spouse' && a >= 18 && a <= ((n.layer || 0) >= 1 ? Math.max(50, livesTo(n) * 0.8) : 50) && rand(s) < marryChance(s, n)) {
       const sex = n.sex === 'female' ? 'male' : 'female';
-      x.partner = makeName(s, sex); add(s, n, `married ${x.partner}`);
+      x.partner = makeName(s, sex); x.wasMarried = true;
+      const waited = waitedYears(s, n);
+      add(s, n, waited ? `waited ${waited} years for you, and then married ${x.partner}` : `married ${x.partner}`);
       continue;
     }
     // children
@@ -48,11 +93,11 @@ export function npcLifeYear(s: GameState) {
     // people who hold a post, or a story's own people (with a face), stay where the story needs them
     if (c && !n.family && n.role !== 'spouse' && !n.face && !ROLES[n.id] && rand(s) < 0.04 && MOVES[c].length > 1) { const to = pick(s, MOVES[c].filter(p => p !== n.place)); x.movedFrom = n.place; n.place = to; add(s, n, `moved away, to ${PLACE_WORDS[to] || 'somewhere else'}`); continue; }
     // between people: friendship or a falling-out with someone else you know in the same place
-    const other = people.find(o => o !== n && o.place === n.place && !relOf(n)[o.id] && rand(s) < 0.06);
+    const other = people.find(o => o !== n && o.place === n.place && !relOf(n)[o.id] && rand(s) < 0.06 && Math.abs(affinity(n, o)) >= 1);
     if (other) {
       const kin = !!n.family && !!other.family;                     // family do not become friends; they quarrel, and it is worse
-      const good = !kin && rand(s) < 0.6; relOf(n)[other.id] = good ? 1 : -1; relOf(other)[n.id] = relOf(n)[other.id];
-      const why = good ? '' : pick(s, kin ? ['money', 'the old house', 'something said at New Year', 'you'] : (n.layer || 0) > 0 && (other.layer || 0) > 0 ? ['a spirit herb both of them found', 'a seat in the rich air', 'a pill both of them wanted', 'a slight at the sect gate'] : ['money', 'a field boundary', 'a debt', 'something said at a wedding', 'a woman', 'a man']);
+      const good = !kin && affinity(n, other) > 0; relOf(n)[other.id] = good ? 1 : -1; relOf(other)[n.id] = relOf(n)[other.id];
+      const why = good ? '' : pick(s, kin ? ['money', 'the old house', 'something said at New Year', 'who looks after the parents'] : (n.layer || 0) > 0 && (other.layer || 0) > 0 ? ['a spirit herb both of them found', 'a seat in the rich air', 'a pill both of them wanted', 'a slight at the sect gate'] : ['money', 'a field boundary', 'a debt', 'something said at a wedding', 'a woman', 'a man']);
       if (why) whyOf(n)[other.id] = whyOf(other)[n.id] = why;
       add(s, n, good ? `became close friends with ${other.name}` : `fell out with ${other.name}, over ${why}`);
       add(s, other, good ? `became close friends with ${n.name}` : `fell out with ${n.name}`);

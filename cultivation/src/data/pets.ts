@@ -74,6 +74,23 @@ export function newPet(s: GameState, line: PetLineId, name: string, base: number
   p.maxHp = Math.round(p.power * 1.2); p.hp = p.maxHp;
   s.char.beast = p; return p;
 }
+/** Up to six companions in all; one walks with you (update 043). */
+export const MAX_PETS = 6;
+export const othersOf = (s: GameState) => (s.char.pets ||= []);
+export const roomForPet = (s: GameState) => (s.char.beast ? 1 : 0) + othersOf(s).length < MAX_PETS;
+/** Called after every action: if a new companion took the old one's place, the old one joins the others. */
+export function keepOthers(before: GameState, s: GameState) {
+  const a = before.char.beast, b = s.char.beast;
+  if (!a || !b || (a.name === b.name && a.bornT === b.bornT)) return false;
+  if (othersOf(s).some(p => p.name === a.name && p.bornT === a.bornT)) return false;
+  othersOf(s).push(a);
+  return true;
+}
+/** Call one of the others to walk with you; the one with you goes to wait. */
+export function swapPet(s: GameState, i: number) {
+  const o = othersOf(s), p = o[i]; if (!p) return false;
+  o.splice(i, 1); if (s.char.beast) o.push(s.char.beast); s.char.beast = p; petOf(s); return true;
+}
 export const hasAbility = (s: GameState, a: Ability) => { const b = petOf(s); return !!b && lineOf(b).ability === a; };
 /** Room it carries in the bag (the whale). */
 export const petCarry = (s: GameState) => { const b = s.char.beast; return b && (b.line === 'whale' || BY_KIND[b.kind] === 'whale') ? [8, 16, 30][b.stage || 0] : 0; };

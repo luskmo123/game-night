@@ -2,6 +2,8 @@ import { careerActions } from './careers';
 // BLACK MARSH MARKET — a town on stilts in a grey marsh, for those without a sect. No law inside the gate
 // except that you do not fight inside the gate. Outside the gate, everything is allowed, and people wait there.
 // Tone: Mortal's Journey caution. Everything can be bought. Nothing you buy is safe to carry home.
+import { roomForPet } from '../pets';
+import { stonesText } from '../../engine/words';
 import { swarmJar } from './pets';
 import { defineScene, goto, check, stat, coins, type ChoiceDef } from '../../engine/core';
 import { say, chronicle, ageYears, type GameState } from '../../engine/state';
@@ -134,7 +136,7 @@ defineScene({
       } },
     buyTalisman('fire', 10), buyTalisman('shield', 12), buyTalisman('escape', 28), buyTalisman('swordSeal', 90), buyTalisman('sound', 3),
     swarmJar,
-    { id: 'egg', style: 'bargain', text: 'A grey egg, warm, "a hawk, the seller swears" (50)', show: s => !s.char.beast && typeof s.flags.beastEgg !== 'number' && layerOf(s) >= 1,
+    { id: 'egg', style: 'bargain', text: 'A grey egg, warm, "a hawk, the seller swears" (50)', show: s => roomForPet(s) && typeof s.flags.beastEgg !== 'number' && layerOf(s) >= 1,
       req: s => s.char.stones < 50 ? 'Requires: 50' : null, hint: 'Keep it against your skin. If it hatches, it is yours.',
       run: s => { s.char.stones -= 50; s.flags.beastEgg = 0; if (chance(s, 0.4)) s.flags.eggDud = true; say(s, 'The seller wraps it in straw and will not meet your eyes.'); goto(s, 'bm.shop'); } },
     { id: 'token', style: 'bargain', text: 'A bronze token: "for the valley in the west" (15)', show: s => ruinsOpen(s) && s.char.realm === 'qi' && s.flags.ruinsToken !== s.flags.ruinsOpenings,
@@ -198,7 +200,7 @@ defineScene({
   enter: s => say(s, 'A young man in a good robe walks out of the gate with a parcel under his arm. Ten steps later he is lying face down in the shallows, and the parcel is gone, and so are the two people who were mending a net nearby. Inside the gate, nobody looks up.'),
   choices: () => [
     { id: 'search', style: 'ruthless', text: 'Go out and search the body before anyone else does', run: s => {
-      if (chance(s, 0.6)) { const n = randInt(s, 2, 6); s.char.stones += n; s.char.karma += 0.5; say(s, `They missed his boot. ${n} warm stones in it. You walk back inside the gate with them.`); }
+      if (chance(s, 0.6)) { const n = randInt(s, 2, 6); s.char.stones += n; s.char.karma += 0.5; say(s, `They missed his boot. ${stonesText(s, n)} in it. You walk back inside the gate with them.`); }
       else { say(s, 'Someone else had the same idea. He is already there, and he is not alone.'); startFight(s, 'marshBandit', cultivatorStats(Math.max(1, layerOf(s) + 1))); return; }
       learnHere(s, 'danger.marsh_gate', 'observation'); back(s, 0);
     } },

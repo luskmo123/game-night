@@ -102,7 +102,7 @@ defineScene({
 /** What you have been told each thing for sale is (update 041): a seller may lie; an appraiser does not. */
 const told = (s: GameState): Record<string, { grade: string; by: string; true: boolean }> => ((s.knowledge as any).itemTold ||= {});
 const APPRAISERS = ['blackmarsh', 'heng', 'jiulu', 'xuanqiong', 'isles', 'luoyan'];
-/** Put something on, or take it off (from the Belongings tab). No time passes; not in the middle of a fight. */
+/** Put something on, or take it off (from the Inventory window). No time passes; not in the middle of a fight. */
 export function wearItem(state: GameState, id: string): GameState {
   const s = clone(state); if (s.combat || s.dead) throw new Error('Not now');
   withAction(`gear:wear:${id}#${s.actions}`, () => { if (!equip(s, id)) throw new Error('You do not have that'); const w = whyNot(s, GEAR[id]); say(s, plain(s, `You put on ${GEAR[id].name}.${w === 'needs qi' ? ' It does nothing for you yet: it answers only to qi.' : w ? ' It hangs on you like a borrowed coat. Your base is too shallow for it to answer you.' : ''}`), 'sys'); });
@@ -115,7 +115,7 @@ export function takeOff(state: GameState, slot: Slot): GameState {
   return s;
 }
 
-/** Leave one of something behind, from the Belongings tab (free; not in a fight). */
+/** Leave one of something behind, from the Inventory window (free; not in a fight). */
 export function dropItem(state: GameState, key: string): GameState {
   const s = clone(state); if (s.combat || s.dead) throw new Error('Not now');
   const e = bagOf(s).find(x => x.key === key); if (!e || e.fixed) throw new Error('You cannot put that down');

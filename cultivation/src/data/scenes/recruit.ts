@@ -67,7 +67,7 @@ defineScene({
     say(s, 'Your turn. The stone is cold and smooth, like the face of still water. You put your hand on it.');
     say(s, rootLight(s), r.kind === 'none' ? 'death' : r.kind === 'heavenly' || r.kind === 'mutated' ? 'warm' : 'narr');
     const verdict: Record<string, string> = {
-      none: 'The old man does not open his eyes. "Next."',
+      none: 'The old man does not open his eyes. "Next." Then, as you turn, without opening them: "There are men who break their bodies instead. It is slower. It is a path."',
       five: 'The old man opens one eye. "Five elements. Fodder." He says it the way you would say "rain".',
       four: 'The old man opens one eye. "Four elements. Servant, if it wants."',
       three: 'The old man looks at you properly. "Three elements. Outer disciple."',

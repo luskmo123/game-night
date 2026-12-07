@@ -6,13 +6,15 @@
 //  · The White Sea of Bone: where the Eye opened, long ago, over the war's dead. The Bone Mother was born of it.
 //    The war's relics lie there; once in a long while, a dead general's life lamp. The longer you stay, the
 //    more she notices you.
+import { roomForPet } from '../pets';
+import { knowsStones } from '../../engine/words';
 import { defineScene, goto, check, hurt, stat, coins, die, type ChoiceDef } from '../../engine/core';
 import { say, chronicle, ageYears, type GameState } from '../../engine/state';
 import { pick, chance, randInt, rand } from '../../engine/rng';
 import { pass } from '../../engine/time';
 import { defineEvent } from '../../engine/events';
 import { layerOf, inFoundation, inCore, crack, atWall, addTaint } from '../../engine/cultivation';
-import { learnHere, knows, knowsTerm } from '../../engine/knowledge';
+import { learnHere, knows } from '../../engine/knowledge';
 import { startFight, defineFoe } from '../../engine/combat';
 import { breathActions } from './walls';
 import { bagActions } from './bag';
@@ -22,7 +24,7 @@ import { giveGear } from '../gear';
 import { newPet, petOf, petGrow } from '../pets';
 
 const back = (s: GameState, p = 0.3) => after(s, s.location, p);
-const st = (s: GameState) => (knowsTerm(s, 'spirit stones') ? 'stones' : 'white stones');
+const st = (s: GameState) => (knowsStones(s) ? 'stones' : 'white stones');
 const deep = (s: GameState) => layerOf(s) + (inFoundation(s) ? 6 : 0) + (inCore(s) ? 14 : 0);
 const goTo = (s: GameState, loc: string, months: number, line: string, img?: string) => { pass(s, months); if (s.dead) return; s.location = loc; say(s, line, 'narr', img); back(s, 0.1); };
 
@@ -84,7 +86,7 @@ defineScene({
         const n = s.flags.bodies; s.char.stones += n * 6; s.char.karma += 0.5 * n; s.flags.bodies = 0;
         say(s, 'A woman with stitched lips weighs each one like rice, and writes. She pays exactly what she said she would. That is the most frightening thing about her.'); back(s, 0); } },
       { id: 'refine', style: 'ruthless', text: `Have ${h?.name || 'Old Hollow-Eye'} refine ${pet?.line === 'corpse' ? pet.name : 'a corpse for you'} with marrow from the old war (20 ${st(s)})`,
-        show: s => (petOf(s)?.line === 'corpse') || (!s.char.beast && (s.flags.bodies || 0) > 0), req: s => s.char.stones < 20 ? 'Requires: 20' : null, hint: 'Grey. Karma. A servant that will not leave you, because it cannot.', run: s => {
+        show: s => (petOf(s)?.line === 'corpse') || (roomForPet(s) && (s.flags.bodies || 0) > 0), req: s => s.char.stones < 20 ? 'Requires: 20' : null, hint: 'Grey. Karma. A servant that will not leave you, because it cannot.', run: s => {
           s.char.stones -= 20; s.char.karma += 1; addTaint(s, 3); pass(s, 1); if (s.dead) return;
           if (petOf(s)?.line === 'corpse') { const k = petGrow(s, 50); say(s, `He works on ${s.char.beast!.name} for a month with needles of bone from the old war. ${k ? `It stands up a ${k}.` : 'It stands up straighter.'}`); }
           else { s.flags.bodies -= 1; newPet(s, 'corpse', pick(s, ['Dust', 'the Quiet Soldier', 'Old Salt']), 60); say(s, 'He takes the body you brought and keeps it a month. When you come back it is standing by the door, waiting for you. It will always wait for you.'); chronicle(s, 'Old Hollow-Eye of the Shade-Sand Sect refined a corpse for me.'); }

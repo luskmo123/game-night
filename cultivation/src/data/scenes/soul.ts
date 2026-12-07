@@ -6,7 +6,7 @@ import { say, chronicle, type GameState } from '../../engine/state';
 import { pass } from '../../engine/time';
 import { rand } from '../../engine/rng';
 const rngOk = (s: GameState, p: number) => rand(s) < Math.max(0.1, Math.min(0.9, p));
-import { canShatter, shatter, shatterChance, soulTribReady, soulWaves, soulRise, wave, addTaint, inSoul, type WaveChoice } from '../../engine/cultivation';
+import { chanceLine, canShatter, shatter, shatterChance, soulTribReady, soulWaves, soulRise, wave, addTaint, inSoul, type WaveChoice } from '../../engine/cultivation';
 import { learnHere, knowsTerm } from '../../engine/knowledge';
 import { startTrial, TRIAL_DONE } from './heartdemons';
 import { joinSect } from './sect-common';
@@ -44,7 +44,7 @@ defineScene({
   enter: s => {
     say(s, 'The core is full. It turns in you like a millstone, slower every year. There is a way past it, in the oldest slips, written by people who did not live to see it copied: you break the thing you spent a life making, and hope that something is born from the pieces.');
     const p = shatterChance(s);
-    say(s, p >= 0.5 ? 'You feel, faintly, that you might.' : p >= 0.3 ? 'You do not know. Nobody does.' : 'Something in you says no. It may be fear. It may be wisdom.', 'sys');
+    say(s, `${p >= 0.5 ? 'You feel, faintly, that you might.' : p >= 0.3 ? 'You do not know. Nobody does.' : 'Something in you says no. It may be fear. It may be wisdom.'} ${chanceLine(p)} If it fails: one chance in four that you die; otherwise the core cracks.`, 'sys');
   },
   choices: () => [
     { id: 'go', style: 'force', text: 'Close the door, and break it', run: s => startTrial(s, 'soul') },

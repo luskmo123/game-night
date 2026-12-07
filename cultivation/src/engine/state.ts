@@ -37,6 +37,8 @@ export interface Char {
   studying: { id: string; months: number } | null;   // practice put into the current one
   talismans: Record<string, number>;             // one-use talismans carried (data/talismans.ts)
   beast: { name: string; kind: string; power: number; bornT: number; line?: string; stage?: number; potential?: number; base?: number; xp?: number; hp?: number; maxHp?: number; bond?: number; fedT?: number } | null;   // a companion (data/pets.ts)
+  pets?: NonNullable<GameState['char']['beast']>[];
+  body?: { level: number; xp: number; method?: string; forge?: number; tries?: number };   // the body path (update 043; engine/body.ts)   // the others (update 043): they wait, heal, and can be called to walk with you
   core: number;                                  // Golden Core grade 1–9 (0 before)
   infants?: number;                              // spare dao infants at Nascent Soul: each takes one killing blow (data/scenes/soul.ts)
   orifices?: number;                             // Foundation orifices open, of 121 (data/scenes/orifices.ts); unset = fires × 30

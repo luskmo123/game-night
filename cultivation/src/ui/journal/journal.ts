@@ -8,14 +8,17 @@ import { esc } from '../render';
 const STATUS_WORD: Record<string, string> = { rumor: 'They say', believed: 'I believe', confirmed: 'I know', false: 'I was wrong' };
 /** Entries the character grew up with, still exactly as they were learned in childhood. */
 const childhood = (s: GameState, id: string, status: string) => s.flags.childhood?.[id] === status;
-export interface JournalFilter { q: string; status: '' | 'rumor' | 'believed' | 'confirmed' | 'false'; folded: string[] }
-export const emptyFilter = (): JournalFilter => ({ q: '', status: '', folded: [] });
+export type JournalSort = 'sure' | 'new' | 'old' | 'az';
+export interface JournalFilter { q: string; status: '' | 'rumor' | 'believed' | 'confirmed' | 'false'; folded: string[]; sort?: JournalSort }
+export const emptyFilter = (): JournalFilter => ({ q: '', status: '', folded: [], sort: 'sure' });
+const SORTS: [JournalSort, string][] = [['sure', 'Most certain first'], ['new', 'Newest first'], ['old', 'Oldest first'], ['az', 'A to Z']];
 
 /** The search box and the filter chips (drawn once; typing only redraws the list below). */
 export function journalToolbar(f: JournalFilter) {
   const chip = (v: JournalFilter['status'], label: string) => `<button class="jchip ${f.status === v ? 'on' : ''}" data-jf="${v}">${label}</button>`;
   return `<div class="jtools"><input id="jq" type="search" placeholder="Search the journal…" value="${esc(f.q)}" autocomplete="off">
-    <div class="jchips">${chip('', 'All')}${chip('confirmed', 'I know')}${chip('believed', 'I believe')}${chip('rumor', 'They say')}${chip('false', 'I was wrong')}</div></div>`;
+    <div class="jchips">${chip('', 'All')}${chip('confirmed', 'I know')}${chip('believed', 'I believe')}${chip('rumor', 'They say')}${chip('false', 'I was wrong')}</div>
+    <label class="jsort">Sort <select id="jsort">${SORTS.map(([k, l]) => `<option value="${k}"${(f.sort || 'sure') === k ? ' selected' : ''}>${l}</option>`).join('')}</select></label></div>`;
 }
 
 /** The entries, filtered. Sections can be folded; a search opens every section that has a match. */
@@ -26,7 +29,7 @@ export function journalList(s: GameState, f: JournalFilter = emptyFilter()) {
   const match = (text: string) => words.every(w => text.toLowerCase().includes(w));
   let shown = 0;
   const html = view.map(g => {
-    const entries = g.entries.filter(e => (!f.status || e.status === f.status) && (!words.length || match(`${g.title} ${e.text} ${e.note || ''}`)));
+    const entries = sortBy(g.entries.filter(e => (!f.status || e.status === f.status) && (!words.length || match(`${g.title} ${e.text} ${e.note || ''}`))), f.sort, e => e.text, e => e.first, e => e.last);
     if (!entries.length) return '';
     shown += entries.length;
     const open = words.length > 0 || !f.folded.includes(g.title);
@@ -40,10 +43,18 @@ export function journalList(s: GameState, f: JournalFilter = emptyFilter()) {
   if (dict.length) {
     shown += dict.length;
     const title = 'Words I Have Heard', open = words.length > 0 || !f.folded.includes(title);
-    return `${html}<div class="jsec"><button class="label jhead" data-jsec="${esc(title)}">${open ? '▾' : '▸'} ${esc(title)} <span class="jcount">${dict.length}</span></button>${open ? dict.sort((a, b) => a.word.localeCompare(b.word)).map(w =>
+    return `${html}<div class="jsec"><button class="label jhead" data-jsec="${esc(title)}">${open ? '▾' : '▸'} ${esc(title)} <span class="jcount">${dict.length}</span></button>${open ? (f.sort === 'new' || f.sort === 'old' ? sortBy(dict, f.sort, w => w.word, w => w.first, w => w.first) : dict.sort((a, b) => a.word.localeCompare(b.word))).map(w =>
       `<div class="jentry ${WSTAT[w.status][1]}"><span class="jst">${WSTAT[w.status][0]}</span><div class="jt"><b>${highlight(w.word, words)}</b>${w.text ? `: ${highlight(w.text, words)}` : ': I do not know what it means.'} <span class="muted">(${esc(w.by)})</span></div></div>`).join('') : ''}</div>`;
   }
   return shown ? html : '<p class="muted">Nothing in the journal matches that.</p>';
+}
+/** Sort a section: as the journal keeps it (most certain, then newest), newest, oldest, or A to Z (ignoring quote marks). */
+function sortBy<T>(xs: T[], sort: JournalSort | undefined, text: (x: T) => string, first: (x: T) => number, last: (x: T) => number) {
+  const key = (x: T) => text(x).replace(/^[^A-Za-z0-9]+/, '').toLowerCase();
+  if (sort === 'new') return [...xs].sort((a, b) => last(b) - last(a));
+  if (sort === 'old') return [...xs].sort((a, b) => first(a) - first(b));
+  if (sort === 'az') return [...xs].sort((a, b) => key(a).localeCompare(key(b)));
+  return xs;
 }
 /** Mark the searched words in the text (after escaping, so nothing in a note can inject markup). */
 function highlight(text: string, words: string[]) {

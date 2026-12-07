@@ -146,7 +146,7 @@ export function resolveMystery(state: GameState, id: string) { const s = clone(s
 export function markSeen(state: GameState, id: string) { const s = clone(state); const r = s.knowledge.records[id]; if (r) r.seen = true; return s; }
 export function setPlayerNote(state: GameState, id: string, text: string) { const s = clone(state); const r = s.knowledge.records[id]; if (r) r.playerNote = text.slice(0, 400); return s; }
 
-export interface JournalEntryView { id: string; section: JournalSection; status: KnowledgeStatus; text: string; isNew: boolean; note?: string; learned: string; sources: number }
+export interface JournalEntryView { id: string; section: JournalSection; status: KnowledgeStatus; text: string; isNew: boolean; note?: string; learned: string; sources: number; first: number; last: number }
 /** Grouped, sorted entries for the Journal screen. Never includes anything the player hasn't learned. */
 export function journalView(s: GameState) {
   const recs = Object.values(s.knowledge?.records || {}).filter(r => KNOW[r.id]);
@@ -157,6 +157,6 @@ export function journalView(s: GameState) {
     entries: recs.map(r => ({ r, d: KNOW[r.id] }))
       .filter(({ d, r }) => (d.mystery && s.knowledge.mysteries.includes(r.id) ? 'mysteries' : d.section) === section)
       .sort((a, b) => rank[a.r.status] - rank[b.r.status] || (b.r.lastUpdated.year * 12 + b.r.lastUpdated.month) - (a.r.lastUpdated.year * 12 + a.r.lastUpdated.month))
-      .map(({ r, d }): JournalEntryView => ({ id: r.id, section, status: r.status, text: textOf(d, r.status), isNew: !r.seen, note: r.playerNote, learned: `Year ${r.firstLearned.year}`, sources: r.sources.length })),
+      .map(({ r, d }): JournalEntryView => ({ id: r.id, section, status: r.status, text: textOf(d, r.status), isNew: !r.seen, note: r.playerNote, learned: `Year ${r.firstLearned.year}`, sources: r.sources.length, first: r.firstLearned.year * 12 + r.firstLearned.month, last: r.lastUpdated.year * 12 + r.lastUpdated.month })),
   })).filter(g => g.entries.length);
 }

@@ -1,4 +1,5 @@
 // PET ACTIONS AND THE PET'S OWN LIFE (update 035). See data/pets.ts for the lines.
+import { roomForPet } from '../pets';
 import { type ChoiceDef, check, stat } from '../../engine/core';
 import { say, chronicle, type GameState } from '../../engine/state';
 import { pass } from '../../engine/time';
@@ -7,6 +8,18 @@ import { addTaint } from '../../engine/cultivation';
 import { DENSITY } from '../../engine/cultivation';
 import { petOf, lineOf, stageOf, petGrow, newPet, petAge, PET_LINES } from '../pets';
 import { after } from './flow';
+import { clone } from '../../engine/state';
+import { withAction } from '../../engine/knowledge';
+import { swapPet, othersOf } from '../pets';
+
+/** From the Inventory window: one of the others walks with you now (update 043). Not in a fight. */
+export function callPet(state: GameState, i: number): GameState {
+  const s = clone(state); if (s.combat || s.dead) throw new Error('Not now');
+  const p = othersOf(s)[i]; if (!p) throw new Error('Nobody there');
+  const was = s.char.beast?.name;
+  withAction(`pet:call:${i}#${s.actions}`, () => { swapPet(s, i); say(s, `${p.name} comes to walk with you.${was ? ` ${was} goes to wait with the others.` : ''}`, 'sys'); });
+  return s;
+}
 
 const poolOf = (s: GameState) => (s.sect ? `sect:${s.sect.id}` : s.location === 'county' ? 'village' : s.location);
 const grew = (s: GameState, kind: string) => {
@@ -94,7 +107,7 @@ export const petActions: ChoiceDef[] = [
 ];
 /** Where new lines come from (the old sources keep their own scenes). */
 export const swarmJar: ChoiceDef = { id: 'mothjar', style: 'bargain', text: 'A sealed jar that hums, "from the Corpse Mountains, do not open indoors" (150 stones)',
-  show: s => s.location === 'blackmarsh' && !s.char.beast && (s.char.realm !== 'mortal'), req: s => s.char.stones < 150 ? 'Requires: 150' : null,
+  show: s => s.location === 'blackmarsh' && roomForPet(s) && (s.char.realm !== 'mortal'), req: s => s.char.stones < 150 ? 'Requires: 150' : null,
   run: s => { s.char.stones -= 150; newPet(s, 'swarm', pickName(s, ['Hum', 'the Grey', 'Many']), 40);
     say(s, 'You open it outdoors. A grey cloud of moths, each the size of a fingernail, pours out and settles on you, every one of them, and then goes back into the jar as if it lived there. It does now.', 'warm');
     chronicle(s, 'Bought a jar of ash-moths at the Black Marsh.'); after(s, poolOf(s), 0); } };

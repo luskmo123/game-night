@@ -1,6 +1,8 @@
 // MORTAL CAREERS: physician, caravan escort, merchant, hunter, official. A life without qi is still a life,
 // and every one of these trades runs into cultivators sooner or later: as patients, cargo, customers, prey
 // or masters. Most of them open a side door into cultivation; all of them open doors into trouble.
+import { roomForPet } from '../pets';
+import { stonesText, knowsStones } from '../../engine/words';
 import { defineScene, goto, check, bump, coins, hurt, remember, stat, type ChoiceDef } from '../../engine/core';
 import { say, chronicle, ageYears, type GameState } from '../../engine/state';
 import { pick, chance, randInt, rand } from '../../engine/rng';
@@ -52,7 +54,7 @@ defineScene({
       if (check(s, s.char.learning + rankOf(s, 'physician') * 10, 60)) {
         say(s, 'You sew for four hours. He does not make a sound. At dawn he stands, looks at your hands, and then at you, as if measuring something.');
         if (s.char.roots.kind !== 'none' && !s.char.manual) giveManual(s, 'hermitBreath', 'Before he goes, he puts his palm flat on your back. "You have something," he says. "Breathe like this. Don\'t tell anyone who taught you."');
-        else { s.char.stones += 5; say(s, `He leaves five warm white stones on the table. ${knows(s, 'item.spirit_stone') ? '' : 'You do not know what they are. You know they are worth more than the house.'}`); }
+        else { s.char.stones += 5; say(s, `He leaves ${stonesText(s, 5)} on the table. ${knowsStones(s) ? '' : 'You do not know what they are. You know they are worth more than the house.'}`); }
         gainXp(s, 'physician', 5); learnHere(s, 'world.cultivators', 'observation');
       } else { say(s, 'You cannot close it. He dies on your table before dawn, cursing someone whose name you do not know. In the morning two people in grey come and ask if anyone passed this way. You say no. They do not believe you, and they leave anyway.', 'death'); learnHere(s, 'world.cultivators', 'observation'); }
       back(s, 0);
@@ -226,7 +228,7 @@ defineScene({
   id: 'cr.cub',
   enter: s => { s.flags.cubFound = true; say(s, 'High in the hills you find a den, and a great grey fox dead in front of it with a sword wound in her side, and something small and silver crying inside. Its eyes are too clever. Its fur is warm in a way fur should not be.', 'narr', 'fox'); },
   choices: () => [
-    { id: 'take', style: 'mercy', text: 'Take the cub home', show: s => !s.char.beast, run: s => { s.char.beast = { name: 'Silver', kind: 'spirit fox', power: 35 + layerOf(s) * 4, bornT: s.t }; say(s, 'It bites you, then sleeps in your shirt. It never bites you again.', 'warm'); chronicle(s, 'Found a spirit fox cub in the hills and raised it.'); back(s, 0); } },
+    { id: 'take', style: 'mercy', text: 'Take the cub home', show: s => roomForPet(s), run: s => { s.char.beast = { name: 'Silver', kind: 'spirit fox', power: 35 + layerOf(s) * 4, bornT: s.t }; say(s, 'It bites you, then sleeps in your shirt. It never bites you again.', 'warm'); chronicle(s, 'Found a spirit fox cub in the hills and raised it.'); back(s, 0); } },
     { id: 'sell', style: 'ruthless', text: 'Sell it at the Black Marsh', show: s => knows(s, 'place.blackmarsh'), run: s => { s.char.stones += 12; s.char.karma += 0.5; say(s, `A woman in the marsh pays twelve ${stonesWord(s)} without haggling, which means it was worth a hundred.`); back(s, 0); } },
     { id: 'leave', style: 'withdraw', text: 'Leave it', run: s => { say(s, 'You walk away. It cries until you are out of earshot. You hear it all night anyway.'); back(s, 0); } },
   ],

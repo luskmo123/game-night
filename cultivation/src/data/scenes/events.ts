@@ -1,4 +1,5 @@
 // Home and hill events, written from what the character knows. Knowledge only comes from the choice taken.
+import { stonesText } from '../../engine/words';
 import { defineScene, check, bump, hurt, coins, living, remember, npcDies, stat, addNpc, meet, goto, nameOf, freshName } from '../../engine/core';
 import { say, chronicle, ageYears, npcAge, type GameState, type Npc } from '../../engine/state';
 import { pick, randInt, chance } from '../../engine/rng';
@@ -486,7 +487,7 @@ defineFoe({
     learnHere(s, 'danger.rogues', 'experience');
     if (how === 'killed' || how === 'robbed') {
       const stones = randInt(s, 1, 6); s.char.stones += stones;
-      say(s, `His sleeve holds ${stones} warm white stone${stones > 1 ? 's' : ''}, half a pear, and a letter to someone called "Fourth Brother" that he never sent.`);
+      say(s, `His sleeve holds ${stonesText(s, stones)}, half a pear, and a letter to someone called "Fourth Brother" that he never sent.`);
       if (chance(s, 0.35)) { s.char.pills.vein = (s.char.pills.vein || 0) + 1; say(s, 'And a pill in red wax paper. He was saving it for his own wall.'); }
       if (how === 'killed') { say(s, 'You drag him into the reeds. Nobody will look for a man like that. Probably.'); s.flags.rogueKilled = (s.flags.rogueKilled || 0) + 1; }
     } else if (how === 'spared') say(s, 'You leave him on the road. He watches you go with no expression at all. You will think about that face for years.');

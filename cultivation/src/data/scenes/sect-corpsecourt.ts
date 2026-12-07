@@ -1,6 +1,7 @@
 // THE CORPSE COURT (Mo Ling, Tier 9) — devil cultivators who are honest about it.
 // Tone: cheerful, practical, nobody lies. They talk about the dead the way farmers talk about vegetables.
 // Rank is counted in the corpses you have refined. The price of everything is, in the end, your body.
+import { roomForPet } from '../pets';
 import { defineScene, goto, check, bump, remember, stat, nameOf, type ChoiceDef } from '../../engine/core';
 import { say, chronicle, type GameState } from '../../engine/state';
 import { pick, chance, randInt } from '../../engine/rng';
@@ -51,8 +52,8 @@ defineScene({
       s.flags.bodies -= 1; pass(s, 1); if (s.dead) return; s.char.karma += 0.5; addTaint(s, 2);
       if (check(s, stat(s, 'comprehension') + stat(s, 'daoHeart') / 2 + refined(s) * 3, 55)) {
         s.flags.corpsesRefined = refined(s) + 1; s.sect!.contribution += 10;
-        if (!s.char.beast) { s.char.beast = { name: pick(s, ['Silent One', 'the Porter', 'Old Bones']), kind: 'refined corpse', power: 50 + layerOf(s) * 5, bornT: s.t }; say(s, `It sits up when you say its new name: ${s.char.beast.name}. It will follow you now.`, 'death'); chronicle(s, 'Refined my first corpse in the Corpse Court.'); }
-        else { s.char.beast.power += 12; s.char.stones += 4; say(s, `It sits up. It is sold before supper to a Sunfall officer for four ${st(s)}. ${s.char.beast.name} watches it go.`); }
+        if (!s.char.beast && roomForPet(s)) { s.char.beast = { name: pick(s, ['Silent One', 'the Porter', 'Old Bones']), kind: 'refined corpse', power: 50 + layerOf(s) * 5, bornT: s.t }; say(s, `It sits up when you say its new name: ${s.char.beast.name}. It will follow you now.`, 'death'); chronicle(s, 'Refined my first corpse in the Corpse Court.'); }
+        else if (s.char.beast) { s.char.beast.power += 12; s.char.stones += 4; say(s, `It sits up. It is sold before supper to a Sunfall officer for four ${st(s)}. ${s.char.beast.name} watches it go.`); }
       } else say(s, 'It sits up, looks at you, and lies down again forever. Refiner He pats your shoulder. "Everyone ruins their first dozen," she says.');
       back(s, 0.2);
     } },

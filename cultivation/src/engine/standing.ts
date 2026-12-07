@@ -13,7 +13,9 @@ export interface Factor { id: FactorId; v: number; f: number; text: string }
 // ---------- you, as others see you ----------
 const hash = (t: string) => [...t].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 17);
 /** How far you have climbed, on the same scale as an NPC's `layer` (1–15 the first realm, 16+ beyond). */
-export function playerLevel(s: GameState): number {
+export function playerLevel(s: GameState): number { return Math.max(qiLevel(s), s.char.body?.level || 0); }
+/** The qi path alone. */
+export function qiLevel(s: GameState): number {
   const c = s.char;
   if (c.realm === 'mortal') return 0;
   if (c.realm === 'qi') return c.stage + 1;

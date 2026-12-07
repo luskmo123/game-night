@@ -33,14 +33,15 @@ describe('walls', () => {
     expect(atWall(s)).toBe(true);
   });
 
-  it('a wall nothing has cracked almost never breaks; a cracked one often does', () => {
-    let bare = 0, cracked = 0;
-    for (let i = 0; i < 300; i++) {
-      const a = atTheWall(1000 + i); inAction(a, () => push(a)); if (layerOf(a) === 4) bare++;
-      const b = atTheWall(5000 + i); b.char.cracks = 3; inAction(b, () => push(b)); if (layerOf(b) === 4) cracked++;
-    }
-    expect(bare / 300).toBeLessThan(0.2);
-    expect(cracked / 300).toBeGreaterThan(0.45);
+  it('the first wall is easy, the last is not; seams help at every wall (update 044)', () => {
+    const rate = (layer: number, cracks: number, seed: number) => {
+      let broke = 0;
+      for (let i = 0; i < 300; i++) { const a = atTheWall(seed + i, layer); a.char.cracks = cracks; inAction(a, () => push(a)); if (layerOf(a) === layer + 1) broke++; }
+      return broke / 300;
+    };
+    expect(rate(3, 0, 1000)).toBeGreaterThan(0.4);
+    expect(rate(12, 0, 2000)).toBeLessThan(0.12);
+    expect(rate(12, 3, 3000)).toBeGreaterThan(0.45);
   });
 
   it('a failed push always costs something, and deeper walls cost more lives', () => {

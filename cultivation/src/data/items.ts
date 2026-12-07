@@ -73,7 +73,7 @@ export function bagOf(s: GameState): BagEntry[] {
   if (s.flags.violetStone) out.push({ key: 'violet', name: 'a violet stone', note: 'cold, always', n: 1, slots: 0, img: 'item-violetstone', desc: 'Heavy for its size, and cold whatever the weather. Your shadow will not touch it. While you carry it, it cannot stand up.', giftable: false, fixed: true });
   if (s.flags.rentedVein) out.push({ key: 'veinkey', name: 'the key to a leased vein cave', note: '', n: 1, slots: 0, img: 'item-key', desc: 'An iron key on a string. The landlord keeps the other one. You have learned not to keep anything there you cannot carry.', giftable: false, fixed: true });
   if (s.flags.governor) out.push({ key: 'seal', name: 'the governor\'s jade seal', note: 'Qianyu Province', n: 1, slots: 0, img: 'item-seal', desc: 'Warm jade. The emperor kneels to it. Heng clerks stand behind your chair and correct your arithmetic.', giftable: false, fixed: true });
-  if (typeof s.flags.beastEgg === 'number' && !s.char.beast) out.push({ key: 'egg', name: 'a grey egg', note: '', n: 1, slots: 1, img: 'item-egg', desc: 'Warm against your skin. Something in it is listening.', giftable: false });
+  if (typeof s.flags.beastEgg === 'number') out.push({ key: 'egg', name: 'a grey egg', note: '', n: 1, slots: 1, img: 'item-egg', desc: 'Warm against your skin. Something in it is listening.', giftable: false });
   for (const e of out) e.grade = gradeFor(s, e.key);   // every line in the bag says what grade it is
   return out;
 }

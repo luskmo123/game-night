@@ -2,6 +2,7 @@
 // and the Drowned, a race of risen sea-corpses born at the edge of an old Eye-zone (§5.3). No nation rules
 // it. Mortals can reach the last harbour, Wuya, but cannot cross the water: you need a ship (and luck) or
 // to be past the layers and fly. The Drowned Palace (palace.ts) surfaces out there, about once in an age.
+import { roomForPet } from '../pets';
 import { defineScene, goto, check, bump, coins, hurt, stat, type ChoiceDef } from '../../engine/core';
 import { say, chronicle, type GameState } from '../../engine/state';
 import { pick, chance, randInt } from '../../engine/rng';
@@ -218,7 +219,7 @@ defineScene({
     { id: 'refuse', style: 'force', text: 'Bow, and say you belong to no one', run: s => { if (check(s, stat(s, 'daoHeart') + deep(s) * 2, 65)) { say(s, 'She laughs, delighted. "Then belong to no one," she says, "far from my reef." The ship sails on. Nobody follows you. Yet.'); } else { say(s, 'She stops laughing. "Then no one will miss you," she says.'); remembered(s, { id: `sealord:${s.t}`, name: 'the Sea Lord of Black Reef', why: 'you would not kneel', grudge: true, layer: Math.max(18, deep(s) + 3), growth: 1 }); } back(s, 0); } },
   ],
 });
-defineEvent({ id: 'seaChild', scene: 'sea.child', pool: 'isles', weight: 2, once: true, cond: s => !!s.flags.drownedFriend && !s.char.beast });
+defineEvent({ id: 'seaChild', scene: 'sea.child', pool: 'isles', weight: 2, once: true, cond: s => !!s.flags.drownedFriend && roomForPet(s) });
 defineScene({
   id: 'sea.child',
   enter: s => say(s, 'A Drowned child has been following you for a month: always at the edge of the water, always a little closer. Today it is sitting on the rock outside your shelter, dripping, holding out a shell. It does not speak. It never will.', 'narr', 'drowned'),

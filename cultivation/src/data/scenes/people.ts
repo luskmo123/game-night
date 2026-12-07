@@ -94,7 +94,10 @@ function giftWorth(s: GameState, n: Npc, key: string): number {
 defineScene({
   id: 'p.talk',
   enter: s => {
-    const n = who(s);
+    const n = who(s), x: any = n;
+    // coming back to them from another topic in the same visit: no second greeting (update 043)
+    if (x.greetT === s.t && s.actions - (x.greetA ?? -99) <= 30) return;
+    x.greetT = s.t; x.greetA = s.actions;
     say(s, `${n.name}${look(n) ? `: ${look(n)}` : ''}. ${manner(s, n)}`, 'narr', faceOf(s, n));
     if (!look(n)) say(s, attireOf(s, n), 'sys');
     const why = standing(s, n).factors.filter(f => Math.abs(f.v) + f.f >= 6).slice(0, 2).map(f => f.text);
@@ -137,8 +140,9 @@ defineScene({
         const n = who(s), a = Math.floor((s.t - n.bornT) / 12);
         const lines = regardOf(s, n) >= 40 ? [`"Better, now you are here," ${n.name} says, and seems to mean it.`, `${n.name} tells you about the year: small things, a roof, a quarrel, a good harvest. It is the most anyone has told you in a long time.`] : [`"Well enough," ${n.name} says. That is all.`, `${n.name} talks about the weather for a while, and then stops.`];
         say(s, a >= 60 ? `${pick(s, lines)} ${n.name} is ${a} now, and slower than you remember.` : pick(s, lines));
-        if (fresh(s, n, 'chat')) { remember(s, n, 'sat and talked', 3); if (wantOf(n).id === 'company' && regardOf(s, n) >= 20) meetWant(s, n, 'Being asked was what was missing.'); }
-        if (regardOf(s, n) > -10 && wantOf(n).id !== 'company') { const x: any = n; if (x.wantKnown !== (x.wantsMet || 0)) { x.wantKnown = x.wantsMet || 0; say(s, `Somewhere in the talk you understand that ${n.name} ${wantOf(n).text}.`); } }
+        let justMet = false;
+        if (fresh(s, n, 'chat')) { remember(s, n, 'sat and talked', 3); if (wantOf(n).id === 'company' && regardOf(s, n) >= 20) { meetWant(s, n, 'Being asked was what was missing.'); justMet = true; } }
+        if (!justMet && regardOf(s, n) > -10 && wantOf(n).id !== 'company') { const x: any = n; if (x.wantKnown !== (x.wantsMet || 0)) { x.wantKnown = x.wantsMet || 0; say(s, `Somewhere in the talk you understand that ${n.name} ${wantOf(n).text}.`); } }
         pass(s, 0); goto(s, 'p.chat', s.scene.data);
       } },
       { id: 'askill', style: 'mercy', text: 'Ask what is wrong', show: () => !!n.ailing && !n.ailing.told, hint: 'They have not said anything. They may not want to.', run: s => {

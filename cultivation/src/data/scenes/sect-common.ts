@@ -1,5 +1,6 @@
 // Shared pieces for sect life. Each sect has its own file with its own tone, people and dangers;
 // only the plumbing lives here (joining, cultivating, deserting).
+import { learnBody } from '../../engine/body';
 import { goto, addNpc, meet, check, type ChoiceDef } from '../../engine/core';
 import { say, chronicle, type GameState, type Sex } from '../../engine/state';
 import { pass } from '../../engine/time';
@@ -19,6 +20,7 @@ export function joinSect(s: GameState, id: string, rank: string, debt = 0) {
   s.sect = { id, rank, contribution: 0, joinedT: s.t, debt };
   s.location = id;
   chronicle(s, `Entered the ${SECT_NAME[id]} as a ${rank}.`);
+  if (id === 'sunhall') learnBody(s, 'sunBody', 'The drill-sergeants do not ask about your root. They put an iron bar across your shoulders and point at the sun.');
   // the sect dresses you, and some of them arm you
   for (const g of ['sectRobe', ...(({ sunhall: ['sunSpear'], corpsecourt: ['boneBlade'] } as Record<string, string[]>)[id] || [])]) if (!(s.char.kit || []).includes(g) && !Object.values(s.char.gear || {}).includes(g)) { giveGear(s, g); if (!s.char.gear?.[GEAR[g].slot]) equip(s, g); }
 }

@@ -3,6 +3,8 @@
 // Reached east of Great Heng through Jiulu, the Nine Roads market. Every nation lets in only people whose
 // cultivation is worth something to it. Two late goals live here: raise (or restore) Qianyu at the Grading
 // Assembly, and the Xuanqiong title itself. Later steps (the Alliance, other worlds) are only rumours here.
+import { rootPillAction } from './body';
+import { roomForPet } from '../pets';
 import { defineScene, goto, check, bump, coins, stat, addNpc, type ChoiceDef } from '../../engine/core';
 import { say, chronicle, type GameState } from '../../engine/state';
 import { pick, chance, randInt } from '../../engine/rng';
@@ -70,7 +72,7 @@ defineScene({
       const l = pick(s, lines); say(s, l.t); learnHere(s, l.k, 'overheard', { npcId: `jiulu:${l.k}` }); pass(s, 1); back(s, 0.3);
     } },
     { id: 'humble', style: 'observe', text: 'Ask a road-clerk where Qianyu is', run: s => { say(s, 'The clerk looks it up. It takes a long time. "Qianyu," he says at last. "Tier Nine. Next to Mo Ling." He does not write anything down. Behind you, someone laughs.'); learnHere(s, 'world.nation_tiers', 'observation'); bump(s, 'daoHeart', -1); back(s, 0); } },
-    ...NATIONS.map(roadTo), thunderRoad,
+    ...NATIONS.map(roadTo), thunderRoad, rootPillAction,
     ...bagActions(), ...breathActions(['You breathe in a rented room above the Nine Roads. The air is rich, and smells of nine kinds of road dust.']),
     { id: 'home', style: 'withdraw', text: 'Take the road back west to Great Heng (two months)', run: s => { pass(s, 2); if (s.dead) return; s.location = 'heng'; say(s, 'West again, toward the small nations.'); back(s, 0.2); } },
   ],
@@ -149,7 +151,7 @@ defineScene({
       if (atWall(s) && chance(s, 0.4)) crack(s, 'At night the whales sing, low enough that you hear it in your bones. Something in your wall answers.');
       back(s, 0.2);
     } },
-    { id: 'calf', style: 'bargain', text: s => `Buy a cloud-whale calf (200 ${st(s)})`, show: s => !s.char.beast, req: s => s.char.stones < 200 ? 'Requires: 200' : null, run: s => {
+    { id: 'calf', style: 'bargain', text: s => `Buy a cloud-whale calf (200 ${st(s)})`, show: s => roomForPet(s), req: s => s.char.stones < 200 ? 'Requires: 200' : null, run: s => {
       s.char.stones -= 200; s.char.beast = { name: 'Drift', kind: 'cloud-whale calf', power: 140, bornT: s.t };
       say(s, 'It is the size of a house and it is a baby. It follows you like a duckling, forty feet above your head.', 'warm', 'yunze'); chronicle(s, 'Bought a cloud-whale calf in Yunze.'); back(s, 0);
     } },

@@ -67,5 +67,5 @@ it('a careful life can climb, and most do not get far', () => {
   }
   // heavenly roots: most reach the late layers, many reach Foundation; pseudo roots: few reach layer 13, none easily reach the core
   expect(out.heavenly.L9).toBeGreaterThanOrEqual(15); expect(out.heavenly.found).toBeGreaterThanOrEqual(4);
-  expect(out.four.L9).toBeGreaterThanOrEqual(10); expect(out.four.L13).toBeLessThanOrEqual(16); expect(out.four.core).toBeLessThanOrEqual(2);
+  expect(out.four.L9).toBeGreaterThanOrEqual(10); expect(out.four.L13).toBeLessThanOrEqual(22); expect(out.four.core).toBeLessThanOrEqual(2);
 }, 600000);

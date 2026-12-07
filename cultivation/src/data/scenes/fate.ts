@@ -1,5 +1,6 @@
 // What comes back. The Eye in the sky and the blood rain (WORLD_BIBLE §7.4); people who remember what you did
 // (revenge chains and debts of gratitude, CLAUDE.md §8.2); and the stranger from a higher world (§2.3 rule 4).
+import { knowsStones } from '../../engine/words';
 import { shadowFollows } from './pets';
 import { defineScene, check, bump, stat, hurt, living, npcDies, remember } from '../../engine/core';
 import { say, chronicle, ageYears, type GameState } from '../../engine/state';
@@ -158,7 +159,7 @@ defineScene({
   enter: s => {
     const e = due(s, false, 3)!; e.done = true; s.scene.data = { id: e.id };
     const l = layerNow(s, e);
-    say(s, `A cloth bundle on your mat, tied with grass. Inside: ${l >= 14 ? 'a small jade box' : 'a handful of warm white stones and a pill in red wax paper'}, and a strip of paper with one line on it: "${cap(e.why)}. I have not forgotten." It is signed ${e.name}.`, 'warm');
+    say(s, `A cloth bundle on your mat, tied with grass. Inside: ${l >= 14 ? 'a small jade box' : `a handful of ${knowsStones(s) ? 'spirit stones' : 'warm white stones'} and a pill in red wax paper`}, and a strip of paper with one line on it: "${cap(e.why)}. I have not forgotten." It is signed ${e.name}.`, 'warm');
     if (l >= 14 && s.char.realm === 'qi') s.char.pills.foundation = (s.char.pills.foundation || 0) + 1;
     else { s.char.stones += randInt(s, 5, 15); s.char.pills.vein = (s.char.pills.vein || 0) + 1; }
     chronicle(s, `Received a gift from ${e.name}, who had not forgotten.`);

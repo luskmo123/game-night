@@ -2,7 +2,7 @@
 // Heaven sends waves of lightning; heavier karma, more waves. Each wave you choose what to burn to live.
 import { defineScene, goto, check, stat, type ChoiceDef } from '../../engine/core';
 import { say, chronicle, type GameState } from '../../engine/state';
-import { condense, canCondense, coreSite, tribulationWaves, wave, formCore, inCore, inSoul, type WaveChoice } from '../../engine/cultivation';
+import { condense, condenseChance, pct, canCondense, coreSite, tribulationWaves, wave, formCore, inCore, inSoul, type WaveChoice } from '../../engine/cultivation';
 import { palaceCount, palaceCap, palaceQi, anchored } from '../../engine/palaces';
 import { pass } from '../../engine/time';
 import { rand } from '../../engine/rng';
@@ -25,6 +25,7 @@ defineScene({
   id: 'gc.ready',
   enter: s => {
     say(s, 'The foundation is full to its edges. If you are going to do this, it will take years, and when it is done, the sky will come for you. Everyone knows that much. Nobody you have met has seen it and lived to describe it well.');
+    say(s, `Chance the core forms: ${pct(condenseChance(s))}. Then the lightning, which is its own danger.`, 'sys');
     say(s, `You count what you have against it: ${s.char.stones} stones to burn, ${s.char.talismans?.shield || 0} stone-skin talismans${s.sect?.peak === 'formation' ? ', and the peak\'s formation, once' : ''}.`, 'sys');
   },
   choices: () => [

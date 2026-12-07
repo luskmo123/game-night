@@ -423,3 +423,20 @@ Schema 7: `npc.face`, `npc.heard`, `npc.layer`, `npc.growth`.
 ## Update 42: the Belongings window
 
 - Belongings left the right-hand tabs. ui/app.ts: invOpen/invf, drawInv() draws #inv (a fixed overlay) from render.belongingsPanel(s, sel, filter); opened by [data-a=inv] (topbar on desktop/tablet; Bag in the phone mini bar) or I; closed by invclose, Escape, or a click on the backdrop. Bag tiles filter by key prefix (INV_KINDS); empty dashed squares show free slots (up to 48).
+
+## Update 43: other paths, luck, fixes
+
+- Body path: data/body.ts (BODY_METHODS with rank/cap, bands on the 1-45 scale, BODY_WALLS 5/10/15/25/35, bodyNeed, bodyYears, bathCost, HARSH places); engine/body.ts (temper, forgeByFight from combat.finish, breakBody; death only at walls 25/35, 4%); playerLevel = max(qiLevel, body level); playerPower takes the better plus 0.2 of the other; speed + 4/level. Body actions ride on walls.breathActions; methods at county (Gao), blackmarsh, hollowbell, chiyuan, sunhall (joinSect).
+- Fortune pool (flow.after, 3%): f.hermit, f.spring, f.pill, f.thunder; improveRoot none>five>four>three>dual; Root-Washing Pill at Jiulu (twice).
+- Walls: char.wallTries per layer; wallThought after 2 fails with <2 seams; wall.seek scene (walk / ask a stronger NPC here / danger / grave); wall heart demons: chance 0.12 + karma*0.03 (+0.1 weak dao heart), max 0.45, once per wall (flag hdWallMet:layer).
+- NPCs: world.assignCultivation (deterministic hash; sect posts; servants mortal; a third growth 0), called from addNpc and npcsClimb for old saves; climb per realm with gates and rare opportunities logged in life. Marriage: marryChance (cultivators 0.02, those who love you wait unless you married or 8+ years away), wasMarried blocks a second; marryRefusal refuses the married. affinity() decides friend/quarrel.
+- Pets: char.pets (others, max 6 in all); core.act keepOthers when the beast is replaced; callPet from the Inventory.
+- Save points: slots.ts marks:<slot> (max 8), UI only; Mortal's Path can load only while alive; ui:points on the seeker death screen.
+- knowsStones/stonesText (engine/words) wherever the stones are named; knownTerms gets "spirit stone(s)" once believed. methodGrade(manual). Journal sort (JournalFilter.sort). Inventory rename. p.talk greets once per visit; the weapon want reworded.
+
+## Update 44: waiting, save slots
+
+- npclife.patience(s, n): per-NPC hash. Mortal 4-7 years (2-5 if 28+); cultivator Infinity if patient/serene/honest/quiet/gentle or hash < 0.4, else 30-70% of years left (min 10). marryChance uses it; after you marry, a lifelong waiter still waits. Cultivators may marry up to 0.8 of livesTo.
+- Save points are numbered slots (MAX_POINTS 24, SavePoint.pos, savePointAt, freePos; old points keep their order). Each stores "Choosing: ..." from choicesOf. Loading works in every mode and after death ('ui:points' on every death screen); 'ui:reload' stays Dao Seeker only.
+- Walls: WALL_RATES table (walls 3/6/9/12 x seams 0-4: 55-95%, 30-88%, 12-80%, 4-74% for a five root); root adj (speed-0.2)*0.12; max 0.97. Failure weights: bad = depth*1.3 + (no seams ? 0.5+depth*0.4 : 0) + ...; death per push 0.8% at wall 3 to 7% at wall 12 with no seams.
+- Chances are SHOWN as numbers (the user's call; overrides CLAUDE.md 6.3, which kept them rough): chanceLine/pct in engine/cultivation; feel and feelDoor always add it; push, pill, Foundation and body-break buttons carry it as hints; a failed push says "The chance was N%"; condenseChance extracted and shown in gc.ready; ns.ready shows the shatter chance and the cost of failure.

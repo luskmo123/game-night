@@ -1,5 +1,7 @@
 // The scene machine. Every situation is a scene with 3–7 choices (NPCS_AND_CHOICES B1).
 // act(state, choiceId) → new state. Pure: it clones, never touches the DOM.
+import { keepOthers } from '../data/pets';
+import { assignCultivation } from './world';
 import { hearWords, overhear } from './words';
 import { attireOf } from '../data/attire';
 import { markVisit } from '../data/places';
@@ -67,6 +69,7 @@ export function act(state: GameState, choiceId: string, input?: string): GameSta
   // the body died, but a Nascent Soul does not die with it (data/scenes/soul.ts)
   if (s.dead && s.flags.soulFlight) { const cause = s.flags.soulFlight; delete s.flags.soulFlight; s.dead = false; s.combat = null; s.char.health = 1; withAction(`soul:flee#${s.actions}`, () => goto(s, 'ns.flee', { cause })); }
   markVisit(s, wasAt);   // the places this life has been (data/places.ts)
+  if (keepOthers(state, s)) say(s, `${state.char.beast!.name} goes to wait with the others. ${s.char.beast!.name} walks with you now.`, 'sys');
   overhear(s); hearWords(s);   // words you heard and do not know (engine/words.ts)
   // first meetings: the face of anyone who has a portrait
   // first meetings: their face. Meeting someone again after their face has changed: the new face.
@@ -116,7 +119,7 @@ export function addNpc(s: GameState, role: string, sex: Sex, ageYearsNow: number
     met: family, place: place || s.location, knows: {},
   };
   const face = faceFor(n.id); if (face) n.face = face;
-  const climb = CLIMBERS[n.id]; if (climb) { n.layer = climb[0]; n.growth = climb[1]; }
+  const climb = CLIMBERS[n.id]; if (climb) { n.layer = climb[0]; n.growth = climb[1]; } else if (!family) assignCultivation(s, n);
   s.npcs[n.id] = n;
   return n;
 }

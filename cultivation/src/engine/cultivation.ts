@@ -124,12 +124,22 @@ export function crack(s: GameState, line: string, n = 1) {
 }
 
 // ---------- the push ----------
-/** Chance a push against the current wall succeeds (0..1). Never shown as a number. */
+/** The chance a push breaks each wall, by seams (0–4), for a five-element root with a steady heart (update 044):
+ *  the first wall is easy, the last is not. Rows: the walls at layers 3, 6, 9, 12. */
+export const WALL_RATES = [
+  [0.55, 0.72, 0.85, 0.92, 0.95],
+  [0.30, 0.50, 0.68, 0.80, 0.88],
+  [0.12, 0.32, 0.52, 0.68, 0.80],
+  [0.04, 0.22, 0.42, 0.60, 0.74],
+];
+/** A chance as the player sees it (update 044: shown, so a failure reads as luck, not as a cheat). */
+export const pct = (p: number) => `${Math.round(p * 100)}%`;
+export const chanceLine = (p: number) => `Chance: ${pct(p)}.`;
+/** Chance a push against the current wall succeeds (0..1). */
 export function breakChance(s: GameState, pill = false, demon = 0) {
   const c = s.char, depth = Math.max(0, WALLS.indexOf(layerOf(s)));
-  let p = [0.06, 0.28, 0.5, 0.68, 0.8][Math.min(4, c.cracks)];
-  p -= depth * 0.045;   // deeper walls are harder (balance pass: was 0.06)
-  p += (ROOT_INFO[c.roots.kind].speed - 0.4) * 0.12;
+  let p = WALL_RATES[Math.min(3, depth)][Math.min(4, c.cracks)];
+  p += (ROOT_INFO[c.roots.kind].speed - 0.2) * 0.12;
   p += (c.stats.daoHeart - 50) / 300;
   p -= c.toxicity / 220 + c.taint / 200;
   p -= c.meridians * 0.05;
@@ -141,18 +151,19 @@ export function breakChance(s: GameState, pill = false, demon = 0) {
   if (s.flags.arrayLore) p += 0.05;                                                // you can see the wall's lines (Luoyan)                                                 // twenty years of someone else's failing
   if (s.sect?.peak === 'formation' && s.location === 'coldpine') p += 0.05;
   p += demon;
-  return Math.max(0.02, Math.min(0.95, p));
+  return Math.max(0.02, Math.min(0.97, p));
 }
-/** How the push feels (CLAUDE.md §6.3: only roughly, unless spiritual sense is high). */
+/** How the push feels, and the chance itself (update 044: always shown; CLAUDE.md §6.3 used to keep it rough). */
 export function feel(s: GameState, p: number) {
+  return `${feelText(p)} ${chanceLine(p)}`;
+}
+function feelText(p: number) {
   const text = p < 0.15 ? 'The wall feels like the side of a mountain. You can find no seam in it anywhere.'
     : p < 0.35 ? 'You feel unsure. Somewhere in the wall there might be a seam. You cannot find it.'
       : p < 0.6 ? 'You sense a sliver of hope. There is a seam, thin as a hair.'
         : p < 0.8 ? 'The wall feels thin. Something has worn it from the other side.'
           : 'You can almost hear it cracking already.';
-  if (s.char.stats.sense < 70) return text;
-  const odds = p < 0.1 ? 'one chance in ten, or worse' : p < 0.25 ? 'one chance in four' : p < 0.45 ? 'one chance in three' : p < 0.65 ? 'about even' : p < 0.85 ? 'better than even' : 'close to certain';
-  return `${text} Your senses are sharp enough to weigh it: ${odds}.`;
+  return text;
 }
 
 /** How the door to Foundation feels before you open the box. */
@@ -161,9 +172,7 @@ export function feelDoor(s: GameState, p: number) {
     : p < 0.35 ? 'The door is heavy. You are not sure you are heavy enough.'
       : p < 0.6 ? 'The door is heavy, but it moves a little when you lean on it in your mind.'
         : 'The door feels as if it is already standing ajar, waiting for you.';
-  if (s.char.stats.sense < 70) return text;
-  const odds = p < 0.1 ? 'one chance in ten, or worse' : p < 0.25 ? 'one chance in four' : p < 0.45 ? 'one chance in three' : p < 0.65 ? 'about even' : 'better than even';
-  return `${text} Your senses are sharp enough to weigh it: ${odds}.`;
+  return `${text} ${chanceLine(p)}`;
 }
 
 export type PushResult = 'broke' | 'qi' | 'injury' | 'meridian' | 'regress' | 'deviation' | 'death';
@@ -175,8 +184,9 @@ export function push(s: GameState, opts: { pill?: boolean; demon?: number } = {}
   pass(s, 1);
   if (s.dead) return 'death';
   learnHere(s, 'cult.bottleneck', 'experience');
+  const tries = ((c as any).wallTries ||= {}) as Record<string, number>;
   if (rand(s) < p) {
-    c.qi = 0; c.cracks = 0;
+    c.qi = 0; c.cracks = 0; delete tries[layer]; delete (c as any).wallPills;
     say(s, pick3(s, [
       'You push. The wall pushes back. You push again, and something on the far side gives, all at once, like river ice in spring. The cold pours through. For a long time you can only sit and shake.',
       'There is no sound. There is only a moment when the wall is there and a moment when it is not. Your whole body is wet with sweat that smells of iron.',
@@ -188,13 +198,16 @@ export function push(s: GameState, opts: { pill?: boolean; demon?: number } = {}
     return 'broke';
   }
   // failure: what it costs depends on how deep the wall is, how poisoned and torn you are, and how little cracked it was
-  const bad = depth + (c.cracks === 0 ? 1.5 : 0) + c.toxicity / 40 + c.meridians * 0.5;
+  // what a failure costs: little at the first wall, a great deal at the last (update 044)
+  const bad = depth * 1.3 + (c.cracks === 0 ? 0.5 + depth * 0.4 : 0) + c.toxicity / 40 + c.meridians * 0.5;
   const kind = weighted<PushResult>(s, [
-    { w: 6, v: 'qi' }, { w: 3 + bad, v: 'injury' }, { w: 1 + bad, v: 'meridian' }, { w: 0.6 + bad * 0.6, v: 'regress' },
-    { w: 0.6 + bad * 0.5, v: 'deviation' }, { w: 0.15 + bad * 0.35 + (ageYears(s) >= c.lifespan * 0.9 ? 1 : 0), v: 'death' },
+    { w: 6, v: 'qi' }, { w: 3 + bad, v: 'injury' }, { w: 0.5 + bad, v: 'meridian' }, { w: 0.3 + bad * 0.6, v: 'regress' },
+    { w: 0.3 + bad * 0.5, v: 'deviation' }, { w: 0.05 + bad * 0.35 + (ageYears(s) >= c.lifespan * 0.9 ? 1 : 0), v: 'death' },
   ]);
   if (rand(s) < 0.5) c.cracks = Math.max(0, c.cracks - 1);   // a failed push sometimes keeps the seams it found
+  tries[layer] = (tries[layer] || 0) + 1; if (opts.pill) (c as any).wallPills = ((c as any).wallPills || 0) + 1;
   learnHere(s, 'cult.breakthrough_failure', 'experience');
+  say(s, `The chance was ${pct(p)}. This time it was not enough.`, 'sys');
   chronicle(s, `Failed to break the wall at ${layerName(s, layer)}.`);
   switch (kind) {
     case 'qi':
@@ -229,7 +242,21 @@ export function push(s: GameState, opts: { pill?: boolean; demon?: number } = {}
       die(s, 'Broke against a wall inside', 'The cold goes the wrong way and does not stop. It goes into your heart and stays there. You are found sitting up, very straight, frost in your eyebrows, in the middle of summer.');
       break;
   }
+  if (!s.dead) wallThought(s, tries[layer]);
   return kind;
+}
+/** After failing the same wall again and again, you stop and think (update 043): pushing harder is not the way. */
+function wallThought(s: GameState, n: number) {
+  const c = s.char;
+  if (n < 2 || c.cracks >= 2) return;
+  const pills = (c as any).wallPills || 0;
+  const lines = [
+    n === 2 ? 'Twice now. You sit with the taste of blood and think, for the first time, that pushing harder may not be the answer.' : `${n} times against the same wall. The wall does not care how hard you push. It never did.`,
+    pills >= 2 ? 'The pills made you push harder. They did not make the wall any thinner.' : '',
+    'What cracks a wall is something that shakes you: a year of leaning on it, a fight you barely live through, a death, a thing you finally understand, the words of someone who has already crossed it.',
+    c.cracks === 0 ? 'There is not a single seam in it yet. Pushing a smooth wall is how people break.' : 'There is one seam. One is not enough.',
+  ].filter(Boolean);
+  say(s, lines.join(' '), 'warm');
 }
 
 const pick3 = (s: GameState, l: string[]) => l[Math.floor(rand(s) * l.length)];
@@ -354,15 +381,20 @@ export const CORE_NEED = [20000, 30000, 45000, 60000];
 export const coreSite = (s: GameState) => (DENSITY[s.location] ?? 0.25) >= 0.8 || (s.location === 'blackmarsh' && !!s.flags.rentedVein);
 export const canCondense = (s: GameState) => inFoundation(s) && atPeak(s);
 
+/** Chance the five years of condensing make a core (the tribulation comes after, and is its own danger). */
+export function condenseChance(s: GameState) {
+  const c = s.char;
+  let p = 0.45 + c.fires * 0.08 + (c.stats.daoHeart - 50) / 200 - c.taint / 150 - c.toxicity / 200 - c.meridians * 0.1;
+  if (ageYears(s) >= c.lifespan * 0.9) p -= 0.2;
+  return Math.max(0.05, Math.min(0.9, p));
+}
 /** Five years behind a closed door. Returns false if the condensing failed (and what it cost). */
 export function condense(s: GameState): boolean {
   const c = s.char;
   pass(s, 60);
   if (s.dead) return false;
   addTaint(s, 4);
-  let p = 0.45 + c.fires * 0.08 + (c.stats.daoHeart - 50) / 200 - c.taint / 150 - c.toxicity / 200 - c.meridians * 0.1;
-  if (ageYears(s) >= c.lifespan * 0.9) p -= 0.2;
-  if (rand(s) < Math.max(0.05, Math.min(0.9, p))) {
+  if (rand(s) < condenseChance(s)) {
     say(s, 'For five years you fold the foundation in on itself, the way a smith folds steel, again and again, smaller and smaller and heavier. One morning there is something round below your navel, the size of a longan seed, and it is hot.', 'warm');
     return true;
   }

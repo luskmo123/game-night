@@ -468,3 +468,9 @@ Schema 7: `npc.face`, `npc.heard`, `npc.layer`, `npc.growth`.
 - improveRoot sets flags.rootWashed and, from none, says where to go (the red-wheeled buyers; the mountain's servant intake).
 - Event fSpringLead (pool village, once, weak root, tested, age 14-40): the herb-woman; flags.springLead 1 (asked) or 2 (paid 5 copper). village action springhunt: a season; hurt 35%/20%; found 35%/60%; found -> f.spring.
 - Event servantIntake (recruit.ts, pool village, cooldown 36): age 15-18, no sect, root none / washed / never went to the test. A lit stone -> join coldpine as servant via rec.farewell.
+
+## Update 49: who knows whom
+
+- npclife.acquaintance(s, a, b) -> { p, how }: how they live (village 0.9; same town circle 0.7 by role regex: market / street / learned / neighbours; both rich or both poor 0.3; chance 0.06; servants' hut 0.8; cultivators on a sect by level gap 0.9 / 0.35 / 0.08; cultivators in a mortal town 0.5; mortal-cultivator 0.2 servant-outer disciple, 0.12 village, 0.02 elsewhere, x3 warm cultivator, x0.2 haughty, x1.5 greedy mortal; same hometown 0.5) then personality (open x1.3, shut x0.6 each); mortals 35+ years apart x0.3.
+- Off-screen friendship/feud roll: rand < 0.06 * p. 'how' kept on both (n.how[id]) and told in the life line; howTheyKnow() in the kn.feud text; kn.feud also needs regard >= 5 with the second person and couldKnow; grudgesYear drops feuds between people who couldn't know each other (old saves).
+- tests/reasons: the blood rain is a reason.

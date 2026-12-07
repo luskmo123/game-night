@@ -8,7 +8,7 @@ import { pass } from '../src/engine/time';
 import { npcLifeYear } from '../src/engine/npclife';
 import type { GameState } from '../src/engine/state';
 
-const REASON = /^(Old age|A fever|A cough that would not stop|Bad water|A wound that festered|A growth in the belly|Qi deviation|Corruption from the grey|A curse|Corpse poison|A heart demon|An old wound from a fight that never closed|A breakthrough that went wrong|Died in seclusion, trying to break through before the years ran out|Killed by .+, over .+)$/;
+const REASON = /^(Old age|A fever|A cough that would not stop|Bad water|A wound that festered|A growth in the belly|Qi deviation|Corruption from the grey|A curse|Corpse poison|A heart demon|An old wound from a fight that never closed|A breakthrough that went wrong|Died in seclusion, trying to break through before the years ran out|Died in the blood rain|Killed by .+, over .+)$/;
 const MORTAL_ILLS = /^(A fever|A cough that would not stop|Bad water|A wound that festered|A growth in the belly)$/;
 function town(seed: number) {
   let s = newGame(seed);

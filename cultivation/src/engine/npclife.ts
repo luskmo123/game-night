@@ -19,6 +19,66 @@ const his = (n: Npc) => (n.sex === 'female' ? 'her' : 'his');
 const MOVES: Record<string, string[]> = {};
 for (const [id, p] of Object.entries(ATLAS)) if (p.settled) (MOVES[p.region] ||= []).push(id);   // data/atlas.ts
 const countryOf = (p: string) => Object.keys(MOVES).find(k => MOVES[k].includes(p));
+/** WHO KNOWS WHOM (update 049). Living in the same "place" is not enough: a place can be a whole county, a city, a sect
+ *  of thousands. Two things decide it.
+ *  How they live: where they spend their days (the market, the street, the schoolroom, the same lane, the servants' hut,
+ *  the same peak), whether they are rich or poor, where they came from, how old they are, and above all whether they
+ *  cultivate. Most mortals never know a cultivator, and most cultivators never bother with a mortal.
+ *  Who they are: an open, talkative nature meets more people and a cold one fewer; a kind cultivator may still befriend a
+ *  mortal, a proud or cruel one almost never; a greedy mortal goes looking for a cultivator to serve.
+ *  The result is a chance (0–1) and HOW they know each other, which is kept and told. */
+const CIRCLES: [string, RegExp, string][] = [
+  ['market', /merchant|seller|stall|shop|boxer|herb|smith|buyer|talisman|alchemist|apprentice|inn|physician|butcher|trader|carter|dyer|keeper/, 'from the market'],
+  ['street', /beggar|urchin|thief|bully|robber|gang|fence|flea|grave/, 'from the street'],
+  ['learned', /teacher|scholar|clerk|ledger|official|magistrate|headman/, 'from the schoolroom and the magistrate\'s hall'],
+  ['neighbours', /neighbo/, 'from the same lane'],
+];
+const circleOf = (n: Npc) => CIRCLES.find(([, re]) => re.test(n.role));
+const SMALL = (place: string) => place === 'village' || /village|hamlet|camp|tribe/i.test(ATLAS[place]?.plain || '');
+const OPEN = ['talkative', 'smiling', 'kind', 'gentle', 'blunt'], SHUT = ['cold', 'silent', 'mad', 'bitter'];
+const WARM = ['kind', 'gentle', 'honest', 'patient', 'serene'], HAUGHTY = ['proud', 'cold', 'cruel', 'harsh'];
+export function acquaintance(s: GameState, a: Npc, b: Npc): { p: number; how: string } {
+  const none = { p: 0, how: '' };
+  if (a.place !== b.place) return none;
+  if (a.family && b.family) return { p: 1, how: 'as family' };
+  if ((a as any).partner === b.name || (b as any).partner === a.name) return { p: 1, how: 'through a marriage' };
+  if (ageOf(s, a) < 16 || ageOf(s, b) < 16) return none;
+  const la = a.layer || 0, lb = b.layer || 0, sect = !ATLAS[a.place]?.settled, x: any = a, y: any = b;
+  // ---- how they live: every way their days might cross; the likeliest wins ----
+  const ways: [number, string][] = [];
+  if (la >= 1 && lb >= 1) {
+    const gap = Math.abs(la - lb);
+    if (sect) ways.push(gap <= 3 ? [0.9, 'from the same peak'] : gap <= 8 ? [0.35, 'from the lecture hall'] : [0.08, 'from a task the sect gave them both']);
+    else ways.push([0.5, 'the way cultivators find each other in a mortal town']);
+  } else if (la === 0 && lb === 0) {
+    if (sect) ways.push([0.8, 'from the servants\' hut']);
+    else if (SMALL(a.place)) ways.push([0.9, 'from the village']);
+    const ca = circleOf(a); if (ca && ca === circleOf(b)) ways.push([0.7, ca[2]]);
+    if ((x.fortune || 0) >= 2 && (y.fortune || 0) >= 2) ways.push([0.3, 'from among the better-off houses']);
+    if ((x.fortune || 0) <= -2 && (y.fortune || 0) <= -2) ways.push([0.3, 'from hard times']);
+    ways.push([0.06, 'by chance, the way strangers sometimes do']);
+  } else {
+    const cult = la >= 1 ? a : b, mortal = la >= 1 ? b : a;
+    if (sect && (cult.layer || 0) <= 5) ways.push([0.2, 'from waiting on the outer disciples']);
+    else if (SMALL(a.place)) ways.push([0.12, 'from before one of them began to cultivate']);
+    else ways.push([0.02, 'by a chance that nobody expected']);
+    // who they are, across the gap: a warm cultivator remembers being mortal; a haughty one does not see mortals at all
+    let k = 1;
+    if (WARM.includes(cult.trait)) k *= 3; if (HAUGHTY.includes(cult.trait)) k *= 0.2;
+    if (mortal.trait === 'greedy') k *= 1.5;   // looking for someone to serve
+    ways[0][0] *= k;
+  }
+  if (x.movedFrom && x.movedFrom === y.movedFrom) ways.push([0.5, 'from home, before they both moved here']);
+  let [p, how] = ways.sort((u, v) => v[0] - u[0])[0] || [0, ''];
+  if (la === 0 && lb === 0 && Math.abs(ageOf(s, a) - ageOf(s, b)) > 35) p *= 0.3;   // an old man and a youth rarely fall in together
+  // ---- who they are: an open nature meets more people; a closed one fewer ----
+  for (const n of [a, b]) { if (OPEN.includes(n.trait)) p *= 1.3; if (SHUT.includes(n.trait)) p *= 0.6; }
+  return { p: Math.min(1, p), how };
+}
+export const couldKnow = (s: GameState, a: Npc, b: Npc) => acquaintance(s, a, b).p > 0;
+const howOf = (n: Npc) => ((n as any).how ||= {}) as Record<string, string>;
+/** How two people know each other, for the telling ("from the market"). */
+export const howTheyKnow = (a: Npc, b: Npc) => ((a as any).how || {})[b.id] as string | undefined;
 /** Friend or rival, between two people you know (not involving you). Kept on both. */
 const relOf = (n: Npc) => ((n as any).rel ||= {}) as Record<string, number>;
 /** How many years someone whose heart is yours will wait for you while you are away (update 044). It depends on how long
@@ -93,14 +153,17 @@ export function npcLifeYear(s: GameState) {
     // people who hold a post, or a story's own people (with a face), stay where the story needs them
     if (c && !n.family && n.role !== 'spouse' && !n.face && !ROLES[n.id] && rand(s) < 0.04 && MOVES[c].length > 1) { const to = pick(s, MOVES[c].filter(p => p !== n.place)); x.movedFrom = n.place; n.place = to; add(s, n, `moved away, to ${PLACE_WORDS[to] || 'somewhere else'}`); continue; }
     // between people: friendship or a falling-out with someone else you know in the same place
-    const other = people.find(o => o !== n && o.place === n.place && !relOf(n)[o.id] && rand(s) < 0.06 && Math.abs(affinity(n, o)) >= 1);
+    // first they must have met (how they live, who they are); then their natures decide friend or foe (affinity)
+    const other = people.find(o => o !== n && o.place === n.place && !relOf(n)[o.id] && Math.abs(affinity(n, o)) >= 1 && rand(s) < 0.06 * acquaintance(s, n, o).p);
     if (other) {
       const kin = !!n.family && !!other.family;                     // family do not become friends; they quarrel, and it is worse
       const good = !kin && affinity(n, other) > 0; relOf(n)[other.id] = good ? 1 : -1; relOf(other)[n.id] = relOf(n)[other.id];
       const why = good ? '' : pick(s, kin ? ['money', 'the old house', 'something said at New Year', 'who looks after the parents'] : (n.layer || 0) > 0 && (other.layer || 0) > 0 ? ['a spirit herb both of them found', 'a seat in the rich air', 'a pill both of them wanted', 'a slight at the sect gate'] : ['money', 'a field boundary', 'a debt', 'something said at a wedding', 'a woman', 'a man']);
       if (why) whyOf(n)[other.id] = whyOf(other)[n.id] = why;
-      add(s, n, good ? `became close friends with ${other.name}` : `fell out with ${other.name}, over ${why}`);
-      add(s, other, good ? `became close friends with ${n.name}` : `fell out with ${n.name}`);
+      const how = acquaintance(s, n, other).how; howOf(n)[other.id] = howOf(other)[n.id] = how;
+      const known = how && how !== 'as family' ? ` (they knew each other ${how})` : '';
+      add(s, n, good ? `became close friends with ${other.name}${known}` : `fell out with ${other.name}, over ${why}${known}`);
+      add(s, other, good ? `became close friends with ${n.name}${known}` : `fell out with ${n.name}${known}`);
     }
   }
   grudgesYear(s, people);
@@ -133,6 +196,7 @@ function grudgesYear(s: GameState, people: Npc[]) {
   for (const a of people) for (const [bid, v] of Object.entries(relOf(a))) {
     const b = s.npcs[bid], key = [a.id, bid].sort().join(':');
     if (v >= 0 || !b?.alive || seen.has(key) || b.place !== a.place) continue;
+    if (!couldKnow(s, a, b)) { delete relOf(a)[bid]; delete relOf(b)[a.id]; continue; }   // a feud between strangers (older saves) fades away
     seen.add(key);
     const why = whyOf(a)[bid] || 'an old quarrel';
     const r = rand(s);

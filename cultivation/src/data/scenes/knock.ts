@@ -9,6 +9,7 @@ import { chance, randInt, pick } from '../../engine/rng';
 import { regardOf, fearOf, playerLevel, seenLevel, standing } from '../../engine/standing';
 import { knowsTerm } from '../../engine/knowledge';
 import { after } from './flow';
+import { couldKnow, howTheyKnow } from '../../engine/npclife';
 
 const poolOf = (s: GameState) => (s.sect ? `sect:${s.sect.id}` : s.location === 'county' ? 'village' : s.location);
 const back = (s: GameState) => after(s, poolOf(s), 0);
@@ -30,7 +31,8 @@ function caller(s: GameState): { scene: string; id: string; id2?: string } | nul
   for (const n of ppl) if (regardOf(s, n) >= 15 && recent(s, n, BAD, 24)) return { scene: 'kn.trouble', id: n.id };
   for (const n of ppl) for (const [oid, v] of Object.entries(rel(n))) {
     const o = s.npcs[oid];
-    if (v < 0 && o?.alive && o.met && o.place === s.location && s.flags[`feud:${[n.id, oid].sort().join(':')}`] === undefined && regardOf(s, n) >= 10) return { scene: 'kn.feud', id: n.id, id2: oid };
+    // only people who could know each other, and only if you know both well enough that your word would matter to both (update 049)
+    if (v < 0 && o?.alive && o.met && o.place === s.location && s.flags[`feud:${[n.id, oid].sort().join(':')}`] === undefined && regardOf(s, n) >= 10 && regardOf(s, o) >= 5 && couldKnow(s, n, o)) return { scene: 'kn.feud', id: n.id, id2: oid };
   }
   for (const n of ppl) if (regardOf(s, n) >= 50 && recent(s, n, /^had a (son|daughter)/, 12)) return { scene: 'kn.child', id: n.id };
   for (const n of ppl) if (regardOf(s, n) >= 10 && recent(s, n, /^married /, 12)) return { scene: 'kn.wedding', id: n.id };
@@ -100,8 +102,8 @@ defineScene({
 // ---------- two people you know have fallen out ----------
 defineScene({
   id: 'kn.feud',
-  enter: s => { const a = who(s), b = other(s);
-    say(s, `${a.name} catches you in the street. It is about ${b.name}: it has been about ${b.name} for a year now. "You know ${him(b)}," ${a.name} says. "You know me. Tell me who is in the right." Behind a shutter across the way, someone is listening very carefully. It is probably ${b.name}.`); },
+  enter: s => { const a = who(s), b = other(s), why = ((a as any).why || {})[b.id] as string | undefined;
+    say(s, `${a.name} catches you in the street. It is about ${b.name}${why ? ` and ${why}` : ''}: it has been about ${b.name} for a year now. ${howTheyKnow(a, b) && howTheyKnow(a, b) !== 'as family' ? `They know each other ${howTheyKnow(a, b)}. ` : ''}${why ? `${a.name} tells you all of it, the way people tell a thing they have told themselves a hundred times. ` : ''}"You know ${him(b)}," ${a.name} says. "You know me. Tell me who is in the right." Behind a shutter across the way, someone is listening very carefully. It is probably ${b.name}.`); },
   choices: s => {
     const a = who(s), b = other(s), key = `feud:${[a.id, b.id].sort().join(':')}`;
     const settle = (s: GameState, v: number) => { s.flags[key] = v; rel(a)[b.id] = rel(b)[a.id] = v; };

@@ -13,7 +13,7 @@ import { playerLevel } from '../src/engine/standing';
 import { playerPower } from '../src/engine/combat';
 import { improveRoot } from '../src/data/scenes/body';
 import { marryRefusal } from '../src/data/scenes/bonds';
-import { patience } from '../src/engine/npclife';
+import { patience, acquaintance } from '../src/engine/npclife';
 import { methodGrade, MANUALS } from '../src/data/manuals';
 import { newPet, swapPet, othersOf, keepOthers } from '../src/data/pets';
 import { callPet } from '../src/data/scenes/pets';
@@ -146,6 +146,29 @@ describe('changing fate, and a root that fades (update 048)', () => {
     expect(choicesOf(t).map(c => c.id)).toContain('springhunt');
     for (let i = 0; i < 30 && !t.flags.springFound && !t.dead; i++) { t.location = 'village'; t.scene = { id: 'village' }; t = act(t, 'springhunt'); }
     if (!t.dead) expect(t.flags.springFound).toBe(true);
+  });
+});
+
+describe('who can know whom (update 049)', () => {
+  it('a village knows itself; a town mostly within a trade; a mortal and a cultivator only rarely', () => {
+    const s = life();
+    let a: any, b: any, c: any, d: any, e: any, f: any;
+    run(s, () => {
+      a = addNpc(s, 'neighbour', 'female', 30, 'gentle', false, 'Village A', 'tva', 'village'); b = addNpc(s, 'neighbour', 'male', 35, 'proud', false, 'Village B', 'tvb', 'village');
+      c = addNpc(s, 'boxer', 'male', 40, 'blunt', false, 'Town C', 'ttc', 'county'); d = addNpc(s, 'widow', 'female', 38, 'quiet', false, 'Town D', 'ttd', 'county');
+      e = addNpc(s, 'servant', 'male', 20, 'quiet', false, 'Sect E', 'tse', 'coldpine'); f = addNpc(s, 'elder', 'male', 150, 'cold', false, 'Sect F', 'tsf', 'coldpine');
+    });
+    expect(acquaintance(s, a, b).p).toBeGreaterThan(0.8); expect(acquaintance(s, a, b).how).toBe('from the village');   // a village knows itself
+    expect(acquaintance(s, c, d).p).toBeGreaterThan(0); expect(acquaintance(s, c, d).p).toBeLessThan(0.15);   // a boxer and a widow in a county town: rarely
+    expect(f.layer).toBeGreaterThanOrEqual(10);
+    expect(acquaintance(s, e, f).p).toBeLessThan(0.05);                    // a servant and an elder: almost never
+  });
+  it('who they are matters across the gap: a kind cultivator may know a mortal, a proud one hardly ever', () => {
+    const s = life(); let m: any, kind: any, proud: any;
+    run(s, () => { m = addNpc(s, 'neighbour', 'male', 30, 'honest', false, 'Mortal M', 'tmm', 'county'); kind = addNpc(s, 'wanderer', 'female', 32, 'kind', false, 'Kind K', 'tkk', 'county'); proud = addNpc(s, 'wanderer', 'male', 32, 'proud', false, 'Proud P', 'tpp', 'county'); });
+    kind.layer = 8; proud.layer = 8;
+    expect(acquaintance(s, m, kind).p).toBeGreaterThan(acquaintance(s, m, proud).p * 10);
+    expect(acquaintance(s, m, kind).p).toBeLessThan(0.1);
   });
 });
 

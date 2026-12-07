@@ -10,8 +10,8 @@ import { pass } from '../../engine/time';
 import { defineEvent } from '../../engine/events';
 import { knows } from '../../engine/knowledge';
 import { nameOf } from '../../engine/core';
-import { BODY_METHODS, bathCost, bodyName } from '../body';
-import { bodyOf, learnBody, temper, atBodyWall, breakBody, breakBodyChance, bodyMethod } from '../../engine/body';
+import { BODY_METHODS, HARSH, bathCost, bodyName, bodyRealmOf } from '../body';
+import { bodyOf, learnBody, temper, atBodyWall, breakBody, breakBodyChance, bodyMethod, needsKindling, bodyLevel } from '../../engine/body';
 import { ELEMENTS } from '../roots';
 import { stonesWord } from './foundation';
 import { after } from './flow';
@@ -31,10 +31,28 @@ export function bodyActions(): ChoiceDef[] {
     { id: 'temperbath', style: 'bargain', text: s => `Temper with a medicinal bath (a season, ${costText(s, bathCost(bodyOf(s)?.level || 0))})`, show: s => has(s) && !atBodyWall(s),
       req: s => (canPay(s, bathCost(bodyOf(s)?.level || 0)) ? null : `Requires: ${costText(s, bathCost(bodyOf(s)?.level || 0))}`), hint: 'The bath draws the bruising out and drives the medicine in. Almost twice as fast.',
       run: s => { pay(s, bathCost(bodyOf(s)!.level)); say(s, 'The bath is black and stinks of iron and bitter root. You sit in it until your skin stops screaming, and then you train.'); temper(s, 3, true); if (s.dead) return; after(s, poolOf(s), 0.35); } },
+    // at a wall: hardship forges it (update 045). A cruel place, or a year of grinding at it, so nobody is stuck for ever.
+    { id: 'bodyendure', style: 'force', text: 'Give your body to this place, and let it do its worst (a season)', show: s => has(s) && atBodyWall(s) && !!HARSH[s.location] && (bodyOf(s)!.forge || 0) < 4,
+      hint: 'It forges, or it breaks you a little.', run: s => {
+        pass(s, 3); if (s.dead) return;
+        const b = bodyOf(s)!;
+        if (chance(s, 0.5 + s.char.stats.constitution / 400)) { b.forge = (b.forge || 0) + 1; say(s, `${HARSH[s.location]} When it is over, something in you has been forged harder.`, 'warm'); }
+        else { s.char.health = Math.max(1, s.char.health - Math.round(s.char.maxHealth * 0.2)); s.char.injuredMonths = Math.max(s.char.injuredMonths, 3); say(s, `${HARSH[s.location]} This time it only hurts.`); }
+        if (needsKindling(s) && s.location === 'chiyuan') { b.kindle = true; say(s, 'And the earth\'s fire, let in a breath at a time, catches under your ribs.', 'warm'); }
+        after(s, poolOf(s), 0.3);
+      } },
+    { id: 'bodygrind', style: 'withdraw', text: 'Grind at the wall in your body for a whole year', show: s => has(s) && atBodyWall(s) && (bodyOf(s)!.forge || 0) < 4,
+      hint: 'Slow. A year of the same pain wears a wall down too, sometimes.', run: s => {
+        pass(s, 12); if (s.dead) return;
+        const b = bodyOf(s)!;
+        if (chance(s, 0.3 + s.char.stats.constitution / 400)) { b.forge = (b.forge || 0) + 1; say(s, 'A year of the same blows in the same places. Somewhere in the second winter, the wall in you gives a little, like a post that has been hit long enough.', 'warm'); }
+        else say(s, 'A year of the same blows in the same places. The wall does not notice.');
+        after(s, poolOf(s), 0.4);
+      } },
     { id: 'bodybreak', style: 'special', text: 'Break the wall in your body', show: s => has(s) && atBodyWall(s), hint: 'If it does not break, you will.', run: s => goto(s, 'body.ready') },
     // where body methods are found
     { id: 'boxerteach', style: 'force', text: s => `Ask ${nameOf(s, 'boxer', 'Iron Arm Gao')} to teach you his Iron Shirt properly (40 copper)`, show: s => s.location === 'county' && knows(s, 'people.boxer') && !!s.npcs.boxer?.alive && better(s, 'ironShirt'),
-      req: s => (s.char.coins < 40 ? 'Requires: 40 copper' : null), hint: 'Mortal tempering. It goes as far as the skin.',
+      req: s => (s.char.coins < 40 ? 'Requires: 40 copper' : null), hint: 'Mortal tempering. It goes as far as skin and flesh.',
       run: s => { coins(s, -40); learnBody(s, 'ironShirt', `${nameOf(s, 'boxer', 'Iron Arm Gao')} looks at you for a long time. "The stone stayed dark for me too," he says. "Forty copper, and you do what I say."`); pass(s, 1); if (s.dead) return; after(s, poolOf(s), 0); } },
     { id: 'marshhide', style: 'bargain', text: 'Buy a copy of Iron-Hide Tempering from a slip-stall (30 copper)', show: s => s.location === 'blackmarsh' && better(s, 'marshHide'),
       req: s => (s.char.coins < 30 ? 'Requires: 30 copper' : null), hint: 'Badly copied. Body tempering, for those without a root.',
@@ -42,6 +60,13 @@ export function bodyActions(): ChoiceDef[] {
     { id: 'bellbody', style: 'mercy', text: 'Ask the monks to teach you the Bronze Bell Body', show: s => s.location === 'hollowbell' && better(s, 'bellBody'),
       hint: 'The temple keeps it for those the stone ignored.',
       run: s => { learnBody(s, 'bellBody', 'An old monk takes you down to the deep bell, and stands you under it, and nods to the boy with the beam.'); pass(s, 1); if (s.dead) return; after(s, poolOf(s), 0); } },
+    { id: 'titan', style: 'force', text: 'Search the giant\'s bones for the marrow still alive in them', show: s => s.location === 'tomb' && bodyLevel(s) >= 26 && better(s, 'titanBlood'),
+      hint: 'Some bodies cannot hold it.', run: s => {
+        pass(s, 6); if (s.dead) return;
+        if (!check(s, stat(s, 'constitution') + bodyLevel(s), 75)) { s.char.health = Math.max(1, Math.round(s.char.health * 0.4)); s.char.injuredMonths = Math.max(s.char.injuredMonths, 12); say(s, 'You find it, inside a thigh-bone the length of a boat: marrow that is still, faintly, warm. You take it in, and your body throws it out again through every pore. A year of lying still. It is still there, in the bone, waiting for a body that can hold it.', 'death'); after(s, poolOf(s), 0); return; }
+        learnBody(s, 'titanBlood', 'Six months among the bones. Then a thigh-bone the length of a boat, and inside it, marrow that is still, faintly, warm. You take it into you. For a month you burn. Then you do not.');
+        after(s, poolOf(s), 0);
+      } },
     { id: 'unbroken', style: 'bargain', text: s => `Buy the Unbroken Body from the forge-smiths (300 ${stonesWord(s)})`, show: s => s.location === 'chiyuan' && better(s, 'unbroken') && (bodyOf(s)?.level || 0) >= 11,
       req: s => (s.char.stones < 300 ? 'Requires: 300' : null), hint: 'They sell it only to bodies that have already reached the marrow.',
       run: s => { s.char.stones -= 300; learnBody(s, 'unbroken', 'The smith-master tests your forearm with a hammer before he takes your stones. He seems pleased by the sound.'); after(s, poolOf(s), 0); } },
@@ -52,13 +77,17 @@ defineScene({
   id: 'body.ready',
   enter: s => {
     const b = bodyOf(s)!, f = b.forge || 0;
-    say(s, `You stand at the edge of ${bodyName(b.level).split(',')[0]} and feel for what comes after.`);
+    const next = bodyRealmOf(b.level + 1), door = next && next !== bodyRealmOf(b.level);
+    say(s, door ? `You stand at the end of ${bodyRealmOf(b.level)!.name}. Beyond it is ${next!.name}, and it is a door, not a wall.` : `You stand at the edge of ${bodyName(b.level).split(',')[0]} and feel for what comes after.`);
+    if (b.level === 15) say(s, b.kindle ? 'Something under your ribs is already burning. It is waiting to be let in.' : 'The blood is changed, and it is cold. To light the first furnace you need a fire from outside: the heart-blood of a great beast, killed with your own hands, or the earth\'s own fire where it comes up through the rock.', 'sys');
+    if (b.level === 25) say(s, 'You know, the way animals know weather, that if you go through this one the sky will notice.', 'sys');
+    if (b.level === 35) say(s, 'Past the blood is the marrow, and nothing reaches the marrow but pressure: years of it, and something older than you to show it the way.', 'sys');
     say(s, f === 0 ? 'Nothing has forged it. It is smooth and it is very thick.' : f === 1 ? 'Something has forged it once. It is thinner.' : 'It has been forged and forged again. It is ready, or nearly.');
     const p = breakBodyChance(s);
     say(s, `${p < 0.15 ? 'It feels like breaking your own back on purpose.' : p < 0.4 ? 'You are not sure your body will hold.' : p < 0.65 ? 'There is a give in it. Somewhere.' : 'It is already cracking. You can feel it when you walk.'} ${chanceLine(p)}`, 'sys');
   },
   choices: () => [
-    { id: 'go', style: 'force', text: 'Break it. Now.', hint: s => chanceLine(breakBodyChance(s)), run: s => { breakBody(s); if (s.dead) return; after(s, poolOf(s), 0.15); } },
+    { id: 'go', style: 'force', text: 'Break it. Now.', req: s => (needsKindling(s) ? 'Requires: a fire to light the first furnace' : null), hint: s => chanceLine(breakBodyChance(s)), run: s => { breakBody(s); if (s.dead) return; after(s, poolOf(s), 0.15); } },
     { id: 'wait', style: 'withdraw', text: 'Not yet', hint: 'A hard fight won, or a cruel place endured, forges it.', run: s => { say(s, 'Not yet.'); after(s, poolOf(s), 0); } },
   ],
 });

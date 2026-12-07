@@ -1,7 +1,7 @@
 // Pure HTML renderers for the game screen (no DOM access here, so they can be tested).
 // Rule (KNOWLEDGE §7): the status panel starts with Name, Age, Health, Coins and Location only,
 // and grows as Confirmed knowledge unlocks labels. Unknown things are described, never named.
-import { bodyName, bodyNeed } from '../data/body';
+import { bodyTitle, bodyNeed, bodyGifts } from '../data/body';
 import { atBodyWall } from '../engine/body';
 import { PET_LINES } from '../data/pets';
 import { knowsStones } from '../engine/words';
@@ -76,7 +76,7 @@ export function statusPanel(s: GameState) {
   }
   if (c.body?.method) {
     const b = c.body, need = bodyNeed(b.level), wall = atBodyWall(s);
-    html += `<div class="label">The body</div><div>${esc(b.level ? bodyName(b.level) : 'not yet tempered')}${wall ? ` <span class="muted">· at a wall${b.forge ? `, forged ${b.forge === 1 ? 'once' : `${b.forge} times`}` : ''}</span>` : ''}</div><div class="bar body"><i style="width:${Math.min(100, 100 * b.xp / need)}%"></i></div>`;
+    html += `<div class="label">The body</div><div>${esc(b.level ? bodyTitle(b.level) : 'not yet tempered')}${wall ? ` <span class="muted">· at a wall${b.forge ? `, forged ${b.forge === 1 ? 'once' : `${b.forge} times`}` : ''}</span>` : ''}</div><div class="bar body"><i style="width:${Math.min(100, 100 * b.xp / need)}%"></i></div>${b.level ? `<ul class="gifts muted small">${bodyGifts(b.level).map(g => `<li>${esc(g)}</li>`).join('')}</ul>` : ''}`;
   }
   if (c.core > 0) row(isConfirmed(s, 'cult.golden_core') ? 'Core grade' : 'The round thing inside', String(c.core));
   if ((c.infants || 0) > 0) row(isConfirmed(s, 'cult.dao_infants') ? 'Spare dao infants' : 'Small selves inside', String(c.infants));

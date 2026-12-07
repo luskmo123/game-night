@@ -202,7 +202,7 @@ export function push(s: GameState, opts: { pill?: boolean; demon?: number } = {}
   const bad = depth * 1.3 + (c.cracks === 0 ? 0.5 + depth * 0.4 : 0) + c.toxicity / 40 + c.meridians * 0.5;
   const kind = weighted<PushResult>(s, [
     { w: 6, v: 'qi' }, { w: 3 + bad, v: 'injury' }, { w: 0.5 + bad, v: 'meridian' }, { w: 0.3 + bad * 0.6, v: 'regress' },
-    { w: 0.3 + bad * 0.5, v: 'deviation' }, { w: 0.05 + bad * 0.35 + (ageYears(s) >= c.lifespan * 0.9 ? 1 : 0), v: 'death' },
+    { w: 0.3 + bad * 0.5, v: 'deviation' }, { w: (0.05 + bad * 0.35 + (ageYears(s) >= c.lifespan * 0.9 ? 1 : 0)) * ((c.body?.level || 0) >= layer ? 0.5 : 1), v: 'death' },   // a body as tempered as the qi in it holds together (update 046)
   ]);
   if (rand(s) < 0.5) c.cracks = Math.max(0, c.cracks - 1);   // a failed push sometimes keeps the seams it found
   tries[layer] = (tries[layer] || 0) + 1; if (opts.pill) (c as any).wallPills = ((c as any).wallPills || 0) + 1;
@@ -415,7 +415,7 @@ export type WaveChoice = 'endure' | 'stones' | 'shield' | 'formation';
 export function wave(s: GameState, n: number, how: WaveChoice): boolean {
   const c = s.char;
   // each wave takes a share of you; more for later waves and heavier karma; heaven is not exact
-  let d = Math.round(c.maxHealth * (0.27 + n * 0.045 + Math.max(0, c.karma) * 0.04) * (0.6 + rand(s) * 0.8) * (1 - 0.05 * (s.flags.thunderTemper || 0)));   // a body tempered in the Thundering Mountains
+  let d = Math.round(c.maxHealth * (0.27 + n * 0.045 + Math.max(0, c.karma) * 0.04) * (0.6 + rand(s) * 0.8) * (1 - 0.05 * (s.flags.thunderTemper || 0)) * (1 - Math.min(0.3, (c.body?.level || 0) * 0.008)));   // a body tempered in the Thundering Mountains; a tempered body (update 046)
   if (how === 'endure') d = Math.round(d * (1.1 - c.stats.constitution / 200));
   if (how === 'stones') { c.stones = Math.max(0, c.stones - 10); d = Math.round(d * 0.65); }
   if (how === 'shield') { c.talismans.shield = Math.max(0, (c.talismans.shield || 0) - 1); d = Math.round(d * 0.45); }

@@ -2,7 +2,8 @@
 import { defineScene } from '../../engine/core';
 import { knowsTerm } from '../../engine/knowledge';
 import { layerOf } from '../../engine/cultivation';
-import { FOES, strike, guard, trick, flee, talk, burn, mercy, soulStrike, art, useTalisman, detonate } from '../../engine/combat';
+import { FOES, strike, guard, trick, flee, talk, burn, burnBlood, mercy, soulStrike, art, useTalisman, detonate } from '../../engine/combat';
+import { canBurnBlood } from '../../engine/body';
 import { GEAR } from '../gear';
 import { TALISMANS } from '../talismans';
 import { ARTS } from '../arts';
@@ -31,6 +32,8 @@ defineScene({
       { id: 'plead', style: 'mercy', text: 'Kneel and put everything you carry on the ground', show: () => f.talk === 'plead', hint: 'Everything. Coins, stones, herbs, pills.', run: talk },
       { id: 'burn', style: 'special', text: s => `Stop holding ${cold(s)} back. Burn all of it at once`, show: s => layerOf(s) > 0 && !c.burning && s.char.health < s.char.maxHealth * 0.5,
         hint: 'You can feel that this would cost something that does not grow back.', run: burn },
+      { id: 'burnblood', style: 'special', text: 'Let the heavy blood run as fast as it can', show: s => canBurnBlood(s) && !c.burning && s.char.health < s.char.maxHealth * 0.6,
+        hint: 'Blood, not years. Still, blood.', run: burnBlood },
       ...Object.keys(TALISMANS).filter(id => TALISMANS[id].kind !== 'message' && (s.char.talismans?.[id] || 0) > 0).map(id => ({ id: `tal-${id}`, style: 'special' as const, text: `Tear the ${TALISMANS[id].name} (${s.char.talismans[id]} left)`, hint: TALISMANS[id].hint, run: (s: GameState) => useTalisman(s, id) })),
       { id: 'boomWeapon', style: 'ruthless', text: s => `Blow up ${GEAR[s.char.gear!.weapon!]?.name || 'your weapon'}`, show: s => !!s.char.gear?.weapon && !!GEAR[s.char.gear.weapon]?.needsQi && s.char.realm !== 'mortal', hint: 'One blow that does not care what realm it is. Then it is gone.', run: s => detonate(s, 'weapon') },
       { id: 'boomPet', style: 'ruthless', text: s => `Blow up ${s.char.beast?.name}`, show: s => ['corpse', 'puppet'].includes(s.char.beast?.line || ''), hint: 'It holds together because you hold it. Let go all at once.', run: s => detonate(s, 'pet') },

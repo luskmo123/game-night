@@ -440,3 +440,18 @@ Schema 7: `npc.face`, `npc.heard`, `npc.layer`, `npc.growth`.
 - Save points are numbered slots (MAX_POINTS 24, SavePoint.pos, savePointAt, freePos; old points keep their order). Each stores "Choosing: ..." from choicesOf. Loading works in every mode and after death ('ui:points' on every death screen); 'ui:reload' stays Dao Seeker only.
 - Walls: WALL_RATES table (walls 3/6/9/12 x seams 0-4: 55-95%, 30-88%, 12-80%, 4-74% for a five root); root adj (speed-0.2)*0.12; max 0.97. Failure weights: bad = depth*1.3 + (no seams ? 0.5+depth*0.4 : 0) + ...; death per push 0.8% at wall 3 to 7% at wall 12 with no seams.
 - Chances are SHOWN as numbers (the user's call; overrides CLAUDE.md 6.3, which kept them rough): chanceLine/pct in engine/cultivation; feel and feelDoor always add it; push, pill, Foundation and body-break buttons carry it as hints; a failed push says "The chance was N%"; condenseChance extracted and shown in gc.ready; ns.ready shows the shatter chance and the cost of failure.
+
+## Update 45: body realms and stages
+
+- data/body.ts: BODY_REALMS (Tempering 1-15 ~ Qi Refining; the Five Furnaces 16-25 ~ Foundation; the Unbroken Body 26-35 ~ Golden Core; Titan Blood 36-45 ~ Nascent Soul) and BODY_BANDS as stages (skin/sinew/bone/marrow/blood by 3s; five organ furnaces by 2s; Unbroken early/middle/late/peak; Titan marks 1-5 by 2s). bodyTitle for the status panel.
+- BODY_WALLS [3,6,9,12,15,21,25,30,35,37,39,41,43]; BODY_DOORS 15/25/35; BODY_WALL_RATES per wall (3-12 equal to the qi WALL_RATES). Door 15 needs body.kindle (beast kill at foe level >= 10, or the chiyuan vents). Door 25 is narrated as lightning. Death on a failed break: 2% from level 21, 4% from 25.
+- New method titanBlood (cap 45), from the bones in the Tomb-World (body level >= 26, constitution check). ironShirt cap 6.
+- Body-wall actions bodyendure (harsh place, season, ~50% forge) and bodygrind (anywhere, year, ~30%) so a body wall never dead-ends.
+
+## Update 46: the whole body ladder, both paths
+
+- data/body.ts: built realms 1-45 = Tempering (Bronze Skin, Iron Flesh, Steel Sinew, Iron Bone, Jade Bone), the Five Furnaces, Mercury Blood (E/M/L/P), Jade Marrow (five washings). BODY_GIFTS shown in the status. BODY_LADDER holds all 17 ranks + Heaven-Treading as data (docs/CULTIVATION_LADDER.md "The body path"). Method 'unbroken' is now the forge-smiths' Mercury Blood; 'titanBlood' is the giant's marrow (ids kept for saves).
+- Abilities: bodyGuard (skin, up to 30% of each blow); time.ts heals faster from 10 (50%) and 26 (always, x2 health), furnaces burn 0.3 toxicity/month each; combat.burnBlood at 26+ (15% health); core.die: Jade Marrow survives a non-age, non-wall killing blow once per 600 months (flags.marrowSaved).
+- Fights: combat.finish calls trainByFight (6-35% of a level, x2 if the fight was real).
+- Both paths: otherShare 0.4 when |body - qi| <= 5, else 0.2; failed push death weight x0.5 if body level >= qi layer; tribulation waves up to -30% by body level; bath x2.1 with qi.
+- Balance: bodyPower Mercury Blood 580+55/level, Jade Marrow 1300+110/level; reach(): only a qi soul (qi tier 4) steps through space.

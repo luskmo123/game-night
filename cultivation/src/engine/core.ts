@@ -192,6 +192,13 @@ export function die(s: GameState, cause: string, line?: string) {
     chronicle(s, `Should have died at ${ageYears(s)} (${cause.toLowerCase()}). A spare infant died instead.`);
     return;
   }
+  // Jade Marrow (update 046): the marrow makes blood faster than it can be spilled; once in fifty years, a killing blow is not
+  if ((s.char.body?.level || 0) >= 36 && !/old age|lifespan|tribulation|soul|wall/i.test(cause) && s.t - (s.flags.marrowSaved ?? -9999) >= 600) {
+    s.flags.marrowSaved = s.t; s.char.health = Math.max(1, Math.round(s.char.maxHealth * 0.1)); s.char.injuredMonths = Math.max(s.char.injuredMonths, 12);
+    say(s, `It should have killed you. ${cause}. You lie in what came out of you, and the marrow goes on making more, and more, until you can stand.`, 'death');
+    chronicle(s, `Should have died at ${ageYears(s)} (${cause.toLowerCase()}). The marrow would not let it.`);
+    return;
+  }
   s.dead = true;
   s.char.health = 0;
   say(s, line || `You die. ${cause}.`, 'death');

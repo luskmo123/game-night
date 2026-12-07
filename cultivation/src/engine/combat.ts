@@ -2,7 +2,8 @@
 // a beating, a step above is death. Fleeing is a first-class choice, and usually the right one.
 // The fight itself lives in s.combat (JSON-safe). What a foe is and what happens afterwards lives in
 // FOES, defined next to the events that start each fight (like defineEvent).
-import { bodyPower, bodyLevel, forgeByFight } from './body';
+import { qiLevel } from './standing';
+import { bodyPower, bodyLevel, forgeByFight, trainByFight, bodyGuard, otherShare } from './body';
 import { wieldEff, QUALITY_K, schoolFit } from '../data/grades';
 import { rankOfPlayer } from '../data/gear';
 import { playerLevel } from './standing';
@@ -60,7 +61,7 @@ export function playerPower(s: GameState) {
     : inCore(s) ? (600 + c.core * 40 + palaceCount(s) * 60 + c.martial * 0.15) * Math.pow(STAGE_K.core, c.stage)
     : inFoundation(s) ? (230 + c.fires * 25 + Math.max(0, (c.orifices ?? 0) - (c.firesLit ?? c.fires) * 30) * 0.5 + c.martial * 0.15) * Math.pow(STAGE_K.foundation, c.stage)
     : layer > 0 ? 45 + layer * 10 + c.martial * 0.15 : 8 + c.martial * 0.45 + (c.stats.constitution - 50) * 0.15;
-  const bp = bodyPower(s); if (bp) p = Math.max(p, bp) + Math.min(p, bp) * 0.2;   // the body path (update 043)
+  const bp = bodyPower(s); if (bp) p = Math.max(p, bp) + Math.min(p, bp) * otherShare(s, layer > 0 ? qiLevel(s) : 0);   // the body path (update 043; both paths, 046)
   p -= (c.meridians || 0) * 5;
   if (c.injuredMonths > 0) p *= 0.85;
   if (s.combat?.burning) p *= 1.7;
@@ -102,7 +103,7 @@ export const levelFromPower = (p: number) => (p < 45 ? 0 : p < 220 ? Math.max(1,
 const tiers = (s: GameState) => ({ me: tierOf(playerLevel(s)), them: tierOf(foeLevel(s)) });
 /** How much harder it is to land a blow across the gap: a soul is rarely where you struck; a far higher realm weighs on you. */
 function reach(s: GameState, attackerIsMe: boolean) {
-  const { me, them } = tiers(s), a = attackerIsMe ? me : them, d = attackerIsMe ? them : me;
+  const { me, them } = tiers(s), a = attackerIsMe ? me : them, d = attackerIsMe ? them : (tierOf(qiLevel(s)) >= 4 ? me : Math.min(me, 3));   // only a soul steps through space
   return (d >= 4 && a < 4 ? 0.5 : 1) * (attackerIsMe && them - me >= 2 ? 0.5 : 1);
 }
 const hitChance = (mine: number, theirs: number) => Math.max(0.2, Math.min(0.92, 0.72 + (mine - theirs) / 120));
@@ -149,7 +150,7 @@ function finish(s: GameState, how: FightEnd) {
   if (c.power >= c.playerPower * 1.5) learnHere(s, 'danger.realm_gap', 'experience');
   s.combat = null;
   if (s.dead) return;
-  if (how === 'won' || how === 'killed') forgeByFight(s, foeLevel0);
+  if (how === 'won' || how === 'killed') { forgeByFight(s, foeLevel0, f.kind === 'beast'); trainByFight(s, foeLevel0, real); }
   // a fight together: the bond, the growth, and what the weasel finds
   if (s.char.beast && (how === 'won' || how === 'killed' || how === 'robbed') && petOf(s)) {
     const b = s.char.beast; b.bond = Math.min(100, (b.bond ?? 60) + 1);
@@ -199,6 +200,7 @@ function foeTurn(s: GameState, guarding = false): boolean {
   if (guarding) d = Math.ceil(d * 0.45 * (1 - art(s, 'guard')));
   else d = Math.ceil(d * (1 - art(s, 'guard') / 3));
   d = Math.ceil(d * (1 - gearStats(s).guard));   // what you are wearing
+  d = Math.ceil(d * (1 - bodyGuard(s)));            // hardened skin (update 046)
   say(s, `${pick(s, f.hits)}${guarding ? ' Your guard takes the worst of it.' : ''}`);
   s.char.health = Math.max(0, s.char.health - d);
   s.char.injuredMonths = Math.max(s.char.injuredMonths, Math.ceil(d / 6));
@@ -313,6 +315,13 @@ export function useTalisman(s: GameState, id: string) {
     if (above) { after(s); return; }   // it already had its turn while the seal woke
   }
   if (t.kind === 'shield') { c.footing = Math.min(0.8, c.footing + 0.4); if (!foeTurn(s, true)) after(s); return; }
+  if (!foeTurn(s)) after(s);
+}
+/** Mercury Blood burned in a fight (update 046): the body's own burst. It costs blood, not years. */
+export function burnBlood(s: GameState) {
+  const c = s.combat!;
+  c.burning = true; s.char.health = Math.max(1, s.char.health - Math.round(s.char.maxHealth * 0.15));
+  say(s, 'You let the heavy blood run as fast as it can run. Your skin goes red, then dark. Every blow you throw has your whole body behind it, and costs you something you can feel leaving.', 'death');
   if (!foeTurn(s)) after(s);
 }
 export function burn(s: GameState) {

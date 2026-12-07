@@ -32,10 +32,13 @@ function monthTick(s: GameState, quiet: boolean) {
   const c = s.char;
   // healing
   if (c.injuredMonths > 0) c.injuredMonths -= 1;
-  const healRate = c.injuredMonths > 0 ? 1 : 3 + Math.floor(c.stats.constitution / 25);
+  // the body path (update 046): bone that does not break heals sooner; quick blood heals much sooner
+  const BL = c.body?.level || 0;
+  if (c.injuredMonths > 0 && (BL >= 26 || (BL >= 10 && chance(s, 0.5)))) c.injuredMonths -= 1;
+  const healRate = (c.injuredMonths > 0 ? 1 : 3 + Math.floor(c.stats.constitution / 25)) * (BL >= 26 ? 2 : 1);
   c.health = Math.min(c.maxHealth, c.health + healRate);
   // pill poison fades slowly on its own
-  if (c.toxicity > 0) c.toxicity = Math.max(0, c.toxicity - 0.5);
+  if (c.toxicity > 0) c.toxicity = Math.max(0, c.toxicity - 0.5 - (BL >= 16 ? 0.3 * Math.min(5, Math.floor((BL - 16) / 2) + 1) : 0));   // each furnace lit burns some off
   if (c.toxicity >= 80 && chance(s, 0.05)) { c.health = Math.max(1, c.health - 5); if (!quiet) say(s, 'Your skin has a grey sheen. In the mornings you cough something dark.'); }
   // winter is hard on the poor
   if ((s.t % 12) === 11 && c.coins < 3 && c.background === 'orphan' && chance(s, 0.25)) {

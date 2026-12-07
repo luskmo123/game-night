@@ -4,7 +4,10 @@ import { describe, it, expect } from 'vitest';
 import { newGame, act, choicesOf } from '../src/engine/game';
 import { addNpc } from '../src/engine/core';
 import { withAction } from '../src/engine/knowledge';
-import { learnBody, temper, atBodyWall, breakBody, bodyLevel } from '../src/engine/body';
+import { learnBody, temper, atBodyWall, breakBody, bodyLevel, needsKindling, forgeByFight, trainByFight, bodyGuard, otherShare } from '../src/engine/body';
+import { die } from '../src/engine/core';
+import { pass } from '../src/engine/time';
+import { bodyTitle } from '../src/data/body';
 import { playerLevel } from '../src/engine/standing';
 import { playerPower } from '../src/engine/combat';
 import { improveRoot } from '../src/data/scenes/body';
@@ -30,25 +33,74 @@ describe('the body path', () => {
     const p0 = playerPower(s);
     run(s, () => learnBody(s, 'bellBody', 'test'));
     for (let i = 0; i < 40 && !atBodyWall(s); i++) run(s, () => temper(s, 3, true));
-    expect(bodyLevel(s)).toBe(5);
+    expect(bodyLevel(s)).toBe(3);                                                  // the first wall, where the qi path has its own
     expect(atBodyWall(s)).toBe(true);
-    expect(playerLevel(s)).toBe(5);
-    expect(playerPower(s)).toBeGreaterThan(p0 * 3);
+    expect(playerLevel(s)).toBe(3);
+    expect(playerPower(s)).toBeGreaterThan(p0 * 2);
     s.char.body!.forge = 4;
     let broke = false; for (let i = 0; i < 6 && !broke && !s.dead; i++) run(s, () => { broke = breakBody(s); });
-    expect(broke).toBe(true); expect(bodyLevel(s)).toBe(6);
+    expect(broke).toBe(true); expect(bodyLevel(s)).toBe(4);
   });
   it('a method carries you only so far', () => {
     const s = life(); s.char.coins = 9999;
     run(s, () => learnBody(s, 'ironShirt', 'test'));
-    for (let i = 0; i < 80; i++) run(s, () => temper(s, 3, true));
-    expect(bodyLevel(s)).toBe(5); expect(atBodyWall(s)).toBe(false);
+    s.char.body!.level = 6; s.char.body!.xp = 0;
+    for (let i = 0; i < 40; i++) run(s, () => temper(s, 3, true));
+    expect(bodyLevel(s)).toBe(6); expect(atBodyWall(s)).toBe(false);
     expect(s.log.some(l => /nothing more to teach/.test(l.t))).toBe(true);
+  });
+  it('the realms stand beside the qi realms, with stages of their own', () => {
+    expect(bodyTitle(2)).toBe('Tempering · Bronze Skin, second level');
+    expect(bodyTitle(8)).toBe('Tempering · Steel Sinew, second level');
+    expect(bodyTitle(14)).toBe('Tempering · Jade Bone, second level');
+    expect(bodyTitle(16)).toBe('The Five Furnaces · the Heart Furnace, first level');
+    expect(bodyTitle(35)).toBe('Mercury Blood · Mercury Blood, peak');
+    expect(bodyTitle(44)).toBe('Jade Marrow · Jade Marrow, fifth washing, first level');
+  });
+  it('the door into the Five Furnaces needs a fire from outside', () => {
+    const s = life(); s.char.stones = 9999;
+    run(s, () => learnBody(s, 'boneForge', 'test'));
+    s.char.body!.level = 15; s.char.body!.xp = 99999; s.char.body!.forge = 4;
+    expect(atBodyWall(s)).toBe(true); expect(needsKindling(s)).toBe(true);
+    run(s, () => goto(s, 'body.ready'));
+    expect(choicesOf(s).find(c => c.id === 'go')!.locked).toMatch(/fire/);
+    run(s, () => forgeByFight(s, 12, true));
+    expect(needsKindling(s)).toBe(false);
   });
   it('the testing stone points the dark-stone ones to it, and anyone can find a method', () => {
     const s = life(); s.char.roots = { kind: 'none', purity: {} };
     s.location = 'blackmarsh'; s.scene = { id: 'blackmarsh' }; s.char.coins = 100;
     expect(choicesOf(s).map(c => c.id)).toContain('marshhide');
+  });
+});
+
+describe('what each stage gives, and walking both paths (update 046)', () => {
+  it('fights temper a body; skin softens blows', () => {
+    const s = life(); run(s, () => learnBody(s, 'bellBody', 'test'));
+    s.char.body!.level = 4; s.char.body!.xp = 0;
+    run(s, () => trainByFight(s, 8, true));
+    expect(s.char.body!.xp).toBeGreaterThan(0);
+    expect(bodyGuard(s)).toBeGreaterThan(0.05);
+  });
+  it('the furnaces burn off pill poison', () => {
+    const a = life(), b = life();
+    a.char.toxicity = 60; b.char.toxicity = 60; b.char.body = { level: 25, xp: 0, method: 'boneForge' };
+    run(a, () => pass(a, 12)); run(b, () => pass(b, 12));
+    expect(b.char.toxicity).toBeLessThan(a.char.toxicity - 10);
+  });
+  it('the marrow refuses a killing blow, once in fifty years, never old age', () => {
+    const s = life(); s.char.body = { level: 36, xp: 0, method: 'titanBlood' };
+    run(s, () => die(s, 'Cut down on the road'));
+    expect(s.dead).toBe(false);
+    run(s, () => die(s, 'Cut down again'));
+    expect(s.dead).toBe(true);
+    const o = life(); o.char.body = { level: 40, xp: 0, method: 'titanBlood' };
+    run(o, () => die(o, 'Died of old age'));
+    expect(o.dead).toBe(true);
+  });
+  it('two paths close together count for more in a fight', () => {
+    const s = life(); s.char.body = { level: 10, xp: 0, method: 'bellBody' };
+    expect(otherShare(s, 9)).toBe(0.4); expect(otherShare(s, 2)).toBe(0.2);
   });
 });
 

@@ -298,3 +298,6 @@ p.small { font-size: 12.5px; }
 .point .pbody { flex: 1; min-width: 0; }
 .point.empty .pbody { font-style: italic; }
 .point .pact { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+
+.gifts { margin: 4px 0 0 1.1em; padding: 0; }
+.gifts li { margin: 1px 0; }

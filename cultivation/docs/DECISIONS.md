@@ -419,3 +419,7 @@ Schema 7: `npc.face`, `npc.heard`, `npc.layer`, `npc.growth`.
 
 - data/words.ts: WORDS (word, also, group, depth 0–5, means, myth, guess, region, old, secret, evident), WORD_FORMS (longest first), OVERHEARD per place + OVERHEARD_AT. engine/words.ts: knowledge.words records {heard, at, meaning guess|told|wrong|sure, text, by}; hearWords() after every act scans the action's lines (quoted = confusion line once per word); overhear() at hubs (15%) uses its own hash dice, never s.rng, so play is unchanged; makeSure when evident or the term is known. Being told never adds to knownTerms (the narrator only uses confirmed words).
 - data/scenes/words.ts: npcDepth from layer/role/sect/place density/age; npcKnows with regional words (locals always; outsiders need depth 3); traits decide truth/lie/mock/pay/refuse; mortals (depth <= 1) pass on myths; p.words / p.wordpress (pay, frighten if a higher tier); hub action 'words' → teller / books / sect library. Shops: askseller (sly places inflate rank by 1, 60%) and appraise (30 copper) in knowledge.itemTold. Journal: "Words I Have Heard".
+
+## Update 42: the Belongings window
+
+- Belongings left the right-hand tabs. ui/app.ts: invOpen/invf, drawInv() draws #inv (a fixed overlay) from render.belongingsPanel(s, sel, filter); opened by [data-a=inv] (topbar on desktop/tablet; Bag in the phone mini bar) or I; closed by invclose, Escape, or a click on the backdrop. Bag tiles filter by key prefix (INV_KINDS); empty dashed squares show free slots (up to 48).

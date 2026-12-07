@@ -23,7 +23,8 @@ const img = (key: string) => `img/${key}.webp`;
 
 interface Run { slot: number; state: GameState; prev?: GameState; playSeconds: number; since: number }
 let run: Run | null = null;
-let tab: 'journal' | 'people' | 'places' | 'chronicle' | 'items' = 'journal';
+let tab: 'journal' | 'people' | 'places' | 'chronicle' = 'journal';
+let invOpen = false, invf = 'all';   // the Belongings window (update 042)
 /** The place tapped in the Places tab (UI only; never saved). */
 let plsel = '';
 // Journal search and folding (a per-viewer convenience: the folded sections are remembered in the browser)
@@ -170,16 +171,23 @@ async function chronicleLater(s: GameState) {
 function sidePanel(s: GameState) {
   const c = s.char;
   // on a phone: one slim line above the story; the full panel opens over it and closes again
-  const mini = c.background ? `<div class="mini"><b>${esc(c.name)}</b><span>${Math.floor(c.ageMonths / 12)}</span><span class="hp"><i style="width:${Math.max(0, Math.min(100, 100 * c.health / c.maxHealth))}%"></i></span><button data-a="stats">Stats ▾</button><button data-a="panel">Journal ☰</button></div>` : '';
+  const mini = c.background ? `<div class="mini"><b>${esc(c.name)}</b><span>${Math.floor(c.ageMonths / 12)}</span><span class="hp"><i style="width:${Math.max(0, Math.min(100, 100 * c.health / c.maxHealth))}%"></i></span><button data-a="stats">Stats ▾</button><button data-a="inv">Bag</button><button data-a="panel">Journal ☰</button></div>` : '';
   return `${mini}<div class="full"><button class="closebtn" data-a="stats">✕ Close</button>${statusPanel(s)}
     <div class="label">&nbsp;</div>
     <div style="display:flex;gap:6px;flex-wrap:wrap"><button data-a="save">Save</button><button data-a="export">Export</button><button data-a="title">Title</button></div></div>`;
 }
 function rightPanel(s: GameState) {
   const unseen = Object.values(s.knowledge.records).filter(r => !r.seen).length;
-  const body = tab === 'journal' ? journalPanel(s, jf) : tab === 'people' ? peoplePanel(s, psel) : tab === 'places' ? placesPanel(s, plsel) : tab === 'chronicle' ? chroniclePanel(s) : belongingsPanel(s, sel);
-  const names = { journal: `Journal${unseen ? ` (${unseen})` : ''}`, people: 'People', places: 'Places', chronicle: 'Chronicle', items: 'Belongings' };
-  return `<button class="closebtn" data-a="closeall">✕ Close</button><div class="tabs">${(['journal', 'people', 'places', 'chronicle', 'items'] as const).map(t => `<button data-tab="${t}" class="${tab === t ? 'on' : ''}">${names[t]}</button>`).join('')}</div>${body}`;
+  const body = tab === 'journal' ? journalPanel(s, jf) : tab === 'people' ? peoplePanel(s, psel) : tab === 'places' ? placesPanel(s, plsel) : chroniclePanel(s);
+  const names = { journal: `Journal${unseen ? ` (${unseen})` : ''}`, people: 'People', places: 'Places', chronicle: 'Chronicle' };
+  return `<button class="closebtn" data-a="closeall">✕ Close</button><div class="tabs">${(['journal', 'people', 'places', 'chronicle'] as const).map(t => `<button data-tab="${t}" class="${tab === t ? 'on' : ''}">${names[t]}</button>`).join('')}</div>${body}`;
+}
+
+/** The Belongings window: drawn over the game when open (button, the I key; closed by ✕, Escape or tapping outside). */
+function drawInv(s: GameState) {
+  const el = document.getElementById('inv'); if (!el) return;
+  el.classList.toggle('open', invOpen);
+  el.innerHTML = invOpen ? `<div class="inv-win">${belongingsPanel(s, sel, invf)}</div>` : '';
 }
 
 function game() {
@@ -187,12 +195,13 @@ function game() {
   const s = run.state;
   if (!document.getElementById('log')) {
     app.innerHTML = `<div class="game"><aside class="side left" id="left"></aside>
-      <main class="main"><div class="topbar"><button data-a="panel">☰ Journal &amp; People</button></div><div class="log" id="log"></div><div class="choices" id="choices"></div></main>
-      <aside class="side right" id="right"></aside></div><div class="backdrop" id="backdrop" data-a="closeall"></div>`;
+      <main class="main"><div class="topbar"><button data-a="inv">Belongings</button><button data-a="panel">☰ Journal &amp; People</button></div><div class="log" id="log"></div><div class="choices" id="choices"></div></main>
+      <aside class="side right" id="right"></aside></div><div class="backdrop" id="backdrop" data-a="closeall"></div><div class="inv" id="inv"></div>`;
     app.onclick = onGameClick;
   }
   document.getElementById('left')!.innerHTML = sidePanel(s);
   document.getElementById('right')!.innerHTML = rightPanel(s);
+  drawInv(s);
   const jq = document.getElementById('jq') as HTMLInputElement | null;
   if (jq) jq.oninput = () => { jf.q = jq.value; redrawJournalList(); };
   // log: everything before your last choice is dimmed
@@ -250,7 +259,9 @@ async function onGameClick(e: MouseEvent) {
   const pl = t.closest('[data-plsel]'); if (pl && run) { const v = pl.getAttribute('data-plsel')!; plsel = plsel === v ? '' : v; document.getElementById('right')!.innerHTML = rightPanel(run.state); return; }
   const pg = t.closest('[data-psel-go]'); if (pg && run) { tab = 'people'; psel = pg.getAttribute('data-psel-go')!; document.getElementById('right')!.innerHTML = rightPanel(run.state); return; }
   const ps = t.closest('[data-psel]'); if (ps && run) { const v = ps.getAttribute('data-psel')!; psel = psel === v ? '' : v; document.getElementById('right')!.innerHTML = rightPanel(run.state); return; }
-  const sl = t.closest('[data-sel]'); if (sl && run) { const v = sl.getAttribute('data-sel')!; sel = sel === v ? '' : v; document.getElementById('right')!.innerHTML = rightPanel(run.state); return; }
+  const sl = t.closest('[data-sel]'); if (sl && run) { const v = sl.getAttribute('data-sel')!; sel = sel === v ? '' : v; drawInv(run.state); if (sel) document.querySelector('#inv .itemcard')?.scrollIntoView({ block: 'nearest' }); return; }
+  const fi = t.closest('[data-invf]'); if (fi && run) { invf = fi.getAttribute('data-invf')!; drawInv(run.state); return; }
+  if (t.id === 'inv') { invOpen = false; sel = ''; if (run) drawInv(run.state); return; }   // tapping outside the window closes it
   const dr = t.closest('[data-drop]'); if (dr) { sel = ''; return meta(st => dropItem(st, dr.getAttribute('data-drop')!)); }
   const wr = t.closest('[data-wear]'); if (wr) sel = ''; if (wr) return meta(st => wearItem(st, wr.getAttribute('data-wear')!));
   const tk = t.closest('[data-takeoff]'); if (tk) sel = ''; if (tk) return meta(st => takeOff(st, tk.getAttribute('data-takeoff') as Slot));
@@ -282,6 +293,7 @@ async function onGameClick(e: MouseEvent) {
   const L = document.getElementById('left'), R = document.getElementById('right'), B = document.getElementById('backdrop');
   const sync = () => B?.classList.toggle('on', !!(L?.classList.contains('open') || R?.classList.contains('open')));
   if (a === 'panel') { L?.classList.remove('open'); R?.classList.toggle('open'); sync(); }
+  if ((a === 'inv' || a === 'invclose') && run) { invOpen = a === 'inv'; sel = ''; L?.classList.remove('open'); R?.classList.remove('open'); sync(); drawInv(run.state); }
   if (a === 'stats') { R?.classList.remove('open'); L?.classList.toggle('open'); sync(); }
   if (a === 'closeall') { L?.classList.remove('open'); R?.classList.remove('open'); sync(); }
 }
@@ -351,5 +363,6 @@ document.addEventListener('keydown', e => {
   if (!run || (e.target as HTMLElement).tagName === 'INPUT') return;
   if (/^[1-9]$/.test(e.key)) { const btn = document.querySelectorAll<HTMLButtonElement>('#choices .choice')[Number(e.key) - 1]; if (btn && !btn.disabled) btn.click(); }
   if (e.key === 's' || e.key === 'S') { persist().then(() => toast('Saved.')); }
-  if (e.key === 'Escape') { persist().then(title); }
+  if ((e.key === 'i' || e.key === 'I') && document.getElementById('log')) { invOpen = !invOpen; sel = ''; drawInv(run.state); }
+  if (e.key === 'Escape') { if (invOpen) { invOpen = false; sel = ''; drawInv(run.state); return; } persist().then(title); }
 });

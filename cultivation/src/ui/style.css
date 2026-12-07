@@ -257,3 +257,33 @@ p.small { font-size: 12.5px; }
 .place > img { width: 64px; height: 40px; object-fit: cover; border-radius: 3px; flex: none; filter: grayscale(.3); }
 .place.sel { outline: 1px solid var(--gold); outline-offset: 2px; }
 .place-card > img.wide { width: 100%; height: 120px; object-fit: cover; border-radius: 4px; }
+
+/* ---------- the Belongings window (update 042) ---------- */
+.topbar { display: flex; }
+@media (min-width: 1101px) { .topbar [data-a=panel] { display: none; } }
+.inv { display: none; }
+.inv.open { display: flex; position: fixed; inset: 0; z-index: 40; background: rgba(5, 5, 8, .78); align-items: flex-start; justify-content: center; overflow-y: auto; padding: 28px 16px; }
+.inv-win { width: min(1020px, 100%); background: var(--bg, #111014); border: 1px solid #6d5b2e; border-radius: 8px; padding: 14px 18px 18px; box-shadow: 0 20px 60px #000; }
+.inv-head { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); padding-bottom: 8px; margin-bottom: 6px; }
+.inv-head h2 { margin: 0; font-size: 24px; letter-spacing: .12em; text-transform: uppercase; }
+.inv-close { padding: 4px 12px; }
+.inv-grid { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 22px; }
+.inv-left { border-right: 1px solid var(--line); padding-right: 18px; }
+.invchips { display: flex; gap: 6px; flex-wrap: wrap; margin: 4px 0 6px; }
+.inv .baggrid { grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); }
+.bagtile.emptyslot { border-style: dashed; background: #121115; min-height: 86px; }
+.bagtile .bagsl { position: absolute; top: 4px; left: 4px; background: rgba(0,0,0,.75); color: var(--muted); font-size: 10px; padding: 0 5px; border-radius: 6px; }
+.inv .itemcard { position: sticky; top: 0; z-index: 2; box-shadow: 0 8px 20px #000a; }
+@media (max-width: 760px) {
+  .inv.open { padding: 0; }
+  .inv-win { border-radius: 0; border-left: 0; border-right: 0; min-height: 100%; padding: 10px 16px 18px; }
+  .inv-grid { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .inv-left { border-right: 0; padding-right: 0; }
+  .inv-right { order: -1; }
+  .inv .baggrid { grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); }
+  .bagtile.emptyslot { min-height: 72px; }
+  .inv-head h2 { font-size: 20px; }
+}
+.inv .bagtile { min-width: 0; }
+.inv .bagtile .bagname, .inv .gslot .gname { overflow-wrap: anywhere; hyphens: auto; }
+.inv-win { overflow-x: hidden; }

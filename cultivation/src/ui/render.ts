@@ -152,7 +152,8 @@ export function peoplePanel(s: GameState, psel = '') {
   return card + people.map(n => `<div class="person ${n.alive ? '' : 'dead'}${psel === n.id ? ' sel' : ''}"><img class="face" src="img/${n.alive ? faceOf(s, n) : (n.seenFace || faceOf(s, n))}.webp" alt="" loading="lazy" onerror="this.remove()"><button class="pname" data-psel="${esc(n.id)}">${esc(n.name)}</button> <span class="r">· ${esc(bondText(s, n) || ROLE[n.role] || n.role)} · ${n.alive ? `about ${npcAge(s, n)}` : `died at ${Math.floor((n.deathT! - n.bornT) / 12)}`}${esc(climb(n))}</span><br><span class="muted">${n.alive ? feel(s, n) : esc(n.deathCause || '')}</span>${n.alive ? personNews(n) : ''}${n.alive ? personActions(s, n) : ''}</div>`).join('') || '<p class="muted">No one.</p>';
 }
 /** The Belongings tab. `sel` is the item the player tapped (UI only), shown large with its description and what can be done with it. */
-export function belongingsPanel(s: GameState, sel = '') {
+/** The Belongings window (update 042): its own screen. Worn things and the purse on one side, the bag on the other. */
+export function belongingsPanel(s: GameState, sel = '', filter = 'all') {
   const c = s.char, box = containerOf(s), bag = bagOf(s), used = slotsUsed(s), gs = gearStats(s);
   const pet = petOf(s);
   const slotHtml = (slot: Slot) => { const id = c.gear?.[slot], g = id ? GEAR[id] : undefined;
@@ -171,13 +172,23 @@ export function belongingsPanel(s: GameState, sel = '') {
   const body = `<div class="label">Worn</div><div class="gbody">${SLOTS.map(slotHtml).join('')}</div>${stats}`;
   const purse = `<div class="row"><span>Copper coins</span><b>${c.coins}</b></div>${c.stones ? `<div class="row"><span>${hasUnlock(s, { kind: 'ui_label', target: 'stones' }) ? 'Spirit stones' : 'Small white stones, warm to the touch'}</span><b>${c.stones}</b></div>` : ''}`;
   const head = `<div class="bagbox"><img src="${img(box.img)}" alt="" onerror="this.remove()"><div><b>${esc(box.name[0].toUpperCase() + box.name.slice(1))}</b><div class="muted">${used} of ${box.slots} places taken</div><div class="bagbar"><i style="width:${Math.min(100, used / box.slots * 100)}%"></i></div></div></div>`;
-  const tiles = bag.map(e => `<button class="bagtile${sel === e.key ? ' sel' : ''}${e.key.startsWith('gear:') ? ' wear' : ''}" data-sel="${esc(e.key)}"><img src="${img(e.img)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">${e.n > 1 ? `<span class="bagn">${e.n}</span>` : ''}<div class="bagname">${esc(e.name)}</div>${e.note ? `<div class="bagnote">${esc(e.note)}</div>` : ''}</button>`).join('');
+  const kinds = INV_KINDS.filter(([k]) => k === 'all' || bag.some(e => e.key.startsWith(`${k}:`)));
+  const f = kinds.some(([k]) => k === filter) ? filter : 'all';
+  const shown = f === 'all' ? bag : bag.filter(e => e.key.startsWith(`${f}:`));
+  const tiles = shown.map(e => `<button class="bagtile${sel === e.key ? ' sel' : ''}${e.key.startsWith('gear:') ? ' wear' : ''}" data-sel="${esc(e.key)}"><img src="${img(e.img)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">${e.n > 1 ? `<span class="bagn">${e.n}</span>` : ''}${e.slots > 1 ? `<span class="bagsl">${e.slots} places</span>` : ''}<div class="bagname">${esc(e.name)}</div>${e.note ? `<div class="bagnote">${esc(e.note)}</div>` : ''}</button>`).join('');
+  // the room still left in the bag, as empty places (only on "All")
+  const empty = f === 'all' ? '<div class="bagtile emptyslot"></div>'.repeat(Math.max(0, Math.min(48, box.slots - used))) : '';
+  const chips = kinds.length > 2 ? `<div class="invchips">${kinds.map(([k, label]) => `<button class="jchip${k === f ? ' on' : ''}" data-invf="${k}">${label}</button>`).join('')}</div>` : '';
   const marks = c.items.filter(i => /finger/i.test(i));
   const way = c.manual ? `<div class="row"><span>${c.manual === 'tornPage' ? 'The drawings on the torn page' : isConfirmed(s, 'cult.qi') && MANUALS[c.manual] ? esc(MANUALS[c.manual].name) : 'The way you breathe'}</span><b>by heart</b></div>` : '';
   const beast = pet ? `<button class="bagtile pettile${sel === 'pet' ? ' sel' : ''}" data-sel="pet"><img src="${img(stageOf(pet).img)}" alt="" onerror="this.style.visibility='hidden'"><div class="bagname">${esc(pet.name)}</div><div class="bagnote">${esc(pet.kind)}</div></button>` : '';
   const held = (c.palaces || []).map((p, i) => `<div class="row"><span>${esc(p.name)}</span><b>${isConfirmed(s, 'cult.palaces') ? `palace ${i + 1}` : 'inside you'}</b></div>`).join('');
-  return `${detail}${body}<div class="label">Purse</div>${purse}<div class="label">The bag</div>${head}${tiles ? `<div class="baggrid">${tiles}</div><p class="muted small">Tap anything to look at it closely.</p>` : '<p class="muted">Empty hands.</p>'}${way || beast || held || marks.length ? `<div class="label">Carried another way</div>${way}${held}${beast ? `<div class="baggrid">${beast}</div>` : ''}${marks.map(m => `<div class="row"><span>${esc(m)}</span><b>on your body</b></div>`).join('')}` : ''}`;
+  const other = way || beast || held || marks.length ? `<div class="label">Carried another way</div>${way}${held}${beast ? `<div class="baggrid">${beast}</div>` : ''}${marks.map(m => `<div class="row"><span>${esc(m)}</span><b>on your body</b></div>`).join('')}` : '';
+  return `<div class="inv-head"><h2>Belongings</h2><button class="inv-close" data-a="invclose">✕ Close</button></div>
+    <div class="inv-grid"><section class="inv-left">${body}<div class="label">Purse</div>${purse}${other}</section>
+    <section class="inv-right">${detail}<div class="label">The bag</div>${head}${chips}${tiles || empty ? `<div class="baggrid">${tiles}${empty}</div><p class="muted small">Tap anything to look at it closely. Empty squares are room left in the bag.</p>` : '<p class="muted">Empty hands.</p>'}</section></div>`;
 }
+const INV_KINDS: [string, string][] = [['all', 'All'], ['gear', 'To wear'], ['pill', 'Pills'], ['herb', 'Herbs'], ['tal', 'Talismans'], ['scroll', 'Slips'], ['item', 'Keepsakes']];
 const gearLine = (g: GearDef) => [g.power ? `attack ${g.power > 0 ? '+' : ''}${Math.round(g.power * 100)}%` : '', g.guard ? `guard +${Math.round(g.guard * 100)}%` : '', g.speed ? `speed ${g.speed > 0 ? '+' : ''}${Math.round(g.speed * 100)}%` : '', g.health ? `health +${g.health}` : ''].filter(Boolean).join(' · ');
 /** Your companion, closely (update 035). The potential is never shown as a number: only whether it has stopped growing. */
 function petCard(s: GameState, b: NonNullable<ReturnType<typeof petOf>>) {

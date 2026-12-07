@@ -455,3 +455,16 @@ Schema 7: `npc.face`, `npc.heard`, `npc.layer`, `npc.growth`.
 - Fights: combat.finish calls trainByFight (6-35% of a level, x2 if the fight was real).
 - Both paths: otherShare 0.4 when |body - qi| <= 5, else 0.2; failed push death weight x0.5 if body level >= qi layer; tribulation waves up to -30% by body level; bath x2.1 with qi.
 - Balance: bodyPower Mercury Blood 580+55/level, Jade Marrow 1300+110/level; reach(): only a qi soul (qi tier 4) steps through space.
+
+## Update 47: training at home counts
+
+- engine/body.practice(s, k): with a method and not at a wall, adds k of a season's tempering (3.5 x grade x (0.6 + con/100)). Village 'train' (dike) k 0.4, 'boxer' (Gao) k 0.7.
+- boxerteach shows in 'village' as well as 'county'. The Chiyuan method ('unbroken') is now offered as the Mercury Blood method and needs body level 16.
+- Status row 'Fists' (render.fists) from martial >= 5, in words.
+
+## Update 48: changing fate, a root that fades
+
+- cultivation.rootFade: 0 through Foundation, 0.5 in the Core, 0.75 in the Soul. monthlyGain root speed = speed*(1-f) + 0.55*f, times mind = max(0.5, 1 + f*((daoHeart-50)/100 + (comprehension-50)/150)).
+- improveRoot sets flags.rootWashed and, from none, says where to go (the red-wheeled buyers; the mountain's servant intake).
+- Event fSpringLead (pool village, once, weak root, tested, age 14-40): the herb-woman; flags.springLead 1 (asked) or 2 (paid 5 copper). village action springhunt: a season; hurt 35%/20%; found 35%/60%; found -> f.spring.
+- Event servantIntake (recruit.ts, pool village, cooldown 36): age 15-18, no sect, root none / washed / never went to the test. A lit stone -> join coldpine as servant via rec.farewell.

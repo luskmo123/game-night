@@ -36,17 +36,23 @@ export const atPeak = (s: GameState) => (inSoul(s) ? false : inCore(s) ? s.char.
 export const canEstablish = (s: GameState) => s.char.realm === 'qi' && layerOf(s) >= 13;
 const layerName = (s: GameState, layer: number) => (knowsTerm(s, 'Qi Refining') ? `Qi Refining, layer ${layer}` : `the ${ORD[layer - 1] || `${layer}th`} layer`);
 
+/** How far the root has faded (update 048): the genre's pattern. A root is the size of your bucket at the start; higher up,
+ *  what you understand and how hard you hold on decide it. Full through Foundation, half in the Core, a quarter left in the Soul. */
+export const rootFade = (s: GameState) => (inSoul(s) ? 0.75 : inCore(s) ? 0.5 : 0);
+const ROOT_MIDDLE = 0.55;   // what a faded root tends to: a three-element root's speed
 export function monthlyGain(s: GameState) {
   const c = s.char, m = c.manual ? MANUALS[c.manual] : null;
   if (!m || c.roots.kind === 'none') return 0;
-  const root = ROOT_INFO[c.roots.kind].speed;
+  const f = rootFade(s);
+  const root = ROOT_INFO[c.roots.kind].speed * (1 - f) + ROOT_MIDDLE * f;
+  const mind = Math.max(0.5, 1 + f * ((c.stats.daoHeart - 50) / 100 + (c.stats.comprehension - 50) / 150));   // what replaces it
   const fit = m.element && c.roots.purity[m.element] ? 1.25 : 1;
   const poison = 1 - Math.min(0.6, c.toxicity / 160);
   const hurt = c.injuredMonths > 0 ? 0.5 : 1;
   const torn = Math.max(0.25, 1 - 0.15 * (c.meridians || 0));
   const grey = 1 - Math.min(0.4, c.taint / 250);
   const found = inSoul(s) ? 6 * (1 + 0.08 * c.core) : inCore(s) ? 4 * (1 + 0.08 * c.core) : inFoundation(s) ? 1.6 * (1 + 0.18 * c.fires) : 1;              // a Foundation body draws harder; each fire more
-  return 70 * root * m.grade * fit * anchorBoost(s, 'manual', 1.12) * (DENSITY[s.location] ?? 0.25) * poison * hurt * torn * grey * found * (0.7 + c.stats.comprehension / 160);
+  return 70 * root * mind * m.grade * fit * anchorBoost(s, 'manual', 1.12) * (DENSITY[s.location] ?? 0.25) * poison * hurt * torn * grey * found * (0.7 + c.stats.comprehension / 160);
 }
 
 /** Sit and breathe for `months`. Must be called from a player action (it may teach things). */

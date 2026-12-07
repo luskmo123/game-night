@@ -1,12 +1,13 @@
 // The test in Qingli County: a world event (WORLD_BIBLE §7.3), held whether or not the player comes.
 // The child doesn't know the words "sect", "spiritual root" or "Cold Pine": everything is seen, then named.
 import { defineScene, goto, check, bump, hurt, coins, living, remember, addNpc, stat, meet, type ChoiceDef } from '../../engine/core';
-import { say, chronicle, type GameState, type Element } from '../../engine/state';
+import { say, chronicle, ageYears, type GameState, type Element } from '../../engine/state';
 import { pick } from '../../engine/rng';
 import { pass, pronoun } from '../../engine/time';
 import { learnHere, isConfirmed } from '../../engine/knowledge';
 import { ROOT_INFO, ELEMENT_COLOR } from '../roots';
-import { home } from './flow';
+import { home, after } from './flow';
+import { defineEvent } from '../../engine/events';
 
 const fam = (s: GameState) => living(s, n => n.family && n.role !== 'child' && n.role !== 'spouse' && n.place === s.location);
 export const rootLight = (s: GameState) => {
@@ -215,3 +216,25 @@ defineScene({
   },
 });
 export { isConfirmed };
+
+// ---------- a second stone (update 048): the mountain takes servants every few years, from anyone young enough. A root
+// that changed after the first test, or a child who never went, can get in this way: at the bottom, below the ones who
+// passed at fourteen. ----------
+defineEvent({ id: 'servantIntake', scene: 'rec.servants', pool: 'village', weight: 3, cooldown: 36,
+  cond: s => !s.sect && !s.flags.deserter && !!s.world.testHeld && ageYears(s) >= 15 && ageYears(s) <= 18 && (s.char.roots.kind === 'none' || !!s.flags.rootWashed || !s.flags.wentToTest) });
+defineScene({
+  id: 'rec.servants',
+  enter: s => say(s, 'Two youths in blue at the Qingli gate, with a grey stone on a stool between them and a list nailed to the gatepost. Not a test. An intake. "Water-carriers, herb-field hands, furnace boys," one reads out, bored. "Fifteen to eighteen. Touch the stone. If it does anything at all, you can carry water on a mountain."'),
+  choices: () => [
+    { id: 'touch', style: 'plain', text: 'Touch the stone', run: s => {
+      s.char.rootTested = true;
+      say(s, rootLight(s), s.char.roots.kind === 'none' ? 'death' : 'narr');
+      learnHere(s, 'cult.root', 'experience'); learnHere(s, 'cult.my_root', 'experience');
+      if (s.char.roots.kind === 'none') { say(s, '"Next."'); chronicle(s, 'Touched the servants\' stone at the Qingli gate. It stayed dark.'); after(s, 'village', 0); return; }
+      say(s, s.flags.rootWashed ? 'The youth looks at the stone, and at you, and frowns, as if he remembers a face from a few years ago. He does not ask. "Servant," he says, and writes.' : '"Servant," the youth says, and writes.');
+      s.scene.data = { lit: true };
+    } , show: s => !s.scene.data?.lit },
+    { id: 'go', style: 'plain', text: 'Put your name on the list', show: s => !!s.scene.data?.lit, run: s => join(s, 'coldpine', 'servant') },
+    { id: 'leave', style: 'withdraw', text: 'Walk away', run: s => { say(s, 'You walk away. The list on the gatepost is full by evening anyway.'); after(s, 'village', 0); } },
+  ],
+});

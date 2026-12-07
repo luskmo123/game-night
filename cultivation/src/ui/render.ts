@@ -62,6 +62,7 @@ export function statusPanel(s: GameState) {
     <div class="bar hp"><i style="width:${100 * c.health / c.maxHealth}%"></i></div>`;
   row('Coins', `${c.coins} copper`);
   row('Where', placeName(s));
+  if (c.martial >= 5) row('Fists', fists(c.martial));   // fighting skill, in words (update 047)
   // --- grows with knowledge
   if (c.stones > 0) row(hasUnlock(s, { kind: 'ui_label', target: 'stones' }) || knowsStones(s) ? 'Spirit stones' : 'Warm white stones', String(c.stones));
   if (s.sect) row(displayName(s, PLACE[s.sect.id][0], PLACE[s.sect.id][1]), s.sect.id === 'crimson' && isConfirmed(s, 'sect.crimson_debt') ? `${s.sect.rank} · owes ${s.sect.debt} taels` : s.sect.rank);
@@ -250,3 +251,7 @@ export function chroniclePanel(s: GameState) {
 }
 export { rootLight };
 export { journalPanel, journalList, emptyFilter, type JournalFilter } from './journal/journal';
+/** Fighting skill as the character would put it. */
+function fists(m: number) {
+  return m < 10 ? 'You know which end of a fist to use.' : m < 25 ? 'You can hold your own in a brawl.' : m < 45 ? 'Trained. Most village toughs would lose to you.' : m < 70 ? 'Few mortals can stand against you.' : 'A master of the mortal fighting arts.';
+}

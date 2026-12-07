@@ -78,6 +78,14 @@ function addXp(s: GameState, gain: number) {
     else { b.xp += gain; gain = 0; }
   }
 }
+/** Ordinary training (the dike, a boxer's yard) counts once you have a method (update 047). `k` is a share of what a
+ *  season of tempering gives: the dike a little, a teacher more. The caller passes the time. */
+export function practice(s: GameState, k: number) {
+  const b = bodyOf(s), m = bodyMethod(s);
+  if (!b || !m || atBodyWall(s)) return false;
+  addXp(s, 3.5 * m.grade * (0.6 + s.char.stats.constitution / 100) * k);
+  return true;
+}
 /** Every fight won tempers a body (update 046): a fight against someone your equal or above, most of all. */
 export function trainByFight(s: GameState, foeLevel: number, hard: boolean) {
   const b = bodyOf(s);

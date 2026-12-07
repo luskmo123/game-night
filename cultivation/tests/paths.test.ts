@@ -3,7 +3,8 @@
 import { describe, it, expect } from 'vitest';
 import { newGame, act, choicesOf } from '../src/engine/game';
 import { addNpc } from '../src/engine/core';
-import { withAction } from '../src/engine/knowledge';
+import { withAction, learnHere } from '../src/engine/knowledge';
+import { addBoxer } from '../src/data/scenes/village';
 import { learnBody, temper, atBodyWall, breakBody, bodyLevel, needsKindling, forgeByFight, trainByFight, bodyGuard, otherShare } from '../src/engine/body';
 import { die } from '../src/engine/core';
 import { pass } from '../src/engine/time';
@@ -16,7 +17,7 @@ import { patience } from '../src/engine/npclife';
 import { methodGrade, MANUALS } from '../src/data/manuals';
 import { newPet, swapPet, othersOf, keepOthers } from '../src/data/pets';
 import { callPet } from '../src/data/scenes/pets';
-import { push, qiNeed } from '../src/engine/cultivation';
+import { push, qiNeed, monthlyGain } from '../src/engine/cultivation';
 import { goto } from '../src/engine/core';
 import { knowsStones, stonesText } from '../src/engine/words';
 import type { GameState } from '../src/engine/state';
@@ -101,6 +102,50 @@ describe('what each stage gives, and walking both paths (update 046)', () => {
   it('two paths close together count for more in a fight', () => {
     const s = life(); s.char.body = { level: 10, xp: 0, method: 'bellBody' };
     expect(otherShare(s, 9)).toBe(0.4); expect(otherShare(s, 2)).toBe(0.2);
+  });
+});
+
+describe('training at home (update 047)', () => {
+  it('Gao offers his Iron Shirt in the village too, and once you have it the dike tempers the body', () => {
+    const s = life(); s.char.coins = 100;
+    s.location = 'village'; s.scene = { id: 'village' };
+    (s.knowledge as any).entries = (s.knowledge as any).entries || {};
+    run(s, () => { learnHere(s, 'people.boxer', 'observation'); });
+    if (!s.npcs.boxer) run(s, () => addBoxer(s));
+    expect(choicesOf(s).map(c => c.id)).toContain('boxerteach');
+    let t = act(s, 'boxerteach');
+    t.scene = { id: 'village' }; t.location = 'village';
+    const xp0 = t.char.body!.xp, L0 = t.char.body!.level;
+    t = act(t, 'train');
+    expect(t.char.body!.level > L0 || t.char.body!.xp > xp0).toBe(true);
+  });
+});
+
+describe('changing fate, and a root that fades (update 048)', () => {
+  it('the root counts in full low down and fades in the Core: a dual root is far less ahead there', () => {
+    const mk = (kind: any, realm: 'qi' | 'core') => { const s = life(); s.char.roots = { kind, purity: {} }; s.char.manual = 'pineBreath'; s.char.realm = realm; s.char.stage = realm === 'qi' ? 5 : 0; if (realm === 'core') s.char.core = 3; return monthlyGain(s); };
+    const low = mk('dual', 'qi') / mk('five', 'qi'), high = mk('dual', 'core') / mk('five', 'core');
+    expect(low).toBeCloseTo(4, 1);
+    expect(high).toBeLessThan(2);
+  });
+  it('a washed root is told where to go, and the servants\' stone takes it', () => {
+    const s = life(); s.char.roots = { kind: 'none', purity: {} }; s.char.rootTested = true;
+    run(s, () => improveRoot(s, 'test'));
+    expect(s.log.some(l => /red-wheeled carriage/.test(l.t))).toBe(true);
+    s.char.ageMonths = 16 * 12; s.world.testHeld = true;
+    run(s, () => goto(s, 'rec.servants'));
+    let t = act(s, 'touch');
+    expect(choicesOf(t).map(c => c.id)).toContain('go');
+    t = act(t, 'go');
+    expect(t.flags.chosenSect).toBe('coldpine'); expect(t.flags.chosenRank).toBe('servant');
+  });
+  it('the herb-woman gives a lead near home, and the hills can be searched for it', () => {
+    const s = life(); s.char.roots = { kind: 'none', purity: {} }; s.char.rootTested = true; s.char.coins = 50;
+    run(s, () => goto(s, 'f.lead'));
+    let t = act(s, 'pay'); t.location = 'village'; t.scene = { id: 'village' };
+    expect(choicesOf(t).map(c => c.id)).toContain('springhunt');
+    for (let i = 0; i < 30 && !t.flags.springFound && !t.dead; i++) { t.location = 'village'; t.scene = { id: 'village' }; t = act(t, 'springhunt'); }
+    if (!t.dead) expect(t.flags.springFound).toBe(true);
   });
 });
 

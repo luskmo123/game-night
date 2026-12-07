@@ -3,7 +3,7 @@
 // marrow, a dying stranger's pill. Nobody is shut out of the climb by the colour of a stone; they are only made to pay
 // more for it, in other coin.
 import { chanceLine } from '../../engine/cultivation';
-import { defineScene, goto, coins, check, stat, type ChoiceDef } from '../../engine/core';
+import { defineScene, goto, coins, check, stat, hurt, type ChoiceDef } from '../../engine/core';
 import { say, chronicle, type GameState, type RootKind, type Element } from '../../engine/state';
 import { pick, randInt, chance } from '../../engine/rng';
 import { pass } from '../../engine/time';
@@ -51,7 +51,7 @@ export function bodyActions(): ChoiceDef[] {
       } },
     { id: 'bodybreak', style: 'special', text: 'Break the wall in your body', show: s => has(s) && atBodyWall(s), hint: 'If it does not break, you will.', run: s => goto(s, 'body.ready') },
     // where body methods are found
-    { id: 'boxerteach', style: 'force', text: s => `Ask ${nameOf(s, 'boxer', 'Iron Arm Gao')} to teach you his Iron Shirt properly (40 copper)`, show: s => s.location === 'county' && knows(s, 'people.boxer') && !!s.npcs.boxer?.alive && better(s, 'ironShirt'),
+    { id: 'boxerteach', style: 'force', text: s => `Ask ${nameOf(s, 'boxer', 'Iron Arm Gao')} to teach you his Iron Shirt properly (40 copper)`, show: s => ['county', 'village'].includes(s.location) && knows(s, 'people.boxer') && !!s.npcs.boxer?.alive && better(s, 'ironShirt'),
       req: s => (s.char.coins < 40 ? 'Requires: 40 copper' : null), hint: 'Mortal tempering. It goes as far as skin and flesh.',
       run: s => { coins(s, -40); learnBody(s, 'ironShirt', `${nameOf(s, 'boxer', 'Iron Arm Gao')} looks at you for a long time. "The stone stayed dark for me too," he says. "Forty copper, and you do what I say."`); pass(s, 1); if (s.dead) return; after(s, poolOf(s), 0); } },
     { id: 'marshhide', style: 'bargain', text: 'Buy a copy of Iron-Hide Tempering from a slip-stall (30 copper)', show: s => s.location === 'blackmarsh' && better(s, 'marshHide'),
@@ -67,8 +67,8 @@ export function bodyActions(): ChoiceDef[] {
         learnBody(s, 'titanBlood', 'Six months among the bones. Then a thigh-bone the length of a boat, and inside it, marrow that is still, faintly, warm. You take it into you. For a month you burn. Then you do not.');
         after(s, poolOf(s), 0);
       } },
-    { id: 'unbroken', style: 'bargain', text: s => `Buy the Unbroken Body from the forge-smiths (300 ${stonesWord(s)})`, show: s => s.location === 'chiyuan' && better(s, 'unbroken') && (bodyOf(s)?.level || 0) >= 11,
-      req: s => (s.char.stones < 300 ? 'Requires: 300' : null), hint: 'They sell it only to bodies that have already reached the marrow.',
+    { id: 'unbroken', style: 'bargain', text: s => `Buy the forge-smiths' Mercury Blood method (300 ${stonesWord(s)})`, show: s => s.location === 'chiyuan' && better(s, 'unbroken') && (bodyOf(s)?.level || 0) >= 16,
+      req: s => (s.char.stones < 300 ? 'Requires: 300' : null), hint: 'They sell it only to bodies whose furnaces are already lit.',
       run: s => { s.char.stones -= 300; learnBody(s, 'unbroken', 'The smith-master tests your forearm with a hammer before he takes your stones. He seems pleased by the sound.'); after(s, poolOf(s), 0); } },
   ];
 }
@@ -100,10 +100,14 @@ export function improveRoot(s: GameState, line: string) {
   const next = LADDER[i + 1];
   if (r.kind === 'none') { r.purity = {}; for (const e of ELEMENTS) r.purity[e] = randInt(s, 6, 14); }
   else { const els = (Object.keys(r.purity) as Element[]).sort((a, b) => (r.purity[a] || 0) - (r.purity[b] || 0)); delete r.purity[els[0]]; for (const e of els.slice(1)) r.purity[e] = Math.min(100, (r.purity[e] || 0) + 8); }
-  r.kind = next;
+  const wasNone = r.kind === 'none';
+  r.kind = next; s.flags.rootWashed = true;
   say(s, line, 'warm');
   say(s, r.kind === 'five' ? 'For the first time in your life, when you breathe, something cold answers.' : 'When you breathe now, the cold comes in cleaner, and more of it stays.', 'sys');
   chronicle(s, r.kind === 'five' ? 'Something in my bones woke. The stone would not stay dark now.' : 'My root was washed clearer.');
+  // what to do with it (update 048): a root is no use without someone to show you how to breathe
+  if (wasNone) say(s, 'The stone would not stay dark now. But a root is no use without someone to show you how to breathe. The buyers with the red-wheeled carriage still come through the villages every few years, a copper a touch. And the mountain people take servants in Qingli when they are short of backs, from anyone young enough.', 'warm');
+  else if (!s.char.manual) say(s, 'Whatever the stone said before, it would say something better now. Someone would have to teach you to use it.', 'warm');
 }
 const weak = (s: GameState) => ['none', 'five', 'four'].includes(s.char.roots.kind);
 const age = (s: GameState) => s.char.ageMonths / 12;
@@ -127,6 +131,26 @@ defineScene({
 });
 
 const WILD = ['thunder', 'frost', 'kuquan', 'isles', 'north', 'hills'];
+// ---------- a lead near home (update 048): every child the stone passed over gets at least one real chance ----------
+defineEvent({ id: 'fSpringLead', scene: 'f.lead', pool: 'village', weight: 2, once: true, cond: s => weak(s) && !!s.char.rootTested && age(s) >= 14 && age(s) <= 40 && !s.flags.springFound });
+defineScene({
+  id: 'f.lead',
+  enter: s => say(s, 'The old herb-woman who sells dried roots by the dike watches you for a long time, the way she watches weather. "You touched the stone," she says. "I saw your face after. Mine was the same, sixty years ago." She spits. "There is water in the marsh hills that the deer will not drink. My brother went in it. He came out different. He also came out with no skin on his back."'),
+  choices: () => [
+    { id: 'ask', style: 'mercy', text: 'Ask her where', run: s => { s.flags.springLead = 1; say(s, '"Up past the last dike, where the reeds turn to rock. Follow the place where nothing grows." She will not say more. "If it was easy to find, there would be a road to it."'); chronicle(s, 'An old herb-woman spoke of a spring in the marsh hills.'); after(s, 'village', 0); } },
+    { id: 'pay', style: 'bargain', text: 'Pay her to draw you the way (5 copper)', req: s => (s.char.coins < 5 ? 'Requires: 5 copper' : null), run: s => { coins(s, -5); s.flags.springLead = 2; say(s, 'She draws it in the mud with a stick: the last dike, the split rock, the gully where the bones are. "Go in spring," she says. "In winter the hills kill people for less."'); chronicle(s, 'An old herb-woman drew the way to a spring in the marsh hills.'); after(s, 'village', 0); } },
+    { id: 'go', style: 'withdraw', text: 'Thank her and walk on', run: s => after(s, 'village', 0) },
+  ],
+});
+export const springHuntAction: ChoiceDef = {
+  id: 'springhunt', style: 'force', text: 'Go up into the marsh hills to look for the spring (a season)', show: s => ['village', 'county'].includes(s.location) && !!s.flags.springLead && !s.flags.springFound,
+  hint: s => (s.flags.springLead === 2 ? 'You have her map. The hills are still the hills.' : 'No map. Only "where nothing grows".'), run: s => {
+    pass(s, 3); if (s.dead) return;
+    if (chance(s, s.flags.springLead === 2 ? 0.2 : 0.35)) { if (hurt(s, randInt(s, 8, 16), 'Lost in the marsh hills')) return; say(s, pick(s, ['A rock gives under your foot on the second day. You spend the rest of the season getting home.', 'Something in the reeds follows you for three nights. On the fourth it stops following and comes closer. You get away. Mostly.'])); after(s, 'village', 0); return; }
+    if (!chance(s, s.flags.springLead === 2 ? 0.6 : 0.35)) { say(s, 'You find rocks, and reeds, and more rocks. Everything grows. You come home thinner.'); after(s, 'village', 0); return; }
+    s.flags.springFound = true; say(s, 'On the last day, past a split rock, the reeds stop. So does everything else.'); goto(s, 'f.spring');
+  },
+};
 defineEvent({ id: 'fMarrowSpring', scene: 'f.spring', pool: 'fortune', weight: 2, once: true, cond: s => WILD.includes(s.location) && weak(s) });
 defineScene({
   id: 'f.spring',

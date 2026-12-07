@@ -1,5 +1,7 @@
 // Mortal life at home (village or the county back lanes). Standing actions, 6–12 per place.
 // Events are chosen by situation (place, age, season, family, what you know), never by story progress.
+import { springHuntAction } from './body';
+import { practice } from '../../engine/body';
 import { defineScene, goto, check, bump, hurt, coins, living, remember, meet, type ChoiceDef, nameOf } from '../../engine/core';
 import { say, ageYears, chronicle, npcAge, type GameState } from '../../engine/state';
 import { pick, randInt, chance } from '../../engine/rng';
@@ -47,6 +49,7 @@ export const HOME_ACTIONS = (): ChoiceDef[] => [
         'You punch the old willow until your knuckles bleed.', 'You hold a horse stance until your legs stop feeling like legs.']));
       s.char.martial = Math.min(100, s.char.martial + 2);
       if (chance(s, 0.15)) bump(s, 'constitution', 1);
+      practice(s, 0.4);   // with a body method, the dike tempers too (update 047)
       if (chance(s, 0.08)) { say(s, 'Something in your shoulder tears with a wet sound.'); if (hurt(s, 8, 'Torn by training')) return; }
       pass(s, 1); after(s);
     } },
@@ -58,6 +61,7 @@ export const HOME_ACTIONS = (): ChoiceDef[] => [
       if (npcAge(s, g) >= 58) say(s, `${g.name} is old now. ${g.sex === 'female' ? 'She' : 'He'} teaches from a stool, and hits just as hard from there.`);
       say(s, pick(s, [`${g.name} makes you hit a sandbag until your wrists swell. "Again," he says. "Again."`, `${g.name} throws you twenty times. The twenty-first time you land on your feet. He nods once.`, `"Fists are for the weak," ${g.name} says. "The strong use whatever is in reach." He hits you with a stool.`]));
       s.char.martial = Math.min(100, s.char.martial + 4); remember(s, g, 'trained', 3);
+      practice(s, 0.7);   // a teacher tempers better than stones (update 047)
       learnHere(s, 'people.boxer', 'experience'); learnHere(s, 'place.qingli', 'observation');
       if (chance(s, 0.1)) { say(s, 'He hits too hard once. You hear a rib.'); if (hurt(s, 9, 'Killed in training')) return; }
       pass(s, 1); after(s);
@@ -160,6 +164,7 @@ export const HOME_ACTIONS = (): ChoiceDef[] => [
       else { s.char.manual = 'tornPage'; say(s, 'You sit the way the drawing sits. You breathe the way the arrows go. On the ninth night, something cold follows your breath in.'); learnHere(s, 'world.cultivators', 'book', { itemId: 'torn-page' }); }
       pass(s, 1); after(s, undefined, 0.2);
     } },
+  springHuntAction,
   ...breathActions(['You sit somewhere nobody looks and breathe the way the page shows.', 'You breathe behind the woodpile at night, where nobody comes.'], 'Alone. Slow. The air here is thin.'),
   marshTravel,
   { id: 'ruins', text: 'Walk west to the valley where the ruins are open', style: 'force', show: s => ruinsOpen(s) && s.flags.ruinsToken === s.flags.ruinsOpenings && s.char.realm === 'qi', hint: 'Seven in ten die.', run: s => goto(s, 'ru.gate') },
@@ -176,7 +181,7 @@ export const HOME_ACTIONS = (): ChoiceDef[] => [
 
 defineScene({ id: 'village', choices: () => [...HOME_ACTIONS(), ...careerActions()] });
 
-function addBoxer(s: GameState) {
+export function addBoxer(s: GameState) {
   s.npcs.boxer = { id: 'boxer', name: 'Iron Arm Gao', sex: 'male', role: 'boxer', bornT: s.t - 46 * 12, lifespan: 66, alive: true, opinion: 0, fear: 0, memories: [], trait: 'blunt', family: false, met: true, place: 'county', knows: {}, face: 'npc-boxer' };
   return s.npcs.boxer;
 }

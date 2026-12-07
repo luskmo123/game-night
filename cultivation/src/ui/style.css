@@ -301,3 +301,87 @@ p.small { font-size: 12.5px; }
 
 .gifts { margin: 4px 0 0 1.1em; padding: 0; }
 .gifts li { margin: 1px 0; }
+
+/* ---------- the map (update 052): ink on old paper, drawn in code ---------- */
+:root { --map-paper: #d9ccaa; --map-sand: #e8d9ae; --map-sea: #7f9196; --map-ice: #f1f2ee; --map-marsh: #7c8a6a; --map-plain: #a5ae86; --map-hills: #9a9a86; --map-ink: #2c2a25; }
+.inv-win.mapwin { width: min(980px, 100%); }
+.maptabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 4px 0 8px; }
+.maptabs button.on { border-color: var(--gold); color: var(--gold); }
+.mapgoal { margin: 0 0 8px; color: var(--warm); }
+.mapbox { position: relative; width: 100%; aspect-ratio: 16 / 9; background: radial-gradient(ellipse at 50% 45%, #e6dbbd, var(--map-paper) 70%, #b9a985); border-radius: 4px; overflow: hidden; box-shadow: inset 0 0 40px rgba(60, 45, 20, .45); }
+.mapbox svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.mapbox .ld { opacity: .55; }
+.mapbox .ld-ice { opacity: .9; stroke: #8f9b9c; stroke-width: .3; }
+.mapbox .ld-sea, .mapbox .ld-lake { opacity: .6; }
+.mapbox .mt { fill: rgba(70, 72, 62, .35); stroke: var(--map-ink); stroke-width: .45; stroke-linejoin: round; }
+.mapbox .rv { fill: none; stroke: #5f7278; stroke-width: .8; stroke-linecap: round; opacity: .8; }
+.mk { position: absolute; transform: translate(-50%, -50%); background: none; border: 0; padding: 0; display: flex; flex-direction: column; align-items: center; cursor: pointer; color: var(--map-ink); font-family: var(--head); font-size: 13px; line-height: 1.1; max-width: 140px; text-align: center; }
+.mk i { width: 11px; height: 11px; border-radius: 50%; background: var(--map-ink); border: 2px solid var(--map-paper); box-shadow: 0 0 0 1px var(--map-ink); }
+.mk span { margin-top: 2px; padding: 0 3px; background: rgba(230, 219, 189, .75); border-radius: 2px; }
+.mk.heard i { background: transparent; border: 1px dashed var(--map-ink); box-shadow: none; }
+.mk.heard span { font-style: italic; opacity: .8; }
+.mk.here i { background: var(--blood); width: 14px; height: 14px; }
+.mk.here span { font-weight: 700; }
+.mk.goal i { background: var(--gold); }
+.mk.sel span { outline: 1px solid var(--map-ink); }
+.mk.spot i { width: 8px; height: 8px; background: #5a4a6a; border-radius: 2px; transform: rotate(45deg); }
+.mk.mapmk i { width: 16px; height: 16px; background: transparent; border: 2px double var(--map-ink); box-shadow: none; }
+.mk.mapmk span { font-weight: 700; letter-spacing: .04em; }
+.mapcard { margin: 10px 0 6px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 4px; }
+.mapcard b { font-family: var(--head); font-size: 18px; }
+.maplist { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; max-height: 26vh; overflow-y: auto; }
+.maprow { display: flex; flex-direction: column; align-items: flex-start; text-align: left; padding: 4px 8px; }
+.maprow.here { border-color: var(--blood); }
+.maprow.heard { font-style: italic; }
+.maprow.sel { border-color: var(--gold); }
+.choice.journey { border-color: var(--gold); }
+.choice.maplink { opacity: .9; }
+@media (max-width: 640px) { .mk { font-size: 11px; max-width: 90px; } .mk span { display: none; } .mk.here span, .mk.sel span, .mk.mapmk span { display: block; } }
+/* the painted maps (update 052) */
+.mapbox.painted { background: #d8c9a2; box-shadow: none; }
+.mapbox .mapimg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; user-select: none; }
+.mapbox .fog { position: absolute; width: 15%; aspect-ratio: 1.7; transform: translate(-50%, -50%); border-radius: 50%; pointer-events: none;
+  background: radial-gradient(ellipse at 45% 50%, rgba(240, 232, 210, .9) 0%, rgba(238, 229, 205, .72) 35%, rgba(235, 225, 200, .35) 58%, rgba(235, 225, 200, 0) 72%); filter: blur(3px); }
+.mapbox .fog::after { content: ''; position: absolute; left: 38%; top: -18%; width: 70%; height: 80%; border-radius: 50%; background: radial-gradient(ellipse, rgba(242, 235, 214, .7) 0%, rgba(242, 235, 214, 0) 70%); }
+.maptitle { position: absolute; transform: translate(-50%, -50%); font-family: var(--head); font-weight: 700; font-size: clamp(14px, 2.2vw, 26px); letter-spacing: .18em; color: #3b2f22; text-transform: uppercase; pointer-events: none; }
+.mapbox.painted .mk span { background: linear-gradient(#3b2f22, #2a2118); color: #f1e4c2; border: 1px solid #c9a75a; padding: 1px 7px 2px; border-radius: 3px; box-shadow: 0 1px 3px rgba(0,0,0,.45); font-size: 13px; }
+.mapbox.painted .mk.heard span { background: rgba(243, 231, 196, .9); color: #4a3b26; border: 1px dashed #4a3b26; font-style: italic; }
+.mapbox.painted .mk i { width: 10px; height: 10px; }
+.mapbox.painted .mk.here i { box-shadow: 0 0 0 1px #3b2f22, 0 0 10px #a8322f; }
+/* making places clear on a busy painting: a soft golden glow and a brushed ring around what you know (update 052) */
+.mapbox.painted .mk::before { content: ''; position: absolute; left: 50%; top: 6px; width: 74px; height: 50px; transform: translate(-50%, -50%); border-radius: 50%; pointer-events: none;
+  background: radial-gradient(ellipse at center, rgba(255, 236, 170, .55) 0%, rgba(255, 228, 150, .25) 45%, rgba(255, 228, 150, 0) 70%); }
+.mapbox.painted .mk.been::before, .mapbox.painted .mk.here::before { border: 2px solid rgba(90, 60, 30, .55); box-shadow: inset 0 0 0 1px rgba(255, 240, 200, .5); }
+.mapbox.painted .mk.heard::before { background: radial-gradient(ellipse at center, rgba(255, 245, 215, .35) 0%, rgba(255, 245, 215, 0) 65%); border: 1px dashed rgba(90, 60, 30, .45); }
+.mapbox.painted .mk.here::before { border-color: rgba(168, 50, 47, .8); background: radial-gradient(ellipse at center, rgba(255, 210, 160, .55) 0%, rgba(255, 200, 150, .2) 50%, rgba(255, 200, 150, 0) 70%); }
+.mapbox.painted .mk { z-index: 2; }
+.mapbox.painted .mk span { position: relative; margin-top: 22px; }
+.mapbox.painted .mk i { position: relative; }
+.maptitle { font-size: clamp(12px, 1.8vw, 22px); }
+/* pin the dot itself to the place (not the middle of dot + label), so the ring sits on the painted building (update 052) */
+.mapbox.painted .mk { transform: translate(-50%, -5px); }
+.mapbox.painted .mk::before { top: 5px; }
+.mapbox.painted .mk.here i { margin-top: -2px; }
+/* the country's name written straight on the map, in ink, with a small red seal (update 052) */
+.mapbox.painted .maptitle { font-size: clamp(16px, 2.6vw, 34px); letter-spacing: .32em; color: #2a2118; font-weight: 700;
+  text-shadow: 0 0 6px rgba(240, 230, 205, .95), 0 0 14px rgba(240, 230, 205, .8); display: flex; align-items: center; gap: .35em; }
+.mapbox.painted .maptitle::after { content: ''; width: .62em; height: .62em; background: #a8322f; opacity: .85; border-radius: 2px; box-shadow: inset 0 0 0 2px rgba(240, 220, 200, .35); }
+.mapbox.painted .maptitle { font-size: clamp(12px, 1.75vw, 23px); letter-spacing: .26em; }
+/* place names written straight on the map in ink, like the country's name (update 052): no plaques */
+.mapbox.painted .mk span { background: none; border: 0; box-shadow: none; padding: 0 2px; border-radius: 0; margin-top: 3px;
+  color: #241b12; font-family: var(--head); font-weight: 700; font-size: clamp(11px, 1.15vw, 15px); letter-spacing: .04em; white-space: nowrap;
+  text-shadow: 0 0 3px rgba(242, 233, 210, 1), 0 0 7px rgba(242, 233, 210, .95), 0 0 12px rgba(242, 233, 210, .75); }
+.mapbox.painted .mk.heard span { background: none; border: 0; color: rgba(55, 42, 28, .78); font-weight: 600; font-style: italic; }
+.mapbox.painted .mk.here span { color: #1c140c; font-size: clamp(12px, 1.3vw, 17px); }
+.mapbox.painted .mk.here span::after { content: ''; display: inline-block; width: .55em; height: .55em; margin-left: .35em; background: #a8322f; opacity: .85; border-radius: 1px; vertical-align: .05em; }
+.mapbox.painted .mk.sel span { outline: 0; text-decoration: underline; text-decoration-color: rgba(168, 50, 47, .7); text-underline-offset: 3px; }
+/* a lighter mark: a small ink dot in a thin ring, no glow wash over the painting */
+.mapbox.painted .mk::before { width: 34px; height: 24px; top: 5px; background: none; border: 1.5px solid rgba(60, 40, 20, .55); box-shadow: 0 0 0 2px rgba(242, 233, 210, .35); }
+.mapbox.painted .mk.heard::before { border: 1px dashed rgba(60, 40, 20, .5); background: none; }
+.mapbox.painted .mk.here::before { border: 2px solid rgba(168, 50, 47, .85); background: none; }
+.mapbox.painted .mk i { width: 7px; height: 7px; border-width: 1.5px; }
+.mapbox.painted .mk.heard span { color: rgba(45, 33, 20, .92); font-weight: 700; text-shadow: 0 0 3px rgba(244, 236, 214, 1), 0 0 6px rgba(244, 236, 214, 1), 0 0 11px rgba(244, 236, 214, .9); }
+/* no rings: the name, and the small dot, are enough (update 052) */
+.mapbox.painted .mk::before, .mapbox.painted .mk.heard::before, .mapbox.painted .mk.here::before, .mapbox.painted .mk.been::before { display: none; }
+.mapbox.painted .mk.here i { box-shadow: 0 0 0 1px #3b2f22; }
+.mapbox.painted .maptitle { white-space: nowrap; }

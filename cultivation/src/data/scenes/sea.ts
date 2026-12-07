@@ -27,7 +27,7 @@ const goHome = (s: GameState, to: string, months: number, line: string) => { say
 
 // ---------- getting there ----------
 export const southRoad: ChoiceDef = {
-  id: 'south', style: 'withdraw', text: 'Take the south road to the coast (three months)', show: s => knows(s, 'place.abyssal_sea') && !s.sect,
+  id: 'south', to: 'wuya', style: 'withdraw', text: 'Take the south road to the coast (three months)', show: s => knows(s, 'place.abyssal_sea') && !s.sect,
   hint: 'Past the last nation, the land stops. After that, the sea.', run: s => {
     pass(s, 3); if (s.dead) return; s.location = 'wuya';
     say(s, 'WUYA HARBOUR', 'head', 'wuya');
@@ -37,7 +37,7 @@ export const southRoad: ChoiceDef = {
   },
 };
 export const flySouth: ChoiceDef = {
-  id: 'flysouth', style: 'withdraw', text: 'Fly south over the nations to the sea (a season)', show: s => pastQi(s) && knows(s, 'place.abyssal_sea') && !s.sect && !['wuya', 'isles'].includes(s.location),
+  id: 'flysouth', to: 'wuya', style: 'withdraw', text: 'Fly south over the nations to the sea (a season)', show: s => pastQi(s) && knows(s, 'place.abyssal_sea') && !s.sect && !['wuya', 'isles'].includes(s.location),
   hint: 'Nobody below you will look up. If they do, they will kneel.', run: s => { goHome(s, 'wuya', 3, 'You go south on the wind for a season, over nations whose names you never learn. Then the land stops.'); },
 };
 
@@ -55,14 +55,14 @@ defineScene({
       ];
       const l = pick(s, lines); say(s, l.t); learnHere(s, l.k, 'overheard', { npcId: `wuya:${l.k}` }); pass(s, 1); back(s, 0.3);
     } },
-    { id: 'passage', style: 'bargain', text: s => `Buy passage to the isles on a sea-junk (20 ${st(s)})`, show: s => !pastQi(s) && layerOf(s) >= 1, req: s => s.char.stones < 20 ? 'Requires: 20' : null,
+    { id: 'passage', to: 'isles', style: 'bargain', text: s => `Buy passage to the isles on a sea-junk (20 ${st(s)})`, show: s => !pastQi(s) && layerOf(s) >= 1, req: s => s.char.stones < 20 ? 'Requires: 20' : null,
       hint: 'Mortals are not taken. Ships do not always arrive.', run: s => { s.char.stones -= 20; crossing(s); } },
-    { id: 'fly', style: 'force', text: 'Fly out over the water to the isles', show: s => pastQi(s), run: s => { say(s, 'The harbour falls behind you. Then there is only black water, and wind, and far ahead, a scatter of rocks like teeth.'); pass(s, 1); if (s.dead) return; arriveIsles(s); } },
+    { id: 'fly', to: 'isles', style: 'force', text: 'Fly out over the water to the isles', show: s => pastQi(s), run: s => { say(s, 'The harbour falls behind you. Then there is only black water, and wind, and far ahead, a scatter of rocks like teeth.'); pass(s, 1); if (s.dead) return; arriveIsles(s); } },
     { id: 'shore', style: 'observe', text: 'Walk the shore at the new moon', run: s => { pass(s, 1); if (s.dead) return; goto(s, 'sea.shore'); } },
     { id: 'cores', style: 'bargain', text: s => `Sell your beast cores (${s.flags.beastCores} for ${s.flags.beastCores * 6} ${st(s)})`, show: s => (s.flags.beastCores || 0) > 0, run: s => { s.char.stones += s.flags.beastCores * 6; say(s, 'A woman with scales tattooed on her neck weighs them on a brass hand and pays without arguing.'); s.flags.beastCores = 0; back(s, 0); } },
     ...breathActions(['You breathe on the black rocks with the sea in front of you. Something comes in with the salt that is not salt.']),
     flySouth,
-    { id: 'home', style: 'withdraw', text: 'Take the long road north to Great Heng (three months)', run: s => goHome(s, 'heng', 3, 'You go north, away from the sea. For a month you hear it in your sleep.') },
+    { id: 'home', to: 'heng', style: 'withdraw', text: 'Take the long road north to Great Heng (three months)', run: s => goHome(s, 'heng', 3, 'You go north, away from the sea. For a month you hear it in your sleep.') },
   ],
 });
 function crossing(s: GameState) {
@@ -112,7 +112,7 @@ defineScene({
     } },
     ...palaceActions(),
     ...breathActions(s0IsCave()),
-    { id: 'home', style: 'withdraw', text: s => pastQi(s) ? 'Fly back to Wuya Harbour' : 'Find a junk back to Wuya Harbour', run: s => { if (!pastQi(s)) { const r = randInt(s, 0, 4); if (r === 0) { say(s, 'The junk sinks in sight of the harbour. You swim the last of it.'); if (hurt(s, 10, 'Drowned in sight of Wuya Harbour')) return; } } goHome(s, 'wuya', 1, 'The isles drop behind you. Wuya\'s crows come out to meet the boat.'); } },
+    { id: 'home', to: 'wuya', style: 'withdraw', text: s => pastQi(s) ? 'Fly back to Wuya Harbour' : 'Find a junk back to Wuya Harbour', run: s => { if (!pastQi(s)) { const r = randInt(s, 0, 4); if (r === 0) { say(s, 'The junk sinks in sight of the harbour. You swim the last of it.'); if (hurt(s, 10, 'Drowned in sight of Wuya Harbour')) return; } } goHome(s, 'wuya', 1, 'The isles drop behind you. Wuya\'s crows come out to meet the boat.'); } },
   ],
 });
 function s0IsCave(): string[] { return ['You breathe in your cave on the empty isle. The sea comes in through the rock with every wave, cold and rich.', 'You breathe on a reef while the tide comes in around you. The air out here is as thick as a sect peak\'s.']; }

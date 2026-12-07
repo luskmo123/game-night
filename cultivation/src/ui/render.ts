@@ -13,6 +13,7 @@ import { ATLAS } from '../data/atlas';
 import { petOf, stageOf, lineOf, petAge, atCeiling } from '../data/pets';
 import { palaceCap } from '../engine/palaces';
 import { PLACES, visitOf } from '../data/places';
+import { MAPS, MAP_MARKS, knownPlace, planTo, type MapDef, type Terrain } from '../data/maps';
 import { KNOWLEDGE } from '../data/knowledge';
 import { DENSITY } from '../engine/cultivation';
 import { SHOP } from '../data/gear';
@@ -259,4 +260,61 @@ export { journalPanel, journalList, emptyFilter, type JournalFilter } from './jo
 /** Fighting skill as the character would put it. */
 function fists(m: number) {
   return m < 10 ? 'You know which end of a fist to use.' : m < 25 ? 'You can hold your own in a brawl.' : m < 45 ? 'Trained. Most village toughs would lose to you.' : m < 70 ? 'Few mortals can stand against you.' : 'A master of the mortal fighting arts.';
+}
+
+// ---------- the map (update 052) ----------
+/** A place as the character would name it: its name once known, else how the rumour begins. */
+export function placeLabel(s: GameState, id: string) {
+  if (!PLACES[id]) return PLACE_NAMES[id] || id;
+  if (visitOf(s, id) || isConfirmed(s, PLACES[id].know) || id === s.location) return PLACE_NAMES[id] || id;
+  const st = statusOf(s, PLACES[id].know), d = KNOWLEDGE.find(x => x.id === PLACES[id].know);
+  const txt = st && st !== 'false' && d ? d.text[st] : '';
+  const head = txt.split(/[.,;:!?]/)[0].replace(/^"|"$/g, '').trim();
+  return head && head.length <= 44 ? head : 'a place people talk about';
+}
+const INK: Record<string, string> = { desert: 'var(--map-sand)', sea: 'var(--map-sea)', ice: 'var(--map-ice)', marsh: 'var(--map-marsh)', plain: 'var(--map-plain)', hills: 'var(--map-hills)', lake: 'var(--map-sea)', isle: 'var(--map-plain)' };
+const X = (x: number) => (x * 1.6).toFixed(1), Y = (y: number) => (y * 0.9).toFixed(1);
+/** The land, drawn in ink: soft blotted shapes, brushed peaks, a river line. */
+function terrainSvg(m: MapDef) {
+  const land = m.terrain.filter(f => f.k !== 'mount' && f.k !== 'river'), lines = m.terrain.filter(f => f.k === 'mount' || f.k === 'river');
+  const draw = (fs: Terrain[]) => fs.map((f, i) => {
+    if (f.k === 'mount') {
+      const offs = [[0, 0], [-0.8, 0.5], [0.9, 0.6], [-0.4, -0.7], [0.6, -0.6], [-1, -0.1], [1, 0.1], [0.2, 0.9]];
+      return offs.slice(0, Math.max(1, f.n)).map(([dx, dy]) => { const x = f.at[0] + dx * f.r, y = f.at[1] + dy * f.r * 0.8;
+        return `<path d="M${X(x - 1.6)} ${Y(y + 1.4)} L${X(x)} ${Y(y - 2.6)} L${X(x + 1.6)} ${Y(y + 1.4)}" class="mt"/>`; }).join('');
+    }
+    if (f.k === 'river') return `<polyline points="${f.pts.map(([x, y]) => `${X(x)},${Y(y)}`).join(' ')}" class="rv"/>`;
+    return `<polygon points="${f.pts.map(([x, y]) => `${X(x)},${Y(y)}`).join(' ')}" fill="${INK[f.k]}" class="ld ld-${f.k}" data-i="${i}"/>`;
+  }).join('');
+  return `<svg viewBox="0 0 160 90" preserveAspectRatio="none" aria-hidden="true"><defs><filter id="ink" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="0.09" numOctaves="3" seed="7"/><feDisplacementMap in="SourceGraphic" scale="3.2"/><feGaussianBlur stdDeviation="0.5"/></filter><filter id="brush"><feTurbulence type="fractalNoise" baseFrequency="0.6" numOctaves="2" seed="3"/><feDisplacementMap in="SourceGraphic" scale="0.6"/></filter></defs><g filter="url(#ink)">${draw(land)}</g><g filter="url(#brush)">${draw(lines)}</g></svg>`;
+}
+/** The map window: the maps you have, the land, the places you know, and the way there from here. */
+export function mapPanel(s: GameState, mapId: string, sel: string, journey: string) {
+  const open = MAPS.filter(m => m.opens(s));
+  const m = open.find(x => x.id === mapId) || open.find(x => x.marks[s.location] && !x.marks[s.location].group) || open[0];
+  const tabs = open.length > 1 ? `<div class="maptabs">${open.map(x => `<button data-maptab="${x.id}" class="${x.id === m.id ? 'on' : ''}">${esc(x.name)}</button>`).join('')}</div>` : '';
+  const here = Object.entries(m.marks).filter(([id, mk]) => mk.group === 'map' ? open.some(x => x.id === MAP_MARKS[id]) : knownPlace(s, id));
+  const spots = Object.entries(m.spots || {}).filter(([, sp]) => knows(s, sp.know));
+  const cls = (id: string) => (id === s.location ? 'here' : visitOf(s, id) ? 'been' : 'heard');
+  const marks = here.map(([id, mk]) => mk.group === 'map'
+    ? `<button class="mk mapmk" style="left:${mk.x}%;top:${mk.y}%" data-maptab="${MAP_MARKS[id]}"><i></i><span>${esc(MAPS.find(x => x.id === MAP_MARKS[id])!.name)}</span></button>`
+    : `<button class="mk ${cls(id)}${sel === id ? ' sel' : ''}${journey === id ? ' goal' : ''}" style="left:${mk.x}%;top:${mk.y}%" data-mapsel="${id}"><i></i><span>${esc(placeLabel(s, id))}</span></button>`).join('')
+    + spots.map(([id, sp]) => `<button class="mk spot${sel === `spot:${id}` ? ' sel' : ''}" style="left:${sp.x}%;top:${sp.y}%" data-mapsel="spot:${id}"><i></i><span>${esc(sp.name)}</span></button>`).join('');
+  // the card for what you tapped
+  let card = '';
+  if (sel) {
+    const spot = sel.startsWith('spot:') ? m.spots?.[sel.slice(5)] : undefined, dest = spot ? spot.from : sel;
+    const name = spot ? spot.name : placeLabel(s, sel), plan = planTo(s, dest);
+    const st = PLACES[dest] ? statusOf(s, PLACES[dest].know) : undefined, def = PLACES[dest] ? KNOWLEDGE.find(d => d.id === PLACES[dest].know) : undefined;
+    const known = spot ? `It lies near ${esc(placeLabel(s, dest))}. From there, it is something you can do.` : def && st && st !== 'false' ? `${esc(def.text[st])}${st === 'rumor' ? ' <i class="muted">(only rumour)</i>' : ''}` : '';
+    const via = plan.route && plan.route.length > 1 ? ` By way of ${plan.route.slice(0, -1).map(r => esc(placeLabel(s, r.to))).join(', ')}.` : '';
+    const long = plan.months ? `About ${plan.months} month${plan.months > 1 ? 's' : ''} on the road, if nothing goes wrong.${via}` : '';
+    card = `<div class="mapcard"><b>${esc(name)}</b>${known ? `<div class="small">${known}</div>` : ''}
+      ${dest === s.location && !spot ? '<div class="muted small">You are here.</div>' : plan.ok ? `<div class="small">${long}</div><div class="pact"><button data-go="${esc(plan.choiceId!)}" data-dest="${esc(dest)}">Set out</button></div>` : `<div class="muted small">${esc(plan.why || '')}${plan.route && plan.why ? ` ${via}` : ''}</div>`}</div>`;
+  }
+  const fog = Object.entries(m.marks).filter(([id, mk]) => !mk.group && !knownPlace(s, id)).map(([, mk]) => `<i class="fog" style="left:${mk.x}%;top:${mk.y}%"></i>`).join('');
+  const list = here.filter(([, mk]) => mk.group !== 'map').map(([id]) => `<button class="maprow ${cls(id)}${sel === id ? ' sel' : ''}" data-mapsel="${id}">${esc(placeLabel(s, id))}<span class="muted small">${id === s.location ? 'you are here' : visitOf(s, id) ? 'been there' : 'only heard of it'}</span></button>`).join('');
+  const goal = journey && journey !== s.location ? `<div class="small mapgoal">On the way to ${esc(placeLabel(s, journey))}. <button data-a="journeystop">Stop the journey</button></div>` : '';
+  return `<div class="inv-head"><h2>${esc(m.name)}</h2><button class="inv-close" data-a="invclose">✕ Close</button></div>${tabs}${goal}
+    <div class="mapbox${m.img ? ' painted' : ''}">${m.img ? `<img class="mapimg" src="${img(m.img)}" alt="" draggable="false">` : terrainSvg(m)}${fog}${m.title ? `<div class="maptitle" style="left:${m.title.x}%;top:${m.title.y}%">${esc(m.name)}</div>` : ''}${marks}</div>${card}<div class="maplist">${list}</div>`;
 }

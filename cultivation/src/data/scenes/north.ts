@@ -26,11 +26,11 @@ const arrive = (s: GameState, to: string, months: number, head: string, img: str
 
 // ---------- the roads ----------
 export const northGate: ChoiceDef = {
-  id: 'frost', style: 'withdraw', text: 'Go out through the northern gate into the Frost Wastes', show: s => s.location === 'hanyue' && knows(s, 'place.frost_wastes'),
+  id: 'frost', to: 'frost', style: 'withdraw', text: 'Go out through the northern gate into the Frost Wastes', show: s => s.location === 'hanyue' && knows(s, 'place.frost_wastes'),
   hint: 'The cold out there kills Foundation cultivators in a night.', run: s => arrive(s, 'frost', 1, 'THE FROST WASTES', 'frost', 'White, to the end of the world, and a wind with teeth. Out here the snow does not fall; it is already everywhere, and it moves. Far off, a column of smoke: people live here, somehow.', 'place.frost_wastes'),
 };
 export const thunderRoad: ChoiceDef = {
-  id: 'thunder', style: 'withdraw', text: 'Take the road east into the Thundering Mountains (two months)', show: s => s.location === 'jiulu' && knows(s, 'place.thunder_mountains'),
+  id: 'thunder', to: 'thunder', style: 'withdraw', text: 'Take the road east into the Thundering Mountains (two months)', show: s => s.location === 'jiulu' && knows(s, 'place.thunder_mountains'),
   req: s => deep(s) >= 16 ? null : 'The lightning there kills anyone below the layers.', run: s => arrive(s, 'thunder', 2, 'THE THUNDERING MOUNTAINS', 'thunder', 'Black peaks under a sky that never stops. Lightning walks the ridges like a living thing, looking for something. The cultivators who live here have scars like branches all over their skin, and are proud of them.', 'place.thunder_mountains'),
 };
 
@@ -51,7 +51,7 @@ defineScene({
     { id: 'hunt', style: 'force', text: 'Hunt the white beasts on the ice', run: s => { pass(s, 1); if (s.dead) return; startFight(s, 'frostBeast', { power: Math.max(260, deep(s) * 24), hp: Math.max(220, deep(s) * 15), speed: Math.max(140, deep(s) * 8), data: { cores: 2 } }); } },
     { id: 'burial', style: 'force', text: 'Go to the burial ground nobody goes near', show: s => !!s.flags.iceTribe, hint: 'The tribe will not take you. They will point.', run: s => goto(s, 'fw.burial') },
     ...breathActions(['You breathe on the open ice. The cold comes in, clean and enormous, and does not ask your permission.']),
-    { id: 'home', style: 'withdraw', text: 'Go back south to Hanyue', run: s => { pass(s, 1); if (s.dead) return; s.location = 'hanyue'; back(s, 0.2); } },
+    { id: 'home', to: 'hanyue', style: 'withdraw', text: 'Go back south to Hanyue', run: s => { pass(s, 1); if (s.dead) return; s.location = 'hanyue'; back(s, 0.2); } },
   ],
 });
 defineFoe({
@@ -98,7 +98,7 @@ defineScene({
     } },
     { id: 'array', style: 'force', text: 'Search the deepest peaks for the old gate', show: s => knows(s, 'place.ancient_array') && !s.flags.ancientArray, hint: 'Where the lightning is thickest.', run: s => goto(s, 'tm.array') },
     ...breathActions(['You breathe in the lee of a peak while the storm walks overhead. Every breath tastes of iron and ozone.']),
-    { id: 'home', style: 'withdraw', text: 'Go back west to the Nine Roads', run: s => { pass(s, 2); if (s.dead) return; s.location = 'jiulu'; back(s, 0.2); } },
+    { id: 'home', to: 'jiulu', style: 'withdraw', text: 'Go back west to the Nine Roads', run: s => { pass(s, 2); if (s.dead) return; s.location = 'jiulu'; back(s, 0.2); } },
   ],
 });
 defineScene({

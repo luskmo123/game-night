@@ -33,7 +33,7 @@ if (!token) {
 }
 
 const model = opt('model') || (flag('draft') ? 'black-forest-labs/flux-schnell' : 'black-forest-labs/flux-dev');
-const { style, portraitStyle, itemStyle, outfitStyle, illusStyle, faceStyle, images } = JSON.parse(readFileSync(join(root, 'tools', opt('prompts') || 'image-prompts.json'), 'utf8'));   // --prompts clothing-prompts.json → design pictures, not the game's
+const { style, portraitStyle, itemStyle, outfitStyle, illusStyle, faceStyle, mapStyle, images } = JSON.parse(readFileSync(join(root, 'tools', opt('prompts') || 'image-prompts.json'), 'utf8'));   // --prompts clothing-prompts.json → design pictures, not the game's
 const only = opt('only') ? opt('only').split(',') : null;
 const outDir = opt('out') ? join(root, opt('out')) : join(root, 'public', 'img');   // --out drafts → keep test pictures out of the game
 mkdirSync(outDir, { recursive: true });
@@ -54,7 +54,7 @@ for (const im of images) {
   if (only && !only.includes(im.id)) continue;
   const file = join(outDir, `${im.id}.webp`);
   if (existsSync(file) && !flag('force')) { skipped++; continue; }
-  const prompt = `${im.prompt}. ${im.kind === 'portrait' && portraitStyle ? portraitStyle : im.kind === 'item' && itemStyle ? itemStyle : im.kind === 'outfit' && outfitStyle ? outfitStyle : im.kind === 'illus' && illusStyle ? illusStyle : im.kind === 'gface' && faceStyle ? faceStyle : style}`;
+  const prompt = `${im.prompt}. ${im.kind === 'portrait' && portraitStyle ? portraitStyle : im.kind === 'item' && itemStyle ? itemStyle : im.kind === 'outfit' && outfitStyle ? outfitStyle : im.kind === 'illus' && illusStyle ? illusStyle : im.kind === 'gface' && faceStyle ? faceStyle : im.kind === 'map' && mapStyle ? mapStyle : style}`;
   process.stdout.write(`• ${im.id} … `);
   try {
     let p = await call(`https://api.replicate.com/v1/models/${model}/predictions`, {

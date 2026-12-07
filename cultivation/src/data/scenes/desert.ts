@@ -14,7 +14,7 @@ import { pick, chance, randInt, rand } from '../../engine/rng';
 import { pass } from '../../engine/time';
 import { defineEvent } from '../../engine/events';
 import { layerOf, inFoundation, inCore, crack, atWall, addTaint } from '../../engine/cultivation';
-import { learnHere, knows } from '../../engine/knowledge';
+import { learnHere, knowsTerm, knows } from '../../engine/knowledge';
 import { startFight, defineFoe } from '../../engine/combat';
 import { breathActions } from './walls';
 import { bagActions } from './bag';
@@ -30,10 +30,10 @@ const goTo = (s: GameState, loc: string, months: number, line: string, img?: str
 
 // ---------- the way in ----------
 /** From the desert crossing: stop at the oasis instead of going on to Mo Ling. */
-export const oasisStop: ChoiceDef = { id: 'oasis', style: 'observe', text: s => knows(s, 'place.kuquan') ? 'Stop at Kuquan, the oasis halfway' : 'Stop at the oasis the caravans talk about, halfway across', hint: 'Halfway. Water that tastes of iron, and people who pick bones for a living.',
+export const oasisStop: ChoiceDef = { id: 'oasis', to: 'kuquan', style: 'observe', text: s => knows(s, 'place.kuquan') ? 'Stop at Kuquan, the oasis halfway' : 'Stop at the oasis the caravans talk about, halfway across', hint: 'Halfway. Water that tastes of iron, and people who pick bones for a living.',
   run: s => { pass(s, 1); if (s.dead) return; s.location = 'kuquan'; arriveKuquan(s); } };
 /** From Mo Ling: back east to the oasis. */
-export const toKuquan: ChoiceDef = { id: 'kuquan', style: 'withdraw', text: 'Ride east with a caravan, to the oasis of Kuquan', show: s => knows(s, 'place.kuquan'),
+export const toKuquan: ChoiceDef = { id: 'kuquan', to: 'kuquan', style: 'withdraw', text: 'Ride east with a caravan, to the oasis of Kuquan', show: s => knows(s, 'place.kuquan'),
   run: s => { pass(s, 1); if (s.dead) return; s.location = 'kuquan'; arriveKuquan(s); } };
 function arriveKuquan(s: GameState) {
   say(s, 'KUQUAN', 'head', 'kuquan');
@@ -56,13 +56,13 @@ defineScene({
       if (chance(s, 0.25)) learnHere(s, 'world.cangwu_war', 'observation');
       back(s, 0.3);
     } },
-    { id: 'yinsha', style: 'ruthless', text: 'Go down into the buried fortress of the Shade-Sand Sect', show: s => knows(s, 'sect.yinsha'), hint: 'They trade with anyone who comes down. Not everyone who comes down comes up.',
+    { id: 'yinsha', style: 'ruthless', text: s => knowsTerm(s, 'Shade-Sand Sect') ? 'Go down into the buried fortress of the Shade-Sand Sect' : 'Go down into the fortress the caravan masters say is buried under the sand', show: s => knows(s, 'sect.yinsha'), hint: 'They trade with anyone who comes down. Not everyone who comes down comes up.',
       run: s => goTo(s, 'yinsha', 0, 'Twenty steps down through the sand, then two hundred down through stone. Lanterns of green fire. Things in the side rooms that stand very still while you pass.', 'yinsha') },
-    { id: 'whitesea', style: 'force', text: 'Go out past the last cairn, into the White Sea of Bone', show: s => knows(s, 'place.white_sea'), hint: 'Mortals who go out there do not come back. Cultivators sometimes do.',
+    { id: 'whitesea', style: 'force', text: s => knowsTerm(s, 'White Sea of Bone') ? 'Go out past the last cairn, into the White Sea of Bone' : 'Go out past the last cairn, into the white the caravans will not cross', show: s => knows(s, 'place.white_sea'), hint: 'Mortals who go out there do not come back. Cultivators sometimes do.',
       run: s => { pass(s, 1); if (s.dead) return; s.location = 'whitesea'; s.flags.motherEyes = 0; say(s, 'THE WHITE SEA OF BONE', 'head', 'whitesea'); say(s, 'Past the last cairn the dunes stop being sand. They are bone, all of it, ground fine and piled in waves as high as hills, and it is warm underfoot, as if something under it were breathing.'); if (layerOf(s) === 0 && !inFoundation(s) && !inCore(s)) say(s, 'You are mortal. You feel it notice that.', 'death'); back(s, 0); } },
     { id: 'well', style: 'observe', text: 'Sit by the well and listen to the caravans', run: s => { pass(s, 0); say(s, pick(s, ['The caravan masters argue about water, prices and whether the walking dead are worse this year. They agree that they are.', 'A bone-picker says the sect below pays well for whole bodies, and spits. He knows a man who sold his brother.', 'Someone says the white sea past the cairns is breathing again. Nobody laughs.'])); learnHere(s, 'sect.yinsha', 'conversation'); if (chance(s, 0.5)) learnHere(s, 'place.white_sea', 'conversation'); back(s, 0.3); } },
-    { id: 'moling', style: 'withdraw', text: 'Go on west to Mo Ling (a month)', run: s => { learnHere(s, 'place.moling', 'conversation'); goTo(s, 'moling', 1, 'Four more nights across the bone. Black walls, green lanterns.', 'moling'); } },
-    { id: 'east', style: 'withdraw', text: 'Go back east to Riverfork (a month)', run: s => goTo(s, 'riverfork', 1, 'You come out of the white with a caravan of salt, and the first green field looks like a lie.', 'riverfork') },
+    { id: 'moling', to: 'moling', style: 'withdraw', text: 'Go on west to Mo Ling (a month)', run: s => { learnHere(s, 'place.moling', 'conversation'); goTo(s, 'moling', 1, 'Four more nights across the bone. Black walls, green lanterns.', 'moling'); } },
+    { id: 'east', to: 'riverfork', style: 'withdraw', text: 'Go back east to Riverfork (a month)', run: s => goTo(s, 'riverfork', 1, 'You come out of the white with a caravan of salt, and the first green field looks like a lie.', 'riverfork') },
     ...bagActions(),
     ...breathActions(['You breathe by the well at night. Under the iron of the water there is something thin and cold that might be qi, or might be the dead.']),
   ],
@@ -100,7 +100,7 @@ defineScene({
         say(s, `"Nothing down here," he says. "The dead are the most honest people I know." He is quiet for a long time. "The sky," he says at last. "I lived above ground for a hundred years, and one night it opened, over the white sea, and looked. I have not been up the stairs since. Neither should you, if you are wise. You are not."`);
         learnHere(s, 'world.eye', 'conversation', { npcId: 'hollow' }); learnHere(s, 'place.white_sea', 'conversation', { npcId: 'hollow' });
         back(s, 0); } },
-      { id: 'up', style: 'withdraw', text: 'Climb back up to Kuquan', run: s => goTo(s, 'kuquan', 0, 'Two hundred steps up through stone, twenty through sand. The sky is very wide.', 'kuquan') },
+      { id: 'up', style: 'withdraw', text: s => knowsTerm(s, 'Kuquan') ? 'Climb back up to Kuquan' : 'Climb back up to the oasis', run: s => goTo(s, 'kuquan', 0, 'Two hundred steps up through stone, twenty through sand. The sky is very wide.', 'kuquan') },
       ...breathActions(['You breathe in a cell the sect rents to visitors. The air down here is cold, rich, and tastes faintly of cellars.']),
     ];
   },

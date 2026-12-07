@@ -40,14 +40,14 @@ export const NATIONS: Nation[] = [
   { id: 'xuanqiong', name: 'Xuanqiong', tier: 1, know: 'world.xuanqiong', img: 'xuanqiong', minDeep: 31, months: 3, gate: 'There is no gate to Xuanqiong. There is a cloud. If you are worth letting in, it lets you in.', arrive: 'A city under a cloud that has not moved in nine thousand years. Its shadow is the shape of the nation. Nobody here hurries. Nobody here needs to. Somewhere at the centre of it is the one who holds the title.' },
 ];
 const roadTo = (n: Nation): ChoiceDef => ({
-  id: `to:${n.id}`, style: 'withdraw', text: `Take the road to ${n.name} (Tier ${n.tier})`, show: s => knows(s, n.know) && s.location !== n.id && !s.sect,
+  id: `to:${n.id}`, to: n.id, style: 'withdraw', text: `Take the road to ${n.name} (Tier ${n.tier})`, show: s => knows(s, n.know) && s.location !== n.id && !s.sect,
   req: s => deep(s) >= n.minDeep || (n.writ && s.char.stones >= n.writ) ? null : `${n.gate}`, hint: n.writ ? (s: GameState) => `Or a writ of passage: ${n.writ} ${st(s)}.` : undefined,
   run: s => { if (deep(s) < n.minDeep && n.writ) s.char.stones -= n.writ; travel(s, n.id, n.months, n.name.toUpperCase(), n.img, n.arrive, n.know); },
 });
 
 // ---------- getting there: east of Heng ----------
 export const eastRoad: ChoiceDef = {
-  id: 'jiulu', style: 'withdraw', text: 'Take the long road east to Jiulu, where the Nine Roads meet (two months)', show: s => knows(s, 'world.central_land') && !s.sect,
+  id: 'jiulu', to: 'jiulu', style: 'withdraw', text: 'Take the long road east to Jiulu, where the Nine Roads meet (two months)', show: s => knows(s, 'world.central_land') && !s.sect,
   req: s => deep(s) >= 9 || s.char.stones >= 40 ? null : `Requires: the ninth layer, or a road-writ (40 ${st(s)})`, run: s => {
     if (deep(s) < 9) s.char.stones -= 40;
     travel(s, 'jiulu', 2, 'JIULU', 'jiulu', 'Nine roads, nine banners, nine languages. A market the size of Qianyu\'s capital, in the middle of nowhere, because nowhere is where every nation\'s road meets. Caravans from Tier-Two nations park next to beggars from Tier-Nine ones. The beggars move.', 'world.central_land');
@@ -74,10 +74,10 @@ defineScene({
     { id: 'humble', style: 'observe', text: 'Ask a road-clerk where Qianyu is', run: s => { say(s, 'The clerk looks it up. It takes a long time. "Qianyu," he says at last. "Tier Nine. Next to Mo Ling." He does not write anything down. Behind you, someone laughs.'); learnHere(s, 'world.nation_tiers', 'observation'); bump(s, 'daoHeart', -1); back(s, 0); } },
     ...NATIONS.map(roadTo), thunderRoad, rootPillAction,
     ...bagActions(), ...breathActions(['You breathe in a rented room above the Nine Roads. The air is rich, and smells of nine kinds of road dust.']),
-    { id: 'home', style: 'withdraw', text: 'Take the road back west to Great Heng (two months)', run: s => { pass(s, 2); if (s.dead) return; s.location = 'heng'; say(s, 'West again, toward the small nations.'); back(s, 0.2); } },
+    { id: 'home', to: 'heng', style: 'withdraw', text: 'Take the road back west to Great Heng (two months)', run: s => { pass(s, 2); if (s.dead) return; s.location = 'heng'; say(s, 'West again, toward the small nations.'); back(s, 0.2); } },
   ],
 });
-const homeToJiulu: ChoiceDef = { id: 'jiulu', style: 'withdraw', text: 'Go back to the Nine Roads', run: s => { pass(s, 1); if (s.dead) return; s.location = 'jiulu'; back(s, 0.2); } };
+const homeToJiulu: ChoiceDef = { id: 'jiulu', to: 'jiulu', style: 'withdraw', text: 'Go back to the Nine Roads', run: s => { pass(s, 1); if (s.dead) return; s.location = 'jiulu'; back(s, 0.2); } };
 
 // ---------- Luoyan (Tier 5): formations ----------
 defineScene({

@@ -149,7 +149,7 @@ export const HOME_ACTIONS = (): ChoiceDef[] => [
     show: s => knows(s, 'event.recruitment') && testWindow(s),
     hint: 'The mountain people look at children and take some away.',
     run: s => { s.flags.wentToTest = true; goto(s, 'rec.square'); } },
-  { id: 'riverfork', text: 'Leave home for Riverfork City', style: 'withdraw', hint: 'A week on a reed barge. Nobody there knows you.',
+  { id: 'riverfork', to: 'riverfork', text: 'Leave home for Riverfork City', style: 'withdraw', hint: 'A week on a reed barge. Nobody there knows you.',
     show: s => knows(s, 'place.riverfork') && ageYears(s) >= 13,
     run: s => {
       for (const n of famLiving(s)) remember(s, n, 'left for Riverfork', -5, 2);

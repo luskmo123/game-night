@@ -27,7 +27,7 @@ const st = (s: GameState) => stonesWord(s);
 
 /** Going to the market from wherever you live (not from inside a sect: that is a trip, see bm.trip). */
 export const marshTravel: ChoiceDef = {
-  id: 'marsh', text: 'Go to Black Marsh Market', style: 'withdraw', show: s => knows(s, 'place.black_marsh') && ageYears(s) >= 14 && !s.sect,
+  id: 'marsh', to: 'blackmarsh', text: 'Go to Black Marsh Market', style: 'withdraw', show: s => knows(s, 'place.black_marsh') && ageYears(s) >= 14 && !s.sect,
   hint: 'Ten days through the reeds. No sect, no law.', run: s => {
     say(s, 'Ten days through reed country, then a town on black stilts over grey water, with one gate. A sign over it says only: NOT INSIDE.', 'narr', 'blackmarsh');
     pass(s, 1); if (s.dead) return;
@@ -88,8 +88,8 @@ defineScene({
       pass(s, 1); back(s, 0.35);
     } },
     { id: 'ruins', style: 'force', text: 'Go west to the valley where the ruins are open', show: s => ruinsOpen(s) && s.flags.ruinsToken === s.flags.ruinsOpenings && s.char.realm === 'qi', hint: 'Seven in ten die.', run: s => goto(s, 'ru.gate') },
-    { id: 'riverfork', style: 'withdraw', text: 'Leave for Riverfork', run: s => { say(s, 'You go out of the gate quickly, and keep going.'); pass(s, 1); if (s.dead) return; s.location = 'riverfork'; learnHere(s, 'place.riverfork', 'observation'); after(s, 'riverfork', 0.2); } },
-    { id: 'home', style: 'withdraw', text: 'Go back home', show: s => !s.world.villageBurned, run: s => { pass(s, 1); if (s.dead) return; s.location = s.char.birthplace === 'Qingli County' ? 'county' : 'village'; after(s, 'village', 0.2); } },
+    { id: 'riverfork', to: 'riverfork', style: 'withdraw', text: 'Leave for Riverfork', run: s => { say(s, 'You go out of the gate quickly, and keep going.'); pass(s, 1); if (s.dead) return; s.location = 'riverfork'; learnHere(s, 'place.riverfork', 'observation'); after(s, 'riverfork', 0.2); } },
+    { id: 'home', to: 'village', style: 'withdraw', text: 'Go back home', show: s => !s.world.villageBurned, run: s => { pass(s, 1); if (s.dead) return; s.location = s.char.birthplace === 'Qingli County' ? 'county' : 'village'; after(s, 'village', 0.2); } },
     { id: 'rest', text: 'Rest', show: s => s.char.health < s.char.maxHealth * 0.7, run: s => { say(s, 'You rent a hammock and sleep with your hand on your bundle.'); s.char.health = Math.min(s.char.maxHealth, s.char.health + 6); pass(s, 1); back(s, 0.1); } },
   ],
 });

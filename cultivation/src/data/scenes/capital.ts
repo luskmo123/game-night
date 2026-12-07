@@ -21,7 +21,7 @@ const back = (s: GameState, p = 0.3) => after(s, 'capital', p);
 
 /** From Riverfork: two weeks by river boat. */
 export const capitalTravel: ChoiceDef = {
-  id: 'capital', text: 'Take a river boat east to the capital', style: 'withdraw', show: s => knows(s, 'place.capital') && !s.sect && ageYears(s) >= 15,
+  id: 'capital', to: 'capital', text: 'Take a river boat east to the capital', style: 'withdraw', show: s => knows(s, 'place.capital') && !s.sect && ageYears(s) >= 15,
   hint: 'Two weeks. Coins go fast there.', run: s => {
     pass(s, 1); if (s.dead) return;
     s.location = 'capital';
@@ -62,7 +62,7 @@ defineScene({
     westPass, hengRoad, ...REVIEW_ACTIONS, flySouth,
     ...breathActions(['The air in the capital is thin and full of incense. You breathe anyway, in a rented room over a tea house.'], 'The air in a city is thin. Three months.'),
     { id: 'rest', text: 'Rest', show: s => s.char.health < s.char.maxHealth * 0.7, run: s => { say(s, 'An inn with clean sheets. It costs a week of wages.'); coins(s, -3); s.char.health = Math.min(s.char.maxHealth, s.char.health + 6); pass(s, 1); back(s, 0.1); } },
-    { id: 'leave', style: 'withdraw', text: 'Take a boat back west to Riverfork', run: s => { pass(s, 1); if (s.dead) return; s.location = 'riverfork'; after(s, 'riverfork', 0.2); } },
+    { id: 'leave', to: 'riverfork', style: 'withdraw', text: 'Take a boat back west to Riverfork', run: s => { pass(s, 1); if (s.dead) return; s.location = 'riverfork'; after(s, 'riverfork', 0.2); } },
   ],
 });
 

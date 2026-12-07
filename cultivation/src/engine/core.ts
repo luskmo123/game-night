@@ -21,6 +21,7 @@ export interface ChoiceDef {
   text: string | ((s: GameState) => string);
   style?: Style;
   hint?: string | ((s: GameState) => string);      // italic risk hint, only what the character would know
+  to?: string;                                      // a road: the place it leads (the map shows it there instead of in the list; update 052)
   show?: (s: GameState) => boolean;                // hidden entirely when false
   req?: (s: GameState) => string | null;           // null = available, otherwise the locked hint
   run: (s: GameState, input?: string) => void;
@@ -31,7 +32,7 @@ export interface Scene {
   input?: { label: string; placeholder: string; max: number };
   choices: (s: GameState) => ChoiceDef[];
 }
-export interface ChoiceView { id: string; text: string; style: Style; hint?: string; locked?: string }
+export interface ChoiceView { id: string; text: string; style: Style; hint?: string; locked?: string; to?: string }
 
 export const SCENES: Record<string, Scene> = {};
 export function defineScene(sc: Scene) { SCENES[sc.id] = sc; return sc; }
@@ -47,7 +48,7 @@ export function choicesOf(s: GameState): ChoiceView[] {
   if (!sc) return [];
   return sc.choices(s).filter(c => !c.show || c.show(s)).map(c => {
     const locked = c.req ? c.req(s) : null;
-    return { id: c.id, text: typeof c.text === 'function' ? c.text(s) : c.text, style: c.style || 'plain', hint: typeof c.hint === 'function' ? c.hint(s) : c.hint, locked: locked || undefined };
+    return { id: c.id, text: typeof c.text === 'function' ? c.text(s) : c.text, style: c.style || 'plain', hint: typeof c.hint === 'function' ? c.hint(s) : c.hint, locked: locked || undefined, to: c.to };
   });
 }
 

@@ -29,7 +29,7 @@ const goHome = (s: GameState, to: string, line: string) => { say(s, line); pass(
 
 // ---------- the roads out ----------
 export const westPass: ChoiceDef = {
-  id: 'west', style: 'withdraw', text: 'Take the western passes into Sunfall', show: s => knows(s, 'world.sunfall') && !s.sect && ageYears(s) >= 16,
+  id: 'west', to: 'sunfall', style: 'withdraw', text: 'Take the western passes into Sunfall', show: s => knows(s, 'world.sunfall') && !s.sect && ageYears(s) >= 16,
   hint: s => happened(s, 'sunfall') ? 'There is a war. They hang Qianyu people at the passes.' : 'A month over the mountains. They do not like Qianyu people there.', run: s => {
     pass(s, 1); if (s.dead) return;
     if (happened(s, 'sunfall') && !check(s, stat(s, 'sense') + stat(s, 'luck') / 2 + layerOf(s) * 2, 55)) { say(s, 'A Sunfall patrol takes you on the second day.'); goto(s, 'ab.spy'); return; }
@@ -40,11 +40,11 @@ export const westPass: ChoiceDef = {
   },
 };
 export const desertRoad: ChoiceDef = {
-  id: 'desert', style: 'withdraw', text: 'Cross the Bone Wind Desert to Mo Ling', show: s => knows(s, 'place.moling') && !s.sect && ageYears(s) >= 16,
+  id: 'desert', to: 'moling', style: 'withdraw', text: 'Cross the Bone Wind Desert to Mo Ling', show: s => knows(s, 'place.moling') && !s.sect && ageYears(s) >= 16,
   hint: 'Every grain of sand out there was somebody. Some of them still walk.', run: s => { pass(s, 1); if (s.dead) return; goto(s, 'ab.desert'); },
 };
 export const hengRoad: ChoiceDef = {
-  id: 'heng', style: 'withdraw', text: 'Take the Heng road east, to Great Heng', show: s => knows(s, 'world.great_heng') && !s.sect && ageYears(s) >= 16,
+  id: 'heng', to: 'heng', style: 'withdraw', text: 'Take the Heng road east, to Great Heng', show: s => knows(s, 'world.great_heng') && !s.sect && ageYears(s) >= 16,
   req: s => pastQi(s) || s.char.stones >= 30 || s.char.coins >= 300 ? null : `Requires: a border writ (30 ${st(s)}, or 300 copper), or to be past the layers`,
   hint: 'Two months on the road. At the border they weigh you, and decide what you are worth.', run: s => {
     if (!pastQi(s)) { if (s.char.stones >= 30) s.char.stones -= 30; else coins(s, -300); }
@@ -113,7 +113,7 @@ defineScene({
       pass(s, 1); back(s, 0.3);
     } },
     ...breathActions(['You breathe in a rented room above a forge. The air is a little richer than Qianyu\'s, and it smells of hot iron.']),
-    { id: 'home', style: 'withdraw', text: 'Go back east over the passes', run: s => goHome(s, 'capital', 'You go back over the passes, quickly, and do not look back.') },
+    { id: 'home', to: 'capital', style: 'withdraw', text: 'Go back east over the passes', run: s => goHome(s, 'capital', 'You go back over the passes, quickly, and do not look back.') },
   ],
 });
 defineScene({
@@ -174,7 +174,7 @@ defineScene({
     } },
     ...breathActions(['You breathe in the Corpse Court\'s guest rooms. The air is thick with something cold that is not quite qi.']),
     toKuquan,
-    { id: 'home', style: 'withdraw', text: 'Cross the desert back to Riverfork', run: s => goHome(s, 'riverfork', 'You cross back with a caravan of empty carts. They will come back full.') },
+    { id: 'home', to: 'riverfork', style: 'withdraw', text: 'Cross the desert back to Riverfork', run: s => goHome(s, 'riverfork', 'You cross back with a caravan of empty carts. They will come back full.') },
   ],
 });
 defineScene({
@@ -227,7 +227,7 @@ defineScene({
       pass(s, 1); back(s, 0.3);
     } },
     ...breathActions(['You breathe in a Nines\' lodging house, ten to a room. Even here, the air is richer than any peak at home.']),
-    { id: 'home', style: 'withdraw', text: 'Take the Heng road back west to Qianyu', run: s => goHome(s, 'capital', 'Two months west. Each day the air gets thinner, and you understand a little better why everyone at home is so poor.') },
+    { id: 'home', to: 'capital', style: 'withdraw', text: 'Take the Heng road back west to Qianyu', run: s => goHome(s, 'capital', 'Two months west. Each day the air gets thinner, and you understand a little better why everyone at home is so poor.') },
   ],
 });
 defineEvent({ id: 'hengCarriage', scene: 'ab.carriage', pool: 'heng', weight: 3, cooldown: 12 });

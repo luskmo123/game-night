@@ -54,7 +54,7 @@ defineScene({
     pawnPage,
     desertRoad,
     capitalTravel,
-    { id: 'home', text: 'Go back up the river, home', style: 'withdraw', show: s => !s.world.villageBurned, run: s => { say(s, 'Seven days against the current on a reed barge.'); pass(s, 1); if (s.dead) return; s.location = s.char.birthplace === 'Qingli County' ? 'county' : 'village'; after(s, 'village', 0.2); } },
+    { id: 'home', to: 'village', text: 'Go back up the river, home', style: 'withdraw', show: s => !s.world.villageBurned, run: s => { say(s, 'Seven days against the current on a reed barge.'); pass(s, 1); if (s.dead) return; s.location = s.char.birthplace === 'Qingli County' ? 'county' : 'village'; after(s, 'village', 0.2); } },
     { id: 'year', text: 'Live a year in the city', style: 'withdraw', show: s => ageYears(s) >= 15, run: s => { coins(s, randInt(s, 20, 45)); pass(s, 12, { quiet: true }); if (s.dead) return; say(s, pick(s, ['A year of docks and noodle stalls. The city does not notice it has kept you.', 'You learn which alleys flood and which landlords lie. That is a year.'])); if (ageYears(s) % 10 === 0) chronicle(s, `Turned ${ageYears(s)} in Riverfork.`); back(s, 0.4); } },
     { id: 'rest', text: 'Rest', show: s => s.char.health < s.char.maxHealth * 0.7, run: s => { say(s, 'You rent a mat in a flophouse and lie on it with your boots on.'); coins(s, -1); s.char.health = Math.min(s.char.maxHealth, s.char.health + 6); pass(s, 1); back(s, 0.1); } },
   ],

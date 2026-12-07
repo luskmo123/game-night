@@ -2,6 +2,8 @@
 import { callPet } from '../data/scenes/pets';
 import { listPoints, savePointAt, freePos, loadPoint, deletePoint, clearPoints, MAX_POINTS } from '../save/slots';
 import { PLACE_NAMES } from '../engine/game';
+import { HUB } from '../data/scenes/flow';
+import { planTo } from '../data/maps';
 import { wearItem, takeOff, dropItem } from '../data/scenes/bag';
 /** The item tapped in the Inventory window (UI only; never saved). */
 let sel = '';
@@ -13,7 +15,7 @@ import { newGame, act, choicesOf, SCENES } from '../engine/game';
 import { STYLE_ICON } from '../engine/core';
 import { dateText, type GameState } from '../engine/state';
 import { setPlayerNote, markSeen, journalView } from '../engine/knowledge';
-import { statusPanel, placesPanel, peoplePanel, belongingsPanel, chroniclePanel, journalPanel, journalList, emptyFilter, type JournalFilter } from './render';
+import { mapPanel, placeLabel, statusPanel, placesPanel, peoplePanel, belongingsPanel, chroniclePanel, journalPanel, journalList, emptyFilter, type JournalFilter } from './render';
 import { listSlots, loadSlot, saveSlot, deleteSlot, lastSlot, exportText, importText, graveyard, bury, SLOTS, type SlotData } from '../save/slots';
 import { narrate, applyText, writeChronicle, parseIntent, talkReply } from '../ai/narrator';
 import { makeClient, saveUsage } from '../ai/settings';
@@ -28,7 +30,8 @@ interface Run { slot: number; state: GameState; prev?: GameState; playSeconds: n
 let run: Run | null = null;
 let tab: 'journal' | 'people' | 'places' | 'chronicle' = 'journal';
 let invOpen = false, invf = 'all';
-let pointsOpen = false;   // the save points window (update 043)   // the Inventory window (update 042)
+let pointsOpen = false;
+let mapOpen = false, mapId = '', mapSel = '', journey = '';   // the map window, and where a journey of several roads is going (update 052; UI only)   // the save points window (update 043)   // the Inventory window (update 042)
 /** The place tapped in the Places tab (UI only; never saved). */
 let plsel = '';
 // Journal search and folding (a per-viewer convenience: the folded sections are remembered in the browser)
@@ -176,7 +179,7 @@ async function chronicleLater(s: GameState) {
 function sidePanel(s: GameState) {
   const c = s.char;
   // on a phone: one slim line above the story; the full panel opens over it and closes again
-  const mini = c.background ? `<div class="mini"><b>${esc(c.name)}</b><span>${Math.floor(c.ageMonths / 12)}</span><span class="hp"><i style="width:${Math.max(0, Math.min(100, 100 * c.health / c.maxHealth))}%"></i></span><button data-a="stats">Stats ▾</button><button data-a="inv">Inventory</button><button data-a="panel">Journal ☰</button></div>` : '';
+  const mini = c.background ? `<div class="mini"><b>${esc(c.name)}</b><span>${Math.floor(c.ageMonths / 12)}</span><span class="hp"><i style="width:${Math.max(0, Math.min(100, 100 * c.health / c.maxHealth))}%"></i></span><button data-a="stats">Stats ▾</button><button data-a="inv">Inventory</button><button data-a="map">Map</button><button data-a="panel">Journal ☰</button></div>` : '';
   return `${mini}<div class="full"><button class="closebtn" data-a="stats">✕ Close</button>${statusPanel(s)}
     <div class="label">&nbsp;</div>
     <div style="display:flex;gap:6px;flex-wrap:wrap"><button data-a="save">Save</button><button data-a="mark">Make a save point</button><button data-a="points">Save points</button><button data-a="export">Export</button><button data-a="title">Title</button></div></div>`;
@@ -191,8 +194,9 @@ function rightPanel(s: GameState) {
 /** The Inventory window: drawn over the game when open (button, the I key; closed by ✕, Escape or tapping outside). */
 function drawInv(s: GameState) {
   const el = document.getElementById('inv'); if (!el) return;
-  el.classList.toggle('open', invOpen || pointsOpen);
+  el.classList.toggle('open', invOpen || pointsOpen || mapOpen);
   if (pointsOpen) { void drawPoints(s, el); return; }
+  if (mapOpen) { el.innerHTML = `<div class="inv-win mapwin">${mapPanel(s, mapId, mapSel, journey)}</div>`; return; }
   el.innerHTML = invOpen ? `<div class="inv-win">${belongingsPanel(s, sel, invf)}</div>` : '';
 }
 /** Save points (update 044): numbered places, like a visual novel's save screen. Save the moment of a choice into as
@@ -260,9 +264,20 @@ function game() {
   }).join('');
   fresh = '';
   const sc = SCENES[s.scene.id];
-  const ch = choicesOf(s);
-  document.getElementById('choices')!.innerHTML = (sc.input ? `<div class="input-row"><input id="inp" maxlength="${sc.input.max}" placeholder="${esc(sc.input.placeholder)}" autocomplete="off"></div>` : '')
-    + ch.map((c, i) => `<button class="choice ${c.locked ? 'locked' : ''}" data-c="${esc(c.id)}" ${c.locked ? 'disabled' : ''}><span class="n">${i + 1}.</span><span>${c.style !== 'plain' ? `<span class="ic">${STYLE_ICON[c.style]}</span>` : ''}${esc(c.text)}${c.locked ? `<span class="hint">${esc(c.locked)}</span>` : c.hint ? `<span class="hint">${esc(c.hint)}</span>` : ''}</span></button>`).join('');
+  const all = choicesOf(s), atHubScene = s.scene.id === HUB[s.location];
+  const ch = atHubScene ? all.filter(c => !c.to) : all;   // roads live on the map (update 052)
+  // a journey of several roads: arrived, go on, or the way has closed
+  let travelBar = '';
+  if (journey && journey === s.location) { toast(`You have come to ${placeLabel(s, journey)}.`); journey = ''; }
+  if (journey && atHubScene && !s.dead) {
+    const plan = planTo(s, journey);
+    if (plan.ok) travelBar = `<button class="choice journey" data-go="${esc(plan.choiceId!)}" data-dest="${esc(journey)}"><span class="n">↦</span><span>Go on toward ${esc(placeLabel(s, journey))}<span class="hint">${esc(all.find(c => c.id === plan.choiceId)?.text || '')}</span></span></button>`;
+    else { travelBar = `<p class="line sys">The way to ${esc(placeLabel(s, journey))} is closed: ${esc(plan.why || '')}</p>`; journey = ''; }
+  }
+  const roadsHere = atHubScene && all.some(c => c.to && c.to !== s.location);
+  const mapBtn = atHubScene && !s.dead ? `<button class="choice maplink" data-a="map"><span class="n">🗺</span><span>Travel: open the map${roadsHere ? '' : ' <span class="hint">No road leads out from here that you can take now.</span>'}</span></button>` : '';
+  document.getElementById('choices')!.innerHTML = travelBar + (sc.input ? `<div class="input-row"><input id="inp" maxlength="${sc.input.max}" placeholder="${esc(sc.input.placeholder)}" autocomplete="off"></div>` : '')
+    + ch.map((c, i) => `<button class="choice ${c.locked ? 'locked' : ''}" data-c="${esc(c.id)}" ${c.locked ? 'disabled' : ''}><span class="n">${i + 1}.</span><span>${c.style !== 'plain' ? `<span class="ic">${STYLE_ICON[c.style]}</span>` : ''}${esc(c.text)}${c.locked ? `<span class="hint">${esc(c.locked)}</span>` : c.hint ? `<span class="hint">${esc(c.hint)}</span>` : ''}</span></button>`).join('') + mapBtn;
   const inp = document.getElementById('inp') as HTMLInputElement | null;
   if (inp) { inp.focus(); inp.onkeydown = e => { if (e.key === 'Enter') choose('ok'); }; }
   // optional: type what you want to do (AI matches it to one of the choices above; the game still checks it)
@@ -292,7 +307,16 @@ function game() {
 
 async function onGameClick(e: MouseEvent) {
   const t = e.target as HTMLElement;
-  const c = t.closest('[data-c]'); if (c) return choose(c.getAttribute('data-c')!);
+  const c = t.closest('[data-c]'); if (c) { if (journey && !c.closest('.journey')) journey = ''; return choose(c.getAttribute('data-c')!); }   // choosing anything else ends a journey
+  // the map (update 052): look, pick a place, set out. Setting out runs the scene's own road choice, so every rule still holds.
+  const mt = t.closest('[data-maptab]'); if (mt && run) { mapId = mt.getAttribute('data-maptab')!; mapSel = ''; mapOpen = true; return drawInv(run.state); }
+  const ms = t.closest('[data-mapsel]'); if (ms && run) { const v = ms.getAttribute('data-mapsel')!; mapSel = mapSel === v ? '' : v; return drawInv(run.state); }
+  const go = t.closest('[data-go]'); if (go && run) {
+    const id = go.getAttribute('data-go')!, dest = go.getAttribute('data-dest')!;
+    const plan = planTo(run.state, dest);
+    if (!plan.ok || plan.choiceId !== id) { toast(plan.why || 'You cannot go that way now.'); return drawInv(run.state); }   // never trust a stale button
+    journey = dest; mapOpen = false; mapSel = ''; drawInv(run.state); return choose(id);
+  }
   // the People tab: going to someone, or sending word, is an action like a choice
   // the Inventory window: tap to look closely; put on, take off, leave behind (free; no time passes)
   const pl = t.closest('[data-plsel]'); if (pl && run) { const v = pl.getAttribute('data-plsel')!; plsel = plsel === v ? '' : v; document.getElementById('right')!.innerHTML = rightPanel(run.state); return; }
@@ -308,7 +332,7 @@ async function onGameClick(e: MouseEvent) {
   const sp = t.closest('[data-savepos]'); if (sp && run) { if (sp.hasAttribute('data-over') && !confirm('Save over this point? The old moment will be gone.')) return; return savePoint(Number(sp.getAttribute('data-savepos'))); }
   const cp = t.closest('[data-callpet]'); if (cp) { sel = ''; return meta(st => callPet(st, Number(cp.getAttribute('data-callpet')))); }
   const fi = t.closest('[data-invf]'); if (fi && run) { invf = fi.getAttribute('data-invf')!; drawInv(run.state); return; }
-  if (t.id === 'inv') { invOpen = false; pointsOpen = false; sel = ''; if (run) drawInv(run.state); return; }   // tapping outside the window closes it
+  if (t.id === 'inv') { invOpen = false; pointsOpen = false; mapOpen = false; sel = ''; if (run) drawInv(run.state); return; }   // tapping outside the window closes it
   const dr = t.closest('[data-drop]'); if (dr) { sel = ''; return meta(st => dropItem(st, dr.getAttribute('data-drop')!)); }
   const wr = t.closest('[data-wear]'); if (wr) sel = ''; if (wr) return meta(st => wearItem(st, wr.getAttribute('data-wear')!));
   const tk = t.closest('[data-takeoff]'); if (tk) sel = ''; if (tk) return meta(st => takeOff(st, tk.getAttribute('data-takeoff') as Slot));
@@ -341,8 +365,10 @@ async function onGameClick(e: MouseEvent) {
   const sync = () => B?.classList.toggle('on', !!(L?.classList.contains('open') || R?.classList.contains('open')));
   if (a === 'panel') { L?.classList.remove('open'); R?.classList.toggle('open'); sync(); }
   if (a === 'mark' && run) return savePoint();
+  if (a === 'map' && run) { mapOpen = !mapOpen; invOpen = false; pointsOpen = false; mapSel = ''; L?.classList.remove('open'); R?.classList.remove('open'); sync(); return drawInv(run.state); }
+  if (a === 'journeystop' && run) { journey = ''; toast('You stop where you are.'); drawInv(run.state); return game(); }
   if (a === 'points' && run) { pointsOpen = true; invOpen = false; L?.classList.remove('open'); R?.classList.remove('open'); sync(); drawInv(run.state); }
-  if ((a === 'inv' || a === 'invclose') && run) { invOpen = a === 'inv'; pointsOpen = false; sel = ''; L?.classList.remove('open'); R?.classList.remove('open'); sync(); drawInv(run.state); }
+  if ((a === 'inv' || a === 'invclose') && run) { invOpen = a === 'inv'; pointsOpen = false; mapOpen = false; sel = ''; L?.classList.remove('open'); R?.classList.remove('open'); sync(); drawInv(run.state); }
   if (a === 'stats') { R?.classList.remove('open'); L?.classList.toggle('open'); sync(); }
   if (a === 'closeall') { L?.classList.remove('open'); R?.classList.remove('open'); sync(); }
 }
@@ -413,6 +439,7 @@ document.addEventListener('keydown', e => {
   if (!run || (e.target as HTMLElement).tagName === 'INPUT') return;
   if (/^[1-9]$/.test(e.key)) { const btn = document.querySelectorAll<HTMLButtonElement>('#choices .choice')[Number(e.key) - 1]; if (btn && !btn.disabled) btn.click(); }
   if (e.key === 's' || e.key === 'S') { persist().then(() => toast('Saved.')); }
-  if ((e.key === 'i' || e.key === 'I') && document.getElementById('log')) { invOpen = !invOpen; sel = ''; drawInv(run.state); }
-  if (e.key === 'Escape') { if (invOpen || pointsOpen) { invOpen = false; pointsOpen = false; sel = ''; drawInv(run.state); return; } persist().then(title); }
+  if ((e.key === 'i' || e.key === 'I') && document.getElementById('log')) { invOpen = !invOpen; mapOpen = false; sel = ''; drawInv(run.state); }
+  if ((e.key === 'm' || e.key === 'M') && document.getElementById('log')) { mapOpen = !mapOpen; invOpen = false; pointsOpen = false; mapSel = ''; drawInv(run.state); }
+  if (e.key === 'Escape') { if (invOpen || pointsOpen || mapOpen) { invOpen = false; pointsOpen = false; mapOpen = false; sel = ''; drawInv(run.state); return; } persist().then(title); }
 });

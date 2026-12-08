@@ -61,6 +61,9 @@ defineScene({
     if (r === 'born') {
       say(s, 'It cracks. Light comes out of the cracks, and then something small comes out of the light: a figure the size of your thumb, sitting cross-legged, eyes closed, with your face. It opens its eyes. You are looking out of them.', 'warm');
       learnHere(s, 'cult.nascent_soul', 'experience');
+      // what the world makes of it (update 054): a sect with a soul in it has an ancestor; a nation with one is a different nation
+      if (s.sect) { s.sect.rank = 'ancestor'; say(s, 'When you come out, the sect master is waiting at the door, and kneels, and does not get up until you tell him to. You are not an elder of this sect any more. You are what it is built around.', 'warm'); chronicle(s, `Became the ancestor of the sect at ${Math.floor(s.char.ageMonths / 12)}.`); }
+      else { say(s, 'Word goes out, the way it does. Within a year, envoys from three nations have come to ask whether you would consider being their ancestor. They bring gifts that would have bought your village a thousand times.'); s.char.stones += 500; }
       say(s, named(s) ? 'A Nascent Soul. In this country, there is nobody else. In this part of the world, very few.' : 'Something has been born where the core was.', 'warm');
     } else say(s, 'It cracks, and nothing comes out of the cracks but heat, and then not even that. The core is still there, smaller, broken through the middle. You will carry the crack for the rest of your life.', 'death');
     after(s, poolOf(s), 0);

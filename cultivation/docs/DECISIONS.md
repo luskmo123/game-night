@@ -506,3 +506,11 @@ Schema 7: `npc.face`, `npc.heard`, `npc.layer`, `npc.growth`.
 - Star map 'stars' (MapDef, img map-stars = flux-schnell picture desaturated "Calm 2"); marks may carry a planet sprite (Mark.planet, Mark.size); glimmers for unknown worlds. Opens on world.azure_ember / world.alliance / being on Kuanglan. Cangwu's map also opens once the gate is crossed.
 - Planet sprites: tools/make-planets.py (cut the ball, lift shadow, halo, ring by kind) -> public/img/planet-<kind>.webp; sources drafts/map/p-<kind>.png (flux-schnell). Size plan in WORLD_BIBLE 6.1b.
 - Gate: north.ts 'gate' (to kuanglan) shows with flags.arrayKey + place.ancient_array known; needs inForging. tm.gate: first crossing 35% health, later 15%; flags.gateCrossed; teaches the word Cangwu. Atlas planet 'kuanglan'; place.kuanglan (tier 5, requires world.alliance). kl.arrive teaches the world chain; hub 'kuanglan': hall, register (100 stones, flags.allianceRegistered), rings (not open yet), breathe, home (to thunder, 15%). ROADS thunder<->kuanglan.
+
+## Update 54: the long centuries, review fixes
+
+- core.die: one rescue per near-death; flags.savedT; any rescue (infants, avatar, marrow, soul flight) blocks all others for 120 months.
+- Gate: inForging OR body level >= 46. Kuanglan clerk text varies.
+- soul.ts birth: sect rank 'ancestor' (else envoys, +500 stones).
+- data/scenes/highworld.ts, pool 'high' (flow.after, p 0.07 when soul >= 1): hiFragment (cooldown 1200, Cangwu), hiGrown (an NPC with |regard| >= 20 and layer 1-35 rises to 36+; love: walk/cold; hate: fight grownFoe/sorry), hiWar (once per 2400; flags.greatWar, warSide), hiBlood (age 200+, cooldown 900; a descendant NPC), hiWarden (once, soul >= 2; refuse -> fight wardenHand, end sets flags.skywardenKnows; accept -> flags.wardenHand, +150k qi, taint +35, karma +4; think -> flags.wardenWatched). Knowledge world.fragments (tier 4), world.warden_hands (tier 5).
+- WORLD_BIBLE 1.3 (threat by level), 1.4 (immortal fragments), 1.5 (three kinds of immortal, and gods).

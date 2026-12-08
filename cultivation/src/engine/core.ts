@@ -186,22 +186,28 @@ export const nameOf = (s: GameState, id: string, fallback = '') => s.npcs[id]?.n
 // ---------- death ----------
 export function die(s: GameState, cause: string, line?: string) {
   if (s.dead) return;
+  // one rescue per near-death (update 054): spare infants, the avatar, the marrow and the soul's flight do not stack.
+  // Whatever saved you, nothing else will for ten years.
+  const spent = s.t - (s.flags.savedT ?? -99999) < 120, rescue = () => { s.flags.savedT = s.t; };
   // a spare dao infant takes the blow, and is gone (update 034). Age and spent lifespan cannot be cheated this way.
-  if ((s.char.infants || 0) > 0 && !/old age|lifespan/i.test(cause)) {
+  if (!spent && (s.char.infants || 0) > 0 && !/old age|lifespan/i.test(cause)) {
+    rescue();
     s.char.infants! -= 1; s.char.health = Math.max(1, Math.round(s.char.maxHealth * 0.25)); s.char.injuredMonths = Math.max(s.char.injuredMonths, 6);
     say(s, `It should have killed you. ${cause}. Instead, one of the small figures that sit inside you stands up, steps in front of it, and is gone. ${s.char.infants ? `${s.char.infants} left.` : 'That was the last one.'}`, 'death');
     chronicle(s, `Should have died at ${ageYears(s)} (${cause.toLowerCase()}). A spare infant died instead.`);
     return;
   }
   // an avatar (update 051): the body dies, and you open your eyes in the other one. It is used up; you are not.
-  if (s.char.avatar && !/old age|lifespan|tribulation|wall/i.test(cause)) {
+  if (!spent && s.char.avatar && !/old age|lifespan|tribulation|wall/i.test(cause)) {
+    rescue();
     const a = s.char.avatar; s.char.avatar = null; s.char.health = Math.max(1, Math.round(s.char.maxHealth * 0.4)); s.char.injuredMonths = Math.max(s.char.injuredMonths, 12);
     say(s, `It should have killed you. ${cause}. It does kill the body. Far away, ${a.name} opens its eyes, and they are yours now, and there is only one of you again.`, 'death');
     chronicle(s, `My body died at ${ageYears(s)} (${cause.toLowerCase()}). I woke in my avatar.`);
     return;
   }
   // Jade Marrow (update 046): the marrow makes blood faster than it can be spilled; once in fifty years, a killing blow is not
-  if ((s.char.body?.level || 0) >= 36 && !/old age|lifespan|tribulation|soul|wall/i.test(cause) && s.t - (s.flags.marrowSaved ?? -9999) >= 600) {
+  if (!spent && (s.char.body?.level || 0) >= 36 && !/old age|lifespan|tribulation|soul|wall/i.test(cause) && s.t - (s.flags.marrowSaved ?? -9999) >= 600) {
+    rescue();
     s.flags.marrowSaved = s.t; s.char.health = Math.max(1, Math.round(s.char.maxHealth * 0.1)); s.char.injuredMonths = Math.max(s.char.injuredMonths, 12);
     say(s, `It should have killed you. ${cause}. You lie in what came out of you, and the marrow goes on making more, and more, until you can stand.`, 'death');
     chronicle(s, `Should have died at ${ageYears(s)} (${cause.toLowerCase()}). The marrow would not let it.`);
@@ -211,7 +217,7 @@ export function die(s: GameState, cause: string, line?: string) {
   s.char.health = 0;
   say(s, line || `You die. ${cause}.`, 'death');
   // a Nascent Soul leaves the dying body (unless age or heaven itself ended it); act() lets it flee afterwards
-  if ((s.char.soul || 0) >= 1 && !/old age|lifespan|tribulation|soul/i.test(cause)) { s.flags.soulFlight = cause; return; }
+  if (!spent && (s.char.soul || 0) >= 1 && !/old age|lifespan|tribulation|soul/i.test(cause)) { rescue(); s.flags.soulFlight = cause; return; }
   chronicle(s, `Died at ${ageYears(s)}. ${cause}.`);
   if (s.flags.bodyPromised) { say(s, 'Three days later, a cheerful woman with stitches across her throat comes for the body, as promised. It walks home with her.', 'death'); chronicle(s, 'The Corpse Court of Mo Ling collected the body, as promised.'); }
   if (s.flags.soulPromised) { say(s, 'Your soul does not get far. Something tied to the back of it pulls, gently, west, and down into the rock under Mo Ling. Somebody there is pleased.', 'death'); chronicle(s, 'The Corpse Court collected the soul, as signed.'); }

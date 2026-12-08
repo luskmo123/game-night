@@ -101,7 +101,7 @@ defineScene({
     } },
     // the gate off the world (update 053): the Last Emperor's key wakes it; only a forged soul survives the crossing
     { id: 'gate', to: 'kuanglan', style: 'special', text: s => s.flags.gateCrossed ? 'Wake the old gate with the key, and cross again' : 'Set the warm black stone into the ring of the old gate', show: s => !!s.flags.arrayKey && knows(s, 'place.ancient_array'),
-      req: s => (inForging(s) ? null : 'The ring would carry you, and the carrying would take you apart. It needs a soul that has been forged.'), hint: s => (s.flags.gateCrossed ? 'A month. It still hurts.' : 'It leads off the world. Nobody knows what is on the other side.'), run: s => goto(s, 'tm.gate') },
+      req: s => (inForging(s) || bodyLevel(s) >= 46 ? null : 'The ring would carry you, and the carrying would take you apart. It needs a soul that has been forged, or a body that cannot be taken apart.'), hint: s => (s.flags.gateCrossed ? 'A month. It still hurts.' : 'It leads off the world. Nobody knows what is on the other side.'), run: s => goto(s, 'tm.gate') },
     { id: 'array', style: 'force', text: 'Search the deepest peaks for the old gate', show: s => knows(s, 'place.ancient_array') && !s.flags.ancientArray, hint: 'Where the lightning is thickest.', run: s => goto(s, 'tm.array') },
     ...breathActions(['You breathe in the lee of a peak while the storm walks overhead. Every breath tastes of iron and ozone.']),
     { id: 'home', to: 'jiulu', style: 'withdraw', text: 'Go back west to the Nine Roads', run: s => { pass(s, 2); if (s.dead) return; s.location = 'jiulu'; back(s, 0.2); } },
@@ -140,7 +140,7 @@ defineScene({
       if (hurt(s, Math.floor(s.char.maxHealth * (first ? 0.35 : 0.15)), 'Torn apart crossing the ancient gate')) return;
       s.flags.gateCrossed = (s.flags.gateCrossed || 0) + 1; s.location = 'kuanglan';
       if (first) {
-        say(s, 'There is no road. There is a long fall sideways through something that is not a place, and the forged soul in you rings the whole way like a struck bell, and holds. Something in your chest tears anyway. Then red sand, under a sky with two suns.', 'death');
+        say(s, inForging(s) ? 'There is no road. There is a long fall sideways through something that is not a place, and the forged soul in you rings the whole way like a struck bell, and holds. Something in your chest tears anyway. Then red sand, under a sky with two suns.' : 'There is no road. There is a long fall sideways through something that is not a place, and it tries to take you apart, and your body, through every one of its open gates, refuses. Something tears anyway. Then red sand, under a sky with two suns.', 'death');
         chronicle(s, `Crossed the ancient gate off Cangwu at ${Math.floor(s.char.ageMonths / 12)}. Came out on another world.`);
         goto(s, 'kl.arrive'); return;
       }
@@ -157,7 +157,7 @@ defineScene({
   enter: s => {
     say(s, 'KUANGLAN', 'head');
     say(s, 'A plain of red sand, and on it a low city of white stone built around a great hall with no roof, where rings of light stand open on the floor like doors. People step out of the rings carrying crates, and step into others, and nobody looks up at the sky, because to them it is only a sky.');
-    say(s, 'A clerk in grey is waiting for you by the dead gate you came through, as if it were her job to wait there, and perhaps it is. "Arrival through the old Cangwu array," she says, writing. "First in four thousand years. Grade-three native. Soul Forging, early." She looks at you, briefly. "Adequate. Register at the hall. Do not fight anyone. They are all stronger than you."');
+    say(s, `A clerk in grey is waiting for you by the dead gate you came through, as if it were her job to wait there, and perhaps it is. "Arrival through the old Cangwu array," she says, writing. "First in four thousand years. Grade-three native. ${inForging(s) ? 'Soul Forging, early' : 'Body tempered past the marrow'}." She looks at you, briefly. "Adequate. Register at the hall. Do not fight anyone. They are all stronger than you."`);
     for (const k of ['world.cultivators', 'world.nation_tiers', 'world.planet_grades', 'world.alliance', 'world.azure_ember', 'place.kuanglan']) learnHere(s, k, 'experience');   // standing on another world proves the whole chain
   },
   choices: () => [{ id: 'ok', text: 'Look up at the two suns, and then go in', run: s => after(s, 'kuanglan', 0) }],

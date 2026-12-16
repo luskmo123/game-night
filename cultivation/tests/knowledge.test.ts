@@ -106,7 +106,7 @@ describe('knowledge store', () => {
     let s = newGame(9);
     s = act(s, 'ok', 'Gu An'); s = act(s, 'male'); s = act(s, 'reed'); s = act(s, 'merchant'); s = act(s, 'mortal');
     const text = statusPanel(s).replace(/<[^>]+>/g, '|').split('|').map(x => x.trim()).filter(Boolean);
-    expect(text).toEqual(['Gu An', 'Age', '12', 'Health', `${s.char.health} / ${s.char.maxHealth}`, 'Coins', `${s.char.coins} copper`, 'Where', 'Ashen Reed Village']);
+    expect(text).toEqual(['Gu An', 'Age', '12', 'Health', `${s.char.health} / ${s.char.maxHealth}`, 'Coins', `${s.char.coins} copper`, 'Location', 'Ashen Reed Village']);
   });
 
   it('9. reincarnation starts with an empty store, plus at most one remembered rumour', () => {

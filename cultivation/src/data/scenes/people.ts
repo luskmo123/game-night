@@ -2,6 +2,7 @@
 // give, ask, spar, travel together, or worse. Anyone somewhere else can only be reached by sending word:
 // a letter from a town (slow, can be lost), a sound-transmission talisman (same region, at once), or, at
 // the Golden Core, your own spiritual sense. People act too: friends visit, send gifts, ask favours.
+import { inYourWords } from '../../engine/plainwords';
 import { attireOf } from '../attire';
 import { ATLAS } from '../atlas';
 import { regardOf, fearOf, standing, manner, looksOf, qiLevel } from '../../engine/standing';
@@ -52,6 +53,7 @@ export function sendWord(state: GameState, id: string, how: string): GameState {
   const s = clone(state), n = s.npcs[id];
   if (!atHub(s) || !ways(s, n).includes(how)) throw new Error(`Cannot send word to ${id} by ${how}`);
   s.actions += 1; say(s, `Send word to ${n.name}`, 'choice');
+  (n as any).nearT = s.t;   // keeping in touch: a letter keeps a bond from fading (update 055)
   withAction(`people:word:${id}#${s.actions}`, () => goto(s, 'p.word', { id, how }));
   return s;
 }
@@ -106,7 +108,7 @@ defineScene({
     if (n.ailing && !n.ailing.told) { say(s, signOf(n)); (n as any).signSeen = true; }   // they may not say. You can still see.
     // what they are like, what has happened to them since you last saw them, and what they remember of you
     const news = sinceLastSeen(s, n);
-    say(s, `${n.name} ${temperOf(n)}.${news.length ? ` Since you last saw ${him(n)}, ${heOf(n)} ${news.join('; ')}.` : ''}`);
+    say(s, inYourWords(s, `${n.name} ${temperOf(n)}.${news.length ? ` Since you last saw ${him(n)}, ${heOf(n)} ${news.join('; ')}.` : ''}`));
     const mem = n.memories.slice(-3).map(m => m.text).filter(Boolean);
     if (mem.length) say(s, `What ${n.name} remembers of you: ${mem.map(m => `"${m}"`).join(', ')}.`, 'sys');
   },

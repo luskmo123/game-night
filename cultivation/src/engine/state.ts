@@ -129,7 +129,7 @@ export interface CombatState {
 
 export interface SectState { id: string; rank: string; contribution: number; joinedT: number; debt: number; deserted?: boolean; peak?: string }
 
-export type LineKind = 'narr' | 'sys' | 'head' | 'death' | 'warm' | 'choice' | 'journal' | 'portrait';
+export type LineKind = 'narr' | 'sys' | 'head' | 'death' | 'warm' | 'choice' | 'journal' | 'portrait' | 'talk';   // talk: "Speaker: what they said" (update 055)
 export interface Line { k: LineKind; t: string; img?: string; a?: number }   // a: the action that wrote it (for AI narration)
 export interface ChronicleEntry { t: number; age: number; text: string; where?: string }   // where: the location (update 031; older entries have none)
 

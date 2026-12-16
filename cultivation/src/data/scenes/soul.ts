@@ -95,7 +95,10 @@ defineScene({
 function strike(s: GameState, how: WaveChoice) {
   const t = s.flags.strib;
   say(s, 'The lightning goes into you and looks for the soul, and finds it, and holds it up to the sky like a coin to the light.', 'death');
-  if (!wave(s, t.n + 2, how)) { delete s.flags.strib; return; }   // the soul's waves strike as later waves would
+  // the soul's waves strike as later waves would. Struck down: the tribulation is over. Saved from it (a spare infant took the
+  // blow): you are still on the peak and the same wave comes again, as in the core's tribulation (fix 2026-12-16: this used
+  // to clear the tribulation and leave you on its page with nothing to answer).
+  if (!wave(s, t.n + 2, how)) { if (s.dead) delete s.flags.strib; return; }
   if (t.n >= t.waves) { delete s.flags.strib; soulRise(s); say(s, `The sky lets go. The soul is heavier now, and clearer, and has been tried ${ORD[s.char.soul!]} time${s.char.soul! > 1 ? 's' : ''}.`, 'warm'); after(s, poolOf(s), 0); return; }
   t.n += 1; goto(s, 'ns.wave');
 }

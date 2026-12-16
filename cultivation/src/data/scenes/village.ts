@@ -138,7 +138,7 @@ export const HOME_ACTIONS = (): ChoiceDef[] => [
   { id: 'tea', text: s => s.location === 'county' ? 'Listen to the talk in the teahouse' : 'Listen to the talk at the tea shed',
     run: s => {
       const r = pickRumor(s, 'teashed');
-      say(s, `${r.who[0].toUpperCase()}${r.who.slice(1)}: ${r.text}`);
+      say(s, `${r.who[0].toUpperCase()}${r.who.slice(1)}: ${r.text}`, 'talk');
       if (r.teaches) learnHere(s, r.teaches, 'rumor', { npcId: `talk:${r.speaker}` });
       if (chance(s, 0.1)) bump(s, 'sense', 1);
       pass(s, 1); after(s, undefined, 0.35);

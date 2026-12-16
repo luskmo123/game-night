@@ -4,7 +4,10 @@ import { knockCheck } from './knock';
 import { companionFollows, mailDue } from './people';
 import { bagCheck } from './bag';
 import { noticeHome } from './home';
-import { goto } from '../../engine/core';
+import { goto, HUB_EXTRAS, type ChoiceDef } from '../../engine/core';
+import { pass } from '../../engine/time';
+import { say } from '../../engine/state';
+import { recapSince } from '../../engine/npclife';
 import type { GameState } from '../../engine/state';
 import { rollEvent } from '../../engine/events';
 import { atWall } from '../../engine/cultivation';
@@ -19,6 +22,38 @@ export const HUB: Record<string, string> = { village: 'village', county: 'villag
   sunhall: 'sect.sunhall', corpsecourt: 'sect.corpsecourt', hengcourt: 'sect.hengcourt',
   kuquan: 'kuquan', yinsha: 'yinsha', whitesea: 'whitesea', kuanglan: 'kuanglan' };   // the desert (update 052: these were missing, and sent you home)
 export const home = (s: GameState) => goto(s, HUB[s.location] || 'village');
+
+// ---------- letting time pass (update 055; the big button at the bottom of the screen) ----------
+/** How long a wait can be, in months, and how it is said. The UI offers exactly these. */
+export const WAITS: [number, string][] = [[3, 'a season'], [12, 'a year'], [120, 'ten years']];
+/** Living on where you are, doing nothing in particular: no breathing, no work, no pay. Time is the only thing it gives,
+ *  and the world uses it: people age, letters come, events find you. It stops at the first thing that happens. */
+export const waitChoice: ChoiceDef = {
+  id: 'time', style: 'withdraw', text: 'Let time pass',
+  hint: 'Nothing gained. The world moves on, and stops you when something happens.',
+  show: s => !s.dead && !s.combat,
+  run: (s, input) => {
+    const want = WAITS.some(([m]) => m === Number(input)) ? Number(input) : 3;
+    const at = s.location, here = s.scene.id, t0 = s.t;
+    let gone = 0, mark = s.log.length;
+    const seen = new Set<string>();   // a line that comes back every quiet month (a place describing itself) is kept once
+    for (; gone < want; gone++) {
+      mark = s.log.length;
+      pass(s, 1); if (s.dead) return;
+      after(s, undefined, 0.1);   // about the chance one ordinary action would give, spread over the months
+      if (s.dead || s.combat || s.location !== at || s.scene.id !== here) { gone++; break; }
+      const fresh = s.log.slice(mark).filter(l => !seen.has(l.t)); fresh.forEach(l => seen.add(l.t));
+      s.log.splice(mark, s.log.length - mark, ...fresh);
+    }
+    const said = gone >= 12 ? `${Math.floor(gone / 12) === 1 ? 'A year' : `${Math.floor(gone / 12)} years`}${gone % 12 ? ` and ${gone % 12} month${gone % 12 > 1 ? 's' : ''}` : ''}` : `${gone} month${gone > 1 ? 's' : ''}`;
+    // what you saw happen to the people around you (update 055), said after the time and before whatever stopped it
+    const witnessed = recapSince(s, t0).map(t => ({ k: 'narr' as const, t, a: s.actions }));
+    if (gone < want) s.log.splice(mark, 0, { k: 'sys' as const, t: `${said} pass. Then something does not let you be.`, a: s.actions }, ...witnessed);
+    else { say(s, `${said} pass. Nothing comes to the door that will not wait.`, 'sys'); s.log.push(...witnessed); }
+  },
+};
+HUB_EXTRAS.isHub = s => s.scene.id === HUB[s.location];
+HUB_EXTRAS.choices.push(waitChoice);
 
 /** After an action that spends time: world things that reached you first, then maybe a situational event, else back to where you are. */
 export function after(s: GameState, pool?: string, p = 0.3) {

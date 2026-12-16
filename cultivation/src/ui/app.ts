@@ -9,18 +9,21 @@ import { wearItem, takeOff, dropItem } from '../data/scenes/bag';
 let sel = '';
 /** The person tapped in the People tab (UI only; never saved). */
 let psel = '';
+/** The People filter (update 055; UI only). */
+let pfilt: PeopleFilter = 'all';
 import type { Slot } from '../data/gear';
 import { goToPerson, sendWord, hearReply } from '../data/scenes/people';
 import { newGame, act, choicesOf, SCENES } from '../engine/game';
 import { STYLE_ICON } from '../engine/core';
 import { dateText, type GameState } from '../engine/state';
 import { setPlayerNote, markSeen, journalView } from '../engine/knowledge';
-import { mapPanel, placeLabel, statusPanel, placesPanel, peoplePanel, belongingsPanel, chroniclePanel, journalPanel, journalList, emptyFilter, type JournalFilter } from './render';
+import { mapPanel, placeLabel, placesPanel, type PeopleFilter, peoplePanel, belongingsPanel, chroniclePanel, journalPanel, journalList, emptyFilter, type JournalFilter } from './render';
 import { listSlots, loadSlot, saveSlot, deleteSlot, lastSlot, exportText, importText, graveyard, bury, SLOTS, type SlotData } from '../save/slots';
 import { narrate, applyText, writeChronicle, parseIntent, talkReply } from '../ai/narrator';
 import { makeClient, saveUsage } from '../ai/settings';
 import type { AiClient } from '../ai/client';
 import { settingsScreen } from './settings';
+import { headerCard, eventCard, dock, characterSheet, climbed, breakthroughScreen, menuSheet } from './shell';
 
 const app = document.getElementById('app')!;
 const esc = (s: unknown) => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
@@ -31,6 +34,7 @@ let run: Run | null = null;
 let tab: 'journal' | 'people' | 'places' | 'chronicle' = 'journal';
 let invOpen = false, invf = 'all';
 let pointsOpen = false;
+let waitOpen = false, menuOpen = false;   // the time picker above the bottom bar; the menu sheet (update 055)
 let mapOpen = false, mapId = '', mapSel = '', journey = '';   // the map window, and where a journey of several roads is going (update 052; UI only)   // the save points window (update 043)   // the Inventory window (update 042)
 /** The place tapped in the Places tab (UI only; never saved). */
 let plsel = '';
@@ -175,20 +179,14 @@ async function chronicleLater(s: GameState) {
   if (document.querySelector('.tomb')) tomb(done);
 }
 
-// ---------- the game screen ----------
-function sidePanel(s: GameState) {
-  const c = s.char;
-  // on a phone: one slim line above the story; the full panel opens over it and closes again
-  const mini = c.background ? `<div class="mini"><b>${esc(c.name)}</b><span>${Math.floor(c.ageMonths / 12)}</span><span class="hp"><i style="width:${Math.max(0, Math.min(100, 100 * c.health / c.maxHealth))}%"></i></span><button data-a="stats">Stats ▾</button><button data-a="inv">Inventory</button><button data-a="map">Map</button><button data-a="panel">Journal ☰</button></div>` : '';
-  return `${mini}<div class="full"><button class="closebtn" data-a="stats">✕ Close</button>${statusPanel(s)}
-    <div class="label">&nbsp;</div>
-    <div style="display:flex;gap:6px;flex-wrap:wrap"><button data-a="save">Save</button><button data-a="mark">Make a save point</button><button data-a="points">Save points</button><button data-a="export">Export</button><button data-a="title">Title</button></div></div>`;
-}
+// ---------- the game screen (update 055: header card, the moment as a card, the bottom bar, sheets) ----------
 function rightPanel(s: GameState) {
   const unseen = Object.values(s.knowledge.records).filter(r => !r.seen).length;
-  const body = tab === 'journal' ? journalPanel(s, jf) : tab === 'people' ? peoplePanel(s, psel) : tab === 'places' ? placesPanel(s, plsel) : chroniclePanel(s);
-  const names = { journal: `Journal${unseen ? ` (${unseen})` : ''}`, people: 'People', places: 'Places', chronicle: 'Chronicle' };
-  return `<button class="closebtn" data-a="closeall">✕ Close</button><div class="tabs">${(['journal', 'people', 'places', 'chronicle'] as const).map(t => `<button data-tab="${t}" class="${tab === t ? 'on' : ''}">${names[t]}</button>`).join('')}</div>${body}`;
+  const body = tab === 'journal' ? journalPanel(s, jf) : tab === 'people' ? peoplePanel(s, psel, pfilt) : tab === 'places' ? placesPanel(s, plsel) : chroniclePanel(s);
+  // People is its own sheet (the People button); the Journal sheet keeps the journal, the places and the chronicle (update 055)
+  if (tab === 'people') return `<div class="sheet-head"><h2>People</h2><button class="closebtn" data-a="closeall">✕</button></div>${body}`;
+  const names = { journal: `Journal${unseen ? ` (${unseen})` : ''}`, places: 'Places', chronicle: 'Chronicle' };
+  return `<div class="sheet-head"><h2>Journal</h2><button class="closebtn" data-a="closeall">✕</button></div><div class="tabs">${(['journal', 'places', 'chronicle'] as const).map(t => `<button data-tab="${t}" class="${tab === t ? 'on' : ''}">${names[t]}</button>`).join('')}</div>${body}`;
 }
 
 /** The Inventory window: drawn over the game when open (button, the I key; closed by ✕, Escape or tapping outside). */
@@ -197,7 +195,7 @@ function drawInv(s: GameState) {
   el.classList.toggle('open', invOpen || pointsOpen || mapOpen);
   if (pointsOpen) { void drawPoints(s, el); return; }
   if (mapOpen) { el.innerHTML = `<div class="inv-win mapwin">${mapPanel(s, mapId, mapSel, journey)}</div>`; return; }
-  el.innerHTML = invOpen ? `<div class="inv-win">${belongingsPanel(s, sel, invf)}</div>` : '';
+  el.innerHTML = invOpen ? `<div class="inv-win bagwin">${belongingsPanel(s, sel, invf)}</div>` : '';
 }
 /** Save points (update 044): numbered places, like a visual novel's save screen. Save the moment of a choice into as
  *  many as you like, try one answer, come back and try the next. Any mode, alive or dead: they are for experimenting. */
@@ -234,38 +232,48 @@ async function savePoint(pos?: number) {
 function game() {
   if (!run) return title();
   const s = run.state;
-  if (!document.getElementById('log')) {
-    app.innerHTML = `<div class="game"><aside class="side left" id="left"></aside>
-      <main class="main"><div class="topbar"><button data-a="inv">Inventory</button><button data-a="panel">☰ Journal &amp; People</button></div><div class="log" id="log"></div><div class="choices" id="choices"></div></main>
-      <aside class="side right" id="right"></aside></div><div class="backdrop" id="backdrop" data-a="closeall"></div><div class="inv" id="inv"></div>`;
+  if (!document.getElementById('story')) {
+    app.innerHTML = `<div class="shell"><div id="hc"></div>
+      <main class="story" id="story"><div class="log" id="log"></div><div id="cardwrap"></div></main>
+      <div class="dockwrap" id="dockwrap"></div></div>
+      <aside class="sheet left" id="left"></aside><aside class="sheet right" id="right"></aside><aside class="sheet menu" id="menu"></aside>
+      <div class="backdrop" id="backdrop" data-a="closeall"></div><div class="inv" id="inv"></div><div class="btwrap" id="bt" data-a="btclose"></div>`;
     app.onclick = onGameClick;
   }
-  document.getElementById('left')!.innerHTML = sidePanel(s);
+  document.getElementById('hc')!.innerHTML = headerCard(s);
+  document.getElementById('left')!.innerHTML = characterSheet(s);
   document.getElementById('right')!.innerHTML = rightPanel(s);
+  const M = document.getElementById('menu')!; M.innerHTML = menuSheet(); M.classList.toggle('open', menuOpen);
   drawInv(s);
   const jq = document.getElementById('jq') as HTMLInputElement | null;
   if (jq) jq.oninput = () => { jf.q = jq.value; redrawJournalList(); };
   const js = document.getElementById('jsort') as HTMLSelectElement | null;
   if (js) js.onchange = () => { jf.sort = js.value as JournalFilter['sort']; redrawJournalList(); };
-  // log: everything before your last choice is dimmed
+  // the log: everything before your last choice is the story so far; from your last choice on is the moment, in the card
   let lastChoice = -1;
   s.log.forEach((l, i) => { if (l.k === 'choice') lastChoice = i; });
   const told = new Set<string>();
-  document.getElementById('log')!.innerHTML = s.log.map((l, i) => {
+  const line = (l: GameState['log'][number], old: boolean) => {
     const pic = l.img && l.k !== 'portrait' ? `<img class="scene-img${/^npc-/.test(l.img) ? ' tall' : ''}" src="${img(l.img)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : '';
     const key = l.a != null ? String(l.a) : '', aiText = key ? s.textCache?.[key] : undefined;
     if (aiText && (l.k === 'narr' || l.k === 'warm' || l.k === 'death')) {
       if (told.has(key)) return pic;                 // the AI passage stands for all the narration of that action
       told.add(key);
-      return `${pic}<p class="line narr ai ${key === fresh ? 'fresh' : ''} ${i < lastChoice ? 'old' : ''}">${esc(aiText)}</p>`;
+      return `${pic}<p class="line narr ai ${key === fresh ? 'fresh' : ''} ${old ? 'old' : ''}">${esc(aiText)}</p>`;
     }
-    if (l.k === 'portrait') return `<figure class="portrait ${i < lastChoice ? 'old' : ''}"><img src="${img(l.img!)}" alt="" loading="lazy" decoding="async" onerror="this.parentNode.remove()"><figcaption>${esc(l.t)}</figcaption></figure>`;
-    return `${pic}<p class="line ${l.k} ${i < lastChoice ? 'old' : ''}">${esc(l.t)}</p>`;
-  }).join('');
+    // speech (update 055): who is talking, small and gold; then what they said
+    if (l.k === 'talk') { const m = /^([^":]{2,90}): (.*)$/s.exec(l.t); if (m) return `${pic}<div class="talk ${old ? 'old' : ''}"><div class="talk-who">${esc(m[1])}</div><p class="talk-say">${esc(m[2])}</p></div>`; }
+    if (l.k === 'portrait') return `<figure class="portrait ${old ? 'old' : ''}"><img src="${img(l.img!)}" alt="" loading="lazy" decoding="async" onerror="this.parentNode.remove()"><figcaption>${esc(l.t)}</figcaption></figure>`;
+    return `${pic}<p class="line ${l.k} ${old ? 'old' : ''}">${esc(l.t)}</p>`;
+  };
+  const from = Math.max(0, lastChoice);
+  document.getElementById('log')!.innerHTML = s.log.slice(0, from).map(l => line(l, true)).join('');
+  const passage = s.log.slice(from).map(l => line(l, false)).join('');
   fresh = '';
   const sc = SCENES[s.scene.id];
   const all = choicesOf(s), atHubScene = s.scene.id === HUB[s.location];
-  const ch = atHubScene ? all.filter(c => !c.to) : all;   // roads live on the map (update 052)
+  const canWait = all.some(c => c.id === 'time' && !c.locked);
+  const ch = (atHubScene ? all.filter(c => !c.to) : all).filter(c => c.id !== 'time');   // roads live on the map (update 052); time lives on the bottom bar (055)
   // a journey of several roads: arrived, go on, or the way has closed
   let travelBar = '';
   if (journey && journey === s.location) { toast(`You have come to ${placeLabel(s, journey)}.`); journey = ''; }
@@ -276,8 +284,12 @@ function game() {
   }
   const roadsHere = atHubScene && all.some(c => c.to && c.to !== s.location);
   const mapBtn = atHubScene && !s.dead ? `<button class="choice maplink" data-a="map"><span class="n">🗺</span><span>Travel: open the map${roadsHere ? '' : ' <span class="hint">No road leads out from here that you can take now.</span>'}</span></button>` : '';
-  document.getElementById('choices')!.innerHTML = travelBar + (sc.input ? `<div class="input-row"><input id="inp" maxlength="${sc.input.max}" placeholder="${esc(sc.input.placeholder)}" autocomplete="off"></div>` : '')
-    + ch.map((c, i) => `<button class="choice ${c.locked ? 'locked' : ''}" data-c="${esc(c.id)}" ${c.locked ? 'disabled' : ''}><span class="n">${i + 1}.</span><span>${c.style !== 'plain' ? `<span class="ic">${STYLE_ICON[c.style]}</span>` : ''}${esc(c.text)}${c.locked ? `<span class="hint">${esc(c.locked)}</span>` : c.hint ? `<span class="hint">${esc(c.hint)}</span>` : ''}</span></button>`).join('') + mapBtn;
+  const choices = travelBar + (sc.input ? `<div class="input-row"><input id="inp" maxlength="${sc.input.max}" placeholder="${esc(sc.input.placeholder)}" autocomplete="off"></div>` : '')
+    + (ch.map((c, i) => `<button class="choice st-${c.style} ${c.locked ? 'locked' : ''}" data-c="${esc(c.id)}" ${c.locked ? 'disabled' : ''}><span class="n">${c.style !== 'plain' ? STYLE_ICON[c.style] : i + 1}</span><span>${esc(c.text)}${c.locked ? `<span class="hint">${esc(c.locked)}</span>` : c.hint ? `<span class="hint">${esc(c.hint)}</span>` : ''}</span><kbd>${i + 1}</kbd></button>`).join('')) + mapBtn;
+  document.getElementById('cardwrap')!.innerHTML = eventCard(s, passage, choices);
+  const unseen = Object.values(s.knowledge.records).filter(r => !r.seen).length;
+  if (!canWait) waitOpen = false;
+  document.getElementById('dockwrap')!.innerHTML = s.char.background ? dock(s, canWait, waitOpen, unseen) : '';
   const inp = document.getElementById('inp') as HTMLInputElement | null;
   if (inp) { inp.focus(); inp.onkeydown = e => { if (e.key === 'Enter') choose('ok'); }; }
   // optional: type what you want to do (AI matches it to one of the choices above; the game still checks it)
@@ -297,12 +309,9 @@ function game() {
     const free = document.getElementById('free') as HTMLInputElement;
     free.onkeydown = e => { if (e.key === 'Enter' && free.value.trim()) void freeText(free.value); };
   }
-  // scroll so your last choice and what followed are in view
-  const marks = document.querySelectorAll('.line.choice');
-  const lastEl = marks[marks.length - 1] || document.querySelector('.line.head:last-of-type');
-  document.getElementById('choices')!.classList.toggle('many', ch.length > 5);
-  const log = document.getElementById('log')!;
-  log.scrollTop = lastEl ? (lastEl as HTMLElement).offsetTop - log.offsetTop - 12 : 0;
+  // scroll so the card (the moment) starts at the top of the view; the story so far is above it
+  const story = document.getElementById('story')!, card = document.getElementById('card')!;
+  story.scrollTop = Math.max(0, card.offsetTop - story.offsetTop - 6);
 }
 
 async function onGameClick(e: MouseEvent) {
@@ -319,9 +328,12 @@ async function onGameClick(e: MouseEvent) {
   }
   // the People tab: going to someone, or sending word, is an action like a choice
   // the Inventory window: tap to look closely; put on, take off, leave behind (free; no time passes)
+  const pfb = t.closest('[data-pf]'); if (pfb && run) { pfilt = pfb.getAttribute('data-pf') as PeopleFilter; psel = ''; document.getElementById('right')!.innerHTML = rightPanel(run.state); return; }
   const pl = t.closest('[data-plsel]'); if (pl && run) { const v = pl.getAttribute('data-plsel')!; plsel = plsel === v ? '' : v; document.getElementById('right')!.innerHTML = rightPanel(run.state); return; }
   const pg = t.closest('[data-psel-go]'); if (pg && run) { tab = 'people'; psel = pg.getAttribute('data-psel-go')!; document.getElementById('right')!.innerHTML = rightPanel(run.state); return; }
   const ps = t.closest('[data-psel]'); if (ps && run) { const v = ps.getAttribute('data-psel')!; psel = psel === v ? '' : v; document.getElementById('right')!.innerHTML = rightPanel(run.state); return; }
+  // a worn thing tapped on the Self sheet: the Bag opens with its card (update 055)
+  const ws = t.closest('[data-wornsel]'); if (ws && run) { sel = ws.getAttribute('data-wornsel')!; invOpen = true; mapOpen = false; pointsOpen = false; document.getElementById('left')?.classList.remove('open'); document.getElementById('backdrop')?.classList.remove('on'); return drawInv(run.state); }
   const sl = t.closest('[data-sel]'); if (sl && run) { const v = sl.getAttribute('data-sel')!; sel = sel === v ? '' : v; drawInv(run.state); if (sel) document.querySelector('#inv .itemcard')?.scrollIntoView({ block: 'nearest' }); return; }
   const lp = t.closest('[data-loadpoint]'); if (lp && run) {
     const p = await loadPoint(run.slot, Number(lp.getAttribute('data-loadpoint')));
@@ -356,21 +368,33 @@ async function onGameClick(e: MouseEvent) {
     const text = prompt('Your note:', cur); if (text === null) return;
     run.state = setPlayerNote(run.state, id, text); await persist(); return game();
   }
+  const wt = t.closest('[data-wait]'); if (wt) { waitOpen = false; return choose('time', wt.getAttribute('data-wait')!); }
   const a = t.closest('[data-a]')?.getAttribute('data-a');
+  if (a === 'btclose') { document.getElementById('bt')?.classList.remove('open'); return; }
+  if (a === 'time' && run) { waitOpen = !waitOpen; return game(); }
+  if (a === 'menu' && run) { menuOpen = !menuOpen; document.getElementById('menu')?.classList.toggle('open', menuOpen); document.getElementById('backdrop')?.classList.toggle('on', menuOpen); return; }
+  if (a && a !== 'time' && waitOpen) { waitOpen = false; document.querySelector('.waitpick')?.remove(); document.querySelector('.dock-time')?.classList.remove('on'); }
   if (a === 'save') { await persist(); toast('Saved.'); }
   if (a === 'export' && run) download({ state: run.state, prev: run.prev, savedAt: Date.now(), playSeconds: secondsNow() });
-  if (a === 'title') { await persist(); title(); }
+  if (a === 'title') { menuOpen = false; await persist(); title(); }
   // the side panels on small screens: open one at a time, and always closable (button, or tap the dark backdrop)
   const L = document.getElementById('left'), R = document.getElementById('right'), B = document.getElementById('backdrop');
-  const sync = () => B?.classList.toggle('on', !!(L?.classList.contains('open') || R?.classList.contains('open')));
-  if (a === 'panel') { L?.classList.remove('open'); R?.classList.toggle('open'); sync(); }
+  const sync = () => B?.classList.toggle('on', !!(L?.classList.contains('open') || R?.classList.contains('open') || document.getElementById('menu')?.classList.contains('open')));
+  const M = document.getElementById('menu');
+  if (a === 'panel' || a === 'people') {
+    L?.classList.remove('open'); M?.classList.remove('open'); menuOpen = false;
+    const want = a === 'people' ? 'people' : 'journal', showing = R?.classList.contains('open') && (tab === 'people') === (want === 'people');
+    if (showing) R?.classList.remove('open');
+    else { if ((tab === 'people') !== (want === 'people')) tab = want; if (run) R!.innerHTML = rightPanel(run.state); R?.classList.add('open'); }
+    sync();
+  }
   if (a === 'mark' && run) return savePoint();
-  if (a === 'map' && run) { mapOpen = !mapOpen; invOpen = false; pointsOpen = false; mapSel = ''; L?.classList.remove('open'); R?.classList.remove('open'); sync(); return drawInv(run.state); }
+  if (a === 'map' && run) { M?.classList.remove('open'); menuOpen = false; mapOpen = !mapOpen; invOpen = false; pointsOpen = false; mapSel = ''; L?.classList.remove('open'); R?.classList.remove('open'); sync(); return drawInv(run.state); }
   if (a === 'journeystop' && run) { journey = ''; toast('You stop where you are.'); drawInv(run.state); return game(); }
-  if (a === 'points' && run) { pointsOpen = true; invOpen = false; L?.classList.remove('open'); R?.classList.remove('open'); sync(); drawInv(run.state); }
-  if ((a === 'inv' || a === 'invclose') && run) { invOpen = a === 'inv'; pointsOpen = false; mapOpen = false; sel = ''; L?.classList.remove('open'); R?.classList.remove('open'); sync(); drawInv(run.state); }
-  if (a === 'stats') { R?.classList.remove('open'); L?.classList.toggle('open'); sync(); }
-  if (a === 'closeall') { L?.classList.remove('open'); R?.classList.remove('open'); sync(); }
+  if (a === 'points' && run) { M?.classList.remove('open'); menuOpen = false; pointsOpen = true; invOpen = false; L?.classList.remove('open'); R?.classList.remove('open'); sync(); drawInv(run.state); }
+  if ((a === 'inv' || a === 'invclose') && run) { M?.classList.remove('open'); menuOpen = false; invOpen = a === 'inv'; pointsOpen = false; mapOpen = false; sel = ''; L?.classList.remove('open'); R?.classList.remove('open'); sync(); drawInv(run.state); }
+  if (a === 'stats') { R?.classList.remove('open'); M?.classList.remove('open'); menuOpen = false; L?.classList.toggle('open'); sync(); }
+  if (a === 'closeall') { L?.classList.remove('open'); R?.classList.remove('open'); M?.classList.remove('open'); menuOpen = false; sync(); }
 }
 
 /** Run an action that is not one of the scene's choices (from the People tab), with the same saving and undo. */
@@ -379,7 +403,7 @@ async function meta(fn: (s: GameState) => GameState) {
   try { const before = run.state; run.state = fn(run.state); run.prev = before; } catch (err) { return toast((err as Error).message); }
   await persist(); game(); void narrateLater(run.prev ?? run.state, run.state);
 }
-async function choose(id: string) {
+async function choose(id: string, given?: string) {
   if (!run) return;
   if (id === 'ui:title') { await persist(); return title(); }
   if (id === 'ui:tomb') { await persist(); await bury(run.state, dateText(run.state.t)); return tomb(run.state); }
@@ -391,10 +415,11 @@ async function choose(id: string) {
   const inp = document.getElementById('inp') as HTMLInputElement | null;
   try {
     const before = run.state;
-    run.state = act(run.state, id, inp ? inp.value : undefined);
+    run.state = act(run.state, id, given ?? (inp ? inp.value : undefined));
     run.prev = before;
   } catch (err) { return toast((err as Error).message); }
   await persist();
+  if (climbed(run.prev!, run.state)) { const bt = document.getElementById('bt'); if (bt) { bt.innerHTML = breakthroughScreen(run.prev!, run.state); bt.classList.add('open'); } }
   if (run.state.dead && run.state.mode === 'mortal') await bury(run.state, dateText(run.state.t));
   game();
   void narrateLater(run.prev ?? run.state, run.state);
@@ -441,5 +466,9 @@ document.addEventListener('keydown', e => {
   if (e.key === 's' || e.key === 'S') { persist().then(() => toast('Saved.')); }
   if ((e.key === 'i' || e.key === 'I') && document.getElementById('log')) { invOpen = !invOpen; mapOpen = false; sel = ''; drawInv(run.state); }
   if ((e.key === 'm' || e.key === 'M') && document.getElementById('log')) { mapOpen = !mapOpen; invOpen = false; pointsOpen = false; mapSel = ''; drawInv(run.state); }
+  const sheetOpen = !!document.querySelector('.sheet.open') || waitOpen || !!document.querySelector('.btwrap.open');
+  if ((e.key === 'c' || e.key === 'C') && document.getElementById('story')) (document.querySelector('.dock [data-a="stats"]') as HTMLElement | null)?.click();
+  if ((e.key === 'j' || e.key === 'J') && document.getElementById('story')) (document.querySelector('.dock [data-a="panel"]') as HTMLElement | null)?.click();
+  if (e.key === 'Escape' && sheetOpen) { waitOpen = false; menuOpen = false; document.querySelectorAll('.sheet.open, .btwrap.open').forEach(x => x.classList.remove('open')); document.getElementById('backdrop')?.classList.remove('on'); document.querySelector('.waitpick')?.remove(); document.querySelector('.dock-time')?.classList.remove('on'); return; }
   if (e.key === 'Escape') { if (invOpen || pointsOpen || mapOpen) { invOpen = false; pointsOpen = false; mapOpen = false; sel = ''; drawInv(run.state); return; } persist().then(title); }
 });

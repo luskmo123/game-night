@@ -6,6 +6,8 @@ import { dictionary } from '../../engine/words';
 import { esc } from '../render';
 
 const STATUS_WORD: Record<string, string> = { rumor: 'They say', believed: 'I believe', confirmed: 'I know', false: 'I was wrong' };
+/** A small seal for how sure you are (update 055): know, believe, heard, wrong. */
+const SEAL: Record<string, string> = { confirmed: '知', believed: '信', rumor: '聞', false: '誤' };
 /** Entries the character grew up with, still exactly as they were learned in childhood. */
 const childhood = (s: GameState, id: string, status: string) => s.flags.childhood?.[id] === status;
 export type JournalSort = 'sure' | 'new' | 'old' | 'az';
@@ -34,7 +36,7 @@ export function journalList(s: GameState, f: JournalFilter = emptyFilter()) {
     shown += entries.length;
     const open = words.length > 0 || !f.folded.includes(g.title);
     return `<div class="jsec"><button class="label jhead" data-jsec="${esc(g.title)}">${open ? '▾' : '▸'} ${esc(g.title)} <span class="jcount">${entries.length}</span></button>${open ? entries.map(e =>
-      `<div class="jentry ${e.status}${e.isNew ? ' new' : ''}" data-k="${esc(e.id)}"><span class="jst">${STATUS_WORD[e.status]}</span>${e.isNew ? '<span class="jnew">new</span>' : ''}${childhood(s, e.id, e.status) ? `<span class="jkid">${e.status === 'confirmed' ? 'grew up knowing' : 'grew up hearing'}</span>` : ''}
+      `<div class="jentry ${e.status}${e.isNew ? ' new' : ''}" data-k="${esc(e.id)}"><span class="jst"><b class="jseal">${SEAL[e.status]}</b>${STATUS_WORD[e.status]}</span>${e.isNew ? '<span class="jnew">new</span>' : ''}${childhood(s, e.id, e.status) ? `<span class="jkid">${e.status === 'confirmed' ? 'grew up knowing' : 'grew up hearing'}</span>` : ''}
         <div class="jt">${highlight(e.text, words)}</div>${e.note ? `<div class="jnote">✎ ${highlight(e.note, words)}</div>` : ''}<button class="jbtn" data-note="${esc(e.id)}">✎ note</button></div>`).join('') : ''}</div>`;
   }).join('');
   // the words you have heard (update 041): only what you know of each; a wrong answer looks like any other until it is proven wrong
@@ -44,7 +46,7 @@ export function journalList(s: GameState, f: JournalFilter = emptyFilter()) {
     shown += dict.length;
     const title = 'Words I Have Heard', open = words.length > 0 || !f.folded.includes(title);
     return `${html}<div class="jsec"><button class="label jhead" data-jsec="${esc(title)}">${open ? '▾' : '▸'} ${esc(title)} <span class="jcount">${dict.length}</span></button>${open ? (f.sort === 'new' || f.sort === 'old' ? sortBy(dict, f.sort, w => w.word, w => w.first, w => w.first) : dict.sort((a, b) => a.word.localeCompare(b.word))).map(w =>
-      `<div class="jentry ${WSTAT[w.status][1]}"><span class="jst">${WSTAT[w.status][0]}</span><div class="jt"><b>${highlight(w.word, words)}</b>${w.text ? `: ${highlight(w.text, words)}` : ': I do not know what it means.'} <span class="muted">(${esc(w.by)})</span></div></div>`).join('') : ''}</div>`;
+      `<div class="jentry ${WSTAT[w.status][1]}"><span class="jst"><b class="jseal">${SEAL[WSTAT[w.status][1]]}</b>${WSTAT[w.status][0]}</span><div class="jt"><b>${highlight(w.word, words)}</b>${w.text ? `: ${highlight(w.text, words)}` : ': I do not know what it means.'} <span class="muted">(${esc(w.by)})</span></div></div>`).join('') : ''}</div>`;
   }
   return shown ? html : '<p class="muted">Nothing in the journal matches that.</p>';
 }

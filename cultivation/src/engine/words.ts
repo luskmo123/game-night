@@ -65,7 +65,7 @@ export function overhear(s: GameState) {
   const at = s.location, hub = s.scene.id === at || s.scene.id === `sect.${at}` || (at === 'county' && s.scene.id === 'village');
   if (!hub || s.dead || s.combat || roll(s, 1) >= 0.15) return;
   const pool = (OVERHEARD[at] || OVERHEARD[OVERHEARD_AT[at]] || []).filter(l => [...l.matchAll(FIND)].some(m => { const d = BY_FORM.get(m[1]); return !!d && !understands(s, d); }));
-  if (pool.length) say(s, choose(s, 2, pool));
+  if (pool.length) say(s, choose(s, 2, pool), 'talk');
 }
 /** After every action: the words in what was said. Called by core.act. */
 export function hearWords(s: GameState) {

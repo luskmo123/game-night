@@ -26,7 +26,7 @@ defineScene({
     { id: 'beg', text: 'Beg at the temple gate', show: s => s.char.coins < 10, run: s => { say(s, pick(s, ['A merchant\'s wife drops two coppers without looking.', 'Older beggars move you along with their sticks.'])); coins(s, randInt(s, 0, 3)); pass(s, 1); back(s); } },
     { id: 'tea', text: 'Listen in the dockside tea houses', style: 'observe', run: s => {
       const r = pickRumor(s, 'riverfork');
-      say(s, `${r.who[0].toUpperCase()}${r.who.slice(1)}: ${r.text}`);
+      say(s, `${r.who[0].toUpperCase()}${r.who.slice(1)}: ${r.text}`, 'talk');
       if (r.teaches) learnHere(s, r.teaches, 'rumor', { npcId: `riverfork:${r.speaker}` });
       pass(s, 1); back(s, 0.3);
     } },

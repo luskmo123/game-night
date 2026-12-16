@@ -1,6 +1,7 @@
 // Pure HTML renderers for the game screen (no DOM access here, so they can be tested).
 // Rule (KNOWLEDGE §7): the status panel starts with Name, Age, Health, Coins and Location only,
 // and grows as Confirmed knowledge unlocks labels. Unknown things are described, never named.
+import { inYourWords } from '../engine/plainwords';
 import { bodyTitle, bodyNeed, bodyGifts } from '../data/body';
 import { atBodyWall } from '../engine/body';
 import { PET_LINES } from '../data/pets';
@@ -29,9 +30,8 @@ import { canVisit, ways, atHub } from '../data/scenes/people';
 import { PLACE_NAMES } from '../engine/game';
 import { CAREERS } from '../data/careers';
 import { bagOf, slotsUsed, containerOf } from '../data/items';
-import { GEAR, SLOTS, SLOT_NAME, gearStats, whyNot, plain, type Slot, type GearDef } from '../data/gear';
+import { GEAR, SLOT_NAME, whyNot, plain, type Slot, type GearDef } from '../data/gear';
 import { MANUALS, methodGrade } from '../data/manuals';
-import { playerPower, playerSpeed } from '../engine/combat';
 import { ageYears, npcAge, type GameState, type Npc } from '../engine/state';
 import { isConfirmed, hasUnlock, displayName, knowsTerm } from '../engine/knowledge';
 import { realmText } from '../data/realms';
@@ -51,6 +51,18 @@ const PLACE: Record<string, [string, string]> = Object.fromEntries(Object.entrie
 export const placeName = (s: GameState, id = s.location) => { const p = PLACE[id]; return p ? displayName(s, p[0], p[1]) : id; };
 const ORD = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth', 'eleventh', 'twelfth', 'thirteenth', 'fourteenth', 'fifteenth'];
 
+/** What the character can say about their own cultivation (null until they know they have any): the heading, the realm in
+ *  the words they have for it, a note about a wall, and how full it is. Shared by the old panel and the new header (update 055). */
+export function qiView(s: GameState): { head: string; label: string; wall: string; pct: number } | null {
+  const c = s.char;
+  if (!isConfirmed(s, 'cult.qi')) return null;
+  const layer = c.realm === 'mortal' ? 0 : c.stage + 1;
+  const label = (c.forged || 0) >= 1 ? (knowsTerm(s, 'Soul Forging') ? `Soul Forging, ${FORGE_STAGES[c.forged!]} stage` : 'a soul hammered hard, that rings') : (c.soul || 0) >= 1 ? (knowsTerm(s, 'Nascent Soul') ? `Nascent Soul, ${['', 'first', 'second', 'third', 'fourth', 'fifth'][c.soul!]} tribulation` : 'something born where the core was') : inFoundation(s) ? `${knowsTerm(s, 'Foundation') ? realmText(c.realm, c.stage) : 'past the last layer'}` : hasUnlock(s, { kind: 'ui_label', target: 'realm' }) && layer > 0 ? realmText(c.realm, c.stage) : layer > 0 ? `the ${ORD[layer - 1]} wall broken` : 'something cold below the navel';
+  const wall = atWall(s) && isConfirmed(s, 'cult.bottleneck') ? `at a wall${c.cracks ? `, ${c.cracks === 1 ? 'one seam' : `${c.cracks} seams`}` : ''}` : atPeak(s) ? (inFoundation(s) || inCore(s) ? 'full to the edges' : 'the last layer') : '';
+  const need = (c.forged || 0) >= 1 ? FORGE_NEED[Math.min(4, c.forged!)] : (c.soul || 0) >= 1 ? SOUL_NEED[c.soul!] : inCore(s) ? CORE_NEED[c.stage] : inFoundation(s) ? FOUNDATION_NEED[c.stage] : qiNeed(layer + 1);
+  return { head: knowsTerm(s, 'qi') ? 'Qi' : 'The cold inside', label, wall, pct: Math.max(0, Math.min(100, 100 * c.qi / need)) };
+}
+
 /** The left panel. Every line beyond the first five is gated by Confirmed knowledge. */
 export function statusPanel(s: GameState) {
   const c = s.char, age = ageYears(s);
@@ -63,7 +75,7 @@ export function statusPanel(s: GameState) {
     <div class="label">Health</div><div>${c.health} / ${c.maxHealth}${c.injuredMonths ? ' <span class="muted">· hurt</span>' : ''}</div>
     <div class="bar hp"><i style="width:${100 * c.health / c.maxHealth}%"></i></div>`;
   row('Coins', `${c.coins} copper`);
-  row('Where', placeName(s));
+  row('Location', placeName(s));
   if (c.martial >= 5) row('Fists', fists(c.martial));   // fighting skill, in words (update 047)
   // --- grows with knowledge
   if (c.stones > 0) row(hasUnlock(s, { kind: 'ui_label', target: 'stones' }) || knowsStones(s) ? 'Spirit stones' : 'Warm white stones', String(c.stones));
@@ -71,12 +83,8 @@ export function statusPanel(s: GameState) {
   if (s.sect && s.sect.contribution) row('Merit', String(s.sect.contribution));
   for (const [id, c] of Object.entries(s.careers || {})) if (CAREERS[id]) row(CAREERS[id].name[0].toUpperCase() + CAREERS[id].name.slice(1), CAREERS[id].ranks[c.rank]);
   if (c.rootTested && isConfirmed(s, 'cult.my_root')) row('The stone', isConfirmed(s, 'cult.root_grades') ? ROOT_INFO[c.roots.kind].name : shortLight(s));
-  if (isConfirmed(s, 'cult.qi')) {
-    const layer = c.realm === 'mortal' ? 0 : c.stage + 1;
-    const label = (c.forged || 0) >= 1 ? (knowsTerm(s, 'Soul Forging') ? `Soul Forging, ${FORGE_STAGES[c.forged!]} stage` : 'a soul hammered hard, that rings') : (c.soul || 0) >= 1 ? (knowsTerm(s, 'Nascent Soul') ? `Nascent Soul, ${['', 'first', 'second', 'third', 'fourth', 'fifth'][c.soul!]} tribulation` : 'something born where the core was') : inFoundation(s) ? `${knowsTerm(s, 'Foundation') ? realmText(c.realm, c.stage) : 'past the last layer'}` : hasUnlock(s, { kind: 'ui_label', target: 'realm' }) && layer > 0 ? realmText(c.realm, c.stage) : layer > 0 ? `the ${ORD[layer - 1]} wall broken` : 'something cold below the navel';
-    const wall = atWall(s) && isConfirmed(s, 'cult.bottleneck') ? ` <span class="muted">· at a wall${c.cracks ? `, ${c.cracks === 1 ? 'one seam' : `${c.cracks} seams`}` : ''}</span>` : atPeak(s) ? ` <span class="muted">· ${inFoundation(s) || inCore(s) ? 'full to the edges' : 'the last layer'}</span>` : '';
-    html += `<div class="label">${knowsTerm(s, 'qi') ? 'Qi' : 'The cold inside'}</div><div>${esc(label)}${wall}</div><div class="bar"><i style="width:${Math.min(100, 100 * c.qi / ((c.forged || 0) >= 1 ? FORGE_NEED[Math.min(4, c.forged!)] : (c.soul || 0) >= 1 ? SOUL_NEED[c.soul!] : inCore(s) ? CORE_NEED[c.stage] : inFoundation(s) ? FOUNDATION_NEED[c.stage] : qiNeed(layer + 1)))}%"></i></div>`;
-  }
+  const q = qiView(s);
+  if (q) html += `<div class="label">${q.head}</div><div>${esc(q.label)}${q.wall ? ` <span class="muted">· ${esc(q.wall)}</span>` : ''}</div><div class="bar"><i style="width:${q.pct}%"></i></div>`;
   if (c.body?.method) {
     const b = c.body, need = bodyNeed(b.level), wall = atBodyWall(s);
     html += `<div class="label">The body</div><div>${esc(b.level ? bodyTitle(b.level) : 'not yet tempered')}${wall ? ` <span class="muted">· at a wall${b.forge ? `, forged ${b.forge === 1 ? 'once' : `${b.forge} times`}` : ''}</span>` : ''}</div><div class="bar body"><i style="width:${Math.min(100, 100 * b.xp / need)}%"></i></div>${b.level ? `<ul class="gifts muted small">${bodyGifts(b.level).map(g => `<li>${esc(g)}</li>`).join('')}</ul>` : ''}`;
@@ -104,11 +112,13 @@ function shortLight(s: GameState) {
 }
 
 const ROLE: Record<string, string> = { sweetheart: "from the potter's house", bully: 'trouble', elder: 'the old man from the mountain', rival: 'Ouyang clan', master: 'your master', boxer: 'the boxer', friend: 'friend' };
+/** How they feel about you on a scale of five (0 hates … 4 trusts), for the dots on a person's card. */
+const feelLevel = (s: GameState, n: Npc) => { const o = regardOf(s, n); return o >= 60 ? 4 : o >= 25 ? 3 : o > -10 ? 2 : o > -40 ? 1 : 0; };
 const feel = (s: GameState, n: Npc) => { const f = fearOf(s, n), o = regardOf(s, n); return f >= 40 && o < 25 ? 'afraid of you' : o >= 60 ? 'trusts you' : o >= 25 ? 'likes you' : o > -10 ? 'indifferent' : o > -40 ? 'dislikes you' : 'hates you'; };
 /** The latest thing you know about their life, and what they want, once you know it. */
-function personNews(n: Npc) {
+function personNews(s: GameState, n: Npc) {
   const x: any = n, news = lastNews(n), want = x.wantKnown === (x.wantsMet || 0) && x.wantKnown !== undefined ? wantOf(n).text : '';
-  return `${news ? `<div class="pnews">Lately: ${esc(news)}</div>` : ''}${want ? `<div class="pnews">${esc(n.name)} ${esc(want)}.</div>` : ''}`;
+  return `${news ? `<div class="pnews">Lately: ${esc(inYourWords(s, news))}</div>` : ''}${want ? `<div class="pnews">${esc(n.name)} ${esc(want)}.</div>` : ''}`;
 }
 /** Everything you know about one person, and nothing you do not (update 028). */
 function profileCard(s: GameState, n: Npc, climb: (n: Npc) => string) {
@@ -127,12 +137,12 @@ function profileCard(s: GameState, n: Npc, climb: (n: Npc) => string) {
     ${row('Dressed', n.alive ? esc(attireOf(s, n)) : '')}
     ${row('Like', talked ? `${esc(n.name)} ${esc(temperOf(n))}.` : '<i class="muted">You do not know them well enough to say.</i>')}
     ${row('Strength', esc(power))}
-    ${row('Where', n.alive ? esc(n.place === s.location ? 'here' : PLACE_NAMES[n.place] || 'somewhere you do not know') : '')}
+    ${row('Location', n.alive ? esc(n.place === s.location ? 'here' : PLACE_NAMES[n.place] ? placeName(s, n.place) : 'somewhere you do not know') : '')}
     ${row('Health', health)}
     ${row('Wants', want)}
-    ${row('Their life', known.length ? `<ul>${known.slice(-6).map(e => `<li>${esc(e.text)}</li>`).join('')}</ul>` : '')}
+    ${row('Their life', known.length ? `<ul class="timeline">${known.slice(-6).map(e => `<li><span>${esc(yearsAgo(s, e.t))}</span>${esc(inYourWords(s, e.text))}</li>`).join('')}</ul>` : '')}
     ${st ? row('To you', `${esc(feel(s, n))}${st.factors.length ? `<ul>${st.factors.slice(0, 4).map(f => `<li class="${f.v > 0 ? 'up' : f.v < 0 ? 'down' : ''}">${esc(f.text)}</li>`).join('')}</ul>` : ''}`) : ''}
-    ${row('Remembers', mem ? `<ul>${mem}</ul>` : '')}
+    ${row('Remembers', mem ? `<ul class="quotes">${mem}</ul>` : '')}
     ${!talked && n.alive ? `<p class="muted small">Talk with ${him(n)} and you will learn more.</p>` : ''}
   </div></div>`;
   function him(n: Npc) { return n.sex === 'female' ? 'her' : 'him'; }
@@ -141,7 +151,7 @@ const HOW: Record<string, string> = { letter: 'Write a letter (5 copper)', sound
 /** On each living person's card: go to them if they are here, or send word if you have a way to. */
 function personActions(s: GameState, n: Npc) {
   if (n.place === s.location) return canVisit(s, n) ? `<div class="pact"><button data-visit="${esc(n.id)}">Go to ${esc(n.name)}</button></div>` : '';
-  const where = `<div class="pwhere">Last you knew: ${esc(PLACE_NAMES[n.place] || 'somewhere you do not know')}</div>`;
+  const where = `<div class="pwhere">Last you knew: ${esc(PLACE_NAMES[n.place] ? placeName(s, n.place) : 'somewhere you do not know')}</div>`;
   const w = atHub(s) ? ways(s, n) : [];
   return where + (w.length ? `<div class="pact">${w.map(h => `<button data-word="${esc(n.id)}" data-how="${h}">${HOW[h]}</button>`).join('')}</div>` : '');
 }
@@ -155,7 +165,23 @@ function bondText(s: GameState, n: Npc) {
   if (b.includes('disciple')) return 'your disciple';
   return '';
 }
-export function peoplePanel(s: GameState, psel = '') {
+/** The People filters (update 055). */
+export type PeopleFilter = 'all' | 'family' | 'others' | 'remember' | 'dead';
+/** What you are to each other, in a word or two (a bond, else their place in your life). Shared with the event card. */
+export const relationOf = (s: GameState, n: Npc) => bondText(s, n) || ROLE[n.role] || n.role;
+/** The records of people who remember what you did (engine/enemies.ts) that you know of: you met them, or word reached you. */
+export function rememberers(s: GameState) {
+  return (s.enemies || []).filter(e => !e.done && (e.warned || !!s.npcs[e.id]?.met) && !(s.npcs[e.id] && !s.npcs[e.id].alive));
+}
+/** Small marks on a card: here with you, ill (as far as you know), wanting something you know of. */
+function marks(s: GameState, n: Npc) {
+  const x: any = n, m: string[] = [];
+  if (n.place === s.location) m.push('<i class="mk-here">here</i>');
+  if (n.ailing && (n.ailing.told || x.signSeen)) m.push('<i class="mk-ill">ill</i>');
+  if (x.wantKnown === (x.wantsMet || 0) && x.wantKnown !== undefined) m.push('<i class="mk-want">wants something</i>');
+  return m.length ? `<span class="pmarks">${m.join('')}</span>` : '';
+}
+export function peoplePanel(s: GameState, psel = '', pf: PeopleFilter = 'all') {
   const people = Object.values(s.npcs).filter(n => n.met);
   // what your own senses can read off them (engine/standing.readLevel); without qi, only what the eyes see
   const climb = (n: Npc) => {
@@ -165,18 +191,37 @@ export function peoplePanel(s: GameState, psel = '') {
     return ` · ${r}`;
   };
   const card = psel && s.npcs[psel]?.met ? profileCard(s, s.npcs[psel], climb) : '';
-  return card + people.map(n => `<div class="person ${n.alive ? '' : 'dead'}${psel === n.id ? ' sel' : ''}"><img class="face" src="img/${n.alive ? faceOf(s, n) : (n.seenFace || faceOf(s, n))}.webp" alt="" loading="lazy" onerror="this.remove()"><button class="pname" data-psel="${esc(n.id)}">${esc(n.name)}</button> <span class="r">· ${esc(bondText(s, n) || ROLE[n.role] || n.role)} · ${n.alive ? `about ${npcAge(s, n)}` : `died at ${Math.floor((n.deathT! - n.bornT) / 12)}`}${esc(climb(n))}</span><br><span class="muted">${n.alive ? feel(s, n) : esc(n.deathCause || '')}</span>${n.alive ? personNews(n) : ''}${n.alive ? personActions(s, n) : ''}</div>`).join('') || '<p class="muted">No one.</p>';
+  // a card per person (face in a brush ring, name, what you are to each other, how they feel, marks, the latest news)
+  const row = (n: Npc) => { const f = n.alive ? feelLevel(s, n) : -1;
+    return `<div class="pcard${n.alive ? '' : ' dead'}${psel === n.id ? ' sel' : ''}"><button class="pface" data-psel="${esc(n.id)}"><img src="img/${n.alive ? faceOf(s, n) : (n.seenFace || faceOf(s, n))}.webp" alt="" loading="lazy" onerror="this.style.visibility='hidden'"></button>
+    <div class="pinfo"><div class="pline"><button class="pname" data-psel="${esc(n.id)}">${esc(n.name)}</button><span class="prel">${esc(relationOf(s, n))}</span>${n.alive ? marks(s, n) : ''}</div>
+    <div class="pmeta">${n.alive ? `about ${npcAge(s, n)}` : `died at ${Math.floor((n.deathT! - n.bornT) / 12)}`}${esc(climb(n))}</div>
+    ${n.alive ? `<div class="pfeel f${f}${fearOf(s, n) >= 40 && regardOf(s, n) < 25 ? ' afraid' : ''}"><span class="dots"><i></i><i></i><i></i><i></i><i></i></span><span>${esc(feel(s, n))}</span></div>` : `<div class="pmeta">${esc(n.deathCause || '')}</div>`}
+    ${n.alive ? personNews(s, n) + personActions(s, n) : ''}</div></div>`; };
+  // those who remember what you did: a grudge to settle, or a debt to repay (only the ones you know of)
+  const rem = rememberers(s);
+  const remRow = (e: ReturnType<typeof rememberers>[number]) => { const n = s.npcs[e.id];
+    return `<div class="pcard rem ${e.grudge ? 'grudge' : 'debt'}">${n ? `<button class="pface" data-psel="${esc(n.id)}"><img src="img/${faceOf(s, n)}.webp" alt="" loading="lazy" onerror="this.style.visibility='hidden'"></button>` : '<div class="pface none"><span class="seal">' + (e.grudge ? '仇' : '恩') + '</span></div>'}
+    <div class="pinfo"><div class="pline">${n ? `<button class="pname" data-psel="${esc(n.id)}">${esc(e.name)}</button>` : `<b class="pname">${esc(e.name)}</b>`}<span class="prel">${e.grudge ? 'remembers it against you' : 'owes you'}</span></div>
+    <div class="pwhy">“${esc(inYourWords(s, e.why))}”</div>
+    <div class="pmeta">${yearsAgo(s, e.since)}${e.warned && e.grudge ? ' · word has reached you that they are coming' : ''}</div></div></div>`; };
+  const fam = people.filter(n => n.family && n.alive), others = people.filter(n => !n.family && n.alive), dead = people.filter(n => !n.alive);
+  const group = (title: string, list: string[]) => list.length ? `<div class="pgroup"><div class="label">${title} <span class="jcount">${list.length}</span></div>${list.join('')}</div>` : '';
+  const chips: [PeopleFilter, string, number][] = [['all', 'All', people.length], ['family', 'Family', fam.length], ['others', 'Others', others.length], ['remember', 'Remember you', rem.length], ['dead', 'The dead', dead.length]];
+  const bar = `<div class="ptabs">${chips.filter(([k, , n]) => k === 'all' || n > 0).map(([k, label]) => `<button class="${pf === k ? 'on' : ''}" data-pf="${k}">${label}</button>`).join('')}</div>`;
+  const show = (k: PeopleFilter) => pf === 'all' || pf === k;
+  const body = (show('family') ? group('Family', fam.map(row)) : '') + (show('others') ? group('People I know', others.map(row)) : '')
+    + (show('remember') ? group('Those who remember you', rem.map(remRow)) : '') + (show('dead') ? group('The dead', dead.map(row)) : '');
+  return card + bar + (body || '<p class="muted">No one.</p>');
 }
-/** The Inventory window (update 042): its own screen. Worn things and the purse on one side, the bag on the other. */
+const yearsAgo = (s: GameState, t: number) => { const y = Math.floor((s.t - t) / 12); return y < 1 ? 'this year' : y === 1 ? 'a year ago' : `${y} years ago`; };
+/** The Bag (update 055, option 1): the whole screen is what you carry. Its name and how full it is, the purse, filter tabs,
+ *  big tiles; tapping one slides its card up from the bottom. What you wear lives on the Self sheet; tapping a worn thing
+ *  there opens this window with that thing's card ("worn:<slot>", "pet", "pet:<n>"), so taking it off still works here. */
 export function belongingsPanel(s: GameState, sel = '', filter = 'all') {
-  const c = s.char, box = containerOf(s), bag = bagOf(s), used = slotsUsed(s), gs = gearStats(s);
+  const c = s.char, box = containerOf(s), bag = bagOf(s), used = slotsUsed(s);
   const pet = petOf(s);
-  const slotHtml = (slot: Slot) => { const id = c.gear?.[slot], g = id ? GEAR[id] : undefined;
-    return g ? `<button class="gslot on${sel === `worn:${slot}` ? ' sel' : ''}" data-sel="worn:${slot}"><img src="${img(g.img)}" alt="" onerror="this.style.visibility='hidden'"><span class="gname">${esc(g.name)}</span><span class="gk">${plain(s, `${SLOT_NAME[slot]}${whyNot(s, g) ? ` · ${whyNot(s, g)}` : ''}`)}</span></button>`
-      : `<div class="gslot"><span class="gempty"></span><span class="gk">${SLOT_NAME[slot]}</span></div>`; };
-  const pct = (x: number) => `${x >= 0 ? '+' : ''}${Math.round(x * 100)}%`;
-  const stats = `<div class="gstats"><div><span>Attack</span><b>${Math.round(playerPower(s))}</b>${gs.power ? `<i>${pct(gs.power)}</i>` : ''}</div><div><span>Guard</span><b>${Math.round(gs.guard * 100)}%</b></div><div><span>Speed</span><b>${Math.round(playerSpeed(s))}</b>${gs.speed ? `<i>${pct(gs.speed)}</i>` : ''}</div><div><span>Health</span><b>${c.health} / ${c.maxHealth}</b>${gs.health ? `<i>+${gs.health}</i>` : ''}</div></div>`;
-  // what was tapped: shown large, with its description and what you can do with it
+  // what was tapped: its card, with what you can do with it
   let detail = '';
   if (sel.startsWith('worn:')) { const slot = sel.slice(5) as Slot, id = c.gear?.[slot], g = id ? GEAR[id] : undefined;
     if (g) detail = itemCard(g.look || g.img, g.name, plain(s, `${gearGrade(g)} · ${SLOT_NAME[slot]} · worn${whyNot(s, g) ? ` · ${whyNot(s, g)}` : ''}`), plain(s, g.desc), gearLine(g), `<button data-takeoff="${slot}">Take it off</button>`); }
@@ -185,26 +230,29 @@ export function belongingsPanel(s: GameState, sel = '', filter = 'all') {
   else if (sel) { const e = bag.find(x => x.key === sel);
     if (e) { const gi = e.key.startsWith('gear:') ? c.kit?.[+e.key.split(':')[1]] : undefined, g = gi ? GEAR[gi] : undefined;
       detail = itemCard(g?.look || e.img, e.name + (e.n > 1 ? ` ×${e.n}` : ''), [e.grade, e.note].filter(Boolean).join(' · '), e.desc, g ? gearLine(g) : '', `${gi ? `<button data-wear="${esc(gi)}">Wear it</button>` : ''}${e.fixed ? '' : `<button data-drop="${esc(e.key)}">Leave it behind</button>`}`); } }
-  const body = `<div class="label">Worn</div><div class="gbody">${SLOTS.map(slotHtml).join('')}</div>${stats}`;
-  const purse = `<div class="row"><span>Copper coins</span><b>${c.coins}</b></div>${c.stones ? `<div class="row"><span>${hasUnlock(s, { kind: 'ui_label', target: 'stones' }) || knowsStones(s) ? 'Spirit stones' : 'Small white stones, warm to the touch'}</span><b>${c.stones}</b></div>` : ''}`;
-  const head = `<div class="bagbox"><img src="${img(box.img)}" alt="" onerror="this.remove()"><div><b>${esc(box.name[0].toUpperCase() + box.name.slice(1))}</b><div class="muted">${used} of ${box.slots} places taken</div><div class="bagbar"><i style="width:${Math.min(100, used / box.slots * 100)}%"></i></div></div></div>`;
+  const stonesName = hasUnlock(s, { kind: 'ui_label', target: 'stones' }) || knowsStones(s) ? 'spirit stones' : 'warm white stones';
+  const purse = `<div class="bag-purse"><span class="coin" title="Copper coins">${c.coins} <small>copper</small></span>${c.stones ? `<span class="coin stone" title="${stonesName}">${c.stones} <small>${stonesName}</small></span>` : ''}</div>`;
+  const head = `<div class="bag-top"><img src="${img(box.img)}" alt="" onerror="this.remove()"><div class="bag-what"><b>${esc(box.name[0].toUpperCase() + box.name.slice(1))}</b><div class="bagbar"><i style="width:${Math.min(100, used / box.slots * 100)}%"></i></div><small>${used} of ${box.slots} places taken</small></div>${purse}</div>`;
   const kinds = INV_KINDS.filter(([k]) => k === 'all' || bag.some(e => e.key.startsWith(`${k}:`)));
   const f = kinds.some(([k]) => k === filter) ? filter : 'all';
   const shown = f === 'all' ? bag : bag.filter(e => e.key.startsWith(`${f}:`));
   const tiles = shown.map(e => `<button class="bagtile${sel === e.key ? ' sel' : ''}${e.key.startsWith('gear:') ? ' wear' : ''}" data-sel="${esc(e.key)}"><img src="${img(e.img)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">${e.n > 1 ? `<span class="bagn">${e.n}</span>` : ''}${e.slots > 1 ? `<span class="bagsl">${e.slots} places</span>` : ''}<div class="bagname">${esc(e.name)}</div>${e.note ? `<div class="bagnote">${esc(e.note)}</div>` : ''}</button>`).join('');
-  // the room still left in the bag, as empty places (only on "All")
   const empty = f === 'all' ? '<div class="bagtile emptyslot"></div>'.repeat(Math.max(0, Math.min(48, box.slots - used))) : '';
-  const chips = kinds.length > 2 ? `<div class="invchips">${kinds.map(([k, label]) => `<button class="jchip${k === f ? ' on' : ''}" data-invf="${k}">${label}</button>`).join('')}</div>` : '';
+  const chips = `<div class="bag-tabs">${kinds.map(([k, label]) => `<button class="${k === f ? 'on' : ''}" data-invf="${k}">${label}</button>`).join('')}</div>`;
+  // carried another way: the breathing method by heart, companions, palaces inside you, marks on the body
   const marks = c.items.filter(i => /finger/i.test(i));
   const mg = c.manual && MANUALS[c.manual] ? methodGrade(MANUALS[c.manual]) : null;
   const way = c.manual ? `<div class="row"><span>${c.manual === 'tornPage' ? 'The drawings on the torn page' : isConfirmed(s, 'cult.qi') && MANUALS[c.manual] && ![...TERMS].some(w => MANUALS[c.manual!].name.includes(w) && !knowsTerm(s, w)) ? esc(MANUALS[c.manual].name) : 'The way you breathe'}${mg ? ` <i class="muted">(${gradeLine('method', mg.rank, mg.quality)})</i>` : ''}</span><b>by heart</b></div>` : '';
   const beast = pet ? `<button class="bagtile pettile${sel === 'pet' ? ' sel' : ''}" data-sel="pet"><img src="${img(stageOf(pet).img)}" alt="" onerror="this.style.visibility='hidden'"><div class="bagname">${esc(pet.name)}</div><div class="bagnote">${esc(pet.kind)}</div></button>` : '';
   const others = (c.pets || []).map((o, i) => { const ln = PET_LINES[(o.line || 'cat') as keyof typeof PET_LINES]; const st = ln?.stages[o.stage || 0]; return `<button class="bagtile pettile${sel === `pet:${i}` ? ' sel' : ''}" data-sel="pet:${i}"><img src="${img(st?.img || 'pet-cat-1')}" alt="" onerror="this.style.visibility='hidden'"><div class="bagname">${esc(o.name)}</div><div class="bagnote">waiting</div></button>`; }).join('');
   const held = (c.palaces || []).map((p, i) => `<div class="row"><span>${esc(p.name)}</span><b>${isConfirmed(s, 'cult.palaces') ? `palace ${i + 1}` : 'inside you'}</b></div>`).join('');
-  const other = way || beast || others || held || marks.length ? `<div class="label">Carried another way</div>${way}${held}${beast || others ? `<div class="baggrid">${beast}${others}</div>` : ''}${marks.map(m => `<div class="row"><span>${esc(m)}</span><b>on your body</b></div>`).join('')}` : '';
-  return `<div class="inv-head"><h2>Inventory</h2><button class="inv-close" data-a="invclose">✕ Close</button></div>
-    <div class="inv-grid"><section class="inv-left">${body}<div class="label">Purse</div>${purse}${other}</section>
-    <section class="inv-right">${detail}<div class="label">The bag</div>${head}${chips}${tiles || empty ? `<div class="baggrid">${tiles}${empty}</div><p class="muted small">Tap anything to look at it closely. Empty squares are room left in the bag.</p>` : '<p class="muted">Empty hands.</p>'}</section></div>`;
+  const other = way || beast || others || held || marks.length ? `<div class="label">Carried another way</div>${beast || others ? `<div class="baggrid small">${beast}${others}</div>` : ''}${way}${held}${marks.map(m => `<div class="row"><span>${esc(m)}</span><b>on your body</b></div>`).join('')}` : '';
+  return `<div class="inv-head"><h2>The Bag</h2><button class="inv-close" data-a="invclose">✕ Close</button></div>
+    ${head}${kinds.length > 2 ? chips : ''}
+    ${tiles || empty ? `<div class="baggrid">${tiles}${empty}</div>` : '<p class="muted">Empty hands.</p>'}
+    ${other}
+    <p class="muted small bag-hint">Tap anything to look at it closely. What you wear is on your Self page.</p>
+    ${detail ? `<div class="bag-detail">${detail}</div>` : ''}`;
 }
 const INV_KINDS: [string, string][] = [['all', 'All'], ['gear', 'To wear'], ['pill', 'Pills'], ['herb', 'Herbs'], ['tal', 'Talismans'], ['scroll', 'Slips'], ['item', 'Keepsakes']];
 const gearLine = (g: GearDef) => [g.power ? `attack ${g.power > 0 ? '+' : ''}${Math.round(g.power * 100)}%` : '', g.guard ? `guard +${Math.round(g.guard * 100)}%` : '', g.speed ? `speed ${g.speed > 0 ? '+' : ''}${Math.round(g.speed * 100)}%` : '', g.health ? `health +${g.health}` : ''].filter(Boolean).join(' · ');

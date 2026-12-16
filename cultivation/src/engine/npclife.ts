@@ -3,6 +3,7 @@
 // people they knew, and (if they cultivate) break through. Each life event is written into their own record;
 // you learn of it when you next see them ("since you last saw her..."). Runs inside the yearly tick: no
 // learning here, only the world changing.
+import { inYourWords } from './plainwords';
 import { ATLAS } from '../data/atlas';
 import type { GameState, Npc } from './state';
 import { rand, pick } from './rng';
@@ -168,6 +169,7 @@ export function npcLifeYear(s: GameState) {
   }
   grudgesYear(s, people);
   robberyYear(s, people);
+  driftYear(s);
   // grief: those who knew someone who died this year
   for (const d of Object.values(s.npcs).filter(n => !n.alive && (n.deathT || -999) > s.t - 12 && !(n as any).mourned)) {
     (d as any).mourned = true;
@@ -227,10 +229,52 @@ function robberyYear(s: GameState, people: Npc[]) {
 export function sinceLastSeen(s: GameState, n: Npc): string[] {
   const x: any = n, from = x.seenT ?? -1;
   const news = life(n).filter(e => e.t > from).map(e => e.text);
-  x.seenT = s.t;
+  x.seenT = s.t; x.nearT = s.t;
   return news;
 }
 export const lifeOf = (n: Npc) => life(n);
+
+// ---------- GROWING APART (update 055) ----------
+// Time is the enemy of people too. Someone you neither see nor write to slowly stops thinking of you: after six years
+// apart, liking fades a little each year, down to a faint warmth, and once they stop asking after you it is written into
+// their life. Hatred fades far slower (only after twenty-five years, a little). Blood and oaths do not fade: family
+// (sworn siblings are family), a spouse, a dao companion, a master, a disciple, someone whose heart is yours and who is
+// waiting (that has its own clock: npclife.patience).
+export const DRIFT_AFTER = 6, HATE_COOLS_AFTER = 25;
+/** Bonds that time apart does not wear down. */
+export function holdsFast(s: GameState, n: Npc) {
+  const b: string[] = (n as any).bonds || [];
+  return !!n.family || n.role === 'spouse' || b.includes('dao') || b.includes('disciple') || s.flags.master === n.id || (s.flags[`heart:${n.id}`] || 0) >= 1 || n.role === 'sweetheart';
+}
+/** Years since you last saw them, wrote to them, or lived where they live. */
+export const yearsApart = (s: GameState, n: Npc) => Math.floor((s.t - ((n as any).nearT ?? s.t)) / 12);
+function driftYear(s: GameState) {
+  for (const n of Object.values(s.npcs)) {
+    if (!n.alive || !n.met) continue;
+    const x: any = n;
+    if (x.nearT === undefined || n.place === s.location) { x.nearT = s.t; continue; }   // living where you live: you see them about
+    if (holdsFast(s, n)) continue;
+    const apart = yearsApart(s, n);
+    if (apart >= DRIFT_AFTER && n.opinion > 5) {
+      const was = n.opinion; n.opinion = Math.max(5, n.opinion - 2);
+      if (was >= 25 && n.opinion < 25 && !x.driftNoted) { x.driftNoted = true; add(s, n, 'stopped asking after you'); }
+    } else if (apart >= HATE_COOLS_AFTER && n.opinion < -10) n.opinion += 1;
+  }
+}
+/** What you saw happen to the people around you while time passed (update 055: the recap after letting time pass).
+ *  Only people where you are: you were there and saw it. Their news counts as seen. */
+export function recapSince(s: GameState, t0: number): string[] {
+  const out: string[] = [];
+  for (const n of Object.values(s.npcs)) {
+    if (!n.met || n.place !== s.location) continue;
+    const x: any = n;
+    if (!n.alive && (n.deathT ?? -1) > t0) { const c = (n.deathCause || '').replace(/\.$/, ''); out.push(inYourWords(s, `${n.name} died.${c ? ` ${c[0].toUpperCase()}${c.slice(1)}.` : ''}`)); n.heard = true; continue; }
+    if (!n.alive) continue;
+    const news = life(n).filter(e => e.t > t0 && e.t > (x.seenT ?? -1)).map(e => e.text);
+    if (news.length) { out.push(inYourWords(s, `${n.name} ${news.join(', then ')}.`)); x.seenT = s.t; }
+  }
+  return out;
+}
 export const lastNews = (n: Npc) => { const l = life(n); const seen = (n as any).seenT ?? -1; const known = l.filter(e => e.t <= seen); return known.length ? known[known.length - 1].text : ''; };
 export { he, his };
 const PLACE_WORDS: Record<string, string> = Object.fromEntries(Object.entries(ATLAS).filter(([, p]) => p.words).map(([id, p]) => [id, p.words!]));

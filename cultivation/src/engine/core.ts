@@ -36,6 +36,10 @@ export interface ChoiceView { id: string; text: string; style: Style; hint?: str
 
 export const SCENES: Record<string, Scene> = {};
 export function defineScene(sc: Scene) { SCENES[sc.id] = sc; return sc; }
+/** Choices every place's own hub scene offers on top of its own (update 055: letting time pass). Set by data/scenes/flow.ts,
+ *  which knows which scene is a place's hub; the engine only asks. */
+export const HUB_EXTRAS: { isHub: (s: GameState) => boolean; choices: ChoiceDef[] } = { isHub: () => false, choices: [] };
+const sceneChoices = (s: GameState, sc: Scene): ChoiceDef[] => (HUB_EXTRAS.isHub(s) ? [...sc.choices(s), ...HUB_EXTRAS.choices] : sc.choices(s));
 
 export function goto(s: GameState, id: string, data?: Record<string, any>) {
   if (!SCENES[id]) throw new Error(`Unknown scene ${id}`);
@@ -46,7 +50,7 @@ export function goto(s: GameState, id: string, data?: Record<string, any>) {
 export function choicesOf(s: GameState): ChoiceView[] {
   const sc = SCENES[s.scene.id];
   if (!sc) return [];
-  return sc.choices(s).filter(c => !c.show || c.show(s)).map(c => {
+  return sceneChoices(s, sc).filter(c => !c.show || c.show(s)).map(c => {
     const locked = c.req ? c.req(s) : null;
     return { id: c.id, text: typeof c.text === 'function' ? c.text(s) : c.text, style: c.style || 'plain', hint: typeof c.hint === 'function' ? c.hint(s) : c.hint, locked: locked || undefined, to: c.to };
   });
@@ -57,7 +61,7 @@ export function act(state: GameState, choiceId: string, input?: string): GameSta
   const s = clone(state);
   const sc = SCENES[s.scene.id];
   if (!sc) throw new Error(`Unknown scene ${s.scene.id}`);
-  const c = sc.choices(s).find(x => x.id === choiceId && (!x.show || x.show(s)));
+  const c = sceneChoices(s, sc).find(x => x.id === choiceId && (!x.show || x.show(s)));
   if (!c) throw new Error(`No choice ${choiceId} in ${s.scene.id}`);
   const locked = c.req ? c.req(s) : null;
   if (locked) throw new Error(`Locked: ${locked}`);

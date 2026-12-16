@@ -75,7 +75,7 @@ defineScene({
     { id: 'street', text: 'Spend your free day in the dockside tea houses', style: 'observe', run: s => {
       const r = pickRumor(s, 'riverfork');
       say(s, 'The city looks different now. You count the doors you have delivered to.');
-      say(s, `${r.who[0].toUpperCase()}${r.who.slice(1)}: ${r.text}`);
+      say(s, `${r.who[0].toUpperCase()}${r.who.slice(1)}: ${r.text}`, 'talk');
       if (r.teaches) learnHere(s, r.teaches, 'rumor', { npcId: `riverfork:${r.speaker}` });
       pass(s, 1); if (s.dead) return; back(s, 0.2);
     } },

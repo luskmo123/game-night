@@ -60,7 +60,8 @@ export function monthlyGain(s: GameState) {
   const torn = Math.max(0.25, 1 - 0.15 * (c.meridians || 0));
   const grey = 1 - Math.min(0.4, c.taint / 250);
   const found = inForging(s) ? 9 * (1 + 0.08 * c.core) * (1 + 0.1 * (c.secrets?.length || 0)) : inSoul(s) ? 6 * (1 + 0.08 * c.core) : inCore(s) ? 4 * (1 + 0.08 * c.core) : inFoundation(s) ? 1.6 * (1 + 0.18 * c.fires) : 1;              // a Foundation body draws harder; each fire more
-  return 70 * root * mind * m.grade * fit * anchorBoost(s, 'manual', 1.12) * (DENSITY[s.location] ?? 0.25) * poison * hurt * torn * grey * found * (0.7 + c.stats.comprehension / 160);
+  const breath = 1 + 0.05 * Math.min(2, s.flags.gifts?.breath || 0);   // Steady Breath (update 058)
+  return 70 * root * mind * m.grade * fit * anchorBoost(s, 'manual', 1.12) * (DENSITY[s.location] ?? 0.25) * poison * hurt * torn * grey * found * (0.7 + c.stats.comprehension / 160) * breath;
 }
 
 /** Sit and breathe for `months`. Must be called from a player action (it may teach things). */

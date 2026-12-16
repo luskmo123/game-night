@@ -8,11 +8,17 @@ import { summary } from '../engine/game';
 import type { GameState } from '../engine/state';
 import type { SlotData } from './slots';
 import { reckon, emptyLedger, type Ledger, type Line } from '../engine/reckoning';
+import type { Birth } from '../engine/game';
+import { GIFT, memorySlots } from '../data/gifts';
+import { KNOW } from '../data/knowledge';
+import { textOf } from '../engine/knowledge';
 
 export const SOUL_MAX = 5;
 export type SoulMode = 'regression' | 'mortal';
 /** One life that has ended, as the soul keeps it. */
-export interface PastLife { name: string; age: number; realm: string; stage: number; date: string; epitaph: string; diedAt: number; remnant: number; lines?: Line[] }
+export interface PastLife { name: string; age: number; realm: string; stage: number; date: string; epitaph: string; diedAt: number; remnant: number; lines?: Line[]; birth?: Birth }
+/** A memory the soul holds for the next life (believed: Clear Remembering). */
+export interface Held { id: string; believed: boolean }
 export interface Soul {
   id: string; name: string; mode: SoulMode; created: number;
   remnant: number;          // Soul Remnant to spend (step 2b/2c)
@@ -21,7 +27,11 @@ export interface Soul {
   lives: PastLife[];        // oldest first
   terms: string[];          // every word the soul ever confirmed, in any life (§1.6: the soul may use them outside a life)
   ledger?: Ledger;          // what the soul has done across its lives: firsts are paid once, repeated deeds less (engine/reckoning.ts)
+  held?: Held[];            // what it refused to forget, for the next life (update 058)
+  choose?: { life: string; options: { id: string; text: string }[] };   // a death's memories, still to be chosen from
+  cradles?: Cradle[];       // cradles offered for the next life: rolled once, kept until it begins (no rolling again by looking again)
 }
+export interface Cradle { place: 'reed' | 'county'; background: string }
 /** A soul and the life it is living now (none between lives, or after a Mortal's one life). */
 export interface SoulSlot { soul: Soul; life?: SlotData }
 
@@ -68,6 +78,7 @@ export async function releaseSoul(id: string) {
   if ((await get<string>('lastSoul')) === id) await del('lastSoul');
 }
 export const lastSoul = () => get<string>('lastSoul');
+export const setLastSoul = (id: string) => set('lastSoul', id);
 
 /** Has the soul already kept this life? (Then it is never counted twice.) */
 export const keeps = (soul: Soul, s: GameState) => soul.lives.some(l => l.diedAt === s.t && l.name === s.char.name);
@@ -75,7 +86,7 @@ export const keeps = (soul: Soul, s: GameState) => soul.lives.some(l => l.diedAt
 export function keepLife(soul: Soul, s: GameState, date: string, remnant = 0, lines?: Line[]): Soul {
   if (keeps(soul, s)) return soul;
   const terms = [...new Set([...soul.terms, ...(s.knowledge?.knownTerms || [])])];
-  return { ...soul, terms, lives: [...soul.lives, { name: s.char.name, age: Math.floor(s.char.ageMonths / 12), realm: s.char.realm, stage: s.char.stage, date, epitaph: s.textCache?.epitaph || s.epitaph || '', diedAt: s.t, remnant, ...(lines ? { lines } : {}) }] };
+  return { ...soul, terms, lives: [...soul.lives, { name: s.char.name, age: Math.floor(s.char.ageMonths / 12), realm: s.char.realm, stage: s.char.stage, date, epitaph: s.textCache?.epitaph || s.epitaph || '', diedAt: s.t, remnant, ...(lines ? { lines } : {}), ...(s.flags.birth ? { birth: { ...s.flags.birth } } : {}) }] };
 }
 /** The end of a life, for the soul: a Regression soul is reckoned (Soul Remnant earned, the ledger grows); a Mortal
  *  soul keeps the life and earns nothing (REGRESSION.md §4). Counted once: a life already kept is returned unchanged. */
@@ -84,8 +95,40 @@ export function closeLife(soul: Soul, s: GameState, date: string): { soul: Soul;
   if (keeps(soul, s)) return { soul, lines: [], total: 0, levelBefore };
   if (soul.mode !== 'regression') return { soul: keepLife(soul, s, date), lines: [], total: 0, levelBefore };
   const r = reckon(s, soul.ledger || emptyLedger());
-  const kept = keepLife({ ...soul, remnant: soul.remnant + r.total, earned: soul.earned + r.total, ledger: r.ledger }, s, date, r.total, r.lines);
+  const kept = keepLife({ ...soul, remnant: soul.remnant + r.total, earned: soul.earned + r.total, ledger: r.ledger, held: [], choose: { life: s.char.name, options: memoryOptions(s) } }, s, date, r.total, r.lines);
   return { soul: kept, lines: r.lines, total: r.total, levelBefore };
+}
+/** What a dying life may hold on to: what it knew for certain that it did not simply grow up knowing (REGRESSION.md §5). */
+export function memoryOptions(s: GameState) {
+  const childhood = (s.flags.childhood || {}) as Record<string, string>;
+  return Object.values(s.knowledge.records).filter(r => r.status === 'confirmed' && childhood[r.id] !== 'confirmed' && KNOW[r.id])
+    .map(r => ({ id: r.id, text: textOf(KNOW[r.id], 'confirmed') }));
+}
+/** Choose what to refuse to forget (up to the slots the soul has). The first ranks of Clear Remembering make them believed. */
+export function holdMemories(soul: Soul, ids: string[]): Soul {
+  const allowed = new Set((soul.choose?.options || []).map(o => o.id));
+  const pick = [...new Set(ids)].filter(id => allowed.has(id)).slice(0, memorySlots(soul.gifts));
+  const clear = soul.gifts.clear || 0;
+  const { choose: _gone, ...rest } = soul;
+  return { ...rest, held: pick.map((id, i) => ({ id, believed: i < clear })) };
+}
+// ---------- gifts (REGRESSION.md §6) ----------
+export const giftRank = (soul: Soul, id: string) => soul.gifts[id] || 0;
+/** Why the next rank of a gift cannot be bought now, or null if it can. */
+export function whyNotGift(soul: Soul, id: string): string | null {
+  const g = GIFT[id]; if (!g) return 'There is no such gift.';
+  if (soul.mode !== 'regression') return 'Only a soul that returns can hold on to anything.';
+  const r = giftRank(soul, id);
+  if (r >= g.costs.length) return 'Held as firmly as it can be.';
+  const need = g.level?.[r] || 0;
+  if (soulLevel(soul) < need) return `Opens at Soul Level ${need}.`;
+  if (soul.remnant < g.costs[r]) return `Needs ${g.costs[r]} Soul Remnant.`;
+  return null;
+}
+export function buyGift(soul: Soul, id: string): Soul {
+  const why = whyNotGift(soul, id); if (why) throw new Error(why);
+  const r = giftRank(soul, id);
+  return { ...soul, remnant: soul.remnant - GIFT[id].costs[r], gifts: { ...soul.gifts, [id]: r + 1 } };
 }
 
 // ---------- old saves become souls (once) ----------
@@ -135,4 +178,14 @@ export async function importSoulText(text: string): Promise<SoulSlot> {
   const soul = makeSoul(state.char.name || 'A soul', state.mode === 'mortal' ? 'mortal' : 'regression');
   state.mode = soul.mode;
   return { soul, life: { state, savedAt: raw.savedAt || Date.now(), playSeconds: raw.playSeconds || 0 } };
+}
+
+/** The cradles this soul is offered for its next life (Three Cradles: 3, then 5). Rolled once and kept on the soul. */
+export function cradlesFor(soul: Soul, roll: () => number, backgrounds: string[]): Soul {
+  const n = (soul.gifts.cradles || 0) >= 2 ? 5 : (soul.gifts.cradles || 0) >= 1 ? 3 : 0;
+  if (!n || (soul.cradles && soul.cradles.length === n)) return soul;
+  const all: Cradle[] = backgrounds.flatMap(b => (['reed', 'county'] as const).map(place => ({ place, background: b })));
+  const out: Cradle[] = [];
+  while (out.length < Math.min(n, all.length)) { const c = all.splice(Math.floor(roll() * all.length), 1)[0]; out.push(c); }
+  return { ...soul, cradles: out };
 }

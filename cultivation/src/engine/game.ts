@@ -52,10 +52,29 @@ import { KNOW } from '../data/knowledge';
 export { act, choicesOf };
 export { SCENES } from './core';
 
+/** Who a life was born as: enough to be born as them again (update 058, "Return as myself"). */
+export interface Birth { seed: number; name: string; sex: 'male' | 'female'; place: 'reed' | 'county'; background: string; village?: boolean }   // village: the name was the village's choice (replayed the same way, so the dice match)
+/** How a life inside a soul begins (REGRESSION.md §2, §5, §6, §7). */
+export interface LifeStart {
+  gifts?: Record<string, number>;                 // the soul's gifts: what they do at birth and after
+  held?: { id: string; believed: boolean }[];     // memories the soul refused to forget
+  fate?: { place: 'reed' | 'county'; background: string };   // a cradle chosen by fate (or picked): the player names the child and chooses son or daughter
+}
 /** A life begun inside a soul (update 056): the soul already chose how lives end, so creation does not ask. */
-export function newLife(seed: number, mode: 'regression' | 'mortal'): GameState {
+export function newLife(seed: number, mode: 'regression' | 'mortal', start: LifeStart = {}): GameState {
   const s = newGame(seed);
   s.mode = mode; s.flags.modeChosen = true;
+  if (start.gifts && Object.keys(start.gifts).length) s.flags.gifts = { ...start.gifts };
+  if (start.held?.length) s.flags.held = start.held.map(h => ({ ...h }));
+  if (start.fate) s.flags.fate = { ...start.fate };
+  return s;
+}
+/** Return as myself (REGRESSION.md §7): the same birth (same name, family, body, root), replayed from the same seed;
+ *  then new dice for everything after (s.flags.reseed, applied at the end of the birth). */
+export function returnAsBefore(birth: Birth, mode: 'regression' | 'mortal', newSeed: number, start: LifeStart = {}): GameState {
+  let s = newLife(birth.seed, mode, { gifts: start.gifts, held: start.held });
+  s.flags.reseed = newSeed >>> 0 || 1;
+  s = birth.village ? act(s, 'random') : act(s, 'ok', birth.name); s = act(s, birth.sex); s = act(s, birth.place); s = act(s, birth.background);
   return s;
 }
 export function newGame(seed: number): GameState {

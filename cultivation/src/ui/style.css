@@ -977,3 +977,121 @@ input, select { border-color: rgba(201, 167, 90, .3); }
 .rk-soul b { color: var(--rice); }
 .rk-up { margin-top: 10px; font-family: var(--cap); letter-spacing: .08em; color: var(--violet); }
 .rk-go { padding: 12px 40px; }
+
+/* ---------- between lives (update 058): gifts, what to hold on to, how to return ---------- */
+.bridge { max-width: 620px; text-align: left; }
+.bridge .rk-sup, .bridge h1, .bridge .tag { text-align: center; }
+.bt-soul { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px 14px; margin: -10px 0 18px; font-size: 14px; color: var(--rice2); }
+.bt-soul .seal { width: 26px; height: 26px; font-size: 15px; }
+.bt-soul b { font-family: var(--cap); letter-spacing: .06em; color: var(--rice); }
+.bt-rem { font-family: var(--cap); color: var(--violet); letter-spacing: .06em; }
+.gifts-label { margin: 18px 0 8px; }
+.gifts { display: grid; grid-template-columns: 1fr; gap: 10px; }
+@media (min-width: 620px) { .gifts { grid-template-columns: 1fr 1fr; } }
+.gift { position: relative; isolation: isolate; padding: 14px 16px 12px; display: flex; flex-direction: column; }
+.gift::before { content: ''; position: absolute; inset: 0; z-index: -1; background: #1b181e; -webkit-mask-box-image: var(--edge) 56 fill / 14px stretch; }
+.gift.held::before { background: radial-gradient(ellipse at 10% 0%, rgba(183, 177, 230, .12), transparent 60%), #1b181e; }
+.gift.shut { opacity: .62; }
+.gf-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.gf-top b { font-family: var(--cap); font-size: 16px; letter-spacing: .05em; color: var(--rice); }
+.gf-dots { display: inline-flex; gap: 4px; }
+.gf-dots i { width: 9px; height: 9px; border-radius: 50%; background: rgba(236, 226, 204, .14); }
+.gf-dots i.on { background: var(--violet); box-shadow: 0 0 6px rgba(183, 177, 230, .7); }
+.gf-story { margin: 4px 0 6px; font-style: italic; color: var(--dim); font-size: 13.5px; }
+.gf-now { font-size: 14px; color: var(--violet); }
+.gf-next { font-size: 14px; color: var(--rice2); }
+.gf-act { margin-top: auto; padding-top: 10px; }
+.gf-act button { padding: 8px 14px; font-size: 14px; }
+.gf-why, .gf-full { font-size: 13px; color: var(--dim); font-style: italic; }
+.gf-full { color: var(--violet); }
+.bridge .ns-acts { margin-top: 26px; }
+/* what to hold on to */
+.mem-count { text-align: center; margin: -4px 0 14px; color: var(--rice2); font-size: 14.5px; }
+.mem-count b { color: var(--violet); font-size: 17px; }
+.mems { display: flex; flex-direction: column; gap: 6px; }
+.mem { display: flex; gap: 12px; align-items: flex-start; text-align: left; padding: 11px 14px; background: none; position: relative; isolation: isolate; font-size: 15px; line-height: 1.45; color: var(--rice2); }
+.mem::before { content: ''; position: absolute; inset: 0; z-index: -1; background: rgba(201, 167, 90, .06); -webkit-mask-box-image: var(--edge) 56 fill / 10px stretch; }
+.mem:hover:not(:disabled) { background: none; } .mem:hover::before { background: rgba(201, 167, 90, .12); }
+.mem.on { color: var(--rice); } .mem.on::before { background: rgba(183, 177, 230, .16); }
+.mem-box { flex: none; width: 18px; height: 18px; margin-top: 2px; border-radius: 50%; border: 2px solid rgba(201, 167, 90, .5); }
+.mem.on .mem-box { border-color: var(--violet); background: radial-gradient(circle, var(--violet) 40%, transparent 45%); }
+/* how to return */
+.mode-card.shut { opacity: .45; cursor: default; }
+.mode-card[data-way="self"] .seal::before { background: #3f7f6b; }
+.cradles { display: grid; grid-template-columns: 1fr; gap: 8px; margin: 10px 0 4px; }
+@media (min-width: 520px) { .cradles { grid-template-columns: 1fr 1fr; } }
+.cradle { display: flex; flex-direction: column; gap: 2px; text-align: left; padding: 12px 14px; background: none; position: relative; isolation: isolate; opacity: .72; }
+.cradle::before { content: ''; position: absolute; inset: 0; z-index: -1; background: #1b181e; -webkit-mask-box-image: var(--edge) 56 fill / 12px stretch; }
+.cradle:hover:not(:disabled) { background: none; opacity: 1; }
+.cradle.on { opacity: 1; } .cradle.on::before { background: linear-gradient(90deg, rgba(201, 167, 90, .2), #1b181e 75%); }
+.cradle b { font-family: var(--cap); letter-spacing: .04em; color: var(--rice); font-size: 15px; }
+.cradle small { color: var(--ink-gold); font-style: italic; }
+.cradle span { font-size: 13.5px; color: var(--rice2); line-height: 1.4; }
+.bridge > p.small { text-align: center; margin-top: 14px; }
+
+/* ---------- the soul's home (update 058, after the reference game's home screen) ---------- */
+.soul-home { max-width: 640px; text-align: left; }
+.soul-home h1, .soul-home > .tag { text-align: center; }
+.home-top { display: flex; align-items: center; justify-content: space-between; margin-top: 4px; }
+.home-back { font-family: var(--cap); letter-spacing: .1em; font-size: 13px; opacity: 1; }
+.home-rem { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; font-family: var(--cap); font-size: 15px; color: var(--violet); position: relative; isolation: isolate; }
+.home-rem::before { content: ''; position: absolute; inset: 0; z-index: -1; background: rgba(183, 177, 230, .12); border-radius: 999px; }
+.home-rem::after { content: '魂'; order: -1; font-family: var(--cjk); font-size: 13px; color: var(--violet); }
+.home-seal { display: grid !important; margin: 14px auto 0; width: 44px !important; height: 44px !important; font-size: 24px !important; }
+.soul-home h1.small-h { margin-top: 10px; }
+.home-label { margin: 24px 0 10px; display: flex; align-items: center; gap: 10px; }
+.home-label::after { content: ''; flex: 1; height: 5px; background: var(--ink-gold); opacity: .45; -webkit-mask: var(--stroke) center / 100% 100% no-repeat; mask: var(--stroke) center / 100% 100% no-repeat; }
+/* the lives to choose from: paintings you tap */
+.life-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.life-cards.one { grid-template-columns: 1fr; }
+.life-card { position: relative; padding: 0; background: none; text-align: left; overflow: hidden; display: block; aspect-ratio: 3 / 4; isolation: isolate; }
+.life-cards.one .life-card { aspect-ratio: 16 / 8; }
+.life-card::before { content: ''; position: absolute; inset: 0; z-index: 1; background: linear-gradient(180deg, rgba(10, 9, 12, 0) 35%, rgba(10, 9, 12, .92) 88%); pointer-events: none; }
+.life-card img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 25%; background: var(--rice); transition: transform .3s; }
+.life-card { -webkit-mask-box-image: var(--edge) 56 fill / 14px stretch; }
+.life-card:hover:not(:disabled) { background: none; } .life-card:hover img { transform: scale(1.04); }
+.lc-text { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; padding: 12px 14px 14px; }
+.lc-text b { display: block; font-family: var(--cap); font-size: 17px; letter-spacing: .06em; color: var(--rice); text-shadow: 0 2px 8px #000; }
+.lc-text small { display: block; font-size: 12.5px; line-height: 1.35; color: var(--rice2); margin-top: 3px; text-shadow: 0 1px 6px #000; }
+.life-card.self .lc-text b { color: #a9e0cb; }
+.life-card.cont .lc-text b { font-size: 22px; letter-spacing: .14em; }
+.home-tap { text-align: center; font-style: italic; color: var(--dim); font-size: 13.5px; margin: 10px 0 0; }
+.home-note { text-align: center; margin: 24px 0 0; }
+/* the Bridge Between Lives: like the reference's shop banner */
+.bridge-banner { display: flex; align-items: center; gap: 14px; width: 100%; margin-top: 26px; padding: 16px 18px; text-align: left; background: none; position: relative; isolation: isolate; }
+.bridge-banner::before { content: ''; position: absolute; inset: 0; z-index: -1; background: radial-gradient(ellipse at 0% 50%, rgba(183, 177, 230, .2), transparent 55%), linear-gradient(90deg, #221d2a, #16131a); -webkit-mask-box-image: var(--edge) 56 fill / 16px stretch; }
+.bridge-banner:hover:not(:disabled) { background: none; } .bridge-banner:hover::before { filter: brightness(1.2); }
+.bridge-banner.shut { opacity: .5; }
+.bb-seal { flex: none; position: relative; width: 58px; height: 58px; display: grid; place-items: center; }
+.bb-seal::after { content: ''; position: absolute; inset: -2px; background: var(--violet); -webkit-mask: var(--enso) center / 100% 100%; mask: var(--enso) center / 100% 100%; }
+.bb-seal .seal { width: 34px; height: 34px; font-size: 19px; }
+.bb-seal .seal::before { background: #5a4f8a; }
+.bb-text { flex: 1; min-width: 0; }
+.bb-text b { display: block; font-family: var(--cap); font-size: 17px; letter-spacing: .06em; color: var(--rice); }
+.bb-text small { color: var(--rice2); font-size: 13.5px; font-style: italic; }
+.bb-rem { flex: none; text-align: center; font-family: var(--cap); font-size: 24px; color: var(--violet); line-height: 1; }
+.bb-rem small { display: block; font-size: 9.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--dim); margin-top: 3px; }
+/* your soul: tiles */
+.soul-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.soul-tile { display: flex; align-items: center; gap: 12px; padding: 12px 12px; text-align: left; background: none; position: relative; isolation: isolate; min-width: 0; }
+.soul-tile::before { content: ''; position: absolute; inset: 0; z-index: -1; background: #1b181e; -webkit-mask-box-image: var(--edge) 56 fill / 12px stretch; }
+.soul-tile:hover:not(:disabled) { background: none; } .soul-tile:hover::before { background: #221e26; }
+.st-seal { flex: none; position: relative; width: 46px; height: 46px; display: grid; place-items: center; }
+.st-seal::after { content: ''; position: absolute; inset: -2px; background: var(--ink-gold); opacity: .8; -webkit-mask: var(--enso) center / 100% 100%; mask: var(--enso) center / 100% 100%; }
+.st-seal .seal { width: 26px; height: 26px; font-size: 15px; }
+.st-text { flex: 1; min-width: 0; }
+.st-text b { display: block; font-family: var(--cap); font-size: 14px; letter-spacing: .04em; color: var(--rice); }
+.st-text small { display: block; font-size: 12px; line-height: 1.3; color: var(--rice2); overflow-wrap: anywhere; }
+.st-bar { display: block; position: relative; height: 6px; margin-top: 5px; }
+.st-bar::before, .st-bar i { position: absolute; left: 0; top: 0; bottom: 0; -webkit-mask: var(--stroke) left center / 100% 100% no-repeat; mask: var(--stroke) left center / 100% 100% no-repeat; }
+.st-bar::before { content: ''; right: 0; background: rgba(236, 226, 204, .12); }
+.st-bar i { display: block; background: var(--violet); }
+@media (max-width: 420px) { .soul-tiles { grid-template-columns: 1fr; } }
+/* the home is the main screen (update 058): the game's name above, the painting, the footer */
+.home-game { font-family: var(--cap); font-size: 13px; letter-spacing: .3em; color: var(--rice2); }
+.soul-home .home-img { margin-top: 12px; max-width: 100%; aspect-ratio: 16 / 7; object-fit: cover; }
+.soul-home .home-seal { margin-top: -26px; position: relative; z-index: 2; }
+.life-card.mortal img { filter: grayscale(.85) contrast(.95); }
+.life-card.mortal .lc-text b { color: #cfc6b4; }
+.home-links { margin-top: 30px; }
+@media (max-width: 420px) { .soul-tiles { grid-template-columns: 1fr 1fr; } } @media (max-width: 340px) { .soul-tiles { grid-template-columns: 1fr; } }

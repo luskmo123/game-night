@@ -1,9 +1,10 @@
 // Character creation (CLAUDE.md §4), written from a child's ignorance (KNOWLEDGE §2).
 // The narrator only uses words a reed-country child knows.
 import { defineScene, goto, addNpc, makeName, freshName } from '../../engine/core';
-import { say, chronicle, EPOCH_YEAR, dateText, type GameState, type Element } from '../../engine/state';
+import { say, chronicle, EPOCH_YEAR, dateText, yearOf, monthOf, type GameState, type Element } from '../../engine/state';
 import { bell, weighted, rand, randInt, pick } from '../../engine/rng';
-import { learnHere } from '../../engine/knowledge';
+import { learnHere, computeStatus } from '../../engine/knowledge';
+import { KNOW } from '../knowledge';
 import { BACKGROUNDS, bgById } from '../backgrounds';
 import { ROOT_WEIGHTS, ELEMENTS, MUTATED } from '../roots';
 
@@ -18,17 +19,24 @@ defineScene({
   input: { label: 'Your name', placeholder: 'e.g. Shen Mu', max: 24 },
   choices: () => [
     { id: 'ok', text: 'This is my name', run: (s, input) => { s.char.name = cleanName(input) || 'Nameless'; goto(s, 'create.sex'); } },
-    { id: 'random', text: 'Let the village give me one', run: s => { s.char.name = makeName(s, rand(s) < 0.5 ? 'male' : 'female'); say(s, `They call you ${s.char.name}.`); goto(s, 'create.sex'); } },
+    { id: 'random', text: 'Let the village give me one', run: s => { s.flags.villageName = true; s.char.name = makeName(s, rand(s) < 0.5 ? 'male' : 'female'); say(s, `They call you ${s.char.name}.`); goto(s, 'create.sex'); } },
   ],
 });
+/** A cradle chosen by fate (or picked from the cradles): where, and into what family (update 058). */
+function byFate(s: GameState) {
+  const f = s.flags.fate as { place: 'reed' | 'county'; background: string } | undefined;
+  if (!f || !BACKGROUNDS.some(b => b.id === f.background)) return false;
+  s.char.birthplace = f.place === 'county' ? 'Qingli County' : 'Ashen Reed Village'; s.char.background = f.background;
+  begin(s); return true;
+}
 const cleanName = (x?: string) => (x || '').replace(/[^\p{L}\p{N} '\-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 24);
 
 defineScene({
   id: 'create.sex',
   enter: s => say(s, `${s.char.name}. A son or a daughter?`, 'sys'),
   choices: () => [
-    { id: 'male', text: 'A son', run: s => { s.char.sex = 'male'; goto(s, 'create.birthplace'); } },
-    { id: 'female', text: 'A daughter', run: s => { s.char.sex = 'female'; goto(s, 'create.birthplace'); } },
+    { id: 'male', text: 'A son', run: s => { s.char.sex = 'male'; byFate(s) || goto(s, 'create.birthplace'); } },
+    { id: 'female', text: 'A daughter', run: s => { s.char.sex = 'female'; byFate(s) || goto(s, 'create.birthplace'); } },
   ],
 });
 
@@ -62,10 +70,11 @@ defineScene({
 // ---------- the start of a life ----------
 function begin(s: GameState) {
   const b = bgById(s.char.background), c = s.char;
-  for (const k of ['comprehension', 'constitution', 'daoHeart', 'luck', 'sense'] as const) c.stats[k] = Math.max(5, Math.min(95, bell(s, 50, 14) + (b.stats[k] || 0)));
+  const gifts = (s.flags.gifts || {}) as Record<string, number>;
+  for (const k of ['comprehension', 'constitution', 'daoHeart', 'luck', 'sense'] as const) c.stats[k] = Math.max(5, Math.min(95, bell(s, 50, 14) + (b.stats[k] || 0) + 2 * Math.min(3, gifts.bones || 0)));   // Old Bones (update 058)
   c.martial = b.martial; c.learning = b.learning; c.coins = b.coins;
   c.maxHealth = 25 + Math.round(c.stats.constitution / 3); c.health = c.maxHealth;
-  c.lifespan = 60 + randInt(s, 0, 8) + Math.round((c.stats.constitution - 50) / 10);
+  c.lifespan = 60 + randInt(s, 0, 8) + Math.round((c.stats.constitution - 50) / 10) + 5 * Math.min(2, gifts.hardy || 0);   // Hardy Vessel (update 058)
   c.roots = rollRoots(s);
   // born at year EPOCH, now twelve
   const birthMonth = randInt(s, 0, 11);
@@ -111,7 +120,28 @@ function begin(s: GameState) {
   say(s, `${s.char.name}. Twelve years old.`, 'head', county ? 'county' : 'village');
   say(s, dateText(s.t), 'sys');
   chronicle(s, `Born in ${c.birthplace}, ${b.name.toLowerCase()}.`);
+  // who this life was born as, so the soul can return as them (update 058)
+  s.flags.birth = { seed: s.seed, name: c.name, sex: c.sex, place: county ? 'county' : 'reed', background: b.id, ...(s.flags.villageName ? { village: true } : {}) };
+  heldMemories(s);
+  // Return as myself: the birth was replayed with its old dice; from here on the dice are new (REGRESSION.md §7, §9)
+  if (s.flags.reseed) { const n = s.flags.reseed >>> 0; s.rng = n; s.seed = n; s.id = `life-${n.toString(36)}`; delete s.flags.reseed; }
   goto(s, `open.${b.id}`);
+}
+/** What the soul refused to forget comes back as dreams (REGRESSION.md §5): a rumour, or something believed with Clear
+ *  Remembering. Source 'past_life', which never confirms anything by itself. */
+function heldMemories(s: GameState) {
+  const held = (s.flags.held || []) as { id: string; believed: boolean }[];
+  delete s.flags.held;
+  let came = 0;
+  for (const h of held) {
+    const def = KNOW[h.id]; if (!def) continue;
+    const k = s.knowledge, when = { year: yearOf(s.t), month: monthOf(s.t) };
+    const rec = k.records[h.id] || { id: h.id, status: 'rumor' as const, sources: [], firstLearned: when, lastUpdated: when, seen: false };
+    rec.sources.push({ type: 'past_life', actionId: 'rebirth', year: when.year, month: when.month, ...(h.believed ? { trusted: true } : {}) });
+    if (rec.status !== 'false' && rec.status !== 'confirmed') rec.status = computeStatus(def, rec.sources);
+    rec.seen = false; rec.lastUpdated = when; k.records[h.id] = rec; came++;
+  }
+  if (came) say(s, came === 1 ? 'Some nights you dream of a thing you have never seen. In the morning it is still there.' : 'Some nights you dream of things you have never seen. In the morning a few of them are still there.');
 }
 
 function rollRoots(s: GameState) {

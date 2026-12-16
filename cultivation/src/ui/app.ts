@@ -11,15 +11,17 @@ let psel = '';
 let pfilt: PeopleFilter = 'all';
 import type { Slot } from '../data/gear';
 import { goToPerson, sendWord, hearReply } from '../data/scenes/people';
-import { newLife, act, choicesOf, SCENES } from '../engine/game';
+import { newLife, returnAsBefore, act, choicesOf, SCENES, type LifeStart } from '../engine/game';
 import { STYLE_ICON } from '../engine/core';
 import { dateText, type GameState } from '../engine/state';
 import { setPlayerNote, markSeen, journalView } from '../engine/knowledge';
 import { mapPanel, placeLabel, placesPanel, type PeopleFilter, peoplePanel, belongingsPanel, chroniclePanel, journalPanel, journalList, emptyFilter, type JournalFilter } from './render';
 import { graveyard, bury } from '../save/slots';
-import { listSouls, loadSoul, saveSoul, releaseSoul, lastSoul, canMakeSoul, makeSoul, keepLife, closeLife, exportSoulText, importSoulText, type Soul, type SoulSlot } from '../save/souls';
+import { listSouls, loadSoul, saveSoul, releaseSoul, lastSoul, setLastSoul, canMakeSoul, makeSoul, keepLife, closeLife, exportSoulText, importSoulText, buyGift, holdMemories, cradlesFor, type Soul, type SoulSlot } from '../save/souls';
+import { BACKGROUNDS } from '../data/backgrounds';
+import { memorySlots } from '../data/gifts';
 import type { Line } from '../engine/reckoning';
-import { soulScreen, newSoulScreen, pastLivesScreen, reckoningScreen } from './souls';
+import { soulScreen, newSoulScreen, pastLivesScreen, reckoningScreen, bridgeScreen, forgetScreen, soulHomeScreen } from './souls';
 import { narrate, applyText, writeChronicle, parseIntent, talkReply } from '../ai/narrator';
 import { makeClient, saveUsage } from '../ai/settings';
 import type { AiClient } from '../ai/client';
@@ -57,63 +59,172 @@ const secondsNow = () => (run ? run.playSeconds + Math.round((Date.now() - run.s
 /** Autosave: the soul and the life as it is now. Nothing older is kept (no going back). Once a life has ended, only the soul. */
 async function persist() { if (run) await saveSoul(run.ended ? { soul: run.soul } : { soul: run.soul, life: { state: run.state, savedAt: Date.now(), playSeconds: secondsNow() } }); }
 
-// ---------- the soul screen (update 056; REGRESSION.md §9, §11) ----------
-let newMode: Soul['mode'] = 'regression';
+// ---------- opening the game (update 058; Momo chose one soul, and one slot for the Mortal's Path) ----------
+/** The soul this browser plays: the last one opened if it returns, else the first that does. */
+async function mainSoul() {
+  const souls = await listSouls(), last = await lastSoul();
+  const regs = souls.filter(v => v.soul.mode === 'regression');
+  const main = regs.find(v => v.soul.id === last) || regs[0];
+  const mortals = souls.filter(v => v.soul.mode === 'mortal');
+  const mortal = mortals.find(v => v.life && !v.life.dead) || mortals[0];
+  return { souls, main, mortal };
+}
+/** Opening the game goes straight to the soul's home; a new player names their soul first. */
 export async function title() {
   run = null;
-  const souls = await listSouls(), last = await lastSoul(), canNew = await canMakeSoul();
-  app.innerHTML = soulScreen(souls, last, canNew);
+  const { main } = await mainSoul();
+  return main ? soulHome(main.soul.id) : newSoul();
+}
+/** Read a soul file into this browser (a new place; never over a soul that is here). */
+function wireImport(after: () => void) {
+  const file = document.getElementById('file') as HTMLInputElement | null; if (!file) return;
+  file.onchange = async e => {
+    const f = (e.target as HTMLInputElement).files?.[0]; if (!f) return;
+    try {
+      let d = await importSoulText(await f.text());
+      if (d.life?.state.dead) d = { soul: keepLife(d.soul, d.life.state, dateText(d.life.state.t)) };   // a life that had already ended
+      await saveSoul(d); toast(`The soul ${d.soul.name} has come back.`); after();
+    } catch (err) { alert((err as Error).message); }
+  };
+}
+function newSoul() {
+  app.innerHTML = newSoulScreen();
+  const nameEl = document.getElementById('soulname') as HTMLInputElement; nameEl.focus();
+  app.onclick = async e => {
+    const a = (e.target as HTMLElement).closest('[data-a]')?.getAttribute('data-a');
+    if (a === 'import') return (document.getElementById('file') as HTMLInputElement).click();
+    if (a === 'settings') return settingsScreen(app, () => { resetAi(); title(); });
+    if (a === 'makesoul') {
+      if (!(await canMakeSoul())) { toast('There is no room for another soul.'); return otherSouls(); }
+      const soul = makeSoul(nameEl.value, 'regression');
+      await saveSoul({ soul }); return soulHome(soul.id);
+    }
+  };
+  nameEl.onkeydown = e => { if (e.key === 'Enter') (app.querySelector('[data-a="makesoul"]') as HTMLElement)?.click(); };
+  wireImport(title);
+}
+/** Souls kept from before (old saves became souls, or imports): open one, export it, or release it. */
+async function otherSouls() {
+  const { souls, main, mortal } = await mainSoul();
+  const list = souls.filter(v => v.soul.id !== main?.soul.id && v.soul.id !== mortal?.soul.id);
+  if (!list.length) return title();
+  app.innerHTML = soulScreen(list, undefined, false).replace('<div class="title-links">', '<div class="title-links"><button data-a="back">← Back to my soul</button>');
   app.onclick = async e => {
     const el = (e.target as HTMLElement).closest('[data-a]'); if (!el) return;
     const a = el.getAttribute('data-a'), id = el.getAttribute('data-id') || '';
+    if (a === 'back') return title();
     if (a === 'continue') return open(id);
-    if (a === 'nextlife') { const d = await loadSoul(id); if (d) return startLife(d.soul); return; }
-    if (a === 'newsoul') return newSoul();
-    if (a === 'pastlives') { const d = await loadSoul(id); if (d) return pastLives(d.soul); return; }
+    if (a === 'home') { const d = await loadSoul(id); if (d?.soul.mode === 'regression') { await setLastSoul(id); return soulHome(id); } return d?.life && !d.life.state.dead ? open(id) : toast('That mortal life is over.'); }
     if (a === 'exportsoul') { const d = await loadSoul(id); if (d) download(d); return; }
     if (a === 'release') {
       const d = await loadSoul(id); if (!d) return;
       if (!confirm(`Release the soul ${d.soul.name}? Its lives and everything it carries will be gone. This cannot be undone.`)) return;
       if (!confirm('Truly? Export it first if you might want it back.')) return;
-      await releaseSoul(id); toast('The soul is released.'); return title();
+      await releaseSoul(id); toast('The soul is released.'); return otherSouls();
     }
     if (a === 'grave') return graveScreen();
     if (a === 'settings') return settingsScreen(app, () => { resetAi(); title(); });
     if (a === 'import') (document.getElementById('file') as HTMLInputElement).click();
   };
-  (document.getElementById('file') as HTMLInputElement).onchange = async e => {
-    const f = (e.target as HTMLInputElement).files?.[0]; if (!f) return;
-    try {
-      let d = await importSoulText(await f.text());
-      if (d.life?.state.dead) d = { soul: keepLife(d.soul, d.life.state, dateText(d.life.state.t)) };   // a life that had already ended
-      await saveSoul(d); toast(`The soul ${d.soul.name} has come back.`); title();
-    } catch (err) { alert((err as Error).message); }
-  };
+  wireImport(otherSouls);
 }
-function newSoul() {
-  app.innerHTML = newSoulScreen(newMode);
-  const nameEl = document.getElementById('soulname') as HTMLInputElement; nameEl.focus();
+/** The Mortal's Path: one life, its own slot; earns nothing and costs the soul nothing. A new one may begin when it ends. */
+async function mortalLife() {
+  const { mortal } = await mainSoul();
+  if (mortal?.life && !mortal.life.dead) return open(mortal.soul.id);
+  let soul = mortal?.soul;
+  if (!soul) { soul = makeSoul("The Mortal's Path", 'mortal'); await saveSoul({ soul }); }
+  return startLife(soul);
+}
+// ---------- the soul's home and between lives (update 058; REGRESSION.md §5, §6, §7; after the reference game's home) ----------
+let picked: string[] = [];
+/** A soul's home: how the next life begins (tap a card to be born), the Bridge, the soul. A death's memories, if still to
+ *  be chosen, come first: you choose from what that life knew. */
+async function soulHome(id: string): Promise<void> {
+  const d = await loadSoul(id); if (!d) return title();
+  let soul = d.soul;
+  const living = d.life && !d.life.state.dead ? { name: d.life.state.char.name, age: Math.floor(d.life.state.char.ageMonths / 12) } : undefined;
+  if (d.life?.state.dead) return open(id);                                   // a life that ended while away is kept first
+  if (!living && soul.mode === 'regression' && soul.choose?.options.length) return between(id, 'forget');
+  if (!living && soul.mode === 'regression' && soul.lives.length) {           // the cradles: rolled once, kept until a life begins
+    const c = cradlesFor(soul, () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32, BACKGROUNDS.map(b => b.id));
+    if (c !== soul) { soul = c; await saveSoul({ soul }); }
+  }
+  await setLastSoul(id);
+  const { souls, mortal } = await mainSoul();
+  const mortalLiving = mortal?.life && !mortal.life.dead ? { name: mortal.life.name, age: mortal.life.age } : null;
+  const others = souls.filter(v => v.soul.id !== id && v.soul.id !== mortal?.soul.id).length;
+  app.innerHTML = soulHomeScreen(soul, living, mortalLiving, others); window.scrollTo(0, 0);
   app.onclick = async e => {
-    const m = (e.target as HTMLElement).closest('[data-mode]'); if (m) { const v = nameEl.value; newMode = m.getAttribute('data-mode') as Soul['mode']; newSoul(); (document.getElementById('soulname') as HTMLInputElement).value = v; return; }
-    const a = (e.target as HTMLElement).closest('[data-a]')?.getAttribute('data-a');
-    if (a === 'back') return title();
-    if (a === 'makesoul') {
-      if (!(await canMakeSoul())) { toast('There is no room for another soul.'); return title(); }
-      const soul = makeSoul(nameEl.value, newMode);
-      await saveSoul({ soul }); return startLife(soul);
-    }
+    const t = e.target as HTMLElement;
+    const born = t.closest('[data-born]')?.getAttribute('data-born');
+    if (born) return born === 'first' ? startLife(soul) : bornAgain(soul, born);
+    const a = t.closest('[data-a]')?.getAttribute('data-a');
+    if (a === 'continue') return open(id);
+    if (a === 'mortal') return mortalLife();
+    if (a === 'others') return otherSouls();
+    if (a === 'grave') return graveScreen();
+    if (a === 'settings') return settingsScreen(app, () => { resetAi(); title(); });
+    if (a === 'exportsoul') { const x = await loadSoul(id); if (x) download(x); return; }
+    if (a === 'import') return (document.getElementById('file') as HTMLInputElement).click();
+    if (a === 'bridge' && soul.mode === 'regression') return between(id, 'bridge');
+    if (a === 'pastlives') { if (soul.lives.length) { app.innerHTML = pastLivesScreen(soul); app.onclick = ev => { if ((ev.target as HTMLElement).closest('[data-a="back"]')) soulHome(id); }; } return; }
+    if (a === 'memories') return toast(soul.held?.length ? `You will carry ${soul.held.length} ${soul.held.length === 1 ? 'memory' : 'memories'} into the next life.` : 'You hold no memories. When a life ends, you choose what to refuse to forget.');
+    if (a === 'level') return toast('Soul Level comes from all the Soul Remnant the soul has ever earned. Spending it does not lower it.');
   };
-  nameEl.onkeydown = e => { if (e.key === 'Enter') (app.querySelector('[data-a="makesoul"]') as HTMLElement)?.click(); };
+  wireImport(title);
 }
-function pastLives(soul: Soul) {
-  app.innerHTML = pastLivesScreen(soul);
-  app.onclick = e => { if ((e.target as HTMLElement).closest('[data-a="back"]')) title(); };
+/** The Bridge (gifts; buying only between lives), or what to refuse to forget after a death. Both lead back home. */
+async function between(id: string, page: 'bridge' | 'forget'): Promise<void> {
+  const d = await loadSoul(id); if (!d) return title();
+  let soul = d.soul;
+  const living = !!d.life && !d.life.state.dead;
+  if (page === 'forget' && (living || !soul.choose?.options.length)) return soulHome(id);
+  const draw = () => { app.innerHTML = page === 'bridge' ? bridgeScreen(soul, living) : forgetScreen(soul, picked); };
+  draw(); window.scrollTo(0, 0);
+  const keepPlace = () => { const y = window.scrollY; draw(); window.scrollTo(0, y); };
+  app.onclick = async e => {
+    const t = e.target as HTMLElement;
+    const buy = t.closest('[data-buy]'); if (buy && !living) { try { soul = buyGift(soul, buy.getAttribute('data-buy')!); await saveSoul({ soul }); toast('Held.'); } catch (err) { toast((err as Error).message); } return keepPlace(); }
+    const mem = t.closest('[data-mem]'); if (mem) {
+      const m = mem.getAttribute('data-mem')!, slots = memorySlots(soul.gifts);
+      if (picked.includes(m)) picked = picked.filter(x => x !== m);
+      else if (picked.length < slots) picked = [...picked, m];
+      else { toast(slots === 1 ? 'You can hold only one. Let another go first.' : `You can hold only ${slots}. Let another go first.`); return; }
+      return keepPlace();
+    }
+    const a = t.closest('[data-a]')?.getAttribute('data-a');
+    if (a === 'holddone') { soul = holdMemories(soul, picked); picked = []; await saveSoul({ soul }); return soulHome(id); }
+    if (a === 'home' || a === 'back') return soulHome(id);
+  };
 }
+/** Be born again: as yourself (the same birth, new dice), or into a stranger's cradle (fate's, or the one you chose). */
+async function bornAgain(soul: Soul, way: string) {
+  const d = await loadSoul(soul.id);
+  if (d?.life && !d.life.state.dead) return open(soul.id);
+  soul = d?.soul || soul;
+  const seed = (crypto.getRandomValues(new Uint32Array(1))[0] || 1) >>> 0;
+  const start: LifeStart = { gifts: soul.gifts, held: soul.held || [] };
+  const last = [...soul.lives].reverse().find(l => l.birth);
+  let state;
+  if (way === 'self' && last?.birth) state = returnAsBefore(last.birth, 'regression', seed, start);
+  else {
+    const c = way.startsWith('c') ? soul.cradles?.[+way.slice(1)] : undefined;
+    const r = () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
+    const fate = c || { place: r() < 0.5 ? 'reed' as const : 'county' as const, background: BACKGROUNDS[Math.floor(r() * BACKGROUNDS.length)].id };
+    state = newLife(seed, 'regression', { ...start, fate });
+  }
+  const { cradles: _c, choose: _m, ...rest } = soul;
+  const fresh: Soul = { ...rest, held: [] };   // what was held now lives in this life; the cradles are spent
+  run = { soul: fresh, state, playSeconds: 0, since: Date.now() };
+  if (ai === undefined) ai = await makeClient();
+  await persist(); game();
+}
+
 /** A new life for this soul: new dice, a fresh world (REGRESSION.md §2). Never over a life still being lived. */
 async function startLife(soul: Soul) {
   const d = await loadSoul(soul.id);
   if (d?.life && !d.life.state.dead) return open(soul.id);
-  if (soul.mode === 'mortal' && soul.lives.length) { toast('This soul has lived its one life.'); return title(); }
   const seed = (crypto.getRandomValues(new Uint32Array(1))[0] || 1) >>> 0;
   run = { soul, state: newLife(seed, soul.mode), playSeconds: 0, since: Date.now() };
   if (ai === undefined) ai = await makeClient();
@@ -161,7 +272,8 @@ function reckoning() {
   if (!run || !reckoned) return title();
   app.innerHTML = reckoningScreen(run.soul, run.state, reckoned.lines, reckoned.total, reckoned.levelBefore);
   reckoned = null;
-  app.onclick = e => { if ((e.target as HTMLElement).closest('[data-a="back"]')) title(); };
+  const soulId = run.soul.id, returns = run.soul.mode === 'regression';
+  app.onclick = e => { if ((e.target as HTMLElement).closest('[data-a="back"]')) { if (returns) soulHome(soulId); else title(); } };
 }
 function tomb(s: GameState) {
   const told = s.textCache?.chronicle, soul = run?.soul;

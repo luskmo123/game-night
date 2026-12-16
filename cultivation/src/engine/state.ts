@@ -75,7 +75,8 @@ export interface Npc {
 
 // ---------- knowledge (docs/KNOWLEDGE_AND_DISCOVERY.md §12.3) ----------
 export type SourceType = 'overheard' | 'rumor' | 'conversation' | 'trade' | 'book'
-  | 'observation' | 'experience' | 'interrogation' | 'remnant_soul' | 'inheritance' | 'dao_insight';
+  | 'observation' | 'experience' | 'interrogation' | 'remnant_soul' | 'inheritance' | 'dao_insight'
+  | 'past_life';   // update 058: a held memory (REGRESSION.md §5). Counts as neither words nor experience: alone it can never confirm
 export interface KnowledgeSource {
   type: SourceType; actionId: string;
   npcId?: string; itemId?: string; locationId?: string;

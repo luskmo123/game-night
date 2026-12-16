@@ -32,7 +32,7 @@ export function startTrial(s: GameState, kind: TrialKind, data: Record<string, a
   if (!list.length) { TRIAL_DONE[kind](s, 0, data); return; }
   goto(s, 'hd.trial', { kind, list, i: 0, mod: 0, data, wallKey });
 }
-const strengthOf = (s: GameState, key: string) => DEMON[key].strength + grown(s, key) * 10 + (s.scene.data!.kind === 'core' ? 10 : s.scene.data!.kind === 'soul' ? 20 : 0);
+const strengthOf = (s: GameState, key: string) => (DEMON[key].strength + grown(s, key) * 10 + (s.scene.data!.kind === 'core' ? 10 : s.scene.data!.kind === 'soul' ? 20 : 0)) * (s.flags.gifts?.calm ? 0.9 : 1);   // Calm of Many Deaths (update 058)
 function next(s: GameState) {
   const t = s.scene.data!;
   if (t.wallKey) s.flags[`${t.wallKey}:${t.list[t.i]}`] = true;

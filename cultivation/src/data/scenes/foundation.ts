@@ -12,6 +12,7 @@ import { defineEvent } from '../../engine/events';
 import { cultivate, addTaint, atWall, atPeak, layerOf, canEstablish } from '../../engine/cultivation';
 import { learnHere, isConfirmed, knowsTerm, hasUnlock } from '../../engine/knowledge';
 import { ARTS } from '../arts';
+import { echoIn } from '../../engine/echoes';
 import { PILLS } from '../pills';
 import { after } from './flow';
 import { condenseAction, palaceAction } from './core';
@@ -48,10 +49,15 @@ export function extraBreath(): ChoiceDef[] {
       show: s => can(s) && s.char.scrolls.length > 0 && layerOf(s) > 0, hint: 'Months of getting it wrong, until one day the body understands.',
       run: s => {
         const c = s.char, a = ARTS[c.scrolls[0]];
-        if (!c.studying || c.studying.id !== a.id) c.studying = { id: a.id, months: 0 };
+        // Old Hands (step 2d): an art mastered in another life comes back twice as fast
+        const old = (echoIn(s)?.arts || []).includes(a.id);
+        if (!c.studying || c.studying.id !== a.id) {
+          c.studying = { id: a.id, months: 0 };
+          if (old) say(s, 'Your hands know this before you have finished reading the first line. You have done it before. Not in this body.', 'warm');
+        }
         pass(s, 3); if (s.dead) return;
         const good = check(s, stat(s, 'comprehension') + layerOf(s), a.hard);
-        c.studying.months += good ? 3 * Math.max(0.5, Math.min(2, stat(s, 'comprehension') / 50)) : 1;
+        c.studying.months += (good ? 3 * Math.max(0.5, Math.min(2, stat(s, 'comprehension') / 50)) : 1) * (old ? 2 : 1);
         if (c.studying.months >= a.months) {
           c.arts.push(a.id); c.scrolls.shift(); c.studying = null;
           say(s, `One morning your body does it before you think of it. ${a.name}. It is yours now.`, 'warm');

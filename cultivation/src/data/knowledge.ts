@@ -243,6 +243,14 @@ export const KNOWLEDGE: KnowledgeDef[] = [
     text: { rumor: 'A marsh pedlar swears by a white pill that "washes the ash out of your qi". Nobody knows what ash he means.', believed: 'Ash-Washing Pills scrub the grey out of the qi. They hurt.', confirmed: 'I have swallowed an Ash-Washing Pill. It took the grey and some of me with it.' } },
   { id: 'place.sunken_ruins', tier: 1, section: 'places', name: 'Sunken Ancestor Ruins', isTrue: true,
     text: { rumor: 'Every thirty years a valley floor opens and the young ones of every sect go down into it. Most do not come up.', believed: 'The Sunken Ancestor Ruins: old halls under a valley, open two months every thirty years, only for those below Foundation. Seven in ten die.', confirmed: 'I have been down into the Sunken Ancestor Ruins. I came back up.' } },
+  // the old root in the low hills (step 2d, REGRESSION.md §3: a loop variant). It grows in one of three places, and which
+  // one is rolled again in every life (engine/turns.ts), so a memory of it can be wrong. isTrue: each can be true.
+  { id: 'secret.root_gully', tier: 1, section: 'places', isTrue: true,
+    text: { rumor: 'An old herb-woman swears there is a root older than the village in the burned gully above the dike.', believed: 'There is an old root in the burned gully, where the lightning took the pines.', confirmed: 'There was a root older than the village in the burned gully. I dug it out with my own hands.', false: 'There was no old root in the burned gully. Not this time.' } },
+  { id: 'secret.root_falls', tier: 1, section: 'places', isTrue: true,
+    text: { rumor: 'An old herb-woman swears there is a root older than the village under the little falls in the low hills.', believed: 'There is an old root under the little falls, behind the water.', confirmed: 'There was a root older than the village under the little falls. I dug it out with my own hands.', false: 'There was no old root under the little falls. Not this time.' } },
+  { id: 'secret.root_graves', tier: 1, section: 'places', isTrue: true,
+    text: { rumor: 'An old herb-woman swears there is a root older than the village among the fox graves on the far hill.', believed: 'There is an old root among the fox graves, where nobody goes after dark.', confirmed: 'There was a root older than the village among the fox graves. I dug it out with my own hands.', false: 'There was no old root among the fox graves. Not this time.' } },
 
   // ---------- dangers ----------
   { id: 'danger.wolves', tier: 0, section: 'dangers', isTrue: true,

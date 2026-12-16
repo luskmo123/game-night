@@ -17,7 +17,7 @@ import { dateText, type GameState } from '../engine/state';
 import { setPlayerNote, markSeen, journalView } from '../engine/knowledge';
 import { mapPanel, placeLabel, placesPanel, type PeopleFilter, peoplePanel, belongingsPanel, chroniclePanel, journalPanel, journalList, emptyFilter, type JournalFilter } from './render';
 import { graveyard, bury } from '../save/slots';
-import { castWheel, toggleFate, fatesForLife, noteDeeds, claimDeeds, claimable } from '../save/souls';
+import { castWheel, toggleFate, fatesForLife, noteDeeds, claimDeeds, claimable, echoForNext } from '../save/souls';
 import { listSouls, loadSoul, saveSoul, releaseSoul, lastSoul, setLastSoul, canMakeSoul, makeSoul, keepLife, closeLife, exportSoulText, importSoulText, buyGift, holdMemories, cradlesFor, type Soul, type SoulSlot } from '../save/souls';
 import { BACKGROUNDS } from '../data/backgrounds';
 import { memorySlots } from '../data/gifts';
@@ -240,7 +240,7 @@ async function bornAgain(soul: Soul, way: string) {
   if (d?.life && !d.life.state.dead) return open(soul.id);
   soul = d?.soul || soul;
   const seed = (crypto.getRandomValues(new Uint32Array(1))[0] || 1) >>> 0;
-  const start: LifeStart = { gifts: soul.gifts, held: soul.held || [], fates: way === 'self' ? [] : fatesForLife(soul) };
+  const start: LifeStart = { gifts: soul.gifts, held: soul.held || [], fates: way === 'self' ? [] : fatesForLife(soul), echo: echoForNext(soul) };
   const last = [...soul.lives].reverse().find(l => l.birth);
   let state;
   if (way === 'self' && last?.birth) state = returnAsBefore(last.birth, 'regression', seed, start);

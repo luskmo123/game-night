@@ -1,4 +1,5 @@
 // Entry point of the engine: registers all content and exposes the pure API the UI uses.
+import type { Echo } from './echoes';
 import { FATE } from '../data/fates';
 import { ATLAS } from '../data/atlas';
 import '../data/scenes/creation';
@@ -61,6 +62,7 @@ export interface LifeStart {
   held?: { id: string; believed: boolean }[];     // memories the soul refused to forget
   fate?: { place: 'reed' | 'county'; background: string };   // a cradle chosen by fate (or picked): the player names the child and chooses son or daughter
   fates?: { id: string; stars: number }[];       // fates from the Wheel the soul brings (update 059)
+  echo?: Echo;                                    // what comes back of past lives, by the gifts (step 2d, engine/echoes.ts)
 }
 /** A life begun inside a soul (update 056): the soul already chose how lives end, so creation does not ask. */
 export function newLife(seed: number, mode: 'regression' | 'mortal', start: LifeStart = {}): GameState {
@@ -69,6 +71,7 @@ export function newLife(seed: number, mode: 'regression' | 'mortal', start: Life
   if (start.gifts && Object.keys(start.gifts).length) s.flags.gifts = { ...start.gifts };
   if (start.held?.length) s.flags.held = start.held.map(h => ({ ...h }));
   if (start.fate) s.flags.fate = { ...start.fate };
+  if (start.echo) s.flags.echo = JSON.parse(JSON.stringify(start.echo));
   if (start.fates?.length) {
     s.flags.fates = start.fates.map(f => ({ ...f }));
     // a birth fate: the family is the one it gives (in a cradle's place, or the reed village)
@@ -81,7 +84,7 @@ export function newLife(seed: number, mode: 'regression' | 'mortal', start: Life
  *  then new dice for everything after (s.flags.reseed, applied at the end of the birth). */
 export function returnAsBefore(birth: Birth, mode: 'regression' | 'mortal', newSeed: number, start: LifeStart = {}): GameState {
   // the same body and family: fates from the Wheel do not apply (they would make you someone else)
-  let s = newLife(birth.seed, mode, { gifts: start.gifts, held: start.held });
+  let s = newLife(birth.seed, mode, { gifts: start.gifts, held: start.held, echo: start.echo });
   s.flags.reseed = newSeed >>> 0 || 1; s.flags.asBefore = true;
   s = birth.village ? act(s, 'random') : act(s, 'ok', birth.name); s = act(s, birth.sex); s = act(s, birth.place); s = act(s, birth.background);
   return s;

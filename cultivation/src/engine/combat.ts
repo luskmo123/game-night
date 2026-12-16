@@ -17,6 +17,7 @@ import { goto, die, check, npcDies } from './core';
 import { learnHere, knowsTerm } from './knowledge';
 import { crack, layerOf, inFoundation, inCore } from './cultivation';
 import { remembered } from './enemies';
+import { echoIn } from './echoes';
 import { TALISMANS } from '../data/talismans';
 import { ARTS, type ArtKind } from '../data/arts';
 import { gearStats, giveGear, lootTable, GEAR } from '../data/gear';
@@ -140,6 +141,12 @@ export function startFight(s: GameState, foeId: string, opts: { npcId?: string; 
   if (them - me >= 2) say(s, 'The air goes thick. Your limbs are heavy, as if you were under deep water. Whatever this is, it is not something you fight. It is something you survive, if you are lucky.', 'death');
   else if (them >= 4 && me < 4) say(s, 'It is here, and then it is not, and then it is behind you. You cannot even follow where it is.', 'death');
   else if (me - them >= 2) say(s, 'It is not a fight. You both know it.', 'sys');
+  // the Face That Killed You (step 2d): the same death, met again. A feeling, not a rescue; this turn it may be wrong.
+  const k = echoIn(s)?.killer;
+  if (k && ((k.npc && k.npc === opts.npcId) || (!k.npc && k.foe === foeId)) && !s.combat.data!.warned) {
+    s.combat.data!.warned = true;
+    say(s, 'Something in you goes cold before your eyes have even understood what they see. You have been here before. You did not walk away from it. Something in you says: run.', 'death');
+  }
   goto(s, 'fight');
 }
 const foeOf = (s: GameState) => FOES[s.combat!.foe];
@@ -170,8 +177,11 @@ function lose(s: GameState) {
     finish(s, 'fled'); return;
   }
   if (f.lethal) {
-    const fight = s.combat; s.combat = null; die(s, f.deathCause, `${pick(s, f.hits).replace(/\.$/, '')}. You do not get up.`);
+    const fight = s.combat; s.combat = null;
+    s.flags.killer = { foe: fight!.foe, ...(fight!.npcId ? { npc: fight!.npcId } : {}), name: fight!.name, cause: f.deathCause };   // for the soul's echoes (step 2d)
+    die(s, f.deathCause, `${pick(s, f.hits).replace(/\.$/, '')}. You do not get up.`);
     if (s.dead) return;
+    delete s.flags.killer;
     s.combat = fight;   // a spare infant took it: the fight ends as a loss, not a death
   }
   s.char.health = 1; s.char.injuredMonths = Math.max(s.char.injuredMonths, 4);

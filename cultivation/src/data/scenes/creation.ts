@@ -8,6 +8,7 @@ import { KNOW } from '../knowledge';
 import { BACKGROUNDS, bgById } from '../backgrounds';
 import { FATE, type FateDef } from '../fates';
 import { ROOT_WEIGHTS, ELEMENTS, MUTATED } from '../roots';
+import { echoIn } from '../../engine/echoes';
 
 defineScene({
   id: 'create.name',
@@ -145,6 +146,21 @@ function heldMemories(s: GameState) {
   }
   if (came) s.flags.heldN = came;
   if (came) say(s, came === 1 ? 'Some nights you dream of a thing you have never seen. In the morning it is still there.' : 'Some nights you dream of things you have never seen. In the morning a few of them are still there.');
+  echoesAtBirth(s);
+}
+/** The echoes of past lives (step 2d, engine/echoes.ts): the places of the Map of Dreams come back as rumours (only
+ *  walking there confirms them; held memories already there are left alone); the Face That Killed You, as a line. */
+function echoesAtBirth(s: GameState) {
+  const e = echoIn(s); if (!e) return;
+  const when = { year: yearOf(s.t), month: monthOf(s.t) };
+  let dreamt = 0;
+  for (const id of e.places || []) {
+    if (!KNOW[id] || s.knowledge.records[id]) continue;
+    s.knowledge.records[id] = { id, status: 'rumor', sources: [{ type: 'past_life', actionId: 'rebirth', year: when.year, month: when.month }], firstLearned: when, lastUpdated: when, seen: false };
+    dreamt++;
+  }
+  if (dreamt) say(s, dreamt === 1 ? 'You dream of a road you have never walked, to a place you could not name. You could find it on a map, maybe.' : 'You dream of roads you have never walked, to places you could not name. You could find some of them on a map, maybe.');
+  if (e.killer) say(s, `And some nights you dream the same thing, over and over, until you wake up shouting: ${e.killer.cause.replace(/\.$/, '').toLowerCase()}.`);
 }
 
 /** Fates the soul brought from the Wheel: the root you are born with, the body, the purse (REGRESSION.md §14). */

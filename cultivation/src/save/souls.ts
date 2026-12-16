@@ -15,6 +15,7 @@ import { draw, type Drawn, type Counts } from '../engine/wheel';
 import { DEEDS, DEED } from '../data/deeds';
 import { FATE, WHEEL, fateSlots, slotsOf, type WheelId } from '../data/fates';
 import { textOf } from '../engine/knowledge';
+import { echoOf, mergeEcho, echoForLife, type Echo } from '../engine/echoes';
 
 export const SOUL_MAX = 5;
 export type SoulMode = 'regression' | 'mortal';
@@ -37,6 +38,7 @@ export interface Soul {
   wheels?: Partial<Record<WheelId, Counts>>;   // each wheel's own counts toward its Heaven and Earth guarantees
   fates?: string[];         // the fates chosen for the next life (as many as the fate slots allow)
   deeds?: Record<string, 'done' | 'claimed'>;   // Deeds of the Soul (update 060): done once, claimed once
+  echo?: Echo;              // what its lives left behind (step 2d, engine/echoes.ts); the gifts decide what comes back
 }
 export interface Cradle { place: 'reed' | 'county'; background: string }
 /** A soul and the life it is living now (none between lives, or after a Mortal's one life). */
@@ -102,9 +104,11 @@ export function closeLife(soul: Soul, s: GameState, date: string): { soul: Soul;
   if (keeps(soul, s)) return { soul, lines: [], total: 0, levelBefore };
   if (soul.mode !== 'regression') return { soul: keepLife(soul, s, date), lines: [], total: 0, levelBefore };
   const r = reckon(s, soul.ledger || emptyLedger());
-  const kept = noteDeeds(keepLife({ ...soul, remnant: soul.remnant + r.total, earned: soul.earned + r.total, ledger: r.ledger, held: [], choose: { life: s.char.name, options: memoryOptions(s) } }, s, date, r.total, r.lines), s);
+  const kept = noteDeeds(keepLife({ ...soul, remnant: soul.remnant + r.total, earned: soul.earned + r.total, ledger: r.ledger, echo: mergeEcho(soul.echo, echoOf(s)), held: [], choose: { life: s.char.name, options: memoryOptions(s) } }, s, date, r.total, r.lines), s);
   return { soul: kept, lines: r.lines, total: r.total, levelBefore };
 }
+/** The echoes the next life is born with (by the soul's gifts; Regression only). */
+export const echoForNext = (soul: Soul) => soul.mode === 'regression' ? echoForLife(soul.echo, soul.gifts) : undefined;
 /** What a dying life may hold on to: what it knew for certain that it did not simply grow up knowing (REGRESSION.md §5). */
 export function memoryOptions(s: GameState) {
   const childhood = (s.flags.childhood || {}) as Record<string, string>;

@@ -14,6 +14,7 @@ import { die, bump } from './core';
 import { ROOT_INFO } from '../data/roots';
 import { MANUALS } from '../data/manuals';
 import { learnHere, isConfirmed, knowsTerm, knows } from './knowledge';
+import { echoIn } from './echoes';
 
 export const WALLS = [3, 6, 9, 12];
 export const PEAK = 15;                                                          // the last layer of the first step
@@ -66,6 +67,18 @@ export function monthlyGain(s: GameState) {
 
 /** Sit and breathe for `months`. Must be called from a player action (it may teach things). */
 export function cultivate(s: GameState, months: number, extra = 0) {
+  breathe(s, months, extra);
+  if (!s.dead) wallRemembered(s);
+}
+/** Echoes of the Dao (step 2d, engine/echoes.ts): a wall this soul broke in another life shows its first seam as soon
+ *  as you reach it. Once per wall per life; never more than the first seam (the rest is still this life's work). */
+export function wallRemembered(s: GameState) {
+  const key = wallKey(s), done = (s.flags.wallEcho ||= []) as string[];
+  if (!atWall(s) || s.char.cracks > 0 || done.includes(key) || !(echoIn(s)?.walls || []).includes(key)) return false;
+  done.push(key);
+  return crack(s, 'You have stood in front of this wall before, in a life you do not remember living. Your mind finds the seam before your eyes do.');
+}
+function breathe(s: GameState, months: number, extra: number) {
   const c = s.char;
   const gain = monthlyGain(s);
   if (!gain) { pass(s, months); say(s, 'You sit with your legs crossed and breathe the way the page says. Nothing gathers. Nothing comes.'); return; }
@@ -204,6 +217,7 @@ export function push(s: GameState, opts: { pill?: boolean; demon?: number } = {}
   const tries = ((c as any).wallTries ||= {}) as Record<string, number>;
   if (rand(s) < p) {
     c.qi = 0; c.cracks = 0; delete tries[key]; delete (c as any).wallPills;
+    { const w = (s.flags.walls ||= []) as string[]; if (!w.includes(key)) w.push(key); }   // the walls this life broke (the soul's echoes, step 2d)
     say(s, pick3(s, [
       'You push. The wall pushes back. You push again, and something on the far side gives, all at once, like river ice in spring. The cold pours through. For a long time you can only sit and shake.',
       'There is no sound. There is only a moment when the wall is there and a moment when it is not. Your whole body is wet with sweat that smells of iron.',

@@ -64,8 +64,8 @@ describe('AI narrator: required tests', () => {
   });
 
   it('4. the engine state after every action is identical with AI on and AI off (same seed)', async () => {
-    const off = await play(21, 250, null);
-    const on = await play(21, 250, mockClient(faithful));
+    const off = await play(24, 250, null);   // seed 21 → 24 (update 062): the new dig actions changed the random path; 21 now narrates exactly 10
+    const on = await play(24, 250, mockClient(faithful));
     expect(Object.keys(on.textCache).length).toBeGreaterThan(10);    // the narrator really ran
     expect(withoutCache(on)).toEqual(withoutCache(off));             // and changed nothing else, not even the RNG
   });

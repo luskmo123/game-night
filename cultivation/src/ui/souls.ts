@@ -139,6 +139,23 @@ export function forgetScreen(soul: Soul, picked: string[]) {
 import { LEVELS, claimable, slotsFor, slotsUsed } from '../save/souls';
 import { FATES, FATE, slotsOf } from '../data/fates';
 import { GIFT } from '../data/gifts';
+import { echoForNext } from '../save/souls';
+/** What of past lives comes back with the next birth (step 2d), or a hint that more could (outside a life: plain words). */
+function echoLine(soul: Soul) {
+  const e = echoForNext(soul), n = (k: number, one: string, many: string) => `${k} ${k === 1 ? one : many}`;
+  if (!e) {
+    const has = soul.echo && (soul.echo.killer || Object.keys(soul.echo.faces || {}).length || soul.echo.arts?.length || soul.echo.places?.length || soul.echo.walls?.length);
+    return has ? '<div class="lo-gifts lo-echo"><span class="lo-gl">Your past lives left echoes. Gifts on the Bridge let them back in.</span></div>' : '';
+  }
+  const parts = [
+    e.killer ? 'how the last life ended' : '',
+    e.faces && Object.keys(e.faces).length ? n(Object.keys(e.faces).length, 'face', 'faces') : '',
+    e.arts?.length ? n(e.arts.length, 'art in the hands', 'arts in the hands') : '',
+    e.places?.length ? n(e.places.length, 'place in dreams', 'places in dreams') : '',
+    (e.walls?.length || 0) + (e.laws?.length || 0) ? n((e.walls?.length || 0) + (e.laws?.length || 0), 'thing understood', 'things understood') : '',
+  ].filter(Boolean);
+  return `<div class="lo-gifts lo-echo"><span class="lo-gl">Echoes that come back:</span> ${parts.map(p => `<span>${esc(p)}</span>`).join('')}</div>`;
+}
 /** A soul's home: how the next life begins (tap a card to be born), the Bridge Between Lives, and the soul itself. */
 /** mortal: the Mortal's Path slot (its living life, if any); others: how many other souls this browser keeps. */
 export function soulHomeScreen(soul: Soul, living?: { name: string; age: number }, mortal?: { name: string; age: number } | null, others = 0) {
@@ -179,6 +196,7 @@ export function soulHomeScreen(soul: Soul, living?: { name: string; age: number 
     loadout = `<div class="label home-label">${living ? 'Equipped for the next life' : 'Equipped for this birth'} · ${used} of ${total}</div>
       <div class="loadout">${chips.join('')}</div>
       <div class="lo-gifts">${ranks.length ? `<span class="lo-gl">Gifts, always held:</span> ${ranks.map(([id, r]) => `<span>${esc(GIFT[id].name)}${GIFT[id].costs.length > 1 ? ` ${r}` : ''}</span>`).join('')}` : '<span class="lo-gl">No gifts yet. The Bridge sells them.</span>'}</div>
+      ${echoLine(soul)}
       <p class="home-tap">${living ? 'This life is already born; what you equip now shapes the next one.' : 'Tap a slot to equip. Returning as yourself brings no fates: you are who you were.'}</p>`;
   }
   const mortalCard = `<div class="label home-label">The Mortal's Path</div><div class="life-cards one">${mortal

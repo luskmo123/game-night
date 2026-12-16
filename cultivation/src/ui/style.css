@@ -1205,3 +1205,10 @@ input, select { border-color: rgba(201, 167, 90, .3); }
 /* the draw: the results sit in the middle of the screen, in the light (Momo, update 061) */
 .dx-cards { top: 50%; }
 .drawx.one .dx-cards { top: 50%; }
+
+/* a place dreamt from another life (Map of Dreams, step 2d): fainter than a rumour */
+.mk.dream { opacity: .62; }
+.mk.dream span { font-style: italic; letter-spacing: .02em; }
+.maprow.dream { opacity: .7; }
+.lo-echo { margin-top: 6px; }
+.lo-echo span:not(.lo-gl) { background: rgba(124, 196, 168, .12); font-style: italic; }

@@ -343,7 +343,9 @@ export function mapPanel(s: GameState, mapId: string, sel: string, journey: stri
   const tabs = open.length > 1 ? `<div class="maptabs">${open.map(x => `<button data-maptab="${x.id}" class="${x.id === m.id ? 'on' : ''}">${esc(x.name)}</button>`).join('')}</div>` : '';
   const here = Object.entries(m.marks).filter(([id, mk]) => mk.group === 'map' ? open.some(x => x.id === MAP_MARKS[id]) : knownPlace(s, id));
   const spots = Object.entries(m.spots || {}).filter(([, sp]) => knows(s, sp.know));
-  const cls = (id: string) => (id === s.location ? 'here' : visitOf(s, id) ? 'been' : 'heard');
+  // a place known only from a dream of another life (Map of Dreams, step 2d): fainter than a rumour
+  const dreamt = (id: string) => { const k = ATLAS[id]?.know || PLACES[id]?.know, r = k ? s.knowledge.records[k] : undefined; return !!r && r.status === 'rumor' && r.sources.every(x => x.type === 'past_life'); };
+  const cls = (id: string) => (id === s.location ? 'here' : visitOf(s, id) ? 'been' : dreamt(id) ? 'heard dream' : 'heard');
   const marks = here.map(([id, mk]) => mk.group === 'map'
     ? `${mk.planet ? `<img class="planet" src="${img(mk.planet)}" alt="" style="left:${mk.x}%;top:${mk.y}%;width:${(mk.size || 8) * 2.6}%">` : ''}<button class="mk mapmk${mk.planet ? ' onplanet' : ''}" style="left:${mk.x}%;top:${mk.y}%" data-maptab="${MAP_MARKS[id]}"><i></i><span>${esc(MAPS.find(x => x.id === MAP_MARKS[id])!.name)}</span></button>`
     : `${mk.planet ? `<img class="planet" src="${img(mk.planet)}" alt="" style="left:${mk.x}%;top:${mk.y}%;width:${(mk.size || 8) * 2.6}%">` : ''}<button class="mk ${cls(id)}${mk.planet ? ' onplanet' : ''}${sel === id ? ' sel' : ''}${journey === id ? ' goal' : ''}" style="left:${mk.x}%;top:${mk.y}%" data-mapsel="${id}"><i></i><span>${esc(placeLabel(s, id))}</span></button>`).join('')
@@ -354,7 +356,7 @@ export function mapPanel(s: GameState, mapId: string, sel: string, journey: stri
     const spot = sel.startsWith('spot:') ? m.spots?.[sel.slice(5)] : undefined, dest = spot ? spot.from : sel;
     const name = spot ? spot.name : placeLabel(s, sel), plan = planTo(s, dest);
     const st = PLACES[dest] ? statusOf(s, PLACES[dest].know) : undefined, def = PLACES[dest] ? KNOWLEDGE.find(d => d.id === PLACES[dest].know) : undefined;
-    const known = spot ? `It lies near ${esc(placeLabel(s, dest))}. From there, it is something you can do.` : def && st && st !== 'false' ? `${esc(def.text[st])}${st === 'rumor' ? ' <i class="muted">(only rumour)</i>' : ''}` : '';
+    const known = spot ? `It lies near ${esc(placeLabel(s, dest))}. From there, it is something you can do.` : def && st && st !== 'false' ? `${esc(def.text[st])}${st === 'rumor' ? (dreamt(dest) ? ' <i class="muted">(a dream from another life)</i>' : ' <i class="muted">(only rumour)</i>') : ''}` : '';
     const via = plan.route && plan.route.length > 1 ? ` By way of ${plan.route.slice(0, -1).map(r => esc(placeLabel(s, r.to))).join(', ')}.` : '';
     const long = plan.months ? `About ${plan.months} month${plan.months > 1 ? 's' : ''} on the road, if nothing goes wrong.${via}` : '';
     card = `<div class="mapcard"><b>${esc(name)}</b>${known ? `<div class="small">${known}</div>` : ''}

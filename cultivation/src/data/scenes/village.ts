@@ -6,7 +6,8 @@ import { defineScene, goto, check, bump, hurt, coins, living, remember, meet, ty
 import { say, ageYears, chronicle, npcAge, type GameState } from '../../engine/state';
 import { pick, randInt, chance } from '../../engine/rng';
 import { pass } from '../../engine/time';
-import { learnHere, knows, hasUnlock } from '../../engine/knowledge';
+import { learnHere, knows, hasUnlock, disproveHere } from '../../engine/knowledge';
+import { turnOf, TURNS } from '../../engine/turns';
 import { bgById } from '../backgrounds';
 import { HERBS } from '../herbs';
 import { pickRumor } from '../rumors';
@@ -19,6 +20,8 @@ import { marshTravel } from './blackmarsh';
 import { ruinsOpen } from '../../engine/world';
 
 const adult = (s: GameState) => ageYears(s) >= 16;
+const ROOT_PLACES = TURNS.root;
+const ROOT_WHERE: Record<(typeof TURNS.root)[number], string> = { gully: 'in the burned gully', falls: 'under the little falls', graves: 'among the fox graves' };
 const famLiving = (s: GameState) => living(s, n => n.family && n.place !== 'gone');
 const sweet = (s: GameState) => s.npcs.sweetheart;
 export const placeWord = (s: GameState) => (s.location === 'county' ? 'the back lanes' : 'the village');
@@ -113,9 +116,31 @@ export const HOME_ACTIONS = (): ChoiceDef[] => [
         s.char.herbs.push({ name: h.name, years, value: Math.round(h.value * (1 + years / 20)) });
         say(s, `You find ${h.name}, ${years} years old by the rings of its root.${years >= 50 ? ' Your hands shake a little when you dig it out.' : ''}`);
       } else say(s, 'Nothing but bitterweed and fox dung.');
+      // the old root (a turn of the world, engine/turns.ts): now and then an old herb-woman talks about it
+      if (!s.flags.rootDug && !ROOT_PLACES.some(p => knows(s, `secret.root_${p}`)) && chance(s, 0.06)) {
+        say(s, 'On the way down you share your water with an old herb-woman resting on a stone. She has been coming up here for sixty years, she says. Her grandmother told her there is a root up here older than the village, and told her where. She has never found it. "Maybe you will," she says, and tells you.');
+        learnHere(s, `secret.root_${turnOf(s, 'root')}`, 'conversation');
+      }
       pass(s, 1);
       after(s, 'hills', 0.28);
     } },
+  ...ROOT_PLACES.map((p): ChoiceDef => ({ id: `root_${p}`, style: 'observe', text: `Dig for the old root ${ROOT_WHERE[p]}`,
+    show: s => !s.flags.rootDug && knows(s, `secret.root_${p}`), hint: 'If it is there, it is worth more than a year of work.',
+    run: s => {
+      pass(s, 1); if (s.dead) return;
+      if (turnOf(s, 'root') === p) {
+        const years = randInt(s, 240, 320), h = HERBS.find(x => x.name === 'blood-vein ginseng') || HERBS[0];
+        s.char.herbs.push({ name: h.name, years, value: Math.round(h.value * (1 + years / 20)) });
+        s.flags.rootDug = true;
+        say(s, `It is there. A ${h.name} as thick as your wrist, ${years} years old by the rings, older than the village. It takes you until dark to dig it out without breaking a single hair of it.`, 'warm');
+        learnHere(s, `secret.root_${p}`, 'observation'); chronicle(s, `Dug up a ${years}-year-old root ${ROOT_WHERE[p]}.`);
+      } else {
+        const dream = s.knowledge.records[`secret.root_${p}`]?.sources.some(x => x.type === 'past_life');
+        say(s, dream ? 'You dig where the dream said. Nothing. Not even the hole of something taken. As if it had never grown here. Or had never grown here this time.' : 'You dig until your hands bleed. Nothing. The old woman was wrong, or somebody else was quicker.');
+        disproveHere(s, `secret.root_${p}`, 'observation');
+      }
+      after(s, 'hills', 0.2);
+    } })),
   { id: 'sell', text: s => `Carry ${s.char.herbs.length} herb${s.char.herbs.length === 1 ? '' : 's'} to the Qingli herb shop`,
     show: s => s.char.herbs.length > 0,
     run: s => {

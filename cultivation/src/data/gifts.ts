@@ -1,7 +1,7 @@
 // GIFTS (update 058; docs/REGRESSION.md §6). What a soul holds on to between lives, bought with Soul Remnant. Ranks,
 // a cost per rank, a Soul Level before some open. Mostly memory and choice; a little power, always capped. Objects can
-// never cross (they do not exist yet in the past). Gifts whose effects arrive with the memories of step 2d (the face
-// that killed you, faces from before, old hands, a map of dreams) are added then, so nothing here does nothing.
+// never cross (they do not exist yet in the past). Step 2d added the echoes (engine/echoes.ts): the face that killed
+// you, faces from before, old hands, a map of dreams, echoes of the Dao.
 export type GiftKind = 'memory' | 'power';
 export interface GiftDef {
   id: string; name: string; kind: GiftKind;
@@ -17,6 +17,16 @@ export const GIFTS: GiftDef[] = [
     says: r => r ? `${r === 1 ? 'One held memory comes' : 'Two held memories come'} back as something you believe, not just a dream.` : 'Held memories come back as dreams (rumours).', story: 'Some things come back with their edges still sharp.' },
   { id: 'cradles', name: 'Three Cradles', kind: 'memory', costs: [40, 100], level: [2, 2],
     says: r => r ? `When you enter a new life, choose among ${r === 1 ? 'three' : 'five'} cradles.` : 'When you enter a new life, fate chooses the cradle.', story: 'The current slows, a little, before it lets you go.' },
+  { id: 'face', name: 'The Face That Killed You', kind: 'memory', costs: [25],
+    says: r => r ? 'You remember how the last life ended. Meet the same death again and something in you says: run.' : 'You do not remember how the last life ended.', story: 'The last thing a soul sees is the hardest thing to forget.' },
+  { id: 'faces', name: 'Faces From Before', kind: 'memory', costs: [30, 60],
+    says: r => r ? `You know ${r === 1 ? 'two' : 'five'} of the people you knew best, and how they felt about you. They do not know you.` : 'Every face is a stranger\'s.', story: 'A face you loved, or feared, across a market. They look straight through you.' },
+  { id: 'hands', name: 'Old Hands', kind: 'memory', costs: [50], level: [3],
+    says: r => r ? 'An art you mastered in any life is learned twice as fast, once you find it again.' : 'Every art is learned from nothing.', story: 'The hands get there before the mind does.' },
+  { id: 'dreams', name: 'Map of Dreams', kind: 'memory', costs: [40],
+    says: r => r ? 'Places you were sure of in any life come back as dreams: faint marks on the map.' : 'The map is empty past what you are told.', story: 'Some nights you walk roads you have never walked.' },
+  { id: 'dao', name: 'Echoes of the Dao', kind: 'memory', costs: [60, 140], level: [3, 5],
+    says: r => r === 0 ? 'Each wall is met as if for the first time.' : r === 1 ? 'A wall you broke in any life shows you its first seam as soon as you reach it.' : 'A wall you broke shows you its first seam; a law of heaven you found before comes easier.', story: 'What the soul understood once, it understands a little faster.' },
   { id: 'bones', name: 'Old Bones', kind: 'power', costs: [30, 60, 120],
     says: r => `+${2 * r} to each of the hidden gifts you are born with (most is +6).`, story: 'The body remembers a little of every body the soul has worn.' },
   { id: 'hardy', name: 'Hardy Vessel', kind: 'power', costs: [40, 90],

@@ -14,6 +14,7 @@ import { learnHere, knowsTerm, knows } from '../../engine/knowledge';
 import { inSoul, inForging, forgeChance, becomeForged, pct, chanceLine, SOUL_NEED } from '../../engine/cultivation';
 import { ATLAS } from '../atlas';
 import { LAWS, lawsWithin } from '../secrets';
+import { echoIn } from '../../engine/echoes';
 import { stonesWord } from './foundation';
 import { after } from './flow';
 
@@ -27,8 +28,11 @@ export const forgingActions: ChoiceDef[] = [
     hint: s => `Somewhere in ${pick(s, lawsWithin(s)).hint}.`, run: s => {
       pass(s, 12); if (s.dead) return;
       const have = s.char.secrets?.length || 0, open = lawsWithin(s);
-      if (open.length && check(s, stat(s, 'comprehension') + stat(s, 'daoHeart') / 2, 55 + have * 8)) {
-        const l = open[Math.floor(rand(s) * open.length)];
+      // Echoes of the Dao, second rank (step 2d): a law found in another life, if this life has lived its way to it too, comes easier
+      const known = open.filter(l => (echoIn(s)?.laws || []).includes(l.id)), pool = known.length ? known : open;
+      if (open.length && check(s, stat(s, 'comprehension') + stat(s, 'daoHeart') / 2 + (known.length ? 20 : 0), 55 + have * 8)) {
+        const l = pool[Math.floor(rand(s) * pool.length)];
+        if (known.includes(l)) say(s, 'It is not like finding something. It is like remembering where you put it.', 'warm');
         (s.char.secrets ||= []).push(l.id);
         say(s, l.found, 'warm');
         learnHere(s, 'cult.laws', 'experience');

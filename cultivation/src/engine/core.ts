@@ -12,6 +12,7 @@ import { SURNAMES, MALE, FEMALE } from '../data/names';
 import { faceFor, faceOf, CLIMBERS } from '../data/portraits';
 import { ROLES } from '../data/roles';
 import { inTick } from './knowledge';
+import { echoIn, feltWord } from './echoes';
 
 export type Style = 'force' | 'ruthless' | 'mercy' | 'deceive' | 'bargain' | 'observe' | 'withdraw' | 'special' | 'plain';
 export const STYLE_ICON: Record<Style, string> = { force: '⚔', ruthless: '🗡', mercy: '🕊', deceive: '🎭', bargain: '💰', observe: '👁', withdraw: '🏃', special: '🔮', plain: '' };
@@ -82,11 +83,21 @@ export function act(state: GameState, choiceId: string, input?: string): GameSta
   for (const n of Object.values(s.npcs)) {
     if (!n.met || !n.alive) continue;
     const now = faceOf(s, n);
-    if (!metBefore.has(n.id)) { say(s, n.name, 'portrait', now); say(s, attireOf(s, n), 'sys'); n.seenFace = now; }
+    if (!metBefore.has(n.id)) { say(s, n.name, 'portrait', now); say(s, attireOf(s, n), 'sys'); n.seenFace = now; knownBefore(s, n); }
     else if (!n.seenFace) n.seenFace = now;
     else if (now !== n.seenFace && written.includes(n.name)) { say(s, `${n.name}, changed`, 'portrait', now); n.seenFace = now; }
   }
   return s;
+}
+
+/** Faces From Before (step 2d, engine/echoes.ts): someone the soul knew well, met for the first time in this life.
+ *  You know them; they do not know you. Family only when the soul came back as the same child (another cradle's family
+ *  are other people). Nothing changes in them: the dice are new, and who they become this time is up to this life. */
+function knownBefore(s: GameState, n: Npc) {
+  const f = echoIn(s)?.faces?.[n.id];
+  if (!f || (f.family && !s.flags.asBefore) || (!f.family && n.family)) return;
+  ((s.flags.recognised ||= []) as string[]).push(n.id);
+  say(s, `You know this face. In another life, ${n.name} ${feltWord(f.opinion)}. ${f.opinion >= 30 ? 'They look at you the way you look at a stranger. It hurts more than you expected.' : 'They look at you the way you look at a stranger. Your hand has already closed into a fist.'}`, f.opinion >= 30 ? 'warm' : 'death');
 }
 
 // ---------- checks ----------

@@ -109,7 +109,18 @@ export function route(from: string, to: string): Road[] | null {
 // ---------- travelling by the map (update 052) ----------
 // The map never moves anyone itself. It finds the road choice the scene would offer right now, and runs that, so every
 // rule a road has (a nation's gate, a writ, a ship fare, a sect that will not let you go, a fight in progress) still holds.
-export const knownPlace = (s: GameState, id: string) => id === s.location || !!visitOf(s, id) || (!!ATLAS[id]?.know && knows(s, ATLAS[id].know!));
+export const knownPlace = (s: GameState, id: string) => id === s.location || !!visitOf(s, id) || (!!ATLAS[id]?.know && knows(s, ATLAS[id].know!)) || roadsOut(s).has(id);
+/** Where the roads you can see from here go. You are standing on them, so you know where they lead, even to a place you
+ *  never heard of (someone carried to the desert still knows the road east goes back toward Riverfork). Fixes 2026-12-16:
+ *  without this, every route home from such a place was "You do not know where that is". */
+const outCache = new WeakMap<GameState, { key: string; out: Set<string> }>();
+export function roadsOut(s: GameState): Set<string> {
+  const key = `${s.location}|${s.scene.id}|${s.t}|${s.actions}`;
+  const hit = outCache.get(s); if (hit && hit.key === key) return hit.out;
+  let out = new Set<string>();
+  if (!s.dead && s.scene.id === HUB[s.location]) { try { out = new Set(choicesOf(s).filter(c => c.to && c.to !== s.location).map(c => c.to!)); } catch { /* a scene that cannot list its choices offers no roads */ } }
+  outCache.set(s, { key, out }); return out;
+}
 /** Whether you can set out at all from where you stand, and the roads the scene offers. */
 export function travelFrom(s: GameState): { ok: boolean; why?: string; roads: ChoiceView[] } {
   if (s.dead) return { ok: false, why: 'You are dead.', roads: [] };

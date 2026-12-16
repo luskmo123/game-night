@@ -21,7 +21,7 @@ const back = (s: GameState, p = 0.3) => after(s, 'capital', p);
 
 /** From Riverfork: two weeks by river boat. */
 export const capitalTravel: ChoiceDef = {
-  id: 'capital', to: 'capital', text: 'Take a river boat east to the capital', style: 'withdraw', show: s => knows(s, 'place.capital') && !s.sect && ageYears(s) >= 15,
+  id: 'capital', to: 'capital', text: 'Take a river boat east to the capital', style: 'withdraw', show: s => knows(s, 'place.capital') && !s.sect, req: s => ageYears(s) < 15 ? 'Requires: age 15. The road is no place for a child.' : null,
   hint: 'Two weeks. Coins go fast there.', run: s => {
     pass(s, 1); if (s.dead) return;
     s.location = 'capital';

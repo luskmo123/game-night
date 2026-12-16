@@ -27,7 +27,8 @@ const st = (s: GameState) => stonesWord(s);
 
 /** Going to the market from wherever you live (not from inside a sect: that is a trip, see bm.trip). */
 export const marshTravel: ChoiceDef = {
-  id: 'marsh', to: 'blackmarsh', text: 'Go to Black Marsh Market', style: 'withdraw', show: s => knows(s, 'place.black_marsh') && ageYears(s) >= 14 && !s.sect,
+  id: 'marsh', to: 'blackmarsh', text: 'Go to Black Marsh Market', style: 'withdraw', show: s => knows(s, 'place.black_marsh') && !s.sect,
+  req: s => ageYears(s) < 14 ? 'Requires: age 14. Nobody takes a child ten days through the reeds.' : null,
   hint: 'Ten days through the reeds. No sect, no law.', run: s => {
     say(s, 'Ten days through reed country, then a town on black stilts over grey water, with one gate. A sign over it says only: NOT INSIDE.', 'narr', 'blackmarsh');
     pass(s, 1); if (s.dead) return;

@@ -37,6 +37,23 @@ describe('the maps', () => {
       expect(c!.to, `${r.from} -> ${r.to} (${r.id})`).toBe(r.to);
     }
   });
+  it('carried to the desert without ever seeing Riverfork, the road home still leads to Riverfork and on to the market (fix 2026-12-16)', () => {
+    let s = newGame(5); s = act(s, 'ok', 'Gu An'); s = act(s, 'female'); s = act(s, 'reed'); s = act(s, 'farmer'); s = act(s, 'mortal');
+    withAction('k', () => learnHere(s, 'place.black_marsh', 'experience'));
+    Object.assign(s.char, { ageMonths: 20 * 12 });
+    s.flags.visits = { village: { first: 0, last: 0, n: 1 }, moling: { first: s.t, last: s.t, n: 1 } };
+    s.location = 'moling'; s.scene = { id: HUB.moling };
+    expect(knownPlace(s, 'riverfork')).toBe(true);
+    const p = planTo(s, 'blackmarsh');
+    expect(p.ok, p.why).toBe(true);
+    expect(p.route!.map(r => r.to)).toEqual(['riverfork', 'blackmarsh']);
+  });
+  it('a child is told why the market road is closed', () => {
+    let s = newGame(5); s = act(s, 'ok', 'Gu An'); s = act(s, 'female'); s = act(s, 'reed'); s = act(s, 'farmer'); s = act(s, 'mortal');
+    withAction('k', () => learnHere(s, 'place.black_marsh', 'experience'));
+    s.location = 'village'; s.scene = { id: HUB.village }; s.char.ageMonths = 10 * 12;
+    expect(planTo(s, 'blackmarsh').why).toMatch(/age 14/);
+  });
   it('a long journey is planned road by road', () => {
     const p = route('village', 'thunder')!;
     expect(p.map(r => r.to)).toEqual(['riverfork', 'capital', 'heng', 'jiulu', 'thunder']);

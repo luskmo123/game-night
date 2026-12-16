@@ -4,6 +4,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const { Server } = require('socket.io');
+const leaderboard = require('./leaderboard');
 
 const GAMES = {
   thegang: require('./games/thegang'),
@@ -23,6 +24,11 @@ const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '
   '.webp': 'image/webp', '.jpg': 'image/jpeg', '.json': 'application/json' };
 const server = http.createServer((req, res) => {
   let p = decodeURIComponent(req.url.split('?')[0]);
+  // Withered Bones leaderboard: is its storage set up? (safe to open in a browser: it never shows the secrets)
+  if (p === '/api/withered/health') {
+    leaderboard.health().then(h => { res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(h, null, 2)); });
+    return;
+  }
   if (p === '/') p = '/index.html';
   // folders with their own page (e.g. /cultivation/) serve their index.html
   if (p.endsWith('/')) p += 'index.html';

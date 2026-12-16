@@ -29,7 +29,7 @@ const goHome = (s: GameState, to: string, line: string) => { say(s, line); pass(
 
 // ---------- the roads out ----------
 export const westPass: ChoiceDef = {
-  id: 'west', to: 'sunfall', style: 'withdraw', text: 'Take the western passes into Sunfall', show: s => knows(s, 'world.sunfall') && !s.sect && ageYears(s) >= 16,
+  id: 'west', to: 'sunfall', style: 'withdraw', text: 'Take the western passes into Sunfall', show: s => knows(s, 'world.sunfall') && !s.sect, req: s => ageYears(s) < 16 ? 'Requires: age 16. The road is no place for a child.' : null,
   hint: s => happened(s, 'sunfall') ? 'There is a war. They hang Qianyu people at the passes.' : 'A month over the mountains. They do not like Qianyu people there.', run: s => {
     pass(s, 1); if (s.dead) return;
     if (happened(s, 'sunfall') && !check(s, stat(s, 'sense') + stat(s, 'luck') / 2 + layerOf(s) * 2, 55)) { say(s, 'A Sunfall patrol takes you on the second day.'); goto(s, 'ab.spy'); return; }
@@ -40,12 +40,12 @@ export const westPass: ChoiceDef = {
   },
 };
 export const desertRoad: ChoiceDef = {
-  id: 'desert', to: 'moling', style: 'withdraw', text: 'Cross the Bone Wind Desert to Mo Ling', show: s => knows(s, 'place.moling') && !s.sect && ageYears(s) >= 16,
+  id: 'desert', to: 'moling', style: 'withdraw', text: 'Cross the Bone Wind Desert to Mo Ling', show: s => knows(s, 'place.moling') && !s.sect, req: s => ageYears(s) < 16 ? 'Requires: age 16. The road is no place for a child.' : null,
   hint: 'Every grain of sand out there was somebody. Some of them still walk.', run: s => { pass(s, 1); if (s.dead) return; goto(s, 'ab.desert'); },
 };
 export const hengRoad: ChoiceDef = {
-  id: 'heng', to: 'heng', style: 'withdraw', text: 'Take the Heng road east, to Great Heng', show: s => knows(s, 'world.great_heng') && !s.sect && ageYears(s) >= 16,
-  req: s => pastQi(s) || s.char.stones >= 30 || s.char.coins >= 300 ? null : `Requires: a border writ (30 ${st(s)}, or 300 copper), or to be past the layers`,
+  id: 'heng', to: 'heng', style: 'withdraw', text: 'Take the Heng road east, to Great Heng', show: s => knows(s, 'world.great_heng') && !s.sect,
+  req: s => ageYears(s) < 16 ? 'Requires: age 16. The road is no place for a child.' : pastQi(s) || s.char.stones >= 30 || s.char.coins >= 300 ? null : `Requires: a border writ (30 ${st(s)}, or 300 copper), or to be past the layers`,
   hint: 'Two months on the road. At the border they weigh you, and decide what you are worth.', run: s => {
     if (!pastQi(s)) { if (s.char.stones >= 30) s.char.stones -= 30; else coins(s, -300); }
     pass(s, 2); if (s.dead) return;

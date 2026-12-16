@@ -17,8 +17,9 @@ import { dateText, type GameState } from '../engine/state';
 import { setPlayerNote, markSeen, journalView } from '../engine/knowledge';
 import { mapPanel, placeLabel, placesPanel, type PeopleFilter, peoplePanel, belongingsPanel, chroniclePanel, journalPanel, journalList, emptyFilter, type JournalFilter } from './render';
 import { graveyard, bury } from '../save/slots';
-import { listSouls, loadSoul, saveSoul, releaseSoul, lastSoul, canMakeSoul, makeSoul, keepLife, exportSoulText, importSoulText, type Soul, type SoulSlot } from '../save/souls';
-import { soulScreen, newSoulScreen, pastLivesScreen } from './souls';
+import { listSouls, loadSoul, saveSoul, releaseSoul, lastSoul, canMakeSoul, makeSoul, keepLife, closeLife, exportSoulText, importSoulText, type Soul, type SoulSlot } from '../save/souls';
+import type { Line } from '../engine/reckoning';
+import { soulScreen, newSoulScreen, pastLivesScreen, reckoningScreen } from './souls';
 import { narrate, applyText, writeChronicle, parseIntent, talkReply } from '../ai/narrator';
 import { makeClient, saveUsage } from '../ai/settings';
 import type { AiClient } from '../ai/client';
@@ -149,9 +150,18 @@ async function endLife() {
   if (!run) return title();
   const s = run.state;
   await bury(s, dateText(s.t));
-  run.soul = keepLife(run.soul, s, dateText(s.t));
-  run.ended = true; await persist();
+  const r = closeLife(run.soul, s, dateText(s.t));
+  run.soul = r.soul; run.ended = true; await persist();
+  reckoned = r.lines.length ? { lines: r.lines, total: r.total, levelBefore: r.levelBefore } : null;
   tomb(s);
+}
+/** What the last death earned, shown after the tomb (update 057). */
+let reckoned: { lines: Line[]; total: number; levelBefore: number } | null = null;
+function reckoning() {
+  if (!run || !reckoned) return title();
+  app.innerHTML = reckoningScreen(run.soul, run.state, reckoned.lines, reckoned.total, reckoned.levelBefore);
+  reckoned = null;
+  app.onclick = e => { if ((e.target as HTMLElement).closest('[data-a="back"]')) title(); };
 }
 function tomb(s: GameState) {
   const told = s.textCache?.chronicle, soul = run?.soul;
@@ -165,7 +175,7 @@ function tomb(s: GameState) {
     <div class="label">What they learned in life</div>
     <div class="chronicle">${journalView(s).flatMap(g => g.entries.filter(e => e.status === 'confirmed').map(e => `<div class="chron">${esc(e.text)}</div>`)).join('') || '<div class="chron muted">Nothing beyond the village.</div>'}</div>
     ${after}<button class="back" data-a="back">← ${next}</button></div>`;
-  app.onclick = e => { if ((e.target as HTMLElement).closest('[data-a="back"]')) title(); };
+  app.onclick = e => { if ((e.target as HTMLElement).closest('[data-a="back"]')) { if (reckoned) reckoning(); else title(); } };
   if (!told) void chronicleLater(s);
 }
 /** At death, the AI may write the life as a last page. The plain Chronicle is already on the stone. */

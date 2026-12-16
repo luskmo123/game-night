@@ -72,3 +72,30 @@ export function pastLivesScreen(soul: Soul) {
     <button class="back" data-a="back">← Back</button>
   </div>`;
 }
+
+// ---------- the reckoning (update 057; REGRESSION.md §4) ----------
+/** A step on the ladder, in the words the soul has (it may use any word it confirmed in any life, §1.6). */
+function stepName(step: string, terms: string[]) {
+  const k = (t: string) => terms.includes(t);
+  const qi = k('Qi Refining') ? 'Qi Refining' : 'The cold inside';
+  return ({ mortal: 'No further than a mortal', qi13: `${qi}, the first walls`, qi49: `${qi}, the middle walls`, qi1015: `${qi}, the last walls`, qi: qi,
+    foundation: k('Foundation') ? 'Foundation' : 'Past the last wall', core: 'A Golden Core', soul: k('Nascent Soul') ? 'Nascent Soul' : 'Something born where the core was',
+    forging: k('Soul Forging') ? 'Soul Forging' : 'A soul hammered until it rang' } as Record<string, string>)[step] || step;
+}
+export function reckoningScreen(soul: Soul, s: { char: { name: string } }, lines: { key: string; label: string; amount: number; note?: string }[], total: number, levelBefore: number) {
+  const after = soulLevel(soul), up = after > levelBefore;
+  const row = (l: typeof lines[number], i: number) => {
+    const note = l.key === 'far' ? stepName(l.note || '', soul.terms) : l.key.startsWith('realm:') ? stepName(l.note || '', soul.terms) : '';
+    return `<div class="rk-row" style="animation-delay:${0.35 + i * 0.45}s"><span class="rk-label">${esc(l.label)}${note ? `<small>${esc(note)}</small>` : ''}</span><b>+${l.amount}</b></div>`;
+  };
+  const end = 0.35 + lines.length * 0.45;
+  return `<div class="title-screen soul-screen reckoning">
+    <div class="rk-sup">The reckoning</div>
+    <h1 class="small-h">What survives the grinding</h1>
+    <p class="tag">${esc(s.char.name)} is gone. Something of the soul is not. It is counted.</p>
+    <div class="rk-lines">${lines.map(row).join('')}</div>
+    <div class="rk-total" style="animation-delay:${end}s"><span>Soul Remnant</span><b>+${total}</b></div>
+    <div class="rk-soul" style="animation-delay:${end + 0.4}s">${esc(soul.name)} now holds <b>${soul.remnant}</b> Soul Remnant · Soul Level <b>${after}</b>${up ? `<div class="rk-up">The soul is harder now. Soul Level ${levelBefore} → ${after}.</div>` : ''}</div>
+    <button class="back primary rk-go" style="animation-delay:${end + 0.8}s" data-a="back">Go on</button>
+  </div>`;
+}

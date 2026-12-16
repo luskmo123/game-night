@@ -553,3 +553,12 @@ Schema 7: `npc.face`, `npc.heard`, `npc.layer`, `npc.growth`.
 - The soul screen replaces the title and the slot list: Continue (the last soul with a living life), the souls (seal 輪 Regression / 凡 Mortal; Soul Level; Soul Remnant; living / between lives / has lived its one life / not yet born; Continue or Begin the next life; Past lives; Export; Release, asked twice), a new soul (its name, and how its lives end), Graveyard, Import, Settings. Outside a life no realm or place names are shown (§1.6), only names, ages and lives.
 - A death: bury (the graveyard), the soul keeps the life, the tomb. A Regression soul's tomb ends with the pull backwards and "Let go"; between lives it offers the next life. (The reckoning and the menu between lives are steps 2b and 2c.)
 - tests/souls.test.ts: migration (modes, a dead life, once only, old saves untouched), schema 10 → 11, save/load with nothing older kept, keeping a life once with its words, the soul limit, Soul Level, export/import (whole; refused while the soul is here; an old export; garbage refused).
+
+## Update 57: the reckoning (REGRESSION.md step 2b)
+
+- engine/reckoning.ts (pure): reckon(life, the soul's ledger) → lines, total, the new ledger. As REGRESSION.md §4: a death before 16 earns exactly 1 and nothing else; otherwise the floor 3; how far it got (qi 1–3 / 4–9 / 10–15: 5 / 10 / 15; Foundation 30; Core 60; Nascent Soul 120; Soul Forging 200); firsts once per soul, ever (each realm +25; a sect +5; each new land, by atlas region, +3; heaven's lightning survived +10); confirmed knowledge the soul never had, +1 per 3 (max 30); deeds +1 each (max 10).
+- Deeds are the Chronicle's lines that are not being born, dying or going somewhere; their kind is the first word; each kind counts once a life, and pays 100% / 50% / 25% in the soul's 1st / 2nd / 3rd+ life with it. A life that ran its course (old age, the years ran out, or past four fifths of the lifespan) +5. Years lived: nothing.
+- core.die records the cause in flags.deathCause.
+- save/souls.closeLife: a Regression soul is reckoned (remnant and earned grow; the ledger is kept on the soul; the past life keeps its lines); a Mortal soul keeps the life and earns nothing. A life already kept is never counted again (reopening a dead life, an import).
+- The reckoning screen after the tomb ("Let go"): "What survives the grinding", each line in turn, the total, the soul's Soul Remnant and Soul Level, and the level rising if it did. Realm names only in the words the soul ever confirmed (§1.6).
+- tests/reckoning.test.ts.

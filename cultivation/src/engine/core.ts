@@ -219,6 +219,7 @@ export function die(s: GameState, cause: string, line?: string) {
   }
   s.dead = true;
   s.char.health = 0;
+  s.flags.deathCause = cause;   // what ended it, for the reckoning (update 057)
   say(s, line || `You die. ${cause}.`, 'death');
   // a Nascent Soul leaves the dying body (unless age or heaven itself ended it); act() lets it flee afterwards
   if (!spent && (s.char.soul || 0) >= 1 && !/old age|lifespan|tribulation|soul/i.test(cause)) { rescue(); s.flags.soulFlight = cause; return; }

@@ -957,3 +957,23 @@ input, select { border-color: rgba(201, 167, 90, .3); }
 .tomb-after { margin: 26px auto 0; max-width: 460px; font-style: italic; color: var(--violet); text-align: center; line-height: 1.6; }
 .menu-note { margin-top: 14px; }
 .menu-list small { display: block; margin-top: 2px; font-size: 12.5px; text-transform: none; }
+/* the reckoning (update 057): each thing counted appears in turn */
+.reckoning { max-width: 520px; }
+.rk-sup { margin-top: 40px; font-family: var(--cap); font-size: 12px; letter-spacing: .34em; text-transform: uppercase; color: var(--violet); }
+.reckoning h1.small-h { margin-top: 10px; }
+.rk-lines { display: flex; flex-direction: column; gap: 2px; text-align: left; margin: 10px 0 14px; }
+.rk-row, .rk-total, .rk-soul, .rk-go { opacity: 0; animation: rkIn .5s ease forwards; }
+@keyframes rkIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .rk-row, .rk-total, .rk-soul, .rk-go { animation: none; opacity: 1; } }
+.rk-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 9px 4px; position: relative; }
+.rk-row::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: rgba(183, 177, 230, .2); -webkit-mask: var(--stroke) center / 100% 100% no-repeat; mask: var(--stroke) center / 100% 100% no-repeat; }
+.rk-label { color: var(--rice); font-size: 15.5px; }
+.rk-label small { display: block; color: var(--dim); font-style: italic; font-size: 13px; }
+.rk-row b { font-family: var(--cap); color: var(--violet); font-size: 17px; }
+.rk-total { display: flex; justify-content: space-between; align-items: baseline; padding: 12px 4px 6px; margin-top: 6px; }
+.rk-total span { font-family: var(--cap); letter-spacing: .2em; text-transform: uppercase; font-size: 13px; color: var(--gold-hi); }
+.rk-total b { font-family: var(--cap); font-size: 30px; color: var(--gold-hi); text-shadow: 0 0 18px rgba(232, 207, 143, .45); }
+.rk-soul { color: var(--rice2); font-size: 15px; margin: 8px 0 22px; }
+.rk-soul b { color: var(--rice); }
+.rk-up { margin-top: 10px; font-family: var(--cap); letter-spacing: .08em; color: var(--violet); }
+.rk-go { padding: 12px 40px; }

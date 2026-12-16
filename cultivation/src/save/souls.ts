@@ -7,11 +7,12 @@ import { migrate } from './migrations';
 import { summary } from '../engine/game';
 import type { GameState } from '../engine/state';
 import type { SlotData } from './slots';
+import { reckon, emptyLedger, type Ledger, type Line } from '../engine/reckoning';
 
 export const SOUL_MAX = 5;
 export type SoulMode = 'regression' | 'mortal';
 /** One life that has ended, as the soul keeps it. */
-export interface PastLife { name: string; age: number; realm: string; stage: number; date: string; epitaph: string; diedAt: number; remnant: number }
+export interface PastLife { name: string; age: number; realm: string; stage: number; date: string; epitaph: string; diedAt: number; remnant: number; lines?: Line[] }
 export interface Soul {
   id: string; name: string; mode: SoulMode; created: number;
   remnant: number;          // Soul Remnant to spend (step 2b/2c)
@@ -19,6 +20,7 @@ export interface Soul {
   gifts: Record<string, number>;
   lives: PastLife[];        // oldest first
   terms: string[];          // every word the soul ever confirmed, in any life (§1.6: the soul may use them outside a life)
+  ledger?: Ledger;          // what the soul has done across its lives: firsts are paid once, repeated deeds less (engine/reckoning.ts)
 }
 /** A soul and the life it is living now (none between lives, or after a Mortal's one life). */
 export interface SoulSlot { soul: Soul; life?: SlotData }
@@ -67,11 +69,23 @@ export async function releaseSoul(id: string) {
 }
 export const lastSoul = () => get<string>('lastSoul');
 
+/** Has the soul already kept this life? (Then it is never counted twice.) */
+export const keeps = (soul: Soul, s: GameState) => soul.lives.some(l => l.diedAt === s.t && l.name === s.char.name);
 /** A life has ended: the soul keeps it (and the words it confirmed). */
-export function keepLife(soul: Soul, s: GameState, date: string, remnant = 0): Soul {
-  if (soul.lives.some(l => l.diedAt === s.t && l.name === s.char.name)) return soul;
+export function keepLife(soul: Soul, s: GameState, date: string, remnant = 0, lines?: Line[]): Soul {
+  if (keeps(soul, s)) return soul;
   const terms = [...new Set([...soul.terms, ...(s.knowledge?.knownTerms || [])])];
-  return { ...soul, terms, lives: [...soul.lives, { name: s.char.name, age: Math.floor(s.char.ageMonths / 12), realm: s.char.realm, stage: s.char.stage, date, epitaph: s.textCache?.epitaph || s.epitaph || '', diedAt: s.t, remnant }] };
+  return { ...soul, terms, lives: [...soul.lives, { name: s.char.name, age: Math.floor(s.char.ageMonths / 12), realm: s.char.realm, stage: s.char.stage, date, epitaph: s.textCache?.epitaph || s.epitaph || '', diedAt: s.t, remnant, ...(lines ? { lines } : {}) }] };
+}
+/** The end of a life, for the soul: a Regression soul is reckoned (Soul Remnant earned, the ledger grows); a Mortal
+ *  soul keeps the life and earns nothing (REGRESSION.md §4). Counted once: a life already kept is returned unchanged. */
+export function closeLife(soul: Soul, s: GameState, date: string): { soul: Soul; lines: Line[]; total: number; levelBefore: number } {
+  const levelBefore = soulLevel(soul);
+  if (keeps(soul, s)) return { soul, lines: [], total: 0, levelBefore };
+  if (soul.mode !== 'regression') return { soul: keepLife(soul, s, date), lines: [], total: 0, levelBefore };
+  const r = reckon(s, soul.ledger || emptyLedger());
+  const kept = keepLife({ ...soul, remnant: soul.remnant + r.total, earned: soul.earned + r.total, ledger: r.ledger }, s, date, r.total, r.lines);
+  return { soul: kept, lines: r.lines, total: r.total, levelBefore };
 }
 
 // ---------- old saves become souls (once) ----------

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { newGame, act, choicesOf, SCENES } from '../src/engine/game';
+import { newGame, newLife, act, choicesOf, SCENES } from '../src/engine/game';
 import { rand, seedFrom } from '../src/engine/rng';
 import { pass } from '../src/engine/time';
 import { emptyState, ageYears, clone, type GameState } from '../src/engine/state';
@@ -23,13 +23,13 @@ function play(seed: number, steps: number, pickSeed = seed) {
   }
   return { s, taken };
 }
-function create(seed: number, bg = 'farmer', mode: 'mortal' | 'seeker' = 'mortal'): GameState {
+function create(seed: number, bg = 'farmer', mode: 'mortal' | 'regression' = 'mortal'): GameState {
   let s = newGame(seed);
   s = act(s, 'ok', 'Shen Mu'); s = act(s, 'male'); s = act(s, 'reed'); s = act(s, bg); s = act(s, mode);
   return s;
 }
 /** Create, then take the quiet option of the family's opening scene to reach the village. */
-function home(seed: number, bg = 'farmer', mode: 'mortal' | 'seeker' = 'mortal'): GameState {
+function home(seed: number, bg = 'farmer', mode: 'mortal' | 'regression' = 'mortal'): GameState {
   let s = create(seed, bg, mode);
   const quiet: Record<string, string> = { farmer: 'silent', smith: 'ask', orphan: 'steal', merchant: 'quiet', scholar: 'sell', hunter: 'mark' };
   if (s.scene.id.startsWith('open.')) s = act(s, quiet[bg]);
@@ -57,12 +57,20 @@ describe('character creation', () => {
     for (const v of Object.values(s.char.stats)) { expect(v).toBeGreaterThanOrEqual(1); expect(v).toBeLessThanOrEqual(100); }
     expect(s.char.lifespan).toBeGreaterThanOrEqual(50);
   });
-  it('cleans names and refuses the locked reincarnation mode', () => {
+  it('cleans names; the ways a life can end are Regression and the Mortal\'s Path, nothing else (update 056)', () => {
     let s = newGame(3);
     s = act(s, 'ok', '  <b>Gu   An</b>  ');
     expect(s.char.name).toBe('bGu Anb');
     s = act(s, 'female'); s = act(s, 'county'); s = act(s, 'orphan');
-    expect(() => act(s, 'reincarnation')).toThrow(/Locked/);
+    expect(choicesOf(s).map(c => c.id)).toEqual(['regression', 'mortal']);
+    expect(() => act(s, 'seeker')).toThrow();
+    expect(act(s, 'regression').mode).toBe('regression');
+  });
+  it('a life begun inside a soul does not ask how it ends: the soul decided', () => {
+    let s = newLife(3, 'mortal');
+    s = act(s, 'ok', 'Gu An'); s = act(s, 'female'); s = act(s, 'county'); s = act(s, 'orphan');
+    expect(s.mode).toBe('mortal');
+    expect(s.scene.id).not.toBe('create.mode');
   });
   it('root kinds follow the intended rarity', () => {
     const count: Record<string, number> = {};
@@ -92,13 +100,13 @@ describe('time', () => {
     expect(s.dead).toBe(true);
     expect(s.scene.id).toBe('death');
     expect(s.epitaph).toContain('Shen Mu');
-    expect(choicesOf(s).map(c => c.id)).toEqual(['ui:points', 'ui:tomb']);   // no going back to the moment before; save points still work (update 044)
+    expect(choicesOf(s).map(c => c.id)).toEqual(['ui:tomb']);   // no going back, no save points (update 056)
   });
-  it('dao seekers get the option to go back', () => {
-    const s = create(5, 'hunter', 'seeker');
+  it('there is no going back after a death, in any mode (update 056)', () => {
+    const s = create(5, 'hunter', 'regression');
     s.char.ageMonths = s.char.lifespan * 12;
     pass(s, 1);
-    expect(choicesOf(s).map(c => c.id)).toContain('ui:reload');
+    expect(choicesOf(s).map(c => c.id)).toEqual(['ui:tomb']);
   });
 });
 

@@ -1,7 +1,5 @@
 // The UI only reads state and sends choices (CLAUDE.md §0.3). All rules live in src/engine.
 import { callPet } from '../data/scenes/pets';
-import { listPoints, savePointAt, freePos, loadPoint, deletePoint, clearPoints, MAX_POINTS } from '../save/slots';
-import { PLACE_NAMES } from '../engine/game';
 import { HUB } from '../data/scenes/flow';
 import { planTo } from '../data/maps';
 import { wearItem, takeOff, dropItem } from '../data/scenes/bag';
@@ -13,12 +11,14 @@ let psel = '';
 let pfilt: PeopleFilter = 'all';
 import type { Slot } from '../data/gear';
 import { goToPerson, sendWord, hearReply } from '../data/scenes/people';
-import { newGame, act, choicesOf, SCENES } from '../engine/game';
+import { newLife, act, choicesOf, SCENES } from '../engine/game';
 import { STYLE_ICON } from '../engine/core';
 import { dateText, type GameState } from '../engine/state';
 import { setPlayerNote, markSeen, journalView } from '../engine/knowledge';
 import { mapPanel, placeLabel, placesPanel, type PeopleFilter, peoplePanel, belongingsPanel, chroniclePanel, journalPanel, journalList, emptyFilter, type JournalFilter } from './render';
-import { listSlots, loadSlot, saveSlot, deleteSlot, lastSlot, exportText, importText, graveyard, bury, SLOTS, type SlotData } from '../save/slots';
+import { graveyard, bury } from '../save/slots';
+import { listSouls, loadSoul, saveSoul, releaseSoul, lastSoul, canMakeSoul, makeSoul, keepLife, exportSoulText, importSoulText, type Soul, type SoulSlot } from '../save/souls';
+import { soulScreen, newSoulScreen, pastLivesScreen } from './souls';
 import { narrate, applyText, writeChronicle, parseIntent, talkReply } from '../ai/narrator';
 import { makeClient, saveUsage } from '../ai/settings';
 import type { AiClient } from '../ai/client';
@@ -29,11 +29,11 @@ const app = document.getElementById('app')!;
 const esc = (s: unknown) => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
 const img = (key: string) => `img/${key}.webp`;
 
-interface Run { slot: number; state: GameState; prev?: GameState; playSeconds: number; since: number }
+/** The life being played, and the soul it belongs to (update 056). `ended`: the life is over and kept by the soul. */
+interface Run { soul: Soul; state: GameState; prev?: GameState; playSeconds: number; since: number; ended?: boolean }
 let run: Run | null = null;
 let tab: 'journal' | 'people' | 'places' | 'chronicle' = 'journal';
 let invOpen = false, invf = 'all';
-let pointsOpen = false;
 let waitOpen = false, menuOpen = false;   // the time picker above the bottom bar; the menu sheet (update 055)
 let mapOpen = false, mapId = '', mapSel = '', journey = '';   // the map window, and where a journey of several roads is going (update 052; UI only)   // the save points window (update 043)   // the Inventory window (update 042)
 /** The place tapped in the Places tab (UI only; never saved). */
@@ -53,34 +53,29 @@ function toast(msg: string) {
   setTimeout(() => t.remove(), 2400);
 }
 const secondsNow = () => (run ? run.playSeconds + Math.round((Date.now() - run.since) / 1000) : 0);
-async function persist() { if (run) await saveSlot(run.slot, run.state, run.prev, secondsNow()); }
-const fmtPlay = (sec = 0) => sec < 3600 ? `${Math.max(1, Math.round(sec / 60))} min` : `${(sec / 3600).toFixed(1)} h`;
+/** Autosave: the soul and the life as it is now. Nothing older is kept (no going back). Once a life has ended, only the soul. */
+async function persist() { if (run) await saveSoul(run.ended ? { soul: run.soul } : { soul: run.soul, life: { state: run.state, savedAt: Date.now(), playSeconds: secondsNow() } }); }
 
-// ---------- title ----------
+// ---------- the soul screen (update 056; REGRESSION.md §9, §11) ----------
+let newMode: Soul['mode'] = 'regression';
 export async function title() {
   run = null;
-  const last = await lastSlot(), slots = await listSlots();
-  const cont = last != null && slots[last] && !slots[last].empty && !slots[last].info?.dead ? last : slots.find(x => !x.empty && !x.info?.dead)?.slot;
-  app.innerHTML = `<div class="title-screen">
-    <img class="title-img" src="${img('title')}" alt="" onerror="this.remove()">
-    <h1>WITHERED BONES</h1>
-    <div class="tag">The qi of the world is dying. You were born at the bottom of it.</div>
-    <div class="menu">
-      ${cont != null ? `<button class="primary" data-a="continue">Continue · ${esc(slots[cont].info!.name)}</button>` : ''}
-      <button data-a="new">New Life</button>
-      <button data-a="load">Load</button>
-      <button data-a="import">Import Save</button>
-      <button data-a="grave">Graveyard</button>
-      <button data-a="settings">Settings</button>
-      <a href="/" style="margin-top:14px">← Game Night</a>
-    </div>
-    <input type="file" id="file" accept=".json,application/json" class="hidden">
-  </div>`;
+  const souls = await listSouls(), last = await lastSoul(), canNew = await canMakeSoul();
+  app.innerHTML = soulScreen(souls, last, canNew);
   app.onclick = async e => {
-    const a = (e.target as HTMLElement).closest('[data-a]')?.getAttribute('data-a');
-    if (a === 'continue') return open(cont!);
-    if (a === 'new') return slotsScreen('new');
-    if (a === 'load') return slotsScreen('load');
+    const el = (e.target as HTMLElement).closest('[data-a]'); if (!el) return;
+    const a = el.getAttribute('data-a'), id = el.getAttribute('data-id') || '';
+    if (a === 'continue') return open(id);
+    if (a === 'nextlife') { const d = await loadSoul(id); if (d) return startLife(d.soul); return; }
+    if (a === 'newsoul') return newSoul();
+    if (a === 'pastlives') { const d = await loadSoul(id); if (d) return pastLives(d.soul); return; }
+    if (a === 'exportsoul') { const d = await loadSoul(id); if (d) download(d); return; }
+    if (a === 'release') {
+      const d = await loadSoul(id); if (!d) return;
+      if (!confirm(`Release the soul ${d.soul.name}? Its lives and everything it carries will be gone. This cannot be undone.`)) return;
+      if (!confirm('Truly? Export it first if you might want it back.')) return;
+      await releaseSoul(id); toast('The soul is released.'); return title();
+    }
     if (a === 'grave') return graveScreen();
     if (a === 'settings') return settingsScreen(app, () => { resetAi(); title(); });
     if (a === 'import') (document.getElementById('file') as HTMLInputElement).click();
@@ -88,60 +83,55 @@ export async function title() {
   (document.getElementById('file') as HTMLInputElement).onchange = async e => {
     const f = (e.target as HTMLInputElement).files?.[0]; if (!f) return;
     try {
-      const d = importText(await f.text());
-      const free = (await listSlots()).find(x => x.empty);
-      const slot = free ? free.slot : Number(prompt(`All slots are full. Overwrite which slot (1–${SLOTS})?`)) - 1;
-      if (!(slot >= 0 && slot < SLOTS)) return;
-      await saveSlot(slot, d.state, d.prev, d.playSeconds);
-      toast(`Imported into slot ${slot + 1}.`); slotsScreen('load');
+      let d = await importSoulText(await f.text());
+      if (d.life?.state.dead) d = { soul: keepLife(d.soul, d.life.state, dateText(d.life.state.t)) };   // a life that had already ended
+      await saveSoul(d); toast(`The soul ${d.soul.name} has come back.`); title();
     } catch (err) { alert((err as Error).message); }
   };
 }
-
-async function slotsScreen(mode: 'new' | 'load') {
-  const slots = await listSlots();
-  app.innerHTML = `<div class="title-screen"><h1 style="font-size:44px;margin-top:20px">${mode === 'new' ? 'CHOOSE A SLOT' : 'LOAD A LIFE'}</h1>
-    <div class="slots">${slots.map(x => {
-      if (x.empty) return `<div class="slot empty"><div><div class="nm">Slot ${x.slot + 1}</div><div class="meta">Empty</div></div>
-        <div class="acts">${mode === 'new' ? `<button class="primary" data-a="begin" data-s="${x.slot}">Begin here</button>` : ''}</div></div>`;
-      if (x.corrupt) return `<div class="slot"><div><div class="nm">Slot ${x.slot + 1}</div><div class="meta">Unreadable: ${esc(x.corrupt)}</div></div><div class="acts"><button class="danger" data-a="del" data-s="${x.slot}">Delete</button></div></div>`;
-      const i = x.info!;
-      return `<div class="slot ${i.dead ? 'dead' : ''}"><div><div class="nm">${esc(i.name)}${i.mode === 'seeker' ? '<span class="badge seeker">Dao Seeker</span>' : ''}</div>
-        <div class="meta">${esc(i.realm)} · age ${i.age} / ~${i.lifespan} · ${esc(i.location)}<br>${esc(i.date)} · ${i.learned} things learned · played ${fmtPlay(x.playSeconds)} · saved ${new Date(x.savedAt!).toLocaleString()}</div></div>
-        <div class="acts">${mode === 'new' ? `<button class="danger" data-a="begin" data-s="${x.slot}">Overwrite</button>` : `<button class="primary" data-a="open" data-s="${x.slot}">${i.dead ? 'Visit the tomb' : 'Load'}</button>`}
-          <button data-a="export" data-s="${x.slot}">Export</button><button class="danger" data-a="del" data-s="${x.slot}">Delete</button></div></div>`;
-    }).join('')}</div>
-    <button class="back" data-a="back">← Back</button></div>`;
+function newSoul() {
+  app.innerHTML = newSoulScreen(newMode);
+  const nameEl = document.getElementById('soulname') as HTMLInputElement; nameEl.focus();
   app.onclick = async e => {
-    const el = (e.target as HTMLElement).closest('[data-a]'); if (!el) return;
-    const a = el.getAttribute('data-a'), slot = Number(el.getAttribute('data-s'));
+    const m = (e.target as HTMLElement).closest('[data-mode]'); if (m) { const v = nameEl.value; newMode = m.getAttribute('data-mode') as Soul['mode']; newSoul(); (document.getElementById('soulname') as HTMLInputElement).value = v; return; }
+    const a = (e.target as HTMLElement).closest('[data-a]')?.getAttribute('data-a');
     if (a === 'back') return title();
-    if (a === 'begin') {
-      if (!slots[slot].empty && !confirm('Overwrite this life? It will be gone.')) return;
-      const seed = (crypto.getRandomValues(new Uint32Array(1))[0] || 1) >>> 0;
-      run = { slot, state: newGame(seed), playSeconds: 0, since: Date.now() };
-      void clearPoints(slot);
-      if (ai === undefined) ai = await makeClient();
-      await persist(); return game();
+    if (a === 'makesoul') {
+      if (!(await canMakeSoul())) { toast('There is no room for another soul.'); return title(); }
+      const soul = makeSoul(nameEl.value, newMode);
+      await saveSoul({ soul }); return startLife(soul);
     }
-    if (a === 'open') return open(slot);
-    if (a === 'del') { if (confirm('Delete this save for good?')) { await deleteSlot(slot); slotsScreen(mode); } return; }
-    if (a === 'export') { const d = await loadSlot(slot); if (d) download(d); }
   };
+  nameEl.onkeydown = e => { if (e.key === 'Enter') (app.querySelector('[data-a="makesoul"]') as HTMLElement)?.click(); };
+}
+function pastLives(soul: Soul) {
+  app.innerHTML = pastLivesScreen(soul);
+  app.onclick = e => { if ((e.target as HTMLElement).closest('[data-a="back"]')) title(); };
+}
+/** A new life for this soul: new dice, a fresh world (REGRESSION.md §2). Never over a life still being lived. */
+async function startLife(soul: Soul) {
+  const d = await loadSoul(soul.id);
+  if (d?.life && !d.life.state.dead) return open(soul.id);
+  if (soul.mode === 'mortal' && soul.lives.length) { toast('This soul has lived its one life.'); return title(); }
+  const seed = (crypto.getRandomValues(new Uint32Array(1))[0] || 1) >>> 0;
+  run = { soul, state: newLife(seed, soul.mode), playSeconds: 0, since: Date.now() };
+  if (ai === undefined) ai = await makeClient();
+  await persist(); game();
 }
 
-function download(d: SlotData) {
-  const blob = new Blob([exportText(d)], { type: 'application/json' });
+function download(d: SoulSlot) {
+  const blob = new Blob([exportSoulText(d)], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = `withered-bones-${(d.state.char.name || 'unnamed').replace(/\s+/g, '-').toLowerCase()}.json`;
+  a.download = `withered-bones-soul-${(d.soul.name || 'nameless').replace(/\s+/g, '-').toLowerCase()}.json`;
   a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
-async function open(slot: number) {
-  const d = await loadSlot(slot); if (!d) return title();
-  run = { slot, state: d.state, prev: d.prev, playSeconds: d.playSeconds, since: Date.now() };
-  if (d.state.dead && d.state.mode !== 'seeker') return tomb(d.state);
+async function open(id: string) {
+  const d = await loadSoul(id); if (!d) return title();
+  if (!d.life) return title();
+  run = { soul: d.soul, state: d.life.state, playSeconds: d.life.playSeconds, since: Date.now() };
+  if (d.life.state.dead) return endLife();   // it ended while away (or was imported dead): the soul keeps it now
   if (ai === undefined) ai = await makeClient();
   game();
 }
@@ -154,8 +144,19 @@ async function graveScreen() {
   app.onclick = e => { if ((e.target as HTMLElement).closest('[data-a="back"]')) title(); };
 }
 
+/** A life has ended: the soul keeps it, the graveyard has its stone, and the tomb is shown. */
+async function endLife() {
+  if (!run) return title();
+  const s = run.state;
+  await bury(s, dateText(s.t));
+  run.soul = keepLife(run.soul, s, dateText(s.t));
+  run.ended = true; await persist();
+  tomb(s);
+}
 function tomb(s: GameState) {
-  const told = s.textCache?.chronicle;
+  const told = s.textCache?.chronicle, soul = run?.soul;
+  const next = !soul ? 'Return' : soul.mode === 'regression' ? 'Let go' : 'Return';
+  const after = soul?.mode === 'regression' ? '<p class="tomb-after">Something of you does not go into the ground. It is pulled away, backwards, the way water runs back into a cup.</p>' : '';
   app.innerHTML = `<div class="tomb"><h1>${esc(s.char.name)}</h1><div class="muted">${esc(dateText(s.t))}</div>
     <div class="stone">${esc(s.textCache?.epitaph || s.epitaph || '')}</div>
     ${told ? `<div class="label">The life</div><p class="told">${esc(told)}</p>` : ''}
@@ -163,7 +164,7 @@ function tomb(s: GameState) {
     <div class="chronicle">${s.chronicle.map(e => `<div class="chron"><span>Age ${e.age}</span> · ${esc(e.text)}</div>`).join('')}</div>
     <div class="label">What they learned in life</div>
     <div class="chronicle">${journalView(s).flatMap(g => g.entries.filter(e => e.status === 'confirmed').map(e => `<div class="chron">${esc(e.text)}</div>`)).join('') || '<div class="chron muted">Nothing beyond the village.</div>'}</div>
-    <button class="back" data-a="back">← Return</button></div>`;
+    ${after}<button class="back" data-a="back">← ${next}</button></div>`;
   app.onclick = e => { if ((e.target as HTMLElement).closest('[data-a="back"]')) title(); };
   if (!told) void chronicleLater(s);
 }
@@ -174,7 +175,11 @@ async function chronicleLater(s: GameState) {
   if (ai) await saveUsage(ai.usage);
   if (!r) return;
   const done = applyText(applyText(s, 'chronicle', r.chronicle), 'epitaph', r.epitaph);
-  if (run && run.state.id === s.id) { run.state = done; await persist(); }
+  if (run && run.state.id === s.id) {
+    run.state = done;
+    run.soul = { ...run.soul, lives: run.soul.lives.map(l => (l.diedAt === done.t && l.name === done.char.name ? { ...l, epitaph: r.epitaph || l.epitaph } : l)) };
+    await persist();
+  }
   await bury(done, dateText(done.t));
   if (document.querySelector('.tomb')) tomb(done);
 }
@@ -192,43 +197,10 @@ function rightPanel(s: GameState) {
 /** The Inventory window: drawn over the game when open (button, the I key; closed by ✕, Escape or tapping outside). */
 function drawInv(s: GameState) {
   const el = document.getElementById('inv'); if (!el) return;
-  el.classList.toggle('open', invOpen || pointsOpen || mapOpen);
-  if (pointsOpen) { void drawPoints(s, el); return; }
+  el.classList.toggle('open', invOpen || mapOpen);
   if (mapOpen) { el.innerHTML = `<div class="inv-win mapwin">${mapPanel(s, mapId, mapSel, journey)}</div>`; return; }
   el.innerHTML = invOpen ? `<div class="inv-win bagwin">${belongingsPanel(s, sel, invf)}</div>` : '';
 }
-/** Save points (update 044): numbered places, like a visual novel's save screen. Save the moment of a choice into as
- *  many as you like, try one answer, come back and try the next. Any mode, alive or dead: they are for experimenting. */
-async function drawPoints(s: GameState, el: HTMLElement) {
-  if (!run) return;
-  const list = await listPoints(run.slot);
-  const cell = (i: number) => {
-    const p = list.find(x => x.pos === i);
-    if (!p) return `<div class="point empty"><div class="pnum">${i + 1}</div><div class="pbody muted">Empty</div><div class="pact">${!s.dead ? `<button data-savepos="${i}">Save here</button>` : ''}</div></div>`;
-    return `<div class="point"><div class="pnum">${i + 1}</div><div class="pbody"><b>${esc(p.label)}</b>${p.choosing ? `<div class="small">${esc(p.choosing)}</div>` : ''}<div class="muted small">${new Date(p.savedAt).toLocaleString()}</div></div>
-      <div class="pact"><button data-loadpoint="${p.id}">Load</button>${!s.dead ? `<button data-savepos="${i}" data-over="1">Save over</button>` : ''}<button data-delpoint="${p.id}">Forget</button></div></div>`;
-  };
-  el.innerHTML = `<div class="inv-win points"><div class="inv-head"><h2>Save points</h2><button class="inv-close" data-a="invclose">✕ Close</button></div>
-    <p class="muted small">${MAX_POINTS} places for this life. Save at a choice, try one answer, then load and try another. Loading works even after death.</p>
-    <div class="pgrid">${Array.from({ length: MAX_POINTS }, (_, i) => cell(i)).join('')}</div></div>`;
-}
-const pointLabel = (s: GameState) => `${s.char.name || 'Unnamed'}, ${Math.floor(s.char.ageMonths / 12)} · ${PLACE_NAMES[s.location] || s.location} · ${dateText(s.t)}`;
-/** What you were about to choose between, so a save point reads like the page it was saved on. */
-const pointChoosing = (s: GameState) => {
-  const ch = choicesOf(s).filter(c => !c.locked && !c.id.startsWith('ui:')).map(c => c.text);
-  const cut = (t: string, n: number) => (t.length > n ? `${t.slice(0, n - 3).replace(/\s+\S*$/, '')}…` : t);
-  return ch.length ? `Choosing: ${ch.slice(0, 4).map(t => cut(t, 34)).join(' / ')}${ch.length > 4 ? ` / +${ch.length - 4} more` : ''}` : '';
-};
-async function savePoint(pos?: number) {
-  if (!run) return;
-  if (run.state.dead) return toast('Too late for that.');
-  await persist();
-  const at = pos ?? await freePos(run.slot);
-  await savePointAt(run.slot, at, run.state, pointLabel(run.state), pointChoosing(run.state), secondsNow());
-  toast(`Saved in place ${at + 1}.`);
-  if (pointsOpen) drawInv(run.state);
-}
-
 function game() {
   if (!run) return title();
   const s = run.state;
@@ -333,18 +305,11 @@ async function onGameClick(e: MouseEvent) {
   const pg = t.closest('[data-psel-go]'); if (pg && run) { tab = 'people'; psel = pg.getAttribute('data-psel-go')!; document.getElementById('right')!.innerHTML = rightPanel(run.state); return; }
   const ps = t.closest('[data-psel]'); if (ps && run) { const v = ps.getAttribute('data-psel')!; psel = psel === v ? '' : v; document.getElementById('right')!.innerHTML = rightPanel(run.state); return; }
   // a worn thing tapped on the Self sheet: the Bag opens with its card (update 055)
-  const ws = t.closest('[data-wornsel]'); if (ws && run) { sel = ws.getAttribute('data-wornsel')!; invOpen = true; mapOpen = false; pointsOpen = false; document.getElementById('left')?.classList.remove('open'); document.getElementById('backdrop')?.classList.remove('on'); return drawInv(run.state); }
+  const ws = t.closest('[data-wornsel]'); if (ws && run) { sel = ws.getAttribute('data-wornsel')!; invOpen = true; mapOpen = false; document.getElementById('left')?.classList.remove('open'); document.getElementById('backdrop')?.classList.remove('on'); return drawInv(run.state); }
   const sl = t.closest('[data-sel]'); if (sl && run) { const v = sl.getAttribute('data-sel')!; sel = sel === v ? '' : v; drawInv(run.state); if (sel) document.querySelector('#inv .itemcard')?.scrollIntoView({ block: 'nearest' }); return; }
-  const lp = t.closest('[data-loadpoint]'); if (lp && run) {
-    const p = await loadPoint(run.slot, Number(lp.getAttribute('data-loadpoint')));
-    if (!p) return toast('That moment is gone.');
-    run.state = p.state; run.prev = undefined; pointsOpen = false; invOpen = false; await persist(); toast('You open your eyes. It has not happened yet.'); return game();
-  }
-  const dp = t.closest('[data-delpoint]'); if (dp && run) { if (!confirm('Forget this save point?')) return; await deletePoint(run.slot, Number(dp.getAttribute('data-delpoint'))); return drawInv(run.state); }
-  const sp = t.closest('[data-savepos]'); if (sp && run) { if (sp.hasAttribute('data-over') && !confirm('Save over this point? The old moment will be gone.')) return; return savePoint(Number(sp.getAttribute('data-savepos'))); }
   const cp = t.closest('[data-callpet]'); if (cp) { sel = ''; return meta(st => callPet(st, Number(cp.getAttribute('data-callpet')))); }
   const fi = t.closest('[data-invf]'); if (fi && run) { invf = fi.getAttribute('data-invf')!; drawInv(run.state); return; }
-  if (t.id === 'inv') { invOpen = false; pointsOpen = false; mapOpen = false; sel = ''; if (run) drawInv(run.state); return; }   // tapping outside the window closes it
+  if (t.id === 'inv') { invOpen = false; mapOpen = false; sel = ''; if (run) drawInv(run.state); return; }   // tapping outside the window closes it
   const dr = t.closest('[data-drop]'); if (dr) { sel = ''; return meta(st => dropItem(st, dr.getAttribute('data-drop')!)); }
   const wr = t.closest('[data-wear]'); if (wr) sel = ''; if (wr) return meta(st => wearItem(st, wr.getAttribute('data-wear')!));
   const tk = t.closest('[data-takeoff]'); if (tk) sel = ''; if (tk) return meta(st => takeOff(st, tk.getAttribute('data-takeoff') as Slot));
@@ -375,7 +340,7 @@ async function onGameClick(e: MouseEvent) {
   if (a === 'menu' && run) { menuOpen = !menuOpen; document.getElementById('menu')?.classList.toggle('open', menuOpen); document.getElementById('backdrop')?.classList.toggle('on', menuOpen); return; }
   if (a && a !== 'time' && waitOpen) { waitOpen = false; document.querySelector('.waitpick')?.remove(); document.querySelector('.dock-time')?.classList.remove('on'); }
   if (a === 'save') { await persist(); toast('Saved.'); }
-  if (a === 'export' && run) download({ state: run.state, prev: run.prev, savedAt: Date.now(), playSeconds: secondsNow() });
+  if (a === 'export' && run) { await persist(); download({ soul: run.soul, life: { state: run.state, savedAt: Date.now(), playSeconds: secondsNow() } }); }
   if (a === 'title') { menuOpen = false; await persist(); title(); }
   // the side panels on small screens: open one at a time, and always closable (button, or tap the dark backdrop)
   const L = document.getElementById('left'), R = document.getElementById('right'), B = document.getElementById('backdrop');
@@ -388,11 +353,9 @@ async function onGameClick(e: MouseEvent) {
     else { if ((tab === 'people') !== (want === 'people')) tab = want; if (run) R!.innerHTML = rightPanel(run.state); R?.classList.add('open'); }
     sync();
   }
-  if (a === 'mark' && run) return savePoint();
-  if (a === 'map' && run) { M?.classList.remove('open'); menuOpen = false; mapOpen = !mapOpen; invOpen = false; pointsOpen = false; mapSel = ''; L?.classList.remove('open'); R?.classList.remove('open'); sync(); return drawInv(run.state); }
+  if (a === 'map' && run) { M?.classList.remove('open'); menuOpen = false; mapOpen = !mapOpen; invOpen = false; mapSel = ''; L?.classList.remove('open'); R?.classList.remove('open'); sync(); return drawInv(run.state); }
   if (a === 'journeystop' && run) { journey = ''; toast('You stop where you are.'); drawInv(run.state); return game(); }
-  if (a === 'points' && run) { M?.classList.remove('open'); menuOpen = false; pointsOpen = true; invOpen = false; L?.classList.remove('open'); R?.classList.remove('open'); sync(); drawInv(run.state); }
-  if ((a === 'inv' || a === 'invclose') && run) { M?.classList.remove('open'); menuOpen = false; invOpen = a === 'inv'; pointsOpen = false; mapOpen = false; sel = ''; L?.classList.remove('open'); R?.classList.remove('open'); sync(); drawInv(run.state); }
+  if ((a === 'inv' || a === 'invclose') && run) { M?.classList.remove('open'); menuOpen = false; invOpen = a === 'inv'; mapOpen = false; sel = ''; L?.classList.remove('open'); R?.classList.remove('open'); sync(); drawInv(run.state); }
   if (a === 'stats') { R?.classList.remove('open'); M?.classList.remove('open'); menuOpen = false; L?.classList.toggle('open'); sync(); }
   if (a === 'closeall') { L?.classList.remove('open'); R?.classList.remove('open'); M?.classList.remove('open'); menuOpen = false; sync(); }
 }
@@ -406,21 +369,15 @@ async function meta(fn: (s: GameState) => GameState) {
 async function choose(id: string, given?: string) {
   if (!run) return;
   if (id === 'ui:title') { await persist(); return title(); }
-  if (id === 'ui:tomb') { await persist(); await bury(run.state, dateText(run.state.t)); return tomb(run.state); }
-  if (id === 'ui:points') { pointsOpen = true; return drawInv(run.state); }
-  if (id === 'ui:reload') {
-    if (!run.prev) return toast('There is no moment before to return to.');
-    run.state = run.prev; run.prev = undefined; await persist(); toast('You open your eyes. It has not happened yet.'); return game();
-  }
+  if (id === 'ui:tomb') return endLife();
   const inp = document.getElementById('inp') as HTMLInputElement | null;
   try {
     const before = run.state;
     run.state = act(run.state, id, given ?? (inp ? inp.value : undefined));
-    run.prev = before;
+    run.prev = before;   // only for the breakthrough screen and the narrator; never saved
   } catch (err) { return toast((err as Error).message); }
   await persist();
   if (climbed(run.prev!, run.state)) { const bt = document.getElementById('bt'); if (bt) { bt.innerHTML = breakthroughScreen(run.prev!, run.state); bt.classList.add('open'); } }
-  if (run.state.dead && run.state.mode === 'mortal') await bury(run.state, dateText(run.state.t));
   game();
   void narrateLater(run.prev ?? run.state, run.state);
 }
@@ -465,10 +422,10 @@ document.addEventListener('keydown', e => {
   if (/^[1-9]$/.test(e.key)) { const btn = document.querySelectorAll<HTMLButtonElement>('#choices .choice')[Number(e.key) - 1]; if (btn && !btn.disabled) btn.click(); }
   if (e.key === 's' || e.key === 'S') { persist().then(() => toast('Saved.')); }
   if ((e.key === 'i' || e.key === 'I') && document.getElementById('log')) { invOpen = !invOpen; mapOpen = false; sel = ''; drawInv(run.state); }
-  if ((e.key === 'm' || e.key === 'M') && document.getElementById('log')) { mapOpen = !mapOpen; invOpen = false; pointsOpen = false; mapSel = ''; drawInv(run.state); }
+  if ((e.key === 'm' || e.key === 'M') && document.getElementById('log')) { mapOpen = !mapOpen; invOpen = false; mapSel = ''; drawInv(run.state); }
   const sheetOpen = !!document.querySelector('.sheet.open') || waitOpen || !!document.querySelector('.btwrap.open');
   if ((e.key === 'c' || e.key === 'C') && document.getElementById('story')) (document.querySelector('.dock [data-a="stats"]') as HTMLElement | null)?.click();
   if ((e.key === 'j' || e.key === 'J') && document.getElementById('story')) (document.querySelector('.dock [data-a="panel"]') as HTMLElement | null)?.click();
   if (e.key === 'Escape' && sheetOpen) { waitOpen = false; menuOpen = false; document.querySelectorAll('.sheet.open, .btwrap.open').forEach(x => x.classList.remove('open')); document.getElementById('backdrop')?.classList.remove('on'); document.querySelector('.waitpick')?.remove(); document.querySelector('.dock-time')?.classList.remove('on'); return; }
-  if (e.key === 'Escape') { if (invOpen || pointsOpen || mapOpen) { invOpen = false; pointsOpen = false; mapOpen = false; sel = ''; drawInv(run.state); return; } persist().then(title); }
+  if (e.key === 'Escape') { if (invOpen || mapOpen) { invOpen = false; mapOpen = false; sel = ''; drawInv(run.state); return; } persist().then(title); }
 });

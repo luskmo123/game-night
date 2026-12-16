@@ -54,6 +54,8 @@ const MIGRATIONS: Record<number, Migration> = {
   9: s => { if (s.char) { s.char.gear ??= {}; s.char.kit ??= []; if (s.flags?.flyingSword && !s.char.gear.weapon) s.char.gear.weapon = 'flyingSword'; } s.schema = 10; return s; },
   8: s => { if (s.char) s.char.container ??= ['qi', 'foundation', 'core'].includes(s.char.realm) ? 'pouch' : 'pack'; s.schema = 9; return s; },
   7: s => { s.careers ??= {}; if (s.flags?.examPassed) s.careers.official ??= { rank: 0, xp: 0, since: s.t }; s.schema = 8; return s; },
+  // 10 → 11: lives belong to souls (update 056). Dao Seeker (undo a death) and the old Reincarnation become Regression.
+  10: s => { if (s.mode === 'seeker' || s.mode === 'reincarnation') s.mode = 'regression'; s.schema = 11; return s; },
 };
 
 export function migrate(raw: any): GameState {

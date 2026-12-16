@@ -52,6 +52,12 @@ import { KNOW } from '../data/knowledge';
 export { act, choicesOf };
 export { SCENES } from './core';
 
+/** A life begun inside a soul (update 056): the soul already chose how lives end, so creation does not ask. */
+export function newLife(seed: number, mode: 'regression' | 'mortal'): GameState {
+  const s = newGame(seed);
+  s.mode = mode; s.flags.modeChosen = true;
+  return s;
+}
 export function newGame(seed: number): GameState {
   const s = emptyState(seed);
   goto(s, 'create.name');

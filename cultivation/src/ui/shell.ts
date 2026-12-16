@@ -194,5 +194,6 @@ export function breakthroughScreen(a: GameState, b: GameState) {
 // ---------- the menu ----------
 export function menuSheet() {
   return `<div class="sheet-head"><h2>Menu</h2><button class="closebtn" data-a="closeall">✕</button></div>
-    <div class="menu-list"><button data-a="save">Save now <small>(S)</small></button><button data-a="points">Save points</button><button data-a="export">Export this life</button><button data-a="title">Back to the title</button></div>`;
+    <div class="menu-list"><button data-a="save">Save now <small>(it also saves after every choice)</small></button><button data-a="export">Export this soul <small>(a backup file)</small></button><button data-a="title">Back to your souls</button></div>
+    <p class="muted small menu-note">There is no going back to an earlier moment. What is done is done.</p>`;
 }

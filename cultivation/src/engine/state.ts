@@ -1,13 +1,13 @@
 // GameState: everything about one life, in one plain JSON-safe object.
 // Engine functions take a clone and change it; the UI only reads it.
 
-export const SCHEMA = 10;                 // 2: knowledge store, npc.knows, world, sect · 3: walls, pills, combat · 4: taint, fires, arts, ruins · 5: AI text cache · 6: the Eye, enemies, peaks, talismans, beasts, Golden Core · 7: faces, heard, successors, npc layers · 8: careers · 9: the bag · 10: gear
+export const SCHEMA = 11;                 // 11: lives belong to souls (REGRESSION.md); Dao Seeker and Reincarnation become Regression · 2: knowledge store, npc.knows, world, sect · 3: walls, pills, combat · 4: taint, fires, arts, ruins · 5: AI text cache · 6: the Eye, enemies, peaks, talismans, beasts, Golden Core · 7: faces, heard, successors, npc layers · 8: careers · 9: the bag · 10: gear
 export const EPOCH_YEAR = 4819;           // the year (by the dynasty calendar) the player is born
 
 export type Sex = 'male' | 'female';
 export type Element = 'metal' | 'wood' | 'water' | 'fire' | 'earth' | 'thunder' | 'wind' | 'ice';
 export type RootKind = 'none' | 'five' | 'four' | 'three' | 'dual' | 'heavenly' | 'mutated';
-export type Mode = 'mortal' | 'seeker' | 'reincarnation';
+export type Mode = 'mortal' | 'regression' | 'seeker' | 'reincarnation';   // seeker / reincarnation: old saves only (migrated to regression, schema 11)
 export type StatKey = 'comprehension' | 'constitution' | 'daoHeart' | 'luck' | 'sense';
 
 export interface Roots { kind: RootKind; purity: Partial<Record<Element, number>> }

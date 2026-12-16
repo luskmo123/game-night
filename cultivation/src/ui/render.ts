@@ -70,7 +70,7 @@ export function statusPanel(s: GameState) {
   const rows: string[] = [];
   const row = (k: string, v: string) => rows.push(`<div class="row"><span>${esc(k)}</span><b>${esc(v)}</b></div>`);
   // --- the five basics
-  let html = `<h2>${esc(c.name)}</h2>${s.mode === 'seeker' ? '<span class="badge seeker">Dao Seeker</span>' : ''}
+  let html = `<h2>${esc(c.name)}</h2>
     <div class="label">Age</div><div>${age}</div>
     <div class="label">Health</div><div>${c.health} / ${c.maxHealth}${c.injuredMonths ? ' <span class="muted">· hurt</span>' : ''}</div>
     <div class="bar hp"><i style="width:${100 * c.health / c.maxHealth}%"></i></div>`;

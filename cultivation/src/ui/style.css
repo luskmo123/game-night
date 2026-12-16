@@ -889,3 +889,71 @@ input, select { border-color: rgba(201, 167, 90, .3); }
 .maprow { border: 0; background: rgba(201, 167, 90, .08); }
 .maprow.here { background: rgba(168, 48, 42, .25); } .maprow.sel { background: rgba(201, 167, 90, .25); }
 .mapcard { border: 0; background: rgba(201, 167, 90, .06); border-radius: 8px; }
+
+/* ---------- the soul screens (update 056) ---------- */
+.soul-screen { max-width: 640px; padding-bottom: 50px; }
+.soul-screen .title-img { max-width: 560px; }
+.soul-screen h1 { margin-top: 22px; }
+.soul-screen h1.small-h { font-size: clamp(28px, 7vw, 40px) !important; margin-top: 26px; }
+.soul-screen .tag { margin-bottom: 26px; }
+/* Continue: the one thing you most likely want */
+.cont-card { display: flex; align-items: center; gap: 14px; width: 100%; max-width: 460px; margin: 0 auto 26px; padding: 16px 20px; text-align: left; position: relative; isolation: isolate; background: none; }
+.cont-card::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(168, 48, 42, .55), rgba(90, 22, 18, .35)); -webkit-mask-box-image: var(--edge) 56 fill / 16px stretch; transition: filter .15s; }
+.cont-card:hover:not(:disabled) { background: none; } .cont-card:hover::before { filter: brightness(1.25); }
+.cont-card .seal { width: 40px; height: 40px; font-size: 22px; }
+.cont-card .seal::before { background: #e8cf8f; } .cont-card .seal { color: #3a1a12; }
+.cc-text b { display: block; font-family: var(--cap); font-size: 21px; letter-spacing: .14em; color: #f6e6d8; }
+.cc-text small { color: #e9cfc0; font-size: 14px; font-style: italic; }
+.souls-label { text-align: left; margin: 4px 0 8px; }
+.souls { display: flex; flex-direction: column; gap: 12px; text-align: left; }
+/* a soul */
+.soulcard { position: relative; isolation: isolate; padding: 16px 18px 14px; }
+.soulcard::before { content: ''; position: absolute; inset: 0; z-index: -1; background: radial-gradient(ellipse at 15% 0%, rgba(236, 226, 204, .06), transparent 60%), #1b181e; -webkit-mask-box-image: var(--edge) 56 fill / 16px stretch; }
+.sc-top { display: flex; align-items: center; gap: 12px; }
+.sc-top .seal { width: 34px; height: 34px; font-size: 19px; }
+.soulcard.m-mortal .sc-top .seal::before { background: #5f5a52; }
+.sc-name b { display: block; font-family: var(--cap); font-size: 19px; letter-spacing: .06em; color: var(--rice); }
+.sc-name small { font-size: 13px; color: var(--ink-gold); font-style: italic; }
+.sc-life { margin: 10px 0 2px; font-size: 15.5px; color: var(--rice2); }
+.sc-life b { color: var(--rice); font-weight: 600; }
+.sc-life .bad { color: #e07a72; }
+.sc-meta { font-size: 12.5px; color: var(--dim); }
+.sc-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.sc-acts button { padding: 8px 14px; font-size: 14.5px; }
+.soul-new { display: block; width: 100%; margin: 14px 0 0; padding: 16px; font-family: var(--cap); font-size: 15px; letter-spacing: .14em; text-transform: uppercase; color: var(--gold-hi); position: relative; isolation: isolate; background: none; }
+.soul-new::before { content: ''; position: absolute; inset: 0; z-index: -1; border: 0; background: rgba(201, 167, 90, .08); -webkit-mask-box-image: var(--edge) 56 fill / 14px stretch; }
+.soul-new:hover::before { background: rgba(201, 167, 90, .18); } .soul-new:hover:not(:disabled) { background: none; }
+.soul-new span { font-size: 20px; margin-right: 6px; }
+.title-links { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 10px; margin-top: 28px; }
+.title-links button { padding: 8px 14px; font-family: var(--cap); letter-spacing: .1em; font-size: 13px; }
+.title-links a { font-family: var(--cap); letter-spacing: .08em; font-size: 13px; color: var(--dim); margin-left: 6px; }
+/* making a soul */
+.soul-name { display: block; text-align: left; margin: 10px 0 4px; }
+.soul-name .label { display: block; margin-bottom: 6px; }
+.soul-name input { width: 100%; font-size: 19px; padding: 12px 4px; border: 0; border-bottom: 2px solid var(--ink-gold); border-radius: 0; background: rgba(0, 0, 0, .3); font-family: var(--cap); letter-spacing: .06em; }
+.soul-screen > p.small { text-align: left; margin: 6px 0 20px; }
+.soul-screen > .label { text-align: left; margin: 4px 0 8px; }
+.mode-pick { display: flex; flex-direction: column; gap: 10px; }
+.mode-card { display: flex; gap: 14px; align-items: flex-start; text-align: left; padding: 14px 16px; position: relative; isolation: isolate; background: none; opacity: .72; }
+.mode-card::before { content: ''; position: absolute; inset: 0; z-index: -1; background: #1b181e; -webkit-mask-box-image: var(--edge) 56 fill / 14px stretch; }
+.mode-card.on { opacity: 1; } .mode-card.on::before { background: linear-gradient(90deg, rgba(201, 167, 90, .2), #1b181e 70%); }
+.mode-card:hover:not(:disabled) { background: none; opacity: 1; }
+.mode-card .seal { width: 34px; height: 34px; font-size: 19px; margin-top: 2px; }
+.mode-card[data-mode="mortal"] .seal::before { background: #5f5a52; }
+.mc-text b { display: block; font-family: var(--cap); font-size: 17px; letter-spacing: .06em; color: var(--rice); }
+.mc-text b i { font-family: var(--serif); font-size: 12.5px; letter-spacing: 0; color: var(--ink-gold); font-weight: 400; margin-left: 6px; }
+.mc-text small { display: block; margin-top: 3px; font-size: 14.5px; line-height: 1.45; color: var(--rice2); }
+.ns-acts { display: flex; gap: 10px; justify-content: center; margin-top: 24px; }
+.ns-acts .primary { padding: 12px 34px; font-family: var(--cap); letter-spacing: .16em; font-size: 16px; }
+/* past lives */
+.pastlives { display: flex; flex-direction: column; gap: 10px; text-align: left; margin-bottom: 22px; }
+.pastlife { display: flex; gap: 14px; padding: 12px 16px; position: relative; isolation: isolate; }
+.pastlife::before { content: ''; position: absolute; inset: 0; z-index: -1; background: #1b181e; -webkit-mask-box-image: var(--edge) 56 fill / 12px stretch; }
+.pl-n { font-family: var(--cap); font-size: 22px; color: var(--ink-gold); min-width: 26px; }
+.pl-body b { font-family: var(--cap); letter-spacing: .05em; color: var(--rice); }
+.pl-body p { margin: 4px 0 0; font-style: italic; color: var(--rice2); font-size: 14.5px; }
+.pl-rem { font-size: 12.5px; color: var(--jade); margin-top: 3px; }
+/* the tomb, for a soul that goes on */
+.tomb-after { margin: 26px auto 0; max-width: 460px; font-style: italic; color: var(--violet); text-align: center; line-height: 1.6; }
+.menu-note { margin-top: 14px; }
+.menu-list small { display: block; margin-top: 2px; font-size: 12.5px; text-transform: none; }

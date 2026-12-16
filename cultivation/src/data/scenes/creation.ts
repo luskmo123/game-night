@@ -46,7 +46,7 @@ defineScene({
   enter: s => say(s, 'What family were you born into?', 'sys'),
   choices: () => BACKGROUNDS.map(b => ({
     id: b.id, text: `${b.name}: ${b.blurb}`, hint: `Cost: ${b.cost}`,
-    run: (s: GameState) => { s.char.background = b.id; goto(s, 'create.mode'); },
+    run: (s: GameState) => { s.char.background = b.id; if (s.flags.modeChosen) begin(s); else goto(s, 'create.mode'); },
   })),
 });
 
@@ -54,9 +54,8 @@ defineScene({
   id: 'create.mode',
   enter: s => say(s, 'How does this life end?', 'sys'),
   choices: () => [
-    { id: 'mortal', text: "Mortal's Path: when you die, you are dead. The save becomes a tomb.", run: s => { s.mode = 'mortal'; begin(s); } },
-    { id: 'seeker', text: 'Dao Seeker: when you die, you may return to the moment before. (Easier; the save is marked.)', run: s => { s.mode = 'seeker'; begin(s); } },
-    { id: 'reincarnation', text: 'Reincarnation: be born again into the same world, which remembers you.', req: () => 'Requires: something the world has not shown you yet.', run: () => {} },
+    { id: 'regression', text: 'Regression: when you die, your soul is washed back to the beginning, and lives again.', run: s => { s.mode = 'regression'; begin(s); } },
+    { id: 'mortal', text: "Mortal's Path: one life. When you die, you are dead.", run: s => { s.mode = 'mortal'; begin(s); } },
   ],
 });
 

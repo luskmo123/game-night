@@ -17,5 +17,9 @@
   },
   "allowScripts": {
     "esbuild@0.28.2": true
+  },
+  "dependencies": {
+    "gsap": "^3.15.1",
+    "pixi.js": "^8.23.0"
   }
 }

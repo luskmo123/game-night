@@ -17,11 +17,14 @@ import { dateText, type GameState } from '../engine/state';
 import { setPlayerNote, markSeen, journalView } from '../engine/knowledge';
 import { mapPanel, placeLabel, placesPanel, type PeopleFilter, peoplePanel, belongingsPanel, chroniclePanel, journalPanel, journalList, emptyFilter, type JournalFilter } from './render';
 import { graveyard, bury } from '../save/slots';
+import { castWheel, toggleFate, fatesForLife, noteDeeds, claimDeeds, claimable } from '../save/souls';
 import { listSouls, loadSoul, saveSoul, releaseSoul, lastSoul, setLastSoul, canMakeSoul, makeSoul, keepLife, closeLife, exportSoulText, importSoulText, buyGift, holdMemories, cradlesFor, type Soul, type SoulSlot } from '../save/souls';
 import { BACKGROUNDS } from '../data/backgrounds';
 import { memorySlots } from '../data/gifts';
 import type { Line } from '../engine/reckoning';
 import { soulScreen, newSoulScreen, pastLivesScreen, reckoningScreen, bridgeScreen, forgetScreen, soulHomeScreen } from './souls';
+import { wheelsScreen, fatesScreen, deedsScreen } from './wheel';
+import type { WheelId } from '../data/fates';
 import { narrate, applyText, writeChronicle, parseIntent, talkReply } from '../ai/narrator';
 import { makeClient, saveUsage } from '../ai/settings';
 import type { AiClient } from '../ai/client';
@@ -151,6 +154,7 @@ async function soulHome(id: string): Promise<void> {
     if (c !== soul) { soul = c; await saveSoul({ soul }); }
   }
   await setLastSoul(id);
+  { const n = noteDeeds(soul, d.life && !d.life.state.dead ? d.life.state : undefined); if (n !== soul) { soul = n; await saveSoul(d.life ? { soul, life: d.life } : { soul }); } }
   const { souls, mortal } = await mainSoul();
   const mortalLiving = mortal?.life && !mortal.life.dead ? { name: mortal.life.name, age: mortal.life.age } : null;
   const others = souls.filter(v => v.soul.id !== id && v.soul.id !== mortal?.soul.id).length;
@@ -168,6 +172,7 @@ async function soulHome(id: string): Promise<void> {
     if (a === 'exportsoul') { const x = await loadSoul(id); if (x) download(x); return; }
     if (a === 'import') return (document.getElementById('file') as HTMLInputElement).click();
     if (a === 'bridge' && soul.mode === 'regression') return between(id, 'bridge');
+    if ((a === 'wheels' || a === 'fates' || a === 'deeds') && soul.mode === 'regression') return fateRoom(id, a === 'wheels' ? 'stone' : a);
     if (a === 'pastlives') { if (soul.lives.length) { app.innerHTML = pastLivesScreen(soul); app.onclick = ev => { if ((ev.target as HTMLElement).closest('[data-a="back"]')) soulHome(id); }; } return; }
     if (a === 'memories') return toast(soul.held?.length ? `You will carry ${soul.held.length} ${soul.held.length === 1 ? 'memory' : 'memories'} into the next life.` : 'You hold no memories. When a life ends, you choose what to refuse to forget.');
     if (a === 'level') return toast('Soul Level comes from all the Soul Remnant the soul has ever earned. Spending it does not lower it.');
@@ -198,13 +203,44 @@ async function between(id: string, page: 'bridge' | 'forget'): Promise<void> {
     if (a === 'home' || a === 'back') return soulHome(id);
   };
 }
+/** The Wheels of Fate, the fates for the next life, the Deeds of the Soul (update 059/060). */
+async function fateRoom(id: string, page: WheelId | 'book' | 'fates' | 'deeds'): Promise<void> {
+  const d = await loadSoul(id); if (!d) return title();
+  let soul = d.soul;
+  const living = !!d.life && !d.life.state.dead;
+  const save = async () => { await saveSoul(d.life && living ? { soul, life: d.life } : { soul }); };
+  const draw = () => { const y = window.scrollY; app.innerHTML = page === 'fates' ? fatesScreen(soul) : page === 'deeds' ? deedsScreen(soul) : wheelsScreen(soul, living, page); window.scrollTo(0, y); };
+  window.scrollTo(0, 0); draw();
+  app.onclick = async e => {
+    const t = e.target as HTMLElement;
+    const tab = t.closest('[data-wtab]')?.getAttribute('data-wtab'); if (tab) { page = tab as WheelId | 'book'; window.scrollTo(0, 0); return draw(); }
+    const cast = t.closest('[data-cast]')?.getAttribute('data-cast');
+    if (cast && page !== 'book' && page !== 'fates' && page !== 'deeds') {
+      const wheel = page;
+      try {
+        const r = castWheel(soul, wheel, cast === '10' ? 10 : 1, () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32);
+        soul = noteDeeds(r.soul); await save();
+        const { playDraw } = await import('./drawanim');
+        return playDraw(wheel, r.results, () => draw());
+      } catch (err) { return toast((err as Error).message); }
+    }
+    const fate = t.closest('[data-fate]')?.getAttribute('data-fate');
+    if (fate) { try { soul = toggleFate(soul, fate); await save(); } catch (err) { toast((err as Error).message); } return draw(); }
+    const claim = t.closest('[data-claim]')?.getAttribute('data-claim');
+    if (claim) { const r = claimDeeds(soul, claim === 'all' ? claimable(soul) : [claim]); soul = r.soul; await save(); if (r.total) toast(`+${r.total} Soul Remnant`); return draw(); }
+    const a = t.closest('[data-a]')?.getAttribute('data-a');
+    if (a === 'fates') { page = 'fates'; window.scrollTo(0, 0); return draw(); }
+    if (a === 'wheels') { page = 'stone'; window.scrollTo(0, 0); return draw(); }
+    if (a === 'home') return soulHome(id);
+  };
+}
 /** Be born again: as yourself (the same birth, new dice), or into a stranger's cradle (fate's, or the one you chose). */
 async function bornAgain(soul: Soul, way: string) {
   const d = await loadSoul(soul.id);
   if (d?.life && !d.life.state.dead) return open(soul.id);
   soul = d?.soul || soul;
   const seed = (crypto.getRandomValues(new Uint32Array(1))[0] || 1) >>> 0;
-  const start: LifeStart = { gifts: soul.gifts, held: soul.held || [] };
+  const start: LifeStart = { gifts: soul.gifts, held: soul.held || [], fates: way === 'self' ? [] : fatesForLife(soul) };
   const last = [...soul.lives].reverse().find(l => l.birth);
   let state;
   if (way === 'self' && last?.birth) state = returnAsBefore(last.birth, 'regression', seed, start);
@@ -226,7 +262,7 @@ async function startLife(soul: Soul) {
   const d = await loadSoul(soul.id);
   if (d?.life && !d.life.state.dead) return open(soul.id);
   const seed = (crypto.getRandomValues(new Uint32Array(1))[0] || 1) >>> 0;
-  run = { soul, state: newLife(seed, soul.mode), playSeconds: 0, since: Date.now() };
+  run = { soul, state: soul.mode === 'regression' ? newLife(seed, 'regression', { gifts: soul.gifts, fates: fatesForLife(soul) }) : newLife(seed, soul.mode), playSeconds: 0, since: Date.now() };
   if (ai === undefined) ai = await makeClient();
   await persist(); game();
 }

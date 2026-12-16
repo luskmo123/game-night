@@ -574,3 +574,26 @@ Schema 7: `npc.face`, `npc.heard`, `npc.layer`, `npc.growth`.
 - tests/between.test.ts.
 - The soul's home (after the reference game's home screen; Momo: "a menu like my friend's game, before even creating a character"): the game's name and painting, the soul (seal, name, lives, Soul Level), how the next life begins as painted cards you tap to be born (the first life: be born, made freely; later: Return as myself, with that child's face; Enter a new life, or each of the cradles), the Bridge Between Lives as a banner (the gift menu; it can be looked at during a life, but gifts are bought only between lives), Your soul (Soul Level with a bar to the next, memories held, past lives, gifts held), the Mortal's Path, and the footer (graveyard, export, import, settings, other souls, Game Night). A death's memories are still chosen right after the reckoning (from what that life knew), then home.
 - One soul (Momo chose: one soul and one slot for the Mortal's Path). Opening the game goes straight to the soul's home; a new player only names the soul (it always returns). The Mortal's Path is its own slot: one life, earns nothing, costs the soul nothing; a new mortal life may begin when the last has ended. Souls a browser already had (from old saves, or imports) are kept behind "Other souls", to open, export or release; no new ones are made there.
+
+## Update 59: the Wheels of Fate (REGRESSION.md §14.3)
+
+- data/fates.ts: 22 fates on three wheels: the Testing Stone (roots, 15 / 135), the Brush of the Body (traits, 30 / 270), the Red Thread (families and fates, 30 / 270). Grades Yellow / Profound / Earth / Heaven at 60 / 28 / 10 / 2%. A Heaven fate takes 2 slots.
+- engine/wheel.ts (pure): draw(wheel, state, n, roll). Each wheel keeps its own counts: Heaven by the 50th draw, Earth or better by the 10th; every ten-draw holds at least one Profound. A duplicate raises a star up to ★★★, then refunds Soul Remnant (the wheel's refund table).
+- save/souls.ts: collection, wheels (counts), fates (chosen); castWheel, whyNotFate (slots, one root, one family), toggleFate, fatesForLife. Fate slots by Soul Level: 1, 2 at Level 2, 3 at Level 4, 4 at Level 7.
+- A birth brings the chosen fates (owned, within the slots); returning as yourself brings none.
+- ui/wheel.ts: the wheels screen (tabs, pity left, cast once / ten times, rates, the wheel's fates), the collection, the fates screen.
+- tests/wheel.test.ts.
+
+## Update 60: Deeds of the Soul, higher earnings
+
+- Momo: "20–60 a life is too low". engine/reckoning.ts pays about twice as much, and much more for the deep realms (REGRESSION.md §4 has the table).
+- data/deeds.ts: 34 deeds in five groups (the path, people, the world, the end, the soul), 20 to 600 Soul Remnant each. noteDeeds marks them done (from the life being lived and from the soul); they are claimed on the soul's home, one at a time or all; claimed Soul Remnant counts as earned (Soul Level).
+- tests/deeds.test.ts; tests/reckoning.test.ts updated to the new numbers.
+
+## Update 61: fates on the soul's home, draw any time, the draw animation
+
+- Momo: "those thing from shop and gacha should be equip in home". The soul's home has the Wheels banner and a loadout panel above the life cards: the equipped fates as chips (seal, name, stars; a Heaven fate wide), empty slots, locked slots with the Soul Level they open at, and the gifts always held. Tapping it opens the fates screen.
+- Draw any time, also during a life; the line says it shapes the next birth, not this life.
+- ui/drawanim.ts (PixiJS + GSAP, loaded only when a wheel is cast): mist and motes, a burst in the middle of the screen tinted by the best grade (Heaven: lightning, a flash, a shake), then each fate stamps down as a seal with an ink ring and unrolls as a scroll, centred. A tap skips to the end; a second tap closes it.
+- Momo found the code-drawn openings poor ("look ass") and asked for Chinese ink-brush animation, "brushy more than anime". Each wheel now opens with an AI clip (public/vid, about 3.9 MB in all): a still made with nano-banana, then animated with minimax/hailuo-2.3-fast (about $0.25 a clip). The light is made white and tinted per grade with ffmpeg (only bright pixels inside a box), so one clip serves four grades. Painted-in fake characters and seals were removed by hand. Pictures with people must not be used as references (the model copies the people).
+- GPT-6.3 Astra was looked at (Momo asked): it makes video by writing code, not by painting frames, so it would not give the brush look.

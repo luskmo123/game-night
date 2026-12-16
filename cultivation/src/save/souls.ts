@@ -11,6 +11,9 @@ import { reckon, emptyLedger, type Ledger, type Line } from '../engine/reckoning
 import type { Birth } from '../engine/game';
 import { GIFT, memorySlots } from '../data/gifts';
 import { KNOW } from '../data/knowledge';
+import { draw, type Drawn, type Counts } from '../engine/wheel';
+import { DEEDS, DEED } from '../data/deeds';
+import { FATE, WHEEL, fateSlots, slotsOf, type WheelId } from '../data/fates';
 import { textOf } from '../engine/knowledge';
 
 export const SOUL_MAX = 5;
@@ -30,6 +33,10 @@ export interface Soul {
   held?: Held[];            // what it refused to forget, for the next life (update 058)
   choose?: { life: string; options: { id: string; text: string }[] };   // a death's memories, still to be chosen from
   cradles?: Cradle[];       // cradles offered for the next life: rolled once, kept until it begins (no rolling again by looking again)
+  collection?: Record<string, number>;   // fates drawn from the Wheel, by id: stars 1–3 (update 059; REGRESSION.md §14)
+  wheels?: Partial<Record<WheelId, Counts>>;   // each wheel's own counts toward its Heaven and Earth guarantees
+  fates?: string[];         // the fates chosen for the next life (as many as the fate slots allow)
+  deeds?: Record<string, 'done' | 'claimed'>;   // Deeds of the Soul (update 060): done once, claimed once
 }
 export interface Cradle { place: 'reed' | 'county'; background: string }
 /** A soul and the life it is living now (none between lives, or after a Mortal's one life). */
@@ -95,7 +102,7 @@ export function closeLife(soul: Soul, s: GameState, date: string): { soul: Soul;
   if (keeps(soul, s)) return { soul, lines: [], total: 0, levelBefore };
   if (soul.mode !== 'regression') return { soul: keepLife(soul, s, date), lines: [], total: 0, levelBefore };
   const r = reckon(s, soul.ledger || emptyLedger());
-  const kept = keepLife({ ...soul, remnant: soul.remnant + r.total, earned: soul.earned + r.total, ledger: r.ledger, held: [], choose: { life: s.char.name, options: memoryOptions(s) } }, s, date, r.total, r.lines);
+  const kept = noteDeeds(keepLife({ ...soul, remnant: soul.remnant + r.total, earned: soul.earned + r.total, ledger: r.ledger, held: [], choose: { life: s.char.name, options: memoryOptions(s) } }, s, date, r.total, r.lines), s);
   return { soul: kept, lines: r.lines, total: r.total, levelBefore };
 }
 /** What a dying life may hold on to: what it knew for certain that it did not simply grow up knowing (REGRESSION.md §5). */
@@ -188,4 +195,62 @@ export function cradlesFor(soul: Soul, roll: () => number, backgrounds: string[]
   const out: Cradle[] = [];
   while (out.length < Math.min(n, all.length)) { const c = all.splice(Math.floor(roll() * all.length), 1)[0]; out.push(c); }
   return { ...soul, cradles: out };
+}
+
+// ---------- the Wheel of Fate (update 059; REGRESSION.md §14) ----------
+/** A wheel's counts toward its guarantees (Heaven by the 50th draw; Earth or better every 10th). */
+export const countsOf = (soul: Soul, w: WheelId): Counts => soul.wheels?.[w] || { heaven: 0, earth: 0 };
+/** Cast Soul Remnant into one wheel: 1 draw or 10. Only a soul that returns; allowed during a life (it shapes the next birth). */
+export function castWheel(soul: Soul, wheel: WheelId, n: 1 | 10, roll: () => number): { soul: Soul; results: Drawn[] } {
+  if (soul.mode !== 'regression') throw new Error('Only a soul that returns can draw fates.');
+  const def = WHEEL[wheel]; if (!def) throw new Error('There is no such wheel.');
+  const cost = n === 10 ? def.ten : def.one;
+  if (soul.remnant < cost) throw new Error(`Needs ${cost} Soul Remnant.`);
+  const r = draw(wheel, { collection: soul.collection || {}, counts: countsOf(soul, wheel) }, n, roll);
+  const refund = r.results.reduce((x, d) => x + d.refund, 0);
+  return { soul: { ...soul, remnant: soul.remnant - cost + refund, collection: r.wheel.collection, wheels: { ...(soul.wheels || {}), [wheel]: r.wheel.counts } }, results: r.results };
+}
+export const slotsFor = (soul: Soul) => fateSlots(soulLevel(soul));
+export const slotsUsed = (ids: string[]) => ids.reduce((n, id) => n + (FATE[id] ? slotsOf(FATE[id]) : 0), 0);
+/** Why this fate cannot be added to the next life's choice now, or null. One root and one birth at most. */
+export function whyNotFate(soul: Soul, id: string): string | null {
+  const f = FATE[id], chosen = soul.fates || [];
+  if (!f || !(soul.collection || {})[id]) return 'Not in the collection.';
+  if (chosen.includes(id)) return null;
+  if (slotsUsed(chosen) + slotsOf(f) > slotsFor(soul)) return `Not enough fate slots (${slotsFor(soul)}).`;
+  if (f.kind === 'root' && chosen.some(c => FATE[c]?.kind === 'root')) return 'Only one root at a time.';
+  if (f.kind === 'birth' && chosen.some(c => FATE[c]?.kind === 'birth')) return 'Only one family at a time.';
+  return null;
+}
+export function toggleFate(soul: Soul, id: string): Soul {
+  const chosen = soul.fates || [];
+  if (chosen.includes(id)) return { ...soul, fates: chosen.filter(x => x !== id) };
+  const why = whyNotFate(soul, id); if (why) throw new Error(why);
+  return { ...soul, fates: [...chosen, id] };
+}
+/** The fates the next life is born with, at their stars (only owned ones; never past the slots). */
+export function fatesForLife(soul: Soul) {
+  const out: { id: string; stars: number }[] = [];
+  let used = 0;
+  for (const id of soul.fates || []) { const st = (soul.collection || {})[id], f = FATE[id]; if (!st || !f || used + slotsOf(f) > slotsFor(soul)) continue; used += slotsOf(f); out.push({ id, stars: st }); }
+  return out;
+}
+
+// ---------- Deeds of the Soul (update 060) ----------
+/** Mark every deed newly done (by this life, or by the soul itself). Done deeds wait on the home to be claimed. */
+export function noteDeeds(soul: Soul, life?: GameState): Soul {
+  if (soul.mode !== 'regression') return soul;
+  const ctx = { life, lives: soul.lives.length, collection: soul.collection || {} };
+  const deeds = { ...(soul.deeds || {}) };
+  let changed = false;
+  for (const d of DEEDS) if (!deeds[d.id] && d.done(ctx)) { deeds[d.id] = 'done'; changed = true; }
+  return changed ? { ...soul, deeds } : soul;
+}
+export const claimable = (soul: Soul) => Object.entries(soul.deeds || {}).filter(([id, st]) => st === 'done' && DEED[id]).map(([id]) => id);
+/** Claim deeds: their Soul Remnant is earned (it counts toward Soul Level too). */
+export function claimDeeds(soul: Soul, ids: string[]): { soul: Soul; total: number } {
+  const deeds = { ...(soul.deeds || {}) };
+  let total = 0;
+  for (const id of ids) if (deeds[id] === 'done' && DEED[id]) { deeds[id] = 'claimed'; total += DEED[id].reward; }
+  return { soul: { ...soul, deeds, remnant: soul.remnant + total, earned: soul.earned + total }, total };
 }

@@ -22,10 +22,11 @@ export function furthest(s: GameState): Step {
   if (c.realm === 'qi') { const layer = c.stage + 1; return layer >= 10 ? 'qi1015' : layer >= 4 ? 'qi49' : 'qi13'; }
   return 'mortal';
 }
-export const STEP_PAY: Record<Step, number> = { mortal: 0, qi13: 5, qi49: 10, qi1015: 15, foundation: 30, core: 60, soul: 120, forging: 200 };
+// update 060 (Momo: "20–60 a life is too low"): about twice as much, and much more for the deep realms
+export const STEP_PAY: Record<Step, number> = { mortal: 0, qi13: 10, qi49: 20, qi1015: 35, foundation: 80, core: 180, soul: 400, forging: 700 };
 /** The realms a step means the soul has reached (for "first time the soul ever reaches a realm"). */
 const REALMS_OF: Record<Step, string[]> = { mortal: [], qi13: ['qi'], qi49: ['qi'], qi1015: ['qi'], foundation: ['qi', 'foundation'], core: ['qi', 'foundation', 'core'], soul: ['qi', 'foundation', 'core', 'soul'], forging: ['qi', 'foundation', 'core', 'soul', 'forging'] };
-export const FIRST_REALM = 25, FIRST_SECT = 5, FIRST_REGION = 3, FIRST_TRIB = 10, NATURAL_END = 5, DEED_CAP = 10, KNOW_CAP = 30;
+export const FIRST_REALM = 50, FIRST_SECT = 15, FIRST_REGION = 8, FIRST_TRIB = 30, NATURAL_END = 15, DEED_CAP = 30, KNOW_CAP = 60, FLOOR = 5, CHILD_FLOOR = 2, DEED_PAY = 3;
 const DEED_SHARE = [1, 0.5, 0.25];   // the same kind of deed, in the soul's 1st, 2nd, 3rd+ life
 
 /** Lines of the Chronicle that are deeds: not being born, not dying, not just going somewhere. Their kind is how they begin. */
@@ -51,8 +52,8 @@ export function reckon(s: GameState, before: Ledger): Reckoning {
   const add = (key: string, label: string, amount: number, note?: string) => { if (amount > 0) lines.push({ key, label, amount, note }); };
   // the floor: every life gives something; a child's death gives little (§4.1: no farming quick deaths)
   const age = ageYears(s);
-  if (age < 16) return { lines: [{ key: 'floor', label: 'A life, too short', amount: 1 }], total: 1, ledger: L };   // §4.1: 1, and nothing else
-  add('floor', 'A life, lived', 3);
+  if (age < 16) return { lines: [{ key: 'floor', label: 'A life, too short', amount: CHILD_FLOOR }], total: CHILD_FLOOR, ledger: L };   // §4.1: a little, and nothing else
+  add('floor', 'A life, lived', FLOOR);
   // how far it got
   const step = furthest(s);
   add('far', 'How far it got', STEP_PAY[step], step);
@@ -67,11 +68,11 @@ export function reckon(s: GameState, before: Ledger): Reckoning {
   const known = Object.values(s.knowledge.records).filter(r => r.status === 'confirmed').map(r => r.id);
   const newKnown = known.filter(id => !L.confirmed.includes(id));
   L.confirmed.push(...newKnown);
-  add('know', newKnown.length === 1 ? 'One thing the soul had never known' : `${newKnown.length} things the soul had never known`, Math.min(KNOW_CAP, Math.floor(newKnown.length / 3)));
+  add('know', newKnown.length === 1 ? 'One thing the soul had never known' : `${newKnown.length} things the soul had never known`, Math.min(KNOW_CAP, Math.floor(newKnown.length / 2)));
   // deeds: each kind once a life; the same kind pays less in later lives
   let deeds = 0;
   for (const k of deedKinds(s)) { const n = L.deeds[k] || 0; deeds += DEED_SHARE[Math.min(n, DEED_SHARE.length - 1)]; L.deeds[k] = n + 1; }
-  add('deeds', 'What it did', Math.min(DEED_CAP, Math.floor(deeds)));
+  add('deeds', 'What it did', Math.min(DEED_CAP, Math.floor(deeds * DEED_PAY)));
   // a life that ran its course is never worth less than one thrown away (§4.1)
   if (naturalEnd(s)) add('natural', 'It ran its course', NATURAL_END);
   return { lines, total: lines.reduce((n, l) => n + l.amount, 0), ledger: L };

@@ -6,6 +6,7 @@ import { bell, weighted, rand, randInt, pick } from '../../engine/rng';
 import { learnHere, computeStatus } from '../../engine/knowledge';
 import { KNOW } from '../knowledge';
 import { BACKGROUNDS, bgById } from '../backgrounds';
+import { FATE, type FateDef } from '../fates';
 import { ROOT_WEIGHTS, ELEMENTS, MUTATED } from '../roots';
 
 defineScene({
@@ -76,6 +77,7 @@ function begin(s: GameState) {
   c.maxHealth = 25 + Math.round(c.stats.constitution / 3); c.health = c.maxHealth;
   c.lifespan = 60 + randInt(s, 0, 8) + Math.round((c.stats.constitution - 50) / 10) + 5 * Math.min(2, gifts.hardy || 0);   // Hardy Vessel (update 058)
   c.roots = rollRoots(s);
+  bornFates(s);   // fates from the Wheel (update 059): after every roll, so the dice of the birth stay the same
   // born at year EPOCH, now twelve
   const birthMonth = randInt(s, 0, 11);
   s.flags.birthT = EPOCH_YEAR * 12 + birthMonth;
@@ -141,9 +143,36 @@ function heldMemories(s: GameState) {
     if (rec.status !== 'false' && rec.status !== 'confirmed') rec.status = computeStatus(def, rec.sources);
     rec.seen = false; rec.lastUpdated = when; k.records[h.id] = rec; came++;
   }
+  if (came) s.flags.heldN = came;
   if (came) say(s, came === 1 ? 'Some nights you dream of a thing you have never seen. In the morning it is still there.' : 'Some nights you dream of things you have never seen. In the morning a few of them are still there.');
 }
 
+/** Fates the soul brought from the Wheel: the root you are born with, the body, the purse (REGRESSION.md §14). */
+function bornFates(s: GameState) {
+  const c = s.char;
+  for (const { id, stars } of (s.flags.fates || []) as { id: string; stars: number }[]) {
+    const f = FATE[id]; if (!f) continue;
+    const n = Math.max(1, Math.min(3, stars));
+    if (f.root) { c.roots = rootOfKind(f.root, n); }
+    if (f.stat && f.bonus) c.stats[f.stat] = Math.min(95, c.stats[f.stat] + f.bonus[n - 1]);
+    if (f.stat2 && f.bonus) c.stats[f.stat2] = Math.min(95, c.stats[f.stat2] + f.bonus[n - 1]);
+    if (f.years) c.lifespan += f.years[n - 1];
+    if (f.skill && f.bonus) c[f.skill] = Math.min(100, c[f.skill] + f.bonus[n - 1]);
+    if (f.coins) c.coins += f.coins[n - 1];
+    if (f.page && !s.flags.tornPage) { s.flags.tornPage = true; c.items.push('A torn page'); }   // folded into the wall of your house
+    if (f.taint) c.taint = Math.min(100, (c.taint || 0) + f.taint);                            // the catch
+  }
+  if (s.flags.fates?.some((f: { id: string }) => FATE[f.id]?.stat === 'constitution')) c.maxHealth = c.health = 25 + Math.round(c.stats.constitution / 3);
+}
+/** A root of a given kind, its purity a little higher for each star (no dice: the fate decides). */
+function rootOfKind(kind: NonNullable<FateDef['root']>, stars: number): GameState['char']['roots'] {
+  const up = 5 * stars, els = ELEMENTS.slice();
+  const p = (base: number) => Math.min(100, base + up);
+  if (kind === 'mutated') return { kind, purity: { [MUTATED[0]]: p(85) } };
+  const n = { five: 5, four: 4, three: 3, dual: 2, heavenly: 1 }[kind];
+  const base = { five: 18, four: 22, three: 38, dual: 60, heavenly: 92 }[kind];
+  return { kind, purity: Object.fromEntries(els.slice(0, n).map(e => [e, p(base)])) };
+}
 function rollRoots(s: GameState) {
   const kind = weighted(s, ROOT_WEIGHTS.map(r => ({ w: r.w * (r.v === 'none' ? 1 : 1 + (s.char.stats.luck - 50) / 200), v: r.v })));
   const n = { none: 0, five: 5, four: 4, three: 3, dual: 2, heavenly: 1, mutated: 1 }[kind];

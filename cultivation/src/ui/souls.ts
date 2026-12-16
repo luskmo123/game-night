@@ -136,7 +136,8 @@ export function forgetScreen(soul: Soul, picked: string[]) {
 
 
 // ---------- the soul's home (update 058, after the reference game's home screen): before any life is made ----------
-import { LEVELS } from '../save/souls';
+import { LEVELS, claimable, slotsFor, slotsUsed } from '../save/souls';
+import { FATES, FATE, slotsOf } from '../data/fates';
 import { GIFT } from '../data/gifts';
 /** A soul's home: how the next life begins (tap a card to be born), the Bridge Between Lives, and the soul itself. */
 /** mortal: the Mortal's Path slot (its living life, if any); others: how many other souls this browser keeps. */
@@ -163,6 +164,23 @@ export function soulHomeScreen(soul: Soul, living?: { name: string; age: number 
   const shop = soul.mode === 'regression'
     ? `<button class="bridge-banner" data-a="bridge"><span class="bb-seal"><span class="seal">橋</span></span><span class="bb-text"><b>The Bridge Between Lives</b><small>What the soul holds on to: memory, choice, a little strength</small></span><span class="bb-rem">${soul.remnant}<small>Soul Remnant</small></span></button>`
     : '<div class="bridge-banner shut"><span class="bb-seal"><span class="seal">橋</span></span><span class="bb-text"><b>The Bridge Between Lives</b><small>The Mortal\'s Path holds on to nothing.</small></span></div>';
+  const owned = FATES.filter(f => (soul.collection || {})[f.id]).length;
+  const wheels = soul.mode === 'regression' ? `<button class="bridge-banner wheels-banner" data-a="wheels"><span class="bb-seal"><span class="seal">命</span></span><span class="bb-text"><b>The Wheels of Fate</b><small>The Testing Stone · the Brush of the Body · the Red Thread</small></span><span class="bb-rem">${owned}<small>of ${FATES.length} fates</small></span></button>` : '';
+  const ready = claimable(soul).length;
+  // what this soul brings into its next birth: fates equipped from the Wheels (slots by Soul Level), gifts from the Bridge
+  let loadout = '';
+  if (soul.mode === 'regression') {
+    const eq = (soul.fates || []).filter(id => FATE[id]), total = slotsFor(soul), used = slotsUsed(eq);
+    const chips = eq.map(id => { const f = FATE[id], n = (soul.collection || {})[id] || 1;
+      return `<button class="lo-slot r-${f.rarity}${slotsOf(f) > 1 ? ' wide' : ''}" data-a="fates"><span class="fseal">${f.seal}</span><span><b>${esc(f.name)}</b><small>${'★'.repeat(n)}</small></span></button>`; });
+    for (let i = used; i < total; i++) chips.push('<button class="lo-slot empty" data-a="fates"><span class="lo-plus">+</span><span><b>Empty slot</b><small>Equip a fate</small></span></button>');
+    const unlocks = [[2, 2], [3, 4], [4, 7]].filter(([n]) => n > total);
+    for (const [, lvlNeed] of unlocks) chips.push(`<div class="lo-slot locked"><span class="lo-plus">鎖</span><span><b>Locked</b><small>Soul Level ${lvlNeed}</small></span></div>`);
+    loadout = `<div class="label home-label">${living ? 'Equipped for the next life' : 'Equipped for this birth'} · ${used} of ${total}</div>
+      <div class="loadout">${chips.join('')}</div>
+      <div class="lo-gifts">${ranks.length ? `<span class="lo-gl">Gifts, always held:</span> ${ranks.map(([id, r]) => `<span>${esc(GIFT[id].name)}${GIFT[id].costs.length > 1 ? ` ${r}` : ''}</span>`).join('')}` : '<span class="lo-gl">No gifts yet. The Bridge sells them.</span>'}</div>
+      <p class="home-tap">${living ? 'This life is already born; what you equip now shapes the next one.' : 'Tap a slot to equip. Returning as yourself brings no fates: you are who you were.'}</p>`;
+  }
   const mortalCard = `<div class="label home-label">The Mortal's Path</div><div class="life-cards one">${mortal
     ? `<button class="life-card mortal" data-a="mortal"><img src="${img('county')}" alt=""><span class="lc-text"><b>Continue the mortal life</b><small>${esc(mortal.name)}, ${mortal.age}. One life. Nothing carries on.</small></span></button>`
     : `<button class="life-card mortal" data-a="mortal"><img src="${img('county')}" alt=""><span class="lc-text"><b>A mortal life</b><small>One life, the hardest way. It earns nothing and costs the soul nothing.</small></span></button>`}</div>`;
@@ -172,14 +190,17 @@ export function soulHomeScreen(soul: Soul, living?: { name: string; age: number 
     <span class="seal home-seal">${MODE[soul.mode][0]}</span>
     <h1 class="small-h">${esc(soul.name.toUpperCase())}</h1>
     <div class="tag">${livesWord(soul.lives.length)} lived · Soul Level ${soulLevel(soul)}</div>
+    ${loadout}
     ${lives}
     ${shop}
+    ${wheels}
     <div class="label home-label">Your soul</div>
     <div class="soul-tiles">
       ${tile('level', '級', `Soul Level ${lvl}`, next ? `${soul.earned} of ${next} to the next` : 'As hard as a soul becomes', pct)}
       ${tile('memories', '憶', 'Memories held', soul.choose?.options.length ? 'A death waits for you to choose' : soul.held?.length ? `${soul.held.length} for the next life` : 'None held')}
       ${tile('pastlives', '世', 'Past lives', soul.lives.length ? `${livesWord(soul.lives.length)}, remembered` : 'Not yet')}
       ${tile('bridge', '持', 'Gifts held', ranks.length ? ranks.map(([id, r]) => `${GIFT[id].name}${GIFT[id].costs.length > 1 ? ` ${r}` : ''}`).join(', ') : 'None yet')}
+      ${soul.mode === 'regression' ? tile('deeds', '績', ready ? `Deeds · ${ready} to claim` : 'Deeds of the Soul', ready ? 'Something you did is waiting' : `${Object.values(soul.deeds || {}).filter(x => x === 'claimed').length} claimed`) : ''}
     </div>
     ${mortalCard}
     <div class="title-links home-links"><button data-a="grave">Graveyard</button><button data-a="exportsoul">Export the soul</button><button data-a="import">Import</button><button data-a="settings">Settings</button>${others ? `<button data-a="others">Other souls (${others})</button>` : ''}<a href="/">← Game Night</a></div>

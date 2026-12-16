@@ -847,3 +847,45 @@ body::before { content: ''; position: fixed; inset: 0; pointer-events: none; z-i
 .quotes { list-style: none; margin: 4px 0 0 !important; padding: 0 !important; }
 .quotes li { font-style: italic; color: var(--rice); font-size: 14.5px; margin: 0 0 6px; padding-left: 12px; position: relative; }
 .quotes li::before { content: ''; position: absolute; left: 0; top: 4px; bottom: 4px; width: 3px; background: var(--jade); opacity: .55; border-radius: 2px; }
+/* ---------- the rest, in ink (update 055): buttons everywhere, the slots, the tomb, the graveyard, settings ---------- */
+button { border: 0; background: rgba(201, 167, 90, .1); color: var(--rice); border-radius: 6px; }
+button:hover:not(:disabled) { border: 0; background: rgba(201, 167, 90, .2); }
+button.primary { background: rgba(168, 48, 42, .55); color: #f6e6d8; border: 0; }
+button.primary:hover:not(:disabled) { background: rgba(168, 48, 42, .75); }
+button.danger { background: rgba(176, 65, 60, .16); color: #e8938b; border: 0; }
+button.danger:hover:not(:disabled) { background: rgba(176, 65, 60, .3); }
+.back { font-family: var(--cap); letter-spacing: .1em; padding: 10px 18px; }
+input, select { border-color: rgba(201, 167, 90, .3); }
+/* save slots: the name and the facts on top, the buttons in a row under them (they were squeezed on a phone) */
+.slot { display: block; padding: 14px 16px; position: relative; isolation: isolate; background: none !important; }
+.slot::before { content: ''; position: absolute; inset: 0; z-index: -1; background: #1b181e; -webkit-mask-box-image: var(--edge) 56 fill / 14px stretch; }
+.slot .nm { font-size: 20px; color: var(--rice); }
+.slot .meta { margin-top: 2px; }
+.slot .acts { display: flex; justify-content: flex-start; gap: 8px; margin-top: 10px; }
+.slot.dead .nm::after { content: ' 終'; font-family: var(--cjk); color: var(--seal); }
+.title-screen > h1 { font-size: clamp(34px, 9vw, 56px) !important; }
+/* the tomb: the epitaph on rice paper with a brushed edge and a seal, the life written below */
+.tomb h1 { font-family: var(--cap); font-weight: 600; letter-spacing: .14em; color: var(--rice); }
+.tomb .stone { position: relative; isolation: isolate; border: 0; border-radius: 0; background: none; color: #2b241b; font-size: 17px; line-height: 1.6; padding: 34px 30px 30px; margin: 26px auto 30px; max-width: 520px; }
+.tomb .stone::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--rice); -webkit-mask-box-image: var(--edge) 56 fill / 18px stretch; }
+.tomb .stone::after { content: '終'; position: absolute; right: 16px; bottom: 12px; width: 30px; height: 30px; display: grid; place-items: center; font: 700 17px/1 var(--cjk); color: #f6e6d8;
+  background: var(--seal); -webkit-mask: var(--sealmask) center / 100% 100%; mask: var(--sealmask) center / 100% 100%; }
+.tomb .label { font-family: var(--cap); letter-spacing: .2em; color: var(--ink-gold); margin-top: 26px; text-align: center; }
+.tomb .told { color: var(--rice); font-style: italic; }
+.tomb .chron span { font-family: var(--cap); color: var(--ink-gold); }
+/* the graveyard: each grave a small stone */
+.title-screen .panel-box { position: relative; isolation: isolate; background: none !important; padding: 18px 20px; }
+.title-screen .panel-box::before { content: ''; position: absolute; inset: 0; z-index: -1; background: #1b181e; -webkit-mask-box-image: var(--edge) 56 fill / 14px stretch; }
+.title-screen .panel-box h3 { font-family: var(--cap); letter-spacing: .06em; color: var(--rice); }
+.title-screen .panel-box p { color: var(--rice2); }
+/* settings */
+.settings h1, .settings h2 { font-family: var(--cap); letter-spacing: .1em; color: var(--rice); }
+.settings h2 { position: relative; padding-bottom: 10px; margin-top: 8px; }
+.settings h2::after { content: ''; position: absolute; left: 0; width: 70%; bottom: 0; height: 6px; background: var(--ink-gold); opacity: .7; -webkit-mask: var(--stroke) center / 100% 100% no-repeat; mask: var(--stroke) center / 100% 100% no-repeat; }
+.settings label { font-family: var(--cap); font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-gold); }
+.settings .check { font-family: var(--serif); font-size: 16px; letter-spacing: 0; text-transform: none; color: var(--rice); }
+.settings input[type=text], .settings input[type=password], .settings input[type=number], .settings select { border: 0; border-bottom: 2px solid rgba(201, 167, 90, .45); border-radius: 0; background: rgba(0, 0, 0, .3); }
+/* the map window's list of places */
+.maprow { border: 0; background: rgba(201, 167, 90, .08); }
+.maprow.here { background: rgba(168, 48, 42, .25); } .maprow.sel { background: rgba(201, 167, 90, .25); }
+.mapcard { border: 0; background: rgba(201, 167, 90, .06); border-radius: 8px; }

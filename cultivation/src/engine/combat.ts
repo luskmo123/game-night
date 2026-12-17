@@ -14,7 +14,9 @@ import { anchorBoost, palaceCount } from './palaces';
 import { say, chronicle, type GameState, type CombatState } from './state';
 import { rand, chance, pick, randInt } from './rng';
 import { goto, die, check, npcDies } from './core';
-import { learnHere, knowsTerm } from './knowledge';
+import { learnHere, knowsTerm, disproveHere, statusOf } from './knowledge';
+import { HABIT, ADVICE, habitId, type Move, type Way, type Answer } from '../data/habits';
+import { turnOf } from './turns';
 import { crack, layerOf, inFoundation, inCore } from './cultivation';
 import { remembered } from './enemies';
 import { echoIn } from './echoes';
@@ -147,6 +149,7 @@ export function startFight(s: GameState, foeId: string, opts: { npcId?: string; 
     s.combat.data!.warned = true;
     say(s, 'Something in you goes cold before your eyes have even understood what they see. You have been here before. You did not walk away from it. Something in you says: run.', 'death');
   }
+  telegraph(s);
   goto(s, 'fight');
 }
 const foeOf = (s: GameState) => FOES[s.combat!.foe];
@@ -194,6 +197,9 @@ function foeTurn(s: GameState, guarding = false): boolean {
   const c = s.combat!, f = foeOf(s);
   if (c.stunned > 0) { c.stunned -= 1; return false; }
   if (f.fleesAt && c.hp / c.maxHp <= f.fleesAt) { say(s, f.kind === 'beast' ? 'It turns and is gone into the trees, leaving a trail of blood.' : `${cap(c.name)} backs away, then runs.`); finish(s, 'foeFled'); return true; }
+  const m = nextMove(s);
+  if (m) return habitTurn(s, m);
+  if (c.data) delete c.data.act;
   if (!chance(s, hitChance(c.speed, playerSpeed(s)) * reach(s, false))) { say(s, pick(s, f.misses)); return false; }
   let d = Math.round(damage(s, c.power, playerPower(s)) * tierMult(tiers(s).them, tiers(s).me));
   // your companion: some take the blow for you, all can be hit, and can die
@@ -224,6 +230,70 @@ function after(s: GameState) {
   const c = s.combat;
   c.round += 1;
   say(s, `${cap(c.name)}: ${foeState(c)}. You: ${s.char.health} of ${s.char.maxHealth}.`, 'sys');
+  telegraph(s);
+}
+
+// ---------- great foes: a tell before each blow, and one right answer (update 065; data/habits.ts) ----------
+/** The move it is about to make (shown as its tell), if this is a foe with habits. */
+export const nextMove = (s: GameState): Move | undefined => { const c = s.combat, id = c?.data?.next; return id ? HABIT[c!.foe]?.moves.find(m => m.id === id) : undefined; };
+/** What the move really is in this life (some habits are a turn of the world). */
+export function wayOf(s: GameState, m: Move): { way: Way; other: boolean } {
+  return m.alt && turnOf(s, m.alt.turn) === 'other' ? { way: m.alt, other: true } : { way: m, other: false };
+}
+/** What you think the tell means, and whether you are sure (seen in this life) or only remember it (another life). */
+export function believedAnswer(s: GameState, foe: string, m: Move): { answer: Answer; sure: boolean } | null {
+  let out: { answer: Answer; sure: boolean } | null = null;
+  for (const [id, w] of [[habitId(foe, m.id), m], ...(m.alt ? [[habitId(foe, m.id, true), m.alt]] : [])] as [string, Way][]) {
+    const st = statusOf(s, id);
+    if (!st || st === 'false') continue;
+    if (!out || (st === 'confirmed' && !out.sure)) out = { answer: w.answer, sure: st === 'confirmed' };
+  }
+  return out;
+}
+/** Choose its next move and show the tell (never the same move twice running). */
+function telegraph(s: GameState) {
+  const c = s.combat, h = c && HABIT[c.foe];
+  if (!c || !h || s.dead) return;
+  // not every round: a stunned foe shows nothing, and a third of the rounds are plain blows, where you can hit back
+  // (never two plain rounds running; the first round always shows a tell)
+  if (c.data?.next) delete c.data.next;
+  if (c.stunned > 0 || (c.data?.last && !c.data.plain && chance(s, 0.35))) { (c.data ||= {}).plain = true; return; }
+  if (c.data) delete c.data.plain;
+  const pool = h.moves.filter(m => m.id !== c.data?.last);
+  const m = pick(s, pool.length ? pool : h.moves);
+  (c.data ||= {}).next = m.id;
+  const b = believedAnswer(s, c.foe, m);
+  say(s, m.tell + (b ? b.sure ? ` You know this one: ${m.name}. ${ADVICE[b.answer]}` : ` Something in you remembers this. ${ADVICE[b.answer]}` : ''), b?.sure ? 'warm' : 'narr');
+}
+/** The foe's half of a round when it has shown a tell. Seeing what follows teaches it, and proves a wrong memory wrong. */
+function habitTurn(s: GameState, m: Move): boolean {
+  const c = s.combat!, d0 = c.data!, act = d0.act || 'other', opened = !!d0.opened;
+  delete d0.next; delete d0.act; delete d0.opened; d0.last = m.id;
+  const { way, other } = wayOf(s, m);
+  learnHere(s, habitId(c.foe, m.id, other), 'experience');
+  if (m.alt) { const wrong = habitId(c.foe, m.id, !other), st = statusOf(s, wrong); if (st && st !== 'false') disproveHere(s, wrong, 'experience'); }
+  const right = act === way.answer && (way.answer !== 'strike' || opened);
+  const edge = d0.edge || 0; delete d0.edge;
+  if (right && way.answer !== 'guard') { say(s, way.beaten, 'warm'); if (way.answer === 'step') c.footing = Math.min(0.8, c.footing + 0.3); if (way.stuns) c.stunned = Math.max(c.stunned, 1); return false; }
+  if (!right && way.effect === 'heal') { c.hp = Math.min(c.maxHp, c.hp + Math.round(c.maxHp * 0.35)); say(s, way.hit); return false; }
+  // a blow you did not answer can still go wide, as any blow can (a quick body is a quick body)
+  if (!right && !chance(s, hitChance(c.speed, playerSpeed(s)) * reach(s, false))) { say(s, pick(s, foeOf(s).misses)); if (way.effect === 'edge') d0.edge = 0.4; return false; }
+  const { me, them } = tiers(s);
+  let d = Math.round(damage(s, c.power, playerPower(s)) * tierMult(them, me) * (right ? 0.25 * (1 - art(s, 'guard')) : way.k + edge));
+  d = Math.ceil(d * (1 - gearStats(s).guard) * (1 - bodyGuard(s)));
+  say(s, right ? way.beaten : way.hit, right ? 'warm' : undefined);
+  if (!right && way.effect === 'edge') d0.edge = 0.4;
+  if (!right && way.effect === 'hold') d0.held = c.round + 1;   // the next round, you cannot run
+  s.char.health = Math.max(0, s.char.health - d);
+  s.char.injuredMonths = Math.max(s.char.injuredMonths, Math.ceil(d / 6));
+  if (s.char.health <= 0) { lose(s); return true; }
+  return false;
+}
+/** Step aside: only worth anything against a blow you can see coming. */
+export function step(s: GameState) {
+  const c = s.combat!; (c.data ||= {}).act = 'step';
+  say(s, 'You keep your weight on your toes and move.');
+  if (!foeTurn(s)) after(s);
 }
 /** The foe goes down. Beasts die; people are at your mercy. */
 function foeDown(s: GameState) {
@@ -235,10 +305,14 @@ function foeDown(s: GameState) {
 // ---------- the player's choices ----------
 export function strike(s: GameState, artId?: string) {
   const c = s.combat!, artK = artId ? artPower(s, artId) : art(s, 'strike');
-  if (chance(s, hitChance(playerSpeed(s) + (c.stunned ? 40 : 0), c.speed) * reach(s, true))) {
-    const opening = !!c.data?.careless; if (opening) delete c.data!.careless;   // a blow they never guarded against
-    const d = Math.round(damage(s, playerPower(s), c.power) * (1 + c.footing) * (1 + artK) * (opening ? Math.max(1, tierMult(tiers(s).me, tiers(s).them)) * 1.5 : tierMult(tiers(s).me, tiers(s).them)));
-    if (opening) say(s, 'It lands where nothing was guarding.', 'warm');
+  (c.data ||= {}).act = 'strike';
+  const nm = nextMove(s), open = !!nm && wayOf(s, nm).way.answer === 'strike';   // a great foe that has left itself open (update 065)
+  if (open || chance(s, hitChance(playerSpeed(s) + (c.stunned ? 40 : 0), c.speed) * reach(s, true))) {
+    if (open) c.data!.opened = true;
+    const careless = !!c.data?.careless; if (careless) delete c.data!.careless;   // a blow they never guarded against
+    const tm = tierMult(tiers(s).me, tiers(s).them);
+    const d = Math.round(damage(s, playerPower(s), c.power) * (1 + c.footing) * (1 + artK) * (careless ? Math.max(1, tm) * 1.5 : open ? tm * 1.25 : tm));
+    if (careless) say(s, 'It lands where nothing was guarding.', 'warm');
     c.hp -= d; c.footing = 0;
     if (s.char.beast && c.hp > d) {
       const b = s.char.beast, ab = petOf(s) ? lineOf(b).ability : '';
@@ -255,6 +329,7 @@ export function strike(s: GameState, artId?: string) {
 }
 export function guard(s: GameState) {
   const c = s.combat!;
+  (c.data ||= {}).act = 'guard';
   say(s, 'You keep your guard up and watch how it moves.');
   c.footing = Math.min(0.8, c.footing + 0.4);
   if (!foeTurn(s, true)) after(s);
@@ -268,6 +343,7 @@ export function trick(s: GameState) {
 }
 export function flee(s: GameState) {
   const c = s.combat!, f = foeOf(s), { me, them } = tiers(s);
+  if (c.data?.held === c.round) { delete c.data.held; say(s, 'It still has hold of you. There is nowhere to run to.', 'death'); if (!foeTurn(s)) after(s); return; }
   if (me >= 4 && them < 4) { say(s, 'You step through space, and are somewhere else. It is still looking at where you were.'); finish(s, 'fled'); return; }
   const p = Math.max(0.05, Math.min(0.92, 0.55 * Math.pow(playerSpeed(s) / c.speed, 1.2) + art(s, 'flee') + (c.round === 1 ? 0.2 : 0) + (c.stunned ? 0.3 : 0) + (f.kind === 'beast' ? -0.05 : 0)));
   // running from above: possible, but every realm of gap makes it harder (arts, talismans, pets are what make it work)

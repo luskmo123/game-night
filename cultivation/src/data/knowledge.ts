@@ -11,6 +11,7 @@ export type Unlock =
   | { kind: 'npc_insight'; npcId: string }
   | { kind: 'breakthrough_bonus'; realm: string; amount: number };
 
+import { HABITS, habitId } from './habits';
 export interface KnowledgeDef {
   id: string;
   tier: KnowledgeTier;
@@ -300,6 +301,12 @@ export const KNOWLEDGE: KnowledgeDef[] = [
     text: same('When the light crossed the sky, I did not kneel. For a moment I felt it look back at me, the way a man looks at an ant he has decided not to step on.') },
   { id: 'mystery.grey_stone', tier: 1, section: 'mysteries', isTrue: true, mystery: true,
     text: same('The dying beggar held a flat grey stone carved with half a character. Half of what?') },
+  // ---------- the habits of great foes (update 065; data/habits.ts): learned by living through them ----------
+  ...HABITS.flatMap(h => h.moves.flatMap(m => {
+    const one = (id: string, lesson: string, wrong?: string): KnowledgeDef => ({ id, tier: 1, section: 'dangers', isTrue: true, experienceOnly: true,
+      text: { rumor: `Something you half remember: ${lesson}`, believed: lesson, confirmed: lesson, ...(wrong ? { false: `Not this time. ${wrong}` } : {}) } });
+    return m.alt ? [one(habitId(h.foe, m.id), m.lesson, m.alt.lesson), one(habitId(h.foe, m.id, true), m.alt.lesson, m.lesson)] : [one(habitId(h.foe, m.id), m.lesson)];
+  })),
 ];
 
 export const KNOW: Record<string, KnowledgeDef> = Object.fromEntries(KNOWLEDGE.map(k => [k.id, k]));

@@ -19,6 +19,10 @@ export const TURNS = {
   stranger: ['hunted', 'alone', 'alone'],
   /** Which parent the black cough takes hold of first (data/scenes/events.ts ev.parentIll). */
   cough: ['mother', 'father'],
+  /** Great foes' habits (data/habits.ts): in one life in three, this tell means something else. */
+  habitWolf: ['usual', 'usual', 'other'],
+  habitRogue: ['usual', 'usual', 'other'],
+  habitGuardian: ['usual', 'usual', 'other'],
 } as const satisfies Record<string, readonly string[]>;
 export type TurnId = keyof typeof TURNS;
 

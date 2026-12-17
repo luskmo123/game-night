@@ -6,13 +6,14 @@ import { say, chronicle, type GameState } from '../../engine/state';
 import { pick, randInt, chance } from '../../engine/rng';
 import { pass } from '../../engine/time';
 import { addTaint, layerOf } from '../../engine/cultivation';
-import { learnHere } from '../../engine/knowledge';
+import { learnHere, disproveHere, statusOf } from '../../engine/knowledge';
+import { turnOf } from '../../engine/turns';
 import { ruinsOpen } from '../../engine/world';
 import { startFight, defineFoe, cultivatorStats, art, type FightEnd } from '../../engine/combat';
 import { giveArt } from './foundation';
 import { after, home } from './flow';
 
-interface Run { depth: number; herbs: number; stones: number; pill: number; seen: string[]; ally?: string; noticed: number }
+interface Run { depth: number; herbs: number; stones: number; pill: number; seen: string[]; ally?: string; wary?: boolean; noticed: number }
 const run = (s: GameState): Run => (s.flags.ru ??= { depth: 0, herbs: 0, stones: 0, pill: 0, seen: [], noticed: 0 });
 const ROOMS = ['ru.field', 'ru.guardian', 'ru.door', 'ru.pool', 'ru.corpse', 'ru.ally'];
 const DEEP = 4;
@@ -133,7 +134,11 @@ defineScene({
   id: 'ru.ally',
   enter: s => say(s, 'A girl in a robe of your own colour falls into step beside you in the dark. "Alone is how you die down here," she says. "Two of us, we watch each other\'s backs. We split everything." She smiles. She has very good teeth.'),
   choices: () => [
-    { id: 'yes', style: 'mercy', text: '"Split everything."', run: s => { run(s).ally = chance(s, 0.45) ? 'false' : 'true'; say(s, 'She goes ahead of you, watching the left. You watch the right. It is easier, being two.'); onward(s); } },
+    { id: 'yes', style: 'mercy', text: '"Split everything."', run: s => { run(s).ally = turnOf(s, 'ally'); say(s, 'She goes ahead of you, watching the left. You watch the right. It is easier, being two.'); onward(s); } },
+    // a face from another life (step 2d): she is the same girl; whether she is the same person is this life's turn (engine/turns.ts)
+    { id: 'wary', style: 'deceive', text: '"Split everything." And keep your knife where she cannot see it', hint: 'You know this smile. Or you dreamed it.',
+      show: s => ['rumor', 'believed'].includes(statusOf(s, 'people.ruins_traitor') || ''),
+      run: s => { const r = run(s); r.ally = turnOf(s, 'ally'); r.wary = true; say(s, 'She goes ahead of you, watching the left. You watch the right, and her, and your own hand on the knife in your sleeve.'); onward(s); } },
     { id: 'no', style: 'withdraw', text: '"Walk ahead of me, then."', run: s => { say(s, 'She laughs, and goes another way. Wise, she says. Wise people die old.'); onward(s); } },
   ],
 });
@@ -160,9 +165,23 @@ defineScene({
   enter: s => {
     const r = run(s);
     say(s, 'The stairs up. Above, the light is going: the valley is starting to close. Disciples are running up the steps two at a time, carrying what they found, not looking at each other.');
-    if (r.ally === 'false' && (r.herbs + r.pill + r.stones / 5) >= 2) {
+    const haul = r.herbs + r.pill + r.stones / 5;
+    if (r.ally === 'false' && haul >= 2 && r.wary) {
+      // you knew (step 2d): she makes her move, and your knife is already there
+      const st = randInt(s, 3, 8); r.herbs += 2; r.stones += st;
+      say(s, 'Halfway up, the girl with the good teeth stops beside you and puts her hand on your arm, almost gently. "I said we would split everything," she says, and her other hand moves, and your knife is already at her ribs. She looks at you for a long moment. Then she laughs, very quietly, and empties her own sleeves onto the step, and walks down into the dark rather than up past you.', 'warm');
+      learnHere(s, 'people.ruins_traitor', 'experience'); chronicle(s, 'In the Sunken Ancestor Ruins, the girl with the good teeth turned on me. I was ready.');
+    } else if (r.ally === 'false' && haul >= 2) {
       say(s, 'Halfway up, the girl with the good teeth stops beside you and puts her hand on your arm, almost gently. "I said we would split everything," she says. "I meant your share and mine."', 'death');
+      learnHere(s, 'people.ruins_traitor', 'experience');
       s.scene.data = { betray: true };
+    } else if (r.ally === 'true' && haul >= 2) {
+      // she was honest this time; if you came in with a knife for her, she noticed
+      const st = randInt(s, 1, 4); r.stones += st;
+      if (r.wary) say(s, `At the top of the stairs the girl with the good teeth counts out her half to the last stone and puts it in your hands: ${st} stones. Then she sees where your other hand is. "Oh," she says. "Oh, I see." She does not say anything else, and you never see her again.`);
+      else say(s, `At the top of the stairs the girl with the good teeth counts out her half to the last stone and puts it in your hands: ${st} stones. "Told you," she says. "Two of us."`, 'warm');
+      if (statusOf(s, 'people.ruins_traitor')) disproveHere(s, 'people.ruins_traitor', 'observation');
+      if (r.noticed + r.herbs + r.pill * 3 >= 4 && !(art(s, 'hide') && chance(s, 0.6))) { say(s, 'At the top of the stairs, where everyone has to come out one at a time, two disciples from the field are waiting. They watched what you carried. They have been waiting a long time.', 'death'); s.scene.data = { ambush: true }; }
     } else if (r.noticed + r.herbs + r.pill * 3 >= 4 && !(art(s, 'hide') && chance(s, 0.6))) {
       say(s, 'At the top of the stairs, where everyone has to come out one at a time, two disciples from the field are waiting. They watched what you carried. They have been waiting a long time.', 'death');
       s.scene.data = { ambush: true };

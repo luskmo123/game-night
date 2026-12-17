@@ -5,7 +5,8 @@ import { say, chronicle, ageYears, npcAge, type GameState, type Npc } from '../.
 import { pick, randInt, chance } from '../../engine/rng';
 import { pass, pronoun } from '../../engine/time';
 import { defineEvent } from '../../engine/events';
-import { learnHere, disproveHere, knows, knowsTerm } from '../../engine/knowledge';
+import { learnHere, disproveHere, knows, knowsTerm, statusOf } from '../../engine/knowledge';
+import { turnOf } from '../../engine/turns';
 import { after } from './flow';
 import { startFight, defineFoe, cultivatorStats } from '../../engine/combat';
 import { layerOf } from '../../engine/cultivation';
@@ -89,16 +90,64 @@ defineScene({
       s.char.stones += 3; s.char.items.push('A torn page'); s.flags.tornPage = true;
       learnHere(s, 'item.white_stone', 'observation');
       chronicle(s, 'Took the pouch of a wounded stranger in the hills and left him there.');
-      if (chance(s, 0.4)) { s.flags.hunted = s.t; say(s, 'As you climb out of the ravine you hear voices behind you, very calm, very close. You do not look back.'); }
+      if (turnOf(s, 'stranger') === 'hunted') { s.flags.hunted = s.t; say(s, 'As you climb out of the ravine you hear voices behind you, very calm, very close. You do not look back.'); }
+      else if (statusOf(s, 'secret.stranger_hunted')) { say(s, 'You wait at the lip of the ravine until dark, the way the dream said, for the ones who walk on nothing. Nobody comes. Nobody was ever following him.'); disproveHere(s, 'secret.stranger_hunted', 'observation'); }
       done(s); } },
+    // you remember who comes for him (step 2d): hide him, and see if the dream was right
+    { id: 'hide', text: 'Drag him under the fallen pines and cover him, before they come', style: 'mercy', hint: 'You dreamed of the ones who follow him. Dreams can be wrong.',
+      show: s => ['rumor', 'believed'].includes(statusOf(s, 'secret.stranger_hunted') || ''),
+      run: s => {
+        if (turnOf(s, 'stranger') === 'hunted') {
+          say(s, 'You have him under the dead pines and yourself under him when they come: two men in blue, walking a hand\'s width above the ravine floor, very calm. They look at the blood for a long time. They look at the pines. Then they go on, toward the river. When you dare to breathe again, the young man is looking at you. "How did you know?" he says. You do not have an answer he would believe.', 'warm');
+          say(s, 'He is gone in the morning. Where he lay there are five warm white stones in a row, and a pine needle laid across them like a word.', 'warm');
+          s.char.stones += 5; s.flags.pineFriend = true; s.char.karma -= 1;
+          learnHere(s, 'secret.stranger_hunted', 'observation'); learnHere(s, 'world.immortals', 'observation'); learnHere(s, 'item.white_stone', 'observation');
+          chronicle(s, 'Hid a wounded stranger from the men who were hunting him. He left five warm white stones.'); bump(s, 'daoHeart', 3);
+        } else {
+          say(s, 'You hide him, and wait with him until the stars come out. Nobody comes. Nobody was ever following him. At dawn he can stand. He looks at you oddly, as if you had saved him from something he did not know about. "Kind," he says. "Strange, but kind." He leaves you one warm white stone.');
+          s.char.stones += 1; learnHere(s, 'world.immortals', 'observation'); learnHere(s, 'item.white_stone', 'observation');
+          disproveHere(s, 'secret.stranger_hunted', 'observation'); bump(s, 'daoHeart', 1);
+        }
+        done(s);
+      } },
     { id: 'finish', text: 'End it, and take everything', style: 'ruthless', hint: 'He can\'t fight. Somebody did this to him.', run: s => {
       s.char.karma += 6;
       say(s, 'It is easier than it should be. Afterwards you sit beside him for a long time. In the pouch: three warm white stones and half of a torn page. His robe has a small pine embroidered at the collar.');
       s.char.stones += 3; s.char.items.push('A torn page'); s.flags.tornPage = true; s.flags.killedDisciple = s.t;
       learnHere(s, 'item.white_stone', 'observation'); learnHere(s, 'world.immortals', 'observation');
       chronicle(s, 'Killed a wounded stranger in a ravine and took his pouch. His collar had a pine on it.');
+      if (turnOf(s, 'stranger') === 'hunted') s.flags.hunted = s.t;
       done(s); } },
     { id: 'leave', text: 'Back away before anyone sees you here', style: 'withdraw', run: s => { say(s, 'You climb out of the ravine without a sound. Behind you, very faintly, someone else arrives, walking on nothing.'); learnHere(s, 'danger.cultivators', 'observation'); done(s); } },
+  ],
+});
+
+// ---------- the ones who were following him (when this life's turn says someone was) ----------
+defineEvent({ id: 'hunters', scene: 'ev.hunters', pool: 'village', weight: 8, once: true, cond: s => !!s.flags.hunted && s.t - s.flags.hunted >= 2 });
+defineScene({
+  id: 'ev.hunters',
+  enter: s => {
+    say(s, 'Two men in blue robes are standing at the well when you come back, as if they had always been standing there. There is a small pine stitched at each collar. Nobody in the village will look at them. The older one looks at you. "A pouch," he says pleasantly. "Half a page. Some stones. You know the one."', 'narr', 'stranger');
+    learnHere(s, 'secret.stranger_hunted', 'observation');
+  },
+  choices: () => [
+    { id: 'give', text: 'Give back the page and the stones', style: 'mercy', run: s => {
+      const st = Math.min(3, s.char.stones); s.char.stones -= st; s.char.items = s.char.items.filter(i => i !== 'A torn page'); s.flags.tornPage = false;
+      say(s, `You bring them the half page and ${st ? `${st} warm stone${st > 1 ? 's' : ''}` : 'nothing else; the stones are gone'}. The older one takes them without touching your hand. ${s.flags.killedDisciple ? '"And him?" he asks. You say nothing. He looks at you as if memorising your face, and then they are not there.' : '"He lived," he says, as if you had asked. Then they are not there.'}`);
+      if (s.flags.killedDisciple) s.char.karma += 1;
+      delete s.flags.hunted; done(s); } },
+    { id: 'lie', text: 'Say you have never seen any pouch', style: 'deceive', run: s => {
+      if (check(s, stat(s, 'sense') + stat(s, 'luck') / 2, s.flags.killedDisciple ? 80 : 60)) { say(s, 'They believe you, or they decide you are not worth the trouble of not believing. Either way, they go.'); }
+      else {
+        say(s, 'The younger one sighs and puts two fingers on your chest, very gently, and you are on the ground with no air in you. They find the page in under a minute. They take the stones too.', 'death');
+        s.char.stones = Math.max(0, s.char.stones - 3); s.char.items = s.char.items.filter(i => i !== 'A torn page'); s.flags.tornPage = false;
+        if (hurt(s, s.flags.killedDisciple ? 40 : 18, 'Killed by the men in blue who came for the pouch')) return;
+      }
+      delete s.flags.hunted; done(s); } },
+    { id: 'run', text: 'Run for the marsh', style: 'withdraw', run: s => {
+      say(s, 'You run. They do not chase you. They do not need to. When you come back at dark your door is open, the page is gone, and nothing else in the house has been touched, which is worse.');
+      s.char.items = s.char.items.filter(i => i !== 'A torn page'); s.flags.tornPage = false; learnHere(s, 'danger.cultivators', 'experience');
+      delete s.flags.hunted; done(s); } },
   ],
 });
 
@@ -106,7 +155,19 @@ defineScene({
 defineEvent({ id: 'parentIll', scene: 'ev.parentIll', pool: 'village', weight: 2, cond: s => parents(s).some(p => p.place === s.location), cooldown: 36 });
 defineScene({
   id: 'ev.parentIll',
-  enter: s => { const p = pick(s, parents(s).filter(p => p.place === s.location)); s.scene.data = { id: p.id }; say(s, `${p.name} coughs blood into a rag and hides the rag. You find it anyway.`, 'narr', 'sickbed'); },
+  enter: s => {
+    // the first time, the black cough takes hold of this life's turn of parent (engine/turns.ts), if they are here
+    const here = parents(s).filter(p => p.place === s.location), first = !s.flags.coughSeen;
+    const p = (first && here.find(x => x.role === turnOf(s, 'cough'))) || pick(s, here);
+    s.flags.coughSeen = true; s.scene.data = { id: p.id, first };
+    say(s, `${p.name} coughs blood into a rag and hides the rag. You find it anyway.`, 'narr', 'sickbed');
+    if (first && (p.role === 'mother' || p.role === 'father')) {
+      learnHere(s, `event.cough_${p.role}`, 'experience');
+      const other = p.role === 'mother' ? 'father' : 'mother';
+      if (['rumor', 'believed'].includes(statusOf(s, `event.cough_${other}`) || '')) disproveHere(s, `event.cough_${other}`, 'observation');
+      if (s.flags.medicineKept) say(s, 'The medicine in red paper is still wrapped, on the shelf above the stove, where you put it the day you bought it for this.', 'sys');
+    }
+  },
   choices: s => {
     const p = s.npcs[s.scene.data!.id];
     const outcome = (s: GameState, bonus: number) => {
@@ -115,6 +176,9 @@ defineScene({
       pass(s, 1); done(s);
     };
     return [
+      // bought before the cough began, because of a dream (step 2d): the first days count most
+      { id: 'kept', text: 'Unwrap the medicine you bought before the cough began', style: 'mercy', show: s => !!s.flags.medicineKept, run: s => {
+        delete s.flags.medicineKept; say(s, `The first dose goes in on the first night, not after six days on the road. ${p.name} asks how you knew. You say you did not.`); outcome(s, 45); } },
       { id: 'county', text: 'Walk to Qingli for real medicine (20 copper)', style: 'bargain', req: s => s.char.coins < 20 ? 'Requires: 20 copper' : null, run: s => { coins(s, -20); say(s, 'Three days there, three back. The pharmacist wraps the medicine in red paper.'); learnHere(s, 'place.qingli', 'observation'); outcome(s, 30); } },
       { id: 'healer', text: 'Call the village healer (5 copper)', req: s => s.char.coins < 5 ? 'Requires: 5 copper' : null, run: s => { coins(s, -5); say(s, 'The healer burns mugwort and shakes his head a great deal.'); outcome(s, 10); } },
       { id: 'herb', text: 'Climb the hills for the herb the healer named', style: 'force', hint: 'It grows on the north slope. So do wolves.', run: s => {
@@ -126,25 +190,39 @@ defineScene({
 });
 
 // ---------- the pedlar's ginseng ----------
+/** The first pedlar's root, once you know what it was: something a soul can hold (or a memory proved wrong). */
+function pedlarKnown(s: GameState) {
+  if (!s.scene.data?.first) return;
+  if (s.scene.data.real) learnHere(s, 'secret.pedlar_real', 'observation');
+  else if (statusOf(s, 'secret.pedlar_real')) disproveHere(s, 'secret.pedlar_real', 'observation');
+}
 defineEvent({ id: 'pedlar', scene: 'ev.pedlar', pool: 'village', weight: 2, cooldown: 30 });
 defineScene({
   id: 'ev.pedlar',
-  enter: s => { s.scene.data = { real: chance(s, 0.08) }; say(s, 'A pedlar with a cart of pots spreads a cloth by the well. On the cloth: a gnarled root in a lacquer box. "Thousand-year ginseng. Thirty copper, because I like your face."'); },
+  enter: s => {
+    // the first pedlar of a life carries this life's turn (engine/turns.ts): real in one life in four; later ones, rarely
+    const first = !s.flags.pedlarSeen; s.flags.pedlarSeen = true;
+    s.scene.data = { real: first ? turnOf(s, 'pedlar') === 'real' : chance(s, 0.08), first };
+    say(s, 'A pedlar with a cart of pots spreads a cloth by the well. On the cloth: a gnarled root in a lacquer box. "Thousand-year ginseng. Thirty copper, because I like your face."');
+    if (first && ['rumor', 'believed'].includes(statusOf(s, 'secret.pedlar_real') || '')) say(s, 'You know that lacquer box. You have never seen it in your life.', 'sys');
+  },
   choices: () => [
     { id: 'buy', text: 'Buy it (30 copper)', style: 'bargain', req: s => s.char.coins < 30 ? 'Requires: 30 copper' : null, run: s => {
       coins(s, -30);
       if (s.scene.data!.real) { s.char.herbs.push({ name: 'blood-vein ginseng', years: 140, value: 160 }); say(s, 'The pedlar is gone before you unwrap it. The root is warm in your hand. It is not a thousand years old. It is real, and old.'); learnHere(s, 'item.old_herbs', 'observation'); chronicle(s, 'Bought a real old ginseng from a pedlar who did not know what he had.'); }
       else { say(s, 'The pedlar is gone before you unwrap it. It is a carrot root, dyed with tea and carved with a knife.'); disproveHere(s, 'item.thousand_ginseng', 'experience'); learnHere(s, 'danger.pedlars', 'experience'); }
+      pedlarKnown(s);
       done(s); } },
     { id: 'look', text: 'Ask to hold it first', style: 'observe', run: s => {
       if (check(s, stat(s, 'sense') + s.char.learning / 3, 55)) {
         say(s, s.scene.data!.real ? 'It is warm, and it is real. The pedlar does not know it. You haggle as if you did not care.' : 'There are knife marks under the dye. You hand it back. The pedlar smiles as if you had passed a test.');
         if (s.scene.data!.real) { if (s.char.coins >= 20) { coins(s, -20); s.char.herbs.push({ name: 'blood-vein ginseng', years: 140, value: 160 }); } learnHere(s, 'item.old_herbs', 'observation'); }
         else { disproveHere(s, 'item.thousand_ginseng', 'observation'); learnHere(s, 'danger.pedlars', 'observation'); }
+        pedlarKnown(s);
       } else say(s, 'It smells of earth and old tea. You cannot tell.');
       done(s); } },
     { id: 'rob', text: 'Wait until dark and take it from his cart', style: 'ruthless', run: s => {
-      if (check(s, stat(s, 'luck') + stat(s, 'sense') / 2, 65)) { s.char.karma += 1; say(s, 'He sleeps under the cart. You take the box.'); if (s.scene.data!.real) { s.char.herbs.push({ name: 'blood-vein ginseng', years: 140, value: 160 }); say(s, 'In the morning you see it is real. You do not sleep the next night either.'); } else { say(s, 'In the morning you see the knife marks. You stole a carrot.'); disproveHere(s, 'item.thousand_ginseng', 'observation'); } }
+      if (check(s, stat(s, 'luck') + stat(s, 'sense') / 2, 65)) { s.char.karma += 1; say(s, 'He sleeps under the cart. You take the box.'); if (s.scene.data!.real) { s.char.herbs.push({ name: 'blood-vein ginseng', years: 140, value: 160 }); say(s, 'In the morning you see it is real. You do not sleep the next night either.'); } else { say(s, 'In the morning you see the knife marks. You stole a carrot.'); disproveHere(s, 'item.thousand_ginseng', 'observation'); } pedlarKnown(s); }
       else { say(s, 'He was not asleep. The pot he breaks over your head is the only thing he sells that night.'); if (hurt(s, 12, 'Caught robbing a pedlar')) return; }
       done(s); } },
     { id: 'ignore', text: 'Walk on', style: 'withdraw', run: s => { say(s, 'Lame Bo buys it. He boils it for his wife. Her teeth turn orange.'); done(s); } },
@@ -354,7 +432,12 @@ defineScene({
 // ---------- the world arrives: the village burns ----------
 defineScene({
   id: 'ev.raid',
-  enter: s => say(s, 'You wake to screaming and the smell of burning thatch. Riders in the lanes, faces wrapped in cloth, torches. Somebody is breaking down doors one by one.', 'narr', 'raid'),
+  enter: s => {
+    if (s.flags.raidWarned?.how === 'watch' && s.flags.raidAge === s.flags.raidWarned.age) {
+      s.flags.raidWatched = true;
+      say(s, 'The watchfire on the dike goes up an hour before midnight, the way you begged them to set it. By the time the riders come down out of the dark, the lanes are full of men with hoes and fish spears, and the children are already in the reeds.', 'narr', 'raid');
+    } else say(s, 'You wake to screaming and the smell of burning thatch. Riders in the lanes, faces wrapped in cloth, torches. Somebody is breaking down doors one by one.', 'narr', 'raid');
+  },
   choices: () => [
     { id: 'family', text: 'Get your family out through the reeds', style: 'mercy', run: s => raidOutcome(s, 'family') },
     { id: 'fight', text: 'Pick up a hoe and fight', style: 'force', run: s => raidOutcome(s, 'fight') },
@@ -364,9 +447,10 @@ defineScene({
 });
 function raidOutcome(s: GameState, how: string) {
   const fam = living(s, n => n.family && n.place === s.location);
+  const watched = !!s.flags.raidWatched;   // the village was ready (you warned them): far fewer die
   let saved = 0;
   for (const n of fam) {
-    const p = how === 'family' ? 0.35 : how === 'fight' ? 0.55 : 0.6;
+    const p = (how === 'family' ? 0.35 : how === 'fight' ? 0.55 : 0.6) * (watched ? 0.3 : 1);
     if (chance(s, p)) npcDies(s, n, 'Killed when the village burned', `${n.name} does not come out of the smoke.`); else saved++;
   }
   if (how === 'fight') { if (check(s, s.char.martial + stat(s, 'constitution') / 2, 70)) { say(s, 'You break a rider\'s arm with the hoe and drag him off his horse. The others ride on to easier doors.'); s.char.martial += 4; chronicle(s, 'Fought the raiders when the village burned.'); } else if (hurt(s, 22, 'Cut down when the village burned')) return; }
@@ -374,10 +458,36 @@ function raidOutcome(s: GameState, how: string) {
   if (how === 'hide') say(s, 'You lie in black water up to your nose and listen to it all.');
   say(s, `By morning it is ash. ${saved ? `${saved} of your family came out alive.` : 'None of your family came out.'}`);
   s.flags.familyGone = !saved; s.world.villageBurned = true;
-  chronicle(s, 'The village was burned.');
-  for (const n of living(s, x => !x.family && x.place === s.location)) if (chance(s, 0.4)) npcDies(s, n, 'Killed when the village burned');
+  chronicle(s, watched ? 'The village was burned, but it was ready.' : 'The village was burned.');
+  for (const n of living(s, x => !x.family && x.place === s.location)) if (chance(s, watched ? 0.12 : 0.4)) npcDies(s, n, 'Killed when the village burned');
+  raidLearned(s, 'experience');
   goto(s, 'ev.afterRaid');
 }
+/** The riders of this life's turn (engine/turns.ts): living through it (or coming home to it) is what a soul can hold. */
+function raidLearned(s: GameState, how: 'experience' | 'observation') {
+  const a = s.flags.raidAge as number | undefined;
+  if (a && (a === 15 || a === 18)) learnHere(s, `event.raid_${a}`, how);
+  delete s.flags.raidWarned; delete s.flags.raidWatched; delete s.flags.raidAway;
+}
+// you took your family to Qingli for the year, because of a dream (step 2d), and the dream was right
+defineScene({
+  id: 'ev.raidSpared',
+  enter: s => {
+    say(s, 'Word comes up the county road at a run: riders out of the Gourd Hills burned the reed village two nights ago. Nobody knows how many are dead.', 'death', 'ashes');
+    const home = living(s, x => !x.family && x.place === 'village');
+    for (const n of home) if (chance(s, 0.4)) npcDies(s, n, 'Killed when the village burned');
+    const fam = ((s.flags.raidAway || []) as string[]).map(id => s.npcs[id]).filter(n => n?.alive);
+    say(s, fam.length ? `${fam.map(n => n.name).join(' and ')} ${fam.length === 1 ? 'is' : 'are'} here, in a rented room in Qingli that smells of other people's cooking, alive. Nobody says anything about the rent. Nobody says anything about your dreams, either. They look at you differently now.` : 'You are alone in a rented room in Qingli. You got out. That is something.', 'warm');
+    for (const n of fam) remember(s, n, 'got us out before the village burned', 25, 4);
+    chronicle(s, 'The reed village burned. I had taken my family to Qingli the season before, because of a dream.');
+    s.flags.familyGone = !fam.length;
+    raidLearned(s, 'observation');
+  },
+  choices: () => [
+    { id: 'stay', text: 'Stay in Qingli with them', style: 'mercy', run: s => { s.location = 'county'; say(s, 'There is nothing to go back to. You find work. They find work. Qingli is loud and expensive, and everyone you love is in it.'); pass(s, 1); if (s.dead) return; goto(s, 'village'); } },
+    { id: 'look', text: 'Walk back to the reeds and see it', style: 'observe', run: s => { say(s, 'Black stumps and the smell. Under the shrine roof, the only roof left, they have laid out the ones who did not have dreams. You know most of the faces.'); bump(s, 'daoHeart', 2); s.location = 'county'; pass(s, 1); if (s.dead) return; goto(s, 'village'); } },
+  ],
+});
 defineScene({
   id: 'ev.ashes',
   enter: s => {
@@ -387,6 +497,7 @@ defineScene({
     say(s, left.length ? `Of your family, ${left.map(n => n.name).join(' and ')} survived.` : 'Of your family, nobody is left to find you.');
     s.flags.familyGone = !left.length;
     chronicle(s, 'Came home to find it burned.');
+    raidLearned(s, 'observation');
   },
   choices: () => [
     { id: 'stay', text: 'Stay and help rebuild', style: 'mercy', run: s => { say(s, 'You cut reeds and pack mud for a year. Something smaller grows on the ash.'); pass(s, 12); if (s.dead) return; goto(s, 'village'); } },

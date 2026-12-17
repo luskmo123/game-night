@@ -606,3 +606,14 @@ Schema 7: `npc.face`, `npc.heard`, `npc.layer`, `npc.growth`.
 - engine/turns.ts: the turns of the world (REGRESSION.md §3), rolled once a life with its own dice. The first: the old root in the low hills grows in the burned gully, under the little falls or among the fox graves (secret.root_*). An old herb-woman in the hills sometimes tells this life's truth; digging where a memory says confirms it (a root of 240–320 years) or proves it false ("never grown here this time").
 - The soul's home shows "Echoes that come back" under the gifts, or a hint that past lives left echoes the Bridge can let back in.
 - tests/echoes.test.ts (15). tests/ai.test.ts test 4 now plays seed 24: the new actions changed seed 21's random path, which then narrated exactly 10 times (the test wants more than 10).
+
+## Update 63: more turns of the world (REGRESSION.md §3)
+
+- Momo: "make it many event possible and make it interesting and make sense". engine/turns.ts now holds six turns, each rolled once a life; REGRESSION.md §3 has the table. Each has knowledge entries that are learned by living through it (so a soul can hold them), and an act that only a memory unlocks, which can be wrong.
+- The riders from the Gourd Hills (engine/world.ts): a third of lives, the reed village burns the year you turn 15 or 18, before the war. With the memory, in the year before: take the family to Qingli (30 copper; ev.raidSpared, everyone lives, they look at you differently), or beg the village head for a watch on the dike (a check; family deaths x0.3, village x0.3). The year passing with no riders proves it false (flow.after).
+- The girl with the good teeth (ruins.ts): her betrayal is the life's turn, not a coin each time. With the memory, "keep your knife where she cannot see it": if she turns, you take her share; if she was honest, she sees the knife and leaves.
+- The first pedlar of a life (events.ts): real in one life in four (later pedlars 8% as before).
+- The fallen stranger: the old 40% "voices behind you" line now follows the turn, and the flag it set (s.flags.hunted, never read before) brings two men in blue to the village well asking for the pouch (give it back, lie, or run). With the memory: hide him under the pines.
+- The black cough: the first illness takes this life's turn of parent. With the memory: buy the medicine before anyone is ill; when it comes, the first dose goes in on the first night (+45, against +30 for walking to Qingli then).
+- Fixed on the way (found by a test's random walk): a sick friend in a sect could be visited by a non-member, which left you in the sect's halls taking its missions (a crash at the end of the centipede fight). The visit is now only offered outside sect grounds.
+- tests/echoes.test.ts (25 in all). tests/people-more.test.ts plays seed 6 (seed 3's test friend now moves away, which restarts the drift clock).

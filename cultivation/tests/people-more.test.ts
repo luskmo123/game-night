@@ -24,7 +24,7 @@ const years = (s: GameState, y: number) => { for (let i = 0; i < y; i++) { s.t +
 
 describe('growing apart', () => {
   it('a friend you never see or write to fades, to a faint warmth, and stops asking after you once', () => {
-    const s = villager(), n = friend(s, 'tf1', 60);
+    const s = villager(6), n = friend(s, 'tf1', 60);   // seed 3 → 6 (update 062): with the new dice, seed 3's friend moved away, which restarts the clock
     npcLifeYear(s);                                  // the clock starts
     years(s, DRIFT_AFTER - 1); expect(n.opinion).toBe(60);
     years(s, 30);

@@ -11,6 +11,7 @@ import { recapSince } from '../../engine/npclife';
 import type { GameState } from '../../engine/state';
 import { rollEvent } from '../../engine/events';
 import { atWall } from '../../engine/cultivation';
+import { disproveHere } from '../../engine/knowledge';
 import { pendingPost, pendingDeath } from './aftermath';
 
 /** Is the character standing where the Eye opened? (The hills count as home.) */
@@ -61,6 +62,16 @@ export function after(s: GameState, pool?: string, p = 0.3) {
   noticeHome(s);
   if (s.flags.raidPending === 'present' && (s.location === 'village' || s.location === 'county')) { delete s.flags.raidPending; goto(s, 'ev.raid'); return; }
   if (s.flags.raidPending === 'away' && (s.location === 'village' || s.location === 'county')) { delete s.flags.raidPending; goto(s, 'ev.ashes'); return; }
+  // you got your family out before the riders came (step 2d, a turn of the world): the news reaches you wherever you are
+  if (s.flags.raidPending === 'spared') { delete s.flags.raidPending; goto(s, 'ev.raidSpared'); return; }
+  // you warned them, and the year came and went with no riders
+  if (s.flags.raidMissed) {
+    const w = s.flags.raidMissed as { age: number; how: string }; delete s.flags.raidMissed;
+    for (const id of (s.flags.raidAway || []) as string[]) { const n = s.npcs[id]; if (n?.alive && n.place === 'county') n.place = 'village'; }
+    delete s.flags.raidAway;
+    say(s, w.how === 'away' ? 'The year you dreaded comes and goes. No riders, no smoke. Your family goes home to the reeds and does not mention the rent again, quite loudly.' : 'The year you dreaded comes and goes. The watch on the dike sees herons, and once a drunk. The village head stops nodding to you.', 'sys');
+    disproveHere(s, `event.raid_${w.age}`, 'observation');
+  }
   // the Eye opened over where you are, or over home while you were away
   if (s.flags.eyePending === 'present') { delete s.flags.eyePending; goto(s, 'eye.rain'); return; }
   if (s.flags.eyePending === 'away' && eyeHere(s)) { delete s.flags.eyePending; goto(s, 'eye.after'); return; }

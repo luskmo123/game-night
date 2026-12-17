@@ -8,7 +8,7 @@ import { pass, closeTo } from '../../engine/time';
 import { layerOf, inFoundation, inCore } from '../../engine/cultivation';
 import { knowsTerm } from '../../engine/knowledge';
 import { rankOf } from '../careers';
-import { after } from './flow';
+import { after, HUB } from './flow';
 import { REGION } from './people';
 
 const poolOf = (s: GameState) => (s.sect ? `sect:${s.sect.id}` : s.location === 'county' ? 'village' : s.location);
@@ -80,7 +80,8 @@ defineScene({
   id: 'ail.word',
   enter: s => { const n = who(s); say(s, `Word reaches you from ${n.place === 'village' ? 'home' : 'far away'}: ${n.name} is ill. ${ENDS.test(n.ailing?.cause || '') ? 'Very old, the message says, and getting no younger.' : `${n.ailing?.cause}. It has been a month already.`}`, 'narr'); },
   choices: s => {
-    const n = who(s), canGo = !s.sect && REGION[n.place] === REGION[s.location];
+    // not into a sect you do not belong to (its gate is closed to you; you would end up in its halls as if you were a disciple)
+    const n = who(s), canGo = !s.sect && REGION[n.place] === REGION[s.location] && !(HUB[n.place] || '').startsWith('sect.');
     return [
       { id: 'go', style: 'mercy', text: `Go to ${n.name}`, show: () => canGo, run: s => { const n = who(s); pass(s, 1); if (s.dead) return; s.location = n.place; if (!n.alive) { say(s, `You are too late. ${n.name} was buried two days ago.`, 'death'); back(s); return; } goto(s, 'ail.see', { id: n.id }); } },
       { id: 'money', style: 'bargain', text: 'Send money for a doctor (30 copper)', req: s => s.char.coins < 30 ? 'Requires: 30 copper' : null, run: s => { coins(s, -30); const n = who(s); if (n.ailing) n.ailing.treated = (n.ailing.treated || 0) + 1; remember(s, n, 'sent money when I was ill', 4); say(s, 'You send it with a carter you half trust. Whether it arrives is the carter\'s business.'); back(s); } },

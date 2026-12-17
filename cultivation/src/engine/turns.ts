@@ -8,6 +8,17 @@ import { rand } from './rng';
 export const TURNS = {
   /** Where the old root in the low hills grows this time (data/knowledge.ts secret.root_*). */
   root: ['gully', 'falls', 'graves'],
+  /** Whether the riders from the Gourd Hills burn the reed village before the war does: the year you turn 15, 18, or
+   *  not at all (a third of lives). engine/world.ts; event.raid_*. */
+  raid: ['15', '18', 'quiet', 'quiet', 'quiet', 'quiet'],
+  /** The girl with the good teeth in the Sunken Ruins: does she mean "split everything" (data/scenes/ruins.ts). */
+  ally: ['false', 'false', 'true', 'true', 'true'],
+  /** The first pedlar's "thousand-year ginseng": real (not a thousand years, but old) in one life in four. */
+  pedlar: ['real', 'fake', 'fake', 'fake'],
+  /** The young man who fell into the ravine: do the ones who did that to him come after whoever took his pouch. */
+  stranger: ['hunted', 'alone', 'alone'],
+  /** Which parent the black cough takes hold of first (data/scenes/events.ts ev.parentIll). */
+  cough: ['mother', 'father'],
 } as const satisfies Record<string, readonly string[]>;
 export type TurnId = keyof typeof TURNS;
 

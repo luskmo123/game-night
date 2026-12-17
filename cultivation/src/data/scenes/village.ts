@@ -6,7 +6,7 @@ import { defineScene, goto, check, bump, hurt, coins, living, remember, meet, ty
 import { say, ageYears, chronicle, npcAge, type GameState } from '../../engine/state';
 import { pick, randInt, chance } from '../../engine/rng';
 import { pass } from '../../engine/time';
-import { learnHere, knows, hasUnlock, disproveHere } from '../../engine/knowledge';
+import { learnHere, knows, hasUnlock, disproveHere, statusOf } from '../../engine/knowledge';
 import { turnOf, TURNS } from '../../engine/turns';
 import { bgById } from '../backgrounds';
 import { HERBS } from '../herbs';
@@ -141,6 +141,44 @@ export const HOME_ACTIONS = (): ChoiceDef[] => [
       }
       after(s, 'hills', 0.2);
     } })),
+  // the black cough (a turn of the world): a dream of a parent coughing blood, before it has happened
+  { id: 'medicine', style: 'mercy', text: 'Walk to Qingli and buy the red-paper medicine now, for the cough you dreamed of (20 copper)',
+    hint: 'Nobody is ill. Yet.', req: s => s.char.coins < 20 ? 'Requires: 20 copper' : null,
+    show: s => !s.flags.medicineKept && !s.flags.coughSeen && living(s, n => (n.role === 'mother' || n.role === 'father') && n.place === s.location).length > 0
+      && ['mother', 'father'].some(r => ['rumor', 'believed'].includes(statusOf(s, `event.cough_${r}`) || '')),
+    run: s => {
+      coins(s, -20); s.flags.medicineKept = true; learnHere(s, 'place.qingli', 'observation');
+      say(s, 'Three days there, three back, for a sickness nobody has. The pharmacist wraps it in red paper and asks who it is for. You put it on the shelf above the stove and do not explain.');
+      pass(s, 1); if (s.dead) return; after(s);
+    } },
+  // the riders (a turn of the world, engine/turns.ts): only someone who remembers another life can know the year
+  ...[15, 18].flatMap((a): ChoiceDef[] => {
+    const id = `event.raid_${a}`;
+    const before = (s: GameState) => s.location === 'village' && ageYears(s) === a - 1 && !s.world.villageBurned && !s.flags.raidWarned
+      && (statusOf(s, id) === 'rumor' || statusOf(s, id) === 'believed') && famLiving(s).some(n => n.place === 'village');
+    return [
+      { id: `raidAway${a}`, style: 'mercy', text: 'Take your family to Qingli for the year, because of the dream (30 copper)', show: before,
+        hint: 'A rented room for a year, over a dream. If the dream is wrong, the money is gone.', req: s => s.char.coins < 30 ? 'Requires: 30 copper' : null,
+        run: s => {
+          coins(s, -30);
+          const fam = famLiving(s).filter(n => n.place === 'village');
+          for (const n of fam) { n.place = 'county'; remember(s, n, 'dragged us to Qingli for a year over a dream', -5); }
+          s.flags.raidAway = fam.map(n => n.id); s.flags.raidWarned = { age: a, how: 'away' }; s.location = 'county';
+          say(s, 'You tell them about the riders. You do not tell them how you know, because you do not know how you know. They think you have a fever. In the end they come, because you will not stop crying, and because the room is cheap.');
+          pass(s, 1); if (s.dead) return; after(s);
+        } },
+      { id: `raidWatch${a}`, style: 'observe', text: 'Beg the village head to keep a watch on the dike this year', show: s => before(s) && !s.flags[`raidAsked${a}`],
+        hint: 'He will want a reason. You have a dream.',
+        run: s => {
+          s.flags[`raidAsked${a}`] = true;
+          if (check(s, s.char.stats.daoHeart / 2 + s.char.learning / 2 + (knows(s, 'danger.rogues') ? 15 : 0), 45)) {
+            s.flags.raidWarned = { age: a, how: 'watch' };
+            say(s, 'He listens longer than you expected. In the end he says the Gourd Hills men have been bold this year anyway, and a watchfire costs only wood. There will be two men on the dike every night until the rice is in.');
+          } else say(s, 'He laughs, not unkindly, and tells your mother you have been eating green persimmons again.');
+          pass(s, 1); if (s.dead) return; after(s);
+        } },
+    ];
+  }),
   { id: 'sell', text: s => `Carry ${s.char.herbs.length} herb${s.char.herbs.length === 1 ? '' : 's'} to the Qingli herb shop`,
     show: s => s.char.herbs.length > 0,
     run: s => {

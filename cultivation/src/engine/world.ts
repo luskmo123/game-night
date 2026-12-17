@@ -7,6 +7,7 @@ import type { GameState } from './state';
 import { rand, chance, pick } from './rng';
 import { npcDies, living, markNpc } from './core';
 import { npcLifeYear } from './npclife';
+import { turnOf } from './turns';
 
 export const WORLD_EVENTS = {
   ancestorDead: { name: 'The old one in the capital died', around: 25 },
@@ -114,6 +115,15 @@ export function worldYear(s: GameState) {
       if (here) for (const n of living(s, x => x.place === s.location && !x.family)) { if (chance(s, 0.25)) npcDies(s, n, 'Died in the blood rain'); else if ((n.layer || 0) >= 1) markNpc(n, 'grey', 2); }
     }
   }
+  // the riders from the Gourd Hills (a turn of the world, engine/turns.ts): in some lives they burn the reed village the
+  // year you turn fifteen, or eighteen; in most, not before the war does. Only when home is the village.
+  const rt = turnOf(s, 'raid'), home = !!s.flags.raidAway || s.location === 'village' || living(s, x => x.family && x.place === 'village').length > 0;
+  if (!s.world.villageBurned && rt !== 'quiet' && y >= +rt && !s.flags.raidAge && home) {
+    s.flags.raidAge = +rt; s.world.villageBurned = true; s.flags.raidT = s.t;
+    s.flags.raidPending = s.flags.raidWarned?.how === 'away' ? 'spared' : s.location === 'village' ? 'present' : 'away';
+  }
+  // you warned them, and the year came and went: the dream was wrong (said at your next action, flow.after)
+  if (s.flags.raidWarned && y > s.flags.raidWarned.age && s.flags.raidAge !== s.flags.raidWarned.age) { s.flags.raidMissed = s.flags.raidWarned; delete s.flags.raidWarned; }
   // the war reaches the reed country: raids, burning, conscription
   if (!s.world.villageBurned) {
     const p = happened(s, 'sunfall') ? 0.05 : happened(s, 'sectWar') ? 0.015 : 0.004;

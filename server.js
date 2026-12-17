@@ -29,6 +29,8 @@ const server = http.createServer((req, res) => {
     leaderboard.health().then(h => { res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(h, null, 2)); });
     return;
   }
+  // Withered Bones leaderboard: GET /api/withered/board, POST /api/withered/score
+  if (p.startsWith('/api/withered/') && leaderboard.route(req, res, p)) return;
   if (p === '/') p = '/index.html';
   // folders with their own page (e.g. /cultivation/) serve their index.html
   if (p.endsWith('/')) p += 'index.html';

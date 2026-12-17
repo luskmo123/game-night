@@ -617,3 +617,12 @@ Schema 7: `npc.face`, `npc.heard`, `npc.layer`, `npc.growth`.
 - The black cough: the first illness takes this life's turn of parent. With the memory: buy the medicine before anyone is ill; when it comes, the first dose goes in on the first night (+45, against +30 for walking to Qingli then).
 - Fixed on the way (found by a test's random walk): a sick friend in a sect could be visited by a non-member, which left you in the sect's halls taking its missions (a crash at the end of the centipede fight). The visit is now only offered outside sect grounds.
 - tests/echoes.test.ts (25 in all). tests/people-more.test.ts plays seed 6 (seed 3's test friend now moves away, which restarts the drift clock).
+
+## Update 64: the Stone of Names (the leaderboard, Regression step 3; REGRESSION.md §10)
+
+- engine/peak.ts: every action notes the life's peak (s.flags.peak: realm, stage, the age it first stood there). A PastLife keeps it. bestOf() is a soul's best: furthest, then fewer lives, then younger.
+- leaderboard.js (repo root): GET /api/withered/board?mode=&soul= and POST /api/withered/score, through server.js. Upstash Redis (one hash per board: wb:regression, wb:mortal; field = soul id) when the two settings are present; otherwise a file in the temp folder (WITHERED_BOARD_FILE to move it). Refuses: unknown realm or stage, an age past twice the realm's lifespan, a life beyond lives + 1, a Mortal entry with more than one life, a second entry within a minute, and a soul copy with fewer lives than that soul already posted. Names are cut to 32 characters, without < > or control characters. Soul ids are never sent back.
+- save/board.ts: postBest() after a breakthrough, at a life's end, and on every visit to the soul's home; it remembers what the board already has (localStorage wb:posted:<soul>) so nothing is sent twice. fetchBoard() for the screen.
+- ui/souls.ts boardScreen(): two tabs (Regression, the Mortal's Path), this soul's row in gold, and the soul's own place shown under the top 50 if it is lower. A realm is named only if the viewing soul confirmed the word in some life or stood in that realm itself; otherwise "??? (a realm you have not heard of)" (§12 test 9).
+- vite.config.ts proxies /api to localhost:3000 while developing.
+- tests/board.test.ts (12): peaks, bests, the server's refusals and ranking, the board in the soul's words.

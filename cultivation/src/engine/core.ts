@@ -13,6 +13,7 @@ import { faceFor, faceOf, CLIMBERS } from '../data/portraits';
 import { ROLES } from '../data/roles';
 import { inTick } from './knowledge';
 import { echoIn, feltWord } from './echoes';
+import { notePeak } from './peak';
 
 export type Style = 'force' | 'ruthless' | 'mercy' | 'deceive' | 'bargain' | 'observe' | 'withdraw' | 'special' | 'plain';
 export const STYLE_ICON: Record<Style, string> = { force: '⚔', ruthless: '🗡', mercy: '🕊', deceive: '🎭', bargain: '💰', observe: '👁', withdraw: '🏃', special: '🔮', plain: '' };
@@ -74,6 +75,7 @@ export function act(state: GameState, choiceId: string, input?: string): GameSta
   withAction(`${s.scene.id}:${c.id}#${s.actions}`, () => c.run(s, input));
   // the body died, but a Nascent Soul does not die with it (data/scenes/soul.ts)
   if (s.dead && s.flags.soulFlight) { const cause = s.flags.soulFlight; delete s.flags.soulFlight; s.dead = false; s.combat = null; s.char.health = 1; withAction(`soul:flee#${s.actions}`, () => goto(s, 'ns.flee', { cause })); }
+  if (!s.dead) notePeak(s);   // how far this life has climbed, and how old it was (the leaderboard, engine/peak.ts)
   markVisit(s, wasAt);   // the places this life has been (data/places.ts)
   if (keepOthers(state, s)) say(s, `${state.char.beast!.name} goes to wait with the others. ${s.char.beast!.name} walks with you now.`, 'sys');
   overhear(s); hearWords(s);   // words you heard and do not know (engine/words.ts)

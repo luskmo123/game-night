@@ -4,6 +4,9 @@
 import type { SoulView, Soul, PastLife } from '../save/souls';
 import { soulLevel, SOUL_MAX } from '../save/souls';
 import { esc } from './render';
+import { realmById, realmText } from '../data/realms';
+import { bestOf, realmRank } from '../engine/peak';
+import type { Board, Row } from '../save/board';
 
 const img = (key: string) => `img/${key}.webp`;
 const fmtPlay = (sec = 0) => sec < 3600 ? `${Math.max(1, Math.round(sec / 60))} min` : `${(sec / 3600).toFixed(1)} h`;
@@ -55,6 +58,39 @@ export function newSoulScreen() {
     <div class="ns-acts"><button class="primary" data-a="makesoul">Begin</button></div>
     <div class="title-links"><button data-a="import">Import a soul</button><button data-a="settings">Settings</button><a href="/">← Game Night</a></div>
     <input type="file" id="file" accept=".json,application/json" class="hidden">
+  </div>`;
+}
+
+// ---------- the leaderboard (Regression step 3; REGRESSION.md §10) ----------
+/** A realm in the words this soul has (§1.6): one it confirmed in any life, or stood in itself; otherwise unnamed. */
+export function realmWord(soul: Soul, realm: string, stage: number) {
+  if (realm === 'mortal') return 'Mortal';
+  if (realmRank(realm) < 0) return '???';
+  const own = bestOf(soul.lives), name = realmById(realm).name;
+  const known = soul.terms.includes(name) || (realm === 'foundation' && soul.terms.includes('Foundation')) || (!!own && realmRank(own.realm) >= realmRank(realm));
+  return known ? realmText(realm, stage) : '??? (a realm you have not heard of)';
+}
+const ordinal = (n: number) => ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth'][n - 1]
+  || `${n}${[11, 12, 13].includes(n % 100) ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th'}`;
+/** The board: the furthest each soul has gone. state: the board, 'loading', or why it could not be read. */
+export function boardScreen(soul: Soul, mode: Soul['mode'], state: Board | 'loading' | string) {
+  const row = (r: Row) => `<div class="bd-row${r.you ? ' you' : ''}"><span class="bd-n">${r.rank}</span><span class="bd-body"><b>${esc(r.name)}${r.you ? ' <small>(this soul)</small>' : ''}</b>
+    <span class="bd-realm">${esc(realmWord(soul, r.realm, r.stage))}</span>
+    <small>${mode === 'regression' ? `in its ${ordinal(r.life)} life, ` : ''}at the age of ${r.age}${mode === 'regression' ? ` · ${livesWord(r.lives)} ended` : ''}</small></span></div>`;
+  let body: string;
+  if (state === 'loading') body = '<p class="muted bd-note">Reading the stone…</p>';
+  else if (typeof state === 'string') body = `<p class="muted bd-note">${esc(state)}</p>`;
+  else if (!state.rows.length) body = '<p class="muted bd-note">No name is cut into this stone yet.</p>';
+  else body = state.rows.map(row).join('') + (state.you ? `<div class="bd-gap">⋮</div>${row(state.you)}` : '')
+    + `<p class="muted bd-note">${state.total} ${state.total === 1 ? 'soul' : 'souls'} in all. The furthest step first; ${mode === 'regression' ? 'then fewer lives; ' : ''}then the younger age.</p>`;
+  const tab = (m: Soul['mode'], label: string) => `<button data-mode="${m}" class="${m === mode ? 'on' : ''}">${label}</button>`;
+  return `<div class="title-screen soul-screen board-screen">
+    <div class="rk-sup">The Stone of Names</div>
+    <h1 class="small-h">How far the souls have gone</h1>
+    <p class="tag">Every soul in this world, by the furthest step it ever stood on. What ${esc(soul.name)} has never heard of has no name here.</p>
+    <div class="tabs bd-tabs">${tab('regression', 'Regression')}${tab('mortal', "The Mortal's Path")}</div>
+    <div class="bd-list">${body}</div>
+    <button class="back" data-a="back">← Back</button>
   </div>`;
 }
 
@@ -216,6 +252,7 @@ export function soulHomeScreen(soul: Soul, living?: { name: string; age: number 
     <div class="soul-tiles">
       ${tile('level', '級', `Soul Level ${lvl}`, next ? `${soul.earned} of ${next} to the next` : 'As hard as a soul becomes', pct)}
       ${tile('memories', '憶', 'Memories held', soul.choose?.options.length ? 'A death waits for you to choose' : soul.held?.length ? `${soul.held.length} for the next life` : 'None held')}
+      ${tile('board', '榜', 'The Stone of Names', 'How far the souls have gone')}
       ${tile('pastlives', '世', 'Past lives', soul.lives.length ? `${livesWord(soul.lives.length)}, remembered` : 'Not yet')}
       ${tile('bridge', '持', 'Gifts held', ranks.length ? ranks.map(([id, r]) => `${GIFT[id].name}${GIFT[id].costs.length > 1 ? ` ${r}` : ''}`).join(', ') : 'None yet')}
       ${soul.mode === 'regression' ? tile('deeds', '績', ready ? `Deeds · ${ready} to claim` : 'Deeds of the Soul', ready ? 'Something you did is waiting' : `${Object.values(soul.deeds || {}).filter(x => x === 'claimed').length} claimed`) : ''}

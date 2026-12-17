@@ -22,7 +22,8 @@ import { listSouls, loadSoul, saveSoul, releaseSoul, lastSoul, setLastSoul, canM
 import { BACKGROUNDS } from '../data/backgrounds';
 import { memorySlots } from '../data/gifts';
 import type { Line } from '../engine/reckoning';
-import { soulScreen, newSoulScreen, pastLivesScreen, reckoningScreen, bridgeScreen, forgetScreen, soulHomeScreen } from './souls';
+import { postBest, fetchBoard } from '../save/board';
+import { boardScreen, soulScreen, newSoulScreen, pastLivesScreen, reckoningScreen, bridgeScreen, forgetScreen, soulHomeScreen } from './souls';
 import { wheelsScreen, fatesScreen, deedsScreen } from './wheel';
 import type { WheelId } from '../data/fates';
 import { narrate, applyText, writeChronicle, parseIntent, talkReply } from '../ai/narrator';
@@ -158,6 +159,7 @@ async function soulHome(id: string): Promise<void> {
   const { souls, mortal } = await mainSoul();
   const mortalLiving = mortal?.life && !mortal.life.dead ? { name: mortal.life.name, age: mortal.life.age } : null;
   const others = souls.filter(v => v.soul.id !== id && v.soul.id !== mortal?.soul.id).length;
+  void postBest(soul, d.life?.state);   // a send that failed before (offline, too soon) goes now
   app.innerHTML = soulHomeScreen(soul, living, mortalLiving, others); window.scrollTo(0, 0);
   app.onclick = async e => {
     const t = e.target as HTMLElement;
@@ -173,11 +175,25 @@ async function soulHome(id: string): Promise<void> {
     if (a === 'import') return (document.getElementById('file') as HTMLInputElement).click();
     if (a === 'bridge' && soul.mode === 'regression') return between(id, 'bridge');
     if ((a === 'wheels' || a === 'fates' || a === 'deeds') && soul.mode === 'regression') return fateRoom(id, a === 'wheels' ? 'stone' : a);
+    if (a === 'board') return stoneOfNames(soul, soul.mode, () => soulHome(id));
     if (a === 'pastlives') { if (soul.lives.length) { app.innerHTML = pastLivesScreen(soul); app.onclick = ev => { if ((ev.target as HTMLElement).closest('[data-a="back"]')) soulHome(id); }; } return; }
     if (a === 'memories') return toast(soul.held?.length ? `You will carry ${soul.held.length} ${soul.held.length === 1 ? 'memory' : 'memories'} into the next life.` : 'You hold no memories. When a life ends, you choose what to refuse to forget.');
     if (a === 'level') return toast('Soul Level comes from all the Soul Remnant the soul has ever earned. Spending it does not lower it.');
   };
   wireImport(title);
+}
+/** The leaderboard (REGRESSION.md §10): read when opened, and again when the other board is chosen. */
+async function stoneOfNames(soul: Soul, mode: Soul['mode'], back: () => void): Promise<void> {
+  app.innerHTML = boardScreen(soul, mode, 'loading'); window.scrollTo(0, 0);
+  app.onclick = e => {
+    const t = e.target as HTMLElement;
+    const m = t.closest('[data-mode]')?.getAttribute('data-mode') as Soul['mode'] | null;
+    if (m && m !== mode) return void stoneOfNames(soul, m, back);
+    if (t.closest('[data-a="back"]')) back();
+  };
+  let shown: Parameters<typeof boardScreen>[2];
+  try { shown = await fetchBoard(mode, soul.id); } catch (err) { shown = (err as Error).message; }
+  if (app.querySelector('.board-screen .bd-tabs .on')?.getAttribute('data-mode') === mode) app.querySelector('.board-screen')!.outerHTML = boardScreen(soul, mode, shown);
 }
 /** The Bridge (gifts; buying only between lives), or what to refuse to forget after a death. Both lead back home. */
 async function between(id: string, page: 'bridge' | 'forget'): Promise<void> {
@@ -299,6 +315,7 @@ async function endLife() {
   await bury(s, dateText(s.t));
   const r = closeLife(run.soul, s, dateText(s.t));
   run.soul = r.soul; run.ended = true; await persist();
+  void postBest(run.soul);
   reckoned = r.lines.length ? { lines: r.lines, total: r.total, levelBefore: r.levelBefore } : null;
   tomb(s);
 }
@@ -535,7 +552,7 @@ async function choose(id: string, given?: string) {
     run.prev = before;   // only for the breakthrough screen and the narrator; never saved
   } catch (err) { return toast((err as Error).message); }
   await persist();
-  if (climbed(run.prev!, run.state)) { const bt = document.getElementById('bt'); if (bt) { bt.innerHTML = breakthroughScreen(run.prev!, run.state); bt.classList.add('open'); } }
+  if (climbed(run.prev!, run.state)) { const bt = document.getElementById('bt'); if (bt) { bt.innerHTML = breakthroughScreen(run.prev!, run.state); bt.classList.add('open'); } void postBest(run.soul, run.state); }
   game();
   void narrateLater(run.prev ?? run.state, run.state);
 }

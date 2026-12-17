@@ -953,6 +953,23 @@ input, select { border-color: rgba(201, 167, 90, .3); }
 .pl-body b { font-family: var(--cap); letter-spacing: .05em; color: var(--rice); }
 .pl-body p { margin: 4px 0 0; font-style: italic; color: var(--rice2); font-size: 14.5px; }
 .pl-rem { font-size: 12.5px; color: var(--jade); margin-top: 3px; }
+/* the Stone of Names: the leaderboard (Regression step 3) */
+.board-screen { max-width: 560px; }
+.bd-tabs { justify-content: center; margin-top: 18px; }
+.bd-tabs button, .bd-tabs button:hover, .bd-tabs button:focus, .bd-tabs button:active { background: none; box-shadow: none; outline: 0; }
+.bd-list { display: flex; flex-direction: column; gap: 8px; text-align: left; margin: 6px 0 20px; }
+.bd-row { display: flex; gap: 14px; align-items: flex-start; padding: 11px 16px; position: relative; isolation: isolate; }
+.bd-row::before { content: ''; position: absolute; inset: 0; z-index: -1; background: #1b181e; -webkit-mask-box-image: var(--edge) 56 fill / 12px stretch; }
+.bd-row.you::before { background: #2a2216; }
+.bd-row.you .bd-n { color: var(--gold-hi); }
+.bd-n { font-family: var(--cap); font-size: 22px; color: var(--ink-gold); min-width: 30px; text-align: right; }
+.bd-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.bd-body b { font-family: var(--cap); letter-spacing: .05em; color: var(--rice); }
+.bd-body b small { font-family: inherit; color: var(--gold); font-weight: 400; letter-spacing: 0; }
+.bd-realm { color: var(--jade); font-size: 15px; }
+.bd-body > small { color: var(--dim); font-size: 13px; }
+.bd-gap { text-align: center; color: var(--dim); }
+.bd-note { text-align: center; margin: 14px 0; }
 /* the tomb, for a soul that goes on */
 .tomb-after { margin: 26px auto 0; max-width: 460px; font-style: italic; color: var(--violet); text-align: center; line-height: 1.6; }
 .menu-note { margin-top: 14px; }

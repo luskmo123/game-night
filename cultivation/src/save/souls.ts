@@ -16,11 +16,12 @@ import { DEEDS, DEED } from '../data/deeds';
 import { FATE, WHEEL, fateSlots, slotsOf, type WheelId } from '../data/fates';
 import { textOf } from '../engine/knowledge';
 import { echoOf, mergeEcho, echoForLife, type Echo } from '../engine/echoes';
+import { peakOf, type Peak } from '../engine/peak';
 
 export const SOUL_MAX = 5;
 export type SoulMode = 'regression' | 'mortal';
 /** One life that has ended, as the soul keeps it. */
-export interface PastLife { name: string; age: number; realm: string; stage: number; date: string; epitaph: string; diedAt: number; remnant: number; lines?: Line[]; birth?: Birth }
+export interface PastLife { name: string; age: number; realm: string; stage: number; date: string; epitaph: string; diedAt: number; remnant: number; lines?: Line[]; birth?: Birth; peak?: Peak }
 /** A memory the soul holds for the next life (believed: Clear Remembering). */
 export interface Held { id: string; believed: boolean }
 export interface Soul {
@@ -95,7 +96,7 @@ export const keeps = (soul: Soul, s: GameState) => soul.lives.some(l => l.diedAt
 export function keepLife(soul: Soul, s: GameState, date: string, remnant = 0, lines?: Line[]): Soul {
   if (keeps(soul, s)) return soul;
   const terms = [...new Set([...soul.terms, ...(s.knowledge?.knownTerms || [])])];
-  return { ...soul, terms, lives: [...soul.lives, { name: s.char.name, age: Math.floor(s.char.ageMonths / 12), realm: s.char.realm, stage: s.char.stage, date, epitaph: s.textCache?.epitaph || s.epitaph || '', diedAt: s.t, remnant, ...(lines ? { lines } : {}), ...(s.flags.birth ? { birth: { ...s.flags.birth } } : {}) }] };
+  return { ...soul, terms, lives: [...soul.lives, { name: s.char.name, age: Math.floor(s.char.ageMonths / 12), realm: s.char.realm, stage: s.char.stage, date, epitaph: s.textCache?.epitaph || s.epitaph || '', diedAt: s.t, remnant, ...(lines ? { lines } : {}), ...(s.flags.birth ? { birth: { ...s.flags.birth } } : {}), peak: peakOf(s) }] };
 }
 /** The end of a life, for the soul: a Regression soul is reckoned (Soul Remnant earned, the ledger grows); a Mortal
  *  soul keeps the life and earns nothing (REGRESSION.md §4). Counted once: a life already kept is returned unchanged. */
